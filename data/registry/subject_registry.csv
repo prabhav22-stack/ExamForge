@@ -1,0 +1,9 @@
+subject_id,subject_name,is_ca_bucket,description
+HISTORY,History & Freedom Struggle,false,"Ancient, Medieval, Modern India and National Movement including Peasant, Tribal & Bihar-linked historical movements"
+GEOGRAPHY,Geography & Environment,false,"Physical, Indian and World Geography, Climatology, Drainage, Minerals, Ecology and Biodiversity"
+POLITY,Indian Polity & Governance,false,"Constitution of India, Fundamental Rights/DPSP, Parliament, Executive, Judiciary, Federalism and Panchayati Raj"
+ECONOMY,Indian Economy & Agriculture,false,"Macroeconomic policy, Monetary/RBI, Fiscal Policy, Planning, Poverty, External Sector and Agriculture"
+SCIENCE,General Science & Tech,false,"Physics, Chemistry, Biology and Applied Science & Technology concepts grounded in NCERT"
+MENTAL_ABILITY,Quantitative & Mental Ability,false,"Arithmetic, Number Series, Coding-Decoding, Logical Reasoning, Clocks/Calendars and Data Interpretation"
+BIHAR_SPECIAL,Bihar Special (Static),false,"Bihar Art/Architecture/Personalities, Bihar Census/Districts/Minerals, Bihar Rivers/Soils/Agro-Climate"
+CURRENT_AFFAIRS,Current Affairs & Macro Reports,true,"Exam-date-anchored national, international and Bihar current events, Union/Bihar Budgets, Economic Surveys and contemporary reports"

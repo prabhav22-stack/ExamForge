@@ -1,0 +1,37 @@
+{
+  "registry_name": "72ND_BPSC_PRELIMS_CANONICAL_REGISTRY",
+  "registry_version": "v1.0",
+  "total_subjects": 8,
+  "total_units": 43,
+  "total_subtopics": 134,
+  "files": {
+    "subject_registry.csv": {
+      "sha256": "71a0edcd6d8a45fd3ac4e067f9b0fb8f2bf8f80d2002df8126c0037ba9b46d99",
+      "bytes": 1266
+    },
+    "unit_registry.csv": {
+      "sha256": "6eb57c9a16b721a7d3dbe1c01d628d142b62df4f3e985970ad5b0d160476133a",
+      "bytes": 45419
+    },
+    "subtopic_registry.csv": {
+      "sha256": "1eb53095052f3403a7eff8563c8063aff76291a1b4d7728e23a198e9074bc992",
+      "bytes": 68197
+    },
+    "known_aliases.csv": {
+      "sha256": "489afbe609c289b89b29918d5867c0454f1207cdfeabed75643d729b5fd98978",
+      "bytes": 8738
+    },
+    "ca_lexicons.yaml": {
+      "sha256": "5a424efbc8859202fa226c6c5295f9f95285c6bfabbf072b2fc42a51bc27d743",
+      "bytes": 10515
+    },
+    "bihar_gazetteer.yaml": {
+      "sha256": "b55beca459e1c7dd0329b54a269b94ced250619d6f00123e29ab68cb6b9baeda",
+      "bytes": 3633
+    },
+    "official_cutoffs.csv": {
+      "sha256": "9ef189cde4ebae7a7ace8f61e712ff939ec26210eec772519f3258018aef05f9",
+      "bytes": 1364
+    }
+  }
+}

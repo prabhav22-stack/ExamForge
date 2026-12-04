@@ -1,0 +1,140 @@
+# Read-Only Audit Metadata for Official BPSC Prelims CCE Exam Cycles
+# NEVER used inside the M(S) coverage-optimization objective.
+
+cycles:
+  64th:
+    cycle_group: "64th"
+    cycle_weight: 1.0
+    marking_regime: "no_negative_5opt"
+    exam_date: "2018-12-16"
+    total_slots: 150
+    num_options: 5
+    option_e_meaning: "None of the above / More than one of the above"
+    wrong_answer_penalty: 0.0
+    blank_row_penalty: 0.0
+    official_status: "completed"
+  65th:
+    cycle_group: "65th"
+    cycle_weight: 1.0
+    marking_regime: "no_negative_5opt"
+    exam_date: "2019-10-15"
+    total_slots: 150
+    num_options: 5
+    option_e_meaning: "None of the above / More than one of the above"
+    wrong_answer_penalty: 0.0
+    blank_row_penalty: 0.0
+    official_status: "completed"
+  66th:
+    cycle_group: "66th"
+    cycle_weight: 1.0
+    marking_regime: "no_negative_5opt"
+    exam_date: "2020-12-27"
+    total_slots: 150
+    num_options: 5
+    option_e_meaning: "None of the above / More than one of the above"
+    wrong_answer_penalty: 0.0
+    blank_row_penalty: 0.0
+    official_status: "completed"
+  67th_cancelled:
+    cycle_group: "67th"
+    cycle_weight: 0.5
+    marking_regime: "no_negative_5opt"
+    exam_date: "2022-05-08"
+    total_slots: 150
+    num_options: 5
+    option_e_meaning: "None of the above / More than one of the above"
+    wrong_answer_penalty: 0.0
+    blank_row_penalty: 0.0
+    official_status: "cancelled_distinct_paper"
+  67th_reexam:
+    cycle_group: "67th"
+    cycle_weight: 0.5
+    marking_regime: "no_negative_5opt"
+    exam_date: "2022-09-30"
+    total_slots: 150
+    num_options: 5
+    option_e_meaning: "None of the above / More than one of the above"
+    wrong_answer_penalty: 0.0
+    blank_row_penalty: 0.0
+    official_status: "completed"
+  68th:
+    cycle_group: "68th"
+    cycle_weight: 1.0
+    marking_regime: "neg_quarter_5opt"
+    exam_date: "2023-02-12"
+    total_slots: 150
+    num_options: 5
+    option_e_meaning: "None of the above / More than one of the above"
+    wrong_answer_penalty: -0.25
+    blank_row_penalty: 0.0
+    official_status: "completed"
+  69th:
+    cycle_group: "69th"
+    cycle_weight: 1.0
+    marking_regime: "neg_third_4opt"
+    exam_date: "2023-09-30"
+    total_slots: 150
+    num_options: 4
+    option_e_meaning: null
+    wrong_answer_penalty: -0.3333333333
+    blank_row_penalty: 0.0
+    booklet_series: "Set-A"
+    deleted_questions: [33, 122]
+    deleted_provenance: "BPSC 69th CCE Final Answer Key Series-A (Q33 Wagner Group, Q122 Gaya population)"
+    official_status: "completed"
+  70th:
+    cycle_group: "70th"
+    cycle_weight: 0.5
+    marking_regime: "neg_third_4opt"
+    exam_date: "2024-12-13"
+    total_slots: 150
+    num_options: 4
+    option_e_meaning: null
+    wrong_answer_penalty: -0.3333333333
+    blank_row_penalty: 0.0
+    booklet_series: "Set-E"
+    deleted_questions: [58, 101, 114, 117]
+    deleted_provenance: "data/raw/pyqs/70th_key.pdf (Integrated 70th CCE Prelims Final Answer Key Set-E)"
+    official_status: "completed"
+  70th_reexam:
+    cycle_group: "70th"
+    cycle_weight: 0.5
+    marking_regime: "neg_third_4opt"
+    exam_date: "2025-01-04"
+    total_slots: 150
+    num_options: 4
+    option_e_meaning: null
+    wrong_answer_penalty: -0.3333333333
+    blank_row_penalty: 0.0
+    booklet_series: "Set-I"
+    deleted_questions: [5, 13, 79, 91]
+    deleted_provenance: "data/raw/pyqs/70th_reexam_key.pdf (Integrated 70th CCE Pre Re-Exam Final Answer Key Set-I)"
+    official_status: "reexam_distinct_paper"
+  71st:
+    cycle_group: "71st"
+    cycle_weight: 1.0
+    marking_regime: "neg_third_4opt"
+    exam_date: "2025-09-13"
+    total_slots: 150
+    num_options: 4
+    option_e_meaning: null
+    wrong_answer_penalty: -0.3333333333
+    blank_row_penalty: 0.0
+    booklet_series: "Set-E"
+    deleted_questions: [11, 69, 75, 96, 118]
+    deleted_provenance: "data/raw/pyqs/71st_key.pdf (Integrated 71st CCE Prelims Final Answer Key SET-E)"
+    official_status: "completed"
+  72nd:
+    cycle_group: "72nd"
+    cycle_weight: 1.0
+    marking_regime: "neg_third_4opt"
+    exam_date: "2027-01-17"
+    prep_start_date: "2026-12-17"
+    total_slots: 150
+    num_options: 4
+    has_option_e: false
+    option_e_meaning: null
+    wrong_answer_penalty: -0.3333333333333333
+    blank_row_penalty: 0.0
+    tentative_vacancies: 1189
+    official_status: "upcoming_target"

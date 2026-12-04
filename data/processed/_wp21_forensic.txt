@@ -1,0 +1,256 @@
+﻿=== BUCKET 1: SCIENCE BOUNDARY AUDIT ===
+
+--- 66th SCIENCE (38 rows) ---
+Q001 [SCI_PHY_OPTICS_MODERN|STAGE3_BM25_TFIDF|m=0.36] The radiations used in the treatment of muscle ache are
+Q002 [SCI_PHY_ELEC_MAG_UNITS|STAGE3_BM25_TFIDF|m=0.65] The total resistance of a circuiC having two parallel resistors is 1•403 kilo-ohm. If one of the resistors is kilo-ohm, then the o
+Q003 [SCI_PHY_ELEC_MAG_UNITS|STAGE3_BM25_TFIDF|m=0.39] On heating, the resistance of a semiconductor
+Q004 [SCI_PHY_ELEC_MAG_UNITS|STAGE3_BM25_TFIDF|m=0.19] Faraday constant
+Q005 [SCI_PHY_ELEC_MAG_UNITS|STAGE3_BM25_TFIDF|m=0.37] 'Light-year' is a unit of
+Q006 [SCI_PHY_OPTICS_MODERN|STAGE3_BM25_TFIDF|m=0.40] Which of the following does not change when light travels from one medium to another?
+Q007 [SCI_PHY_MECHANICS_HEAT_SOUND|STAGE3_BM25_TFIDF|m=0.17] The velocity of electromagnetic waves is
+Q008 [SCI_BIO_DISEASES_APPLIED|STAGE3_BM25_TFIDF|m=0.01] The first man who placed his foot on the moon is
+Q009 [SCI_CHEM_ATOMIC_PHYSICAL|STAGE3_BM25_TFIDF|m=0.82] The number of neutrons - in the 1 nucleus of plutonium nuclide (94Pu242) is
+Q010 [SCI_PHY_MECHANICS_HEAT_SOUND|STAGE3_BM25_TFIDF|m=0.46] The highest viscosity among the following is of
+Q011 [SCI_BIO_HUMAN_PHYS_NUTRITION|STAGE3_BM25_TFIDF|m=0.18] Milk is a poor source of
+Q012 [SCI_CHEM_ACIDS_METALS_ALLOYS|STAGE3_BM25_TFIDF|m=0.07] The breath test conducted by police to check drunken driver has which one of the following on the filter paper?
+Q013 [SCI_CHEM_ORGANIC_EVERYDAY|STAGE3_BM25_TFIDF|m=0.27] Glucose is converted to ethyl alcohol by the en4,rme
+Q014 [SCI_CHEM_ACIDS_METALS_ALLOYS|STAGE3_BM25_TFIDF|m=0.06] Limewater is turned milky by
+Q015 [SCI_CHEM_ORGANIC_EVERYDAY|STAGE3_BM25_TFIDF|m=0.86] The incomplete burning of petrol and diesel produces
+Q016 [SCI_CHEM_ACIDS_METALS_ALLOYS|STAGE3_BM25_TFIDF|m=0.60] The pH of a solution changes from 3 to 6. The H + ion concentration will
+Q017 [SCI_CHEM_ATOMIC_PHYSICAL|STAGE3_BM25_TFIDF|m=1.06] A mixture of sand and naphthalene can be separated by
+Q018 [SCI_CHEM_ATOMIC_PHYSICAL|STAGE3_BM25_TFIDF|m=0.14] The numbers of sigma and pi bonds in benzene are
+Q019 [SCI_CHEM_ORGANIC_EVERYDAY|STAGE3_BM25_TFIDF|m=0.51] The elements present in urea are
+Q020 [SCI_PHY_MECHANICS_HEAT_SOUND|STAGE3_BM25_TFIDF|m=0.54] The poorest conductor of heat among the following is
+Q021 [SCI_BIO_HUMAN_PHYS_NUTRITION|STAGE3_BM25_TFIDF|m=0.88] The vitamin which is effective in blood clotting is
+Q022 [SCI_BIO_HUMAN_PHYS_NUTRITION|STAGE3_BM25_TFIDF|m=0.93] The female sex hormone is
+Q024 [SCI_BIO_HUMAN_PHYS_NUTRITION|STAGE3_BM25_TFIDF|m=0.66] The malfunctioning of thyroid gland is due to the deficiency of
+Q025 [SCI_PHY_OPTICS_MODERN|STAGE3_BM25_TFIDF|m=0.05] The sensitive area of the human tongue to bitterness is
+Q026 [SCI_BIO_CELL_BOTANY_GENETICS|STAGE3_BM25_TFIDF|m=0.04] Ginger is a stem and not root because
+Q027 [SCI_BIO_HUMAN_PHYS_NUTRITION|STAGE3_BM25_TFIDF|m=0.66] The sweetest sugar among the following is
+Q029 [SCI_BIO_HUMAN_PHYS_NUTRITION|STAGE3_BM25_TFIDF|m=0.72] Legumes are highly nutritious because they are rich in
+Q030 [SCI_BIO_CELL_BOTANY_GENETICS|STAGE3_BM25_TFIDF|m=0.56] Clove, a spice, is obtained from which part of the plant?
+Q050 [SCI_PHY_OPTICS_MODERN|STAGE3_BM25_TFIDF|m=0.06] Which Arab state has started first nuclear power plant?
+Q059 [SCI_PHY_MECHANICS_HEAT_SOUND|STAGE3_BM25_TFIDF|m=0.15] Rafale fighter aircraft has been formally inducted into the Indian Air Force at which Air Force Station?
+Q060 [SCI_PHY_MECHANICS_HEAT_SOUND|STAGE3_BM25_TFIDF|m=0.08] The name of India's first indigenous anti-radiation missile is
+Q064 [SCI_CHEM_ATOMIC_PHYSICAL|STAGE3_BM25_TFIDF|m=0.55] Which of the following philosophies of India propounded the atom theory?
+Q067 [SCI_CHEM_ACIDS_METALS_ALLOYS|STAGE3_BM25_TFIDF|m=0.04] Pietra dura is related to which of the following?
+Q085 [SCI_CHEM_ATOMIC_PHYSICAL|STAGE3_BM25_TFIDF|m=0.04] Among the following continents, which one has the highest number of countries?
+Q089 [SCI_CHEM_ATOMIC_PHYSICAL|STAGE3_BM25_TFIDF|m=0.05] The State of India with maximum number of wildlife sanctuaries is
+Q093 [SCI_CHEM_ORGANIC_EVERYDAY|STAGE3_BM25_TFIDF|m=0.01] Which one of the following States is a leading producer of solar energr in India?
+Q095 [SCI_CHEM_ORGANIC_EVERYDAY|STAGE3_BM25_TFIDF|m=0.02] Which one of the following pairs of industry and place is not correctly matched?
+Q099 [SCI_PHY_OPTICS_MODERN|STAGE3_BM25_TFIDF|m=0.10] What is the percentage of all types of forest area to the total geographical area of Bihar State?
+
+--- 69th SCIENCE (28 rows) ---
+Q004 [SCI_BIO_CELL_BOTANY_GENETICS|STAGE3_BM25_TFIDF|m=0.05] Human Space- flight—Moon to Mars Select the correct answer using the codes given below.
+Q005 [SCI_BIO_HUMAN_PHYS_NUTRITION|STAGE3_BM25_TFIDF|m=0.74] When cysts develop in the brain, the condition is referred to as neuro- cysticercosis (NCC). Which of the above statements is/are 
+Q007 [SCI_PHY_MECHANICS_HEAT_SOUND|STAGE3_BM25_TFIDF|m=0.03] Which of the following are not the tastes of the tongue? 1. Sweet 2. Bitter 3. Salty 4. Spicy 5. Umami 6. Sour 7. Pungent Select t
+Q008 [SCI_BIO_DISEASES_APPLIED|STAGE3_BM25_TFIDF|m=0.60] Which of the following pairs are correctly matched? 1. Anorexia : Sleep disorder 2. Insomnia : Eating disorder 3. Dyspnoea : Short
+Q009 [SCI_CHEM_ATOMIC_PHYSICAL|STAGE3_BM25_TFIDF|m=0.00] In the universe, what are pulsars?
+Q010 [SCI_CHEM_ORGANIC_EVERYDAY|STAGE3_BM25_TFIDF|m=0.71] In the context of lab-grown diamonds (LGDs), what is used as a diamond seed?
+Q011 [SCI_CHEM_ORGANIC_EVERYDAY|STAGE3_BM25_TFIDF|m=0.31] What is the ‘fibre’ used to make bulletproof jackets?
+Q012 [SCI_CHEM_ORGANIC_EVERYDAY|STAGE3_BM25_TFIDF|m=0.16] What is/are the full form(s) of HMX? 1. High Melting Explosive 2. High-Density Monoatomic Xenon 3. Hedge Monetizing Xeno- currency
+Q015 [SCI_PHY_OPTICS_MODERN|STAGE3_BM25_TFIDF|m=0.94] The image formed by concave mirror is real, inverted and of the same size as that of the object. The position of the object should
+Q016 [SCI_PHY_OPTICS_MODERN|STAGE3_BM25_TFIDF|m=0.31] A photoelectric cell is a device which
+Q017 [SCI_PHY_ELEC_MAG_UNITS|STAGE3_BM25_TFIDF|m=0.37] The amount of solute present per unit volume or per unit mass of the solution/solvent is known as _____ in Chemistry.
+Q018 [SCI_BIO_DISEASES_APPLIED|STAGE3_BM25_TFIDF|m=0.84] How do COVID vaccines stimulate an immune response?
+Q019 [SCI_PHY_ELEC_MAG_UNITS|STAGE3_BM25_TFIDF|m=0.18] Which of the following liquids is a bad conductor of electricity?
+Q020 [SCI_BIO_CELL_BOTANY_GENETICS|STAGE3_BM25_TFIDF|m=1.01] The DNA double helix structure was discovered by
+Q021 [SCI_PHY_MECHANICS_HEAT_SOUND|STAGE3_BM25_TFIDF|m=0.74] Two objects of different masses falling freely near the surface of the Moon would
+Q022 [SCI_BIO_DISEASES_APPLIED|STAGE3_BM25_TFIDF|m=0.51] How do vector vaccines work to provide immunity?
+Q025 [SCI_CHEM_ACIDS_METALS_ALLOYS|STAGE3_BM25_TFIDF|m=0.28] What is the expanded form of the term ‘mRNA’ that has been widely discussed since the beginning of the pandemic?
+Q028 [SCI_CHEM_ATOMIC_PHYSICAL|STAGE3_BM25_TFIDF|m=0.09] What is the basis of most useful classification of medica- tions in medical chemistry?
+Q029 [SCI_CHEM_ATOMIC_PHYSICAL|STAGE3_BM25_TFIDF|m=0.27] Which of the following slows down the reaction rate?
+Q030 [SCI_BIO_HUMAN_PHYS_NUTRITION|STAGE3_BM25_TFIDF|m=0.63] Input and output nerves meet at
+Q042 [SCI_PHY_OPTICS_MODERN|STAGE3_BM25_TFIDF|m=0.13] Match List–I with List–II : List—I (Footwear/Fashion List—II (Description) Accessory) a. Beret 1. A type of men’s footwear b. Stil
+Q082 [SCI_PHY_MECHANICS_HEAT_SOUND|STAGE3_BM25_TFIDF|m=0.72] Consider the following state- ments regarding ‘heat wave’ : 1. Heat wave is considered if the maximum temperature of a station rea
+Q087 [SCI_PHY_OPTICS_MODERN|STAGE3_BM25_TFIDF|m=0.18] Consider the following statements regarding the ‘Gangetic Dolphin’ : 1. The Gangetic River Dolphin has been categorized as ‘endang
+Q107 [SCI_PHY_MECHANICS_HEAT_SOUND|STAGE3_BM25_TFIDF|m=0.04] The Fifth Schedule deals with the governance and protection of the interests of which specific group of people?
+Q137 [SCI_CHEM_ATOMIC_PHYSICAL|STAGE3_BM25_TFIDF|m=0.20] Ambabai, a woman freedom fighter, belonged to which of the following States of India?
+Q144 [SCI_CHEM_ORGANIC_EVERYDAY|STAGE3_BM25_TFIDF|m=0.63] Find the odd pair among the following options.
+Q147 [SCI_PHY_OPTICS_MODERN|STAGE3_BM25_TFIDF|m=0.14] Read the given statement and conclusions carefully. Decide which of the given conclusions logically follow(s) from the statement. 
+Q149 [SCI_CHEM_ORGANIC_EVERYDAY|STAGE3_BM25_TFIDF|m=0.38] Find the odd one in the following groups : Q,W,Z,B B,H,K,M W,C,G,J M,S,V,X
+
+--- 71st NON-SCIENCE with Science cues ---
+Q127 [MENTAL_ABILITY/MA_REASONING_ALGEBRA_GEOM] Thefocaldistance ofaplanemirroris
+Q129 [CURRENT_AFFAIRS/CA_BIHAR_STATE] Inshortcircuit,th ofelecfric current in a time circuit:
+71st deleted slots: 6
+
+=== BUCKET 2: DATELESS CA & BUDGET/SURVEY LEAK AUDIT ===
+
+--- 71st ECONOMY (12 rows) ---
+Q018 [ECO_EXTERNAL_AGRI_SCHEMES|bhr=False] What is ffe name 6th-century stepwell thatffeArchaeol urvey oflndiarecently conserved in colla &ation with the World Monuments FunQä?
+Q031 [ECO_EXTERNAL_AGRI_SCHEMES|bhr=False] Which ofthe following statements are true about Akashteer? Akashteer is the core of the Indian Army's Air Defence (AAD) system
+Q036 [ECO_FISCAL_PLANNING|bhr=False] Which of the following statement/s is/are correct about Capability Poverty Measure (CPM) developed by the UNDP? 1) CPM includes child m
+Q043 [ECO_MACRO_MONETARY|bhr=False] Before the launch ofKisan Rin Portal (KRP), farmers used to submit manual claims under the Interest Subvention and Prompt Repayment Inc
+Q046 [ECO_EXTERNAL_AGRI_SCHEMES|bhr=False] Match List-I with List-II List-I List-11 a) Perform, Achieve 1) Intoduced in ffe and Trade (PAT) Union Budget scheme for2023-24 b) Mang
+Q048 [ECO_MACRO_MONETARY|bhr=False] Which ofthefollowing was NOT the outcome of Science, Technoloy and Innovaüon Policy 2020? One nation, one subscription
+Q049 [ECO_MACRO_MONETARY|bhr=False] Share of Micro, Small and Medium Enterprises in the country's Gross Value Added (GVA) has increased from 2020-21 to in 2022-23. 30.3%, 
+Q051 [ECO_FISCAL_PLANNING|bhr=True] What is the primary objective of Bihar's Mssion Daksh?
+Q052 [ECO_MACRO_MONETARY|bhr=True] Which of the following is NOT one of the components under the YUVA framework of the Bihar Startup Policy 2022?
+Q058 [ECO_MACRO_MONETARY|bhr=False] Considerffe folloyving subjects belonging to different lists ofthe constituüon oflndia Which ofthe following subjects belong to conculT
+Q084 [ECO_MACRO_MONETARY|bhr=False] Who wasnnrdQdw ehoisüngffenational Qam flag under the area Police Staüon?
+Q101 [ECO_FISCAL_PLANNING|bhr=False] Maginot Line exists between which countries? U.S.A.&Canada
+
+--- 71st POLITY (19 rows) ---
+Q001 [POL_PARLIAMENT_EXEC|bhr=False] In the following question, out offour words given below, three are alike in some manner and fourth wordisdiff Find the different . one.
+Q004 [POL_CONSTITUTION_RIGHTS|bhr=False] Ram goes North, then goes right againandthengoesto Ram is now?
+Q013 [POL_CONSTITUTION_RIGHTS|bhr=False] Which Indian languages are accorded the status of Classical Language?
+Q016 [POL_CONSTITUTION_RIGHTS|bhr=False] What is the primary objective offhe Lunar Trailblazer mission?
+Q020 [POL_FED_JUDICIARY_EMERG|bhr=False] What is the permålent slogan for the Eurovision Song
+Q040 [POL_CONSTITUTION_RIGHTS|bhr=False] Which of the following statement/s is/are portal offLAnd Family welfare? ofMinisåy
+Q056 [POL_PARLIAMENT_EXEC|bhr=False] The power to recruit the Secretarial staffof the House ofthe People is vested in:
+Q057 [POL_LOCAL_BODIES_COMMISSIONS|bhr=False] Attomey General oflndia :
+Q059 [POL_CONSTITUTION_RIGHTS|bhr=False] Which ofthe following Directive Principles do not follow Gandhian Principles? 1) Organization ofVillage Panchayaß 2) Common Civil Code 
+Q060 [POL_CONSTITUTION_RIGHTS|bhr=False] Which pair is not correctly matched?
+Q061 [POL_PARLIAMENT_EXEC|bhr=False] Consider the follo statements about Cental Govemment: l) Ivfinisåies and Deparbnentsate formed by the Prime Minister with consulution o
+Q062 [POL_PARLIAMENT_EXEC|bhr=False] What is true about the proceedings of the State Legislature? the%slature
+Q063 [POL_CONSTITUTION_RIGHTS|bhr=False] The constitution of India provides for reasonable restictions on Fundamental Rights but reasonableness must keep in mind that : 1) The 
+Q064 [POL_LOCAL_BODIES_COMMISSIONS|bhr=False] Who among the following determines the qualification which shall be requisite for appointment as member of the finance commission?
+Q065 [POL_PARLIAMENT_EXEC|bhr=False] Consider the following staternents : 1) The summoning ofthe House means convocation 2) Prorogation ends a session 3) Dissolution termin
+Q066 [POL_FED_JUDICIARY_EMERG|bhr=False] Who is empowered to review financial position ofthe Panchayats?
+Q068 [POL_LOCAL_BODIES_COMMISSIONS|bhr=False] What is the se ofPanchayati Raj?
+Q070 [POL_FED_JUDICIARY_EMERG|bhr=False] Which one offfle following subjects fill uithin the jurisdiction of both High Court and Supreme Court?
+Q095 [POL_FED_JUDICIARY_EMERG|bhr=False] Which Buddhist council was notheld in Bülar?
+
+--- 70th_reexam ECONOMY (12 rows) ---
+Q006 [ECO_MACRO_MONETARY|bhr=False] Which Sector in India has benefitted the most from Globalization ?
+Q022 [ECO_EXTERNAL_AGRI_SCHEMES|bhr=False] Which field game is most Vopular in the world ?
+Q027 [ECO_EXTERNAL_AGRI_SCHEMES|bhr=False] Grey revolution is related to
+Q046 [ECO_FISCAL_PLANNING|bhr=False] Choose the correct pair from the following options.
+Q052 [ECO_EXTERNAL_AGRI_SCHEMES|bhr=False] Which of the following is the playground of Europe ?
+Q059 [ECO_FISCAL_PLANNING|bhr=False] Who is the Chairperson of GST Council ?
+Q082 [ECO_MACRO_MONETARY|bhr=False] What is Infant Mortality rate ?
+Q094 [ECO_MACRO_MONETARY|bhr=False] Buds are typically found
+Q125 [ECO_MACRO_MONETARY|bhr=False] Which of the following is a function of Central Bank ?
+Q131 [ECO_MACRO_MONETARY|bhr=False] The expanded form of UPI is
+Q140 [ECO_FISCAL_PLANNING|bhr=False] Which among the following is a tool of Fiscal Policy ?
+Q146 [ECO_MACRO_MONETARY|bhr=False] NNP at factor cost is equal to
+
+--- 70th_reexam POLITY (19 rows) ---
+Q008 [POL_FED_JUDICIARY_EMERG|bhr=False] The power of the Supreme Court of India to decide disputes between the Centre and the State falls under its
+Q019 [POL_PARLIAMENT_EXEC|bhr=False] Which of the following are matters on @ which a constitutional amendment is possible only with the ratification of the legislature of n
+Q028 [POL_FED_JUDICIARY_EMERG|bhr=False] Which Article of the Indian Constitution deals with the proclamation of Emergency ?
+Q032 [POL_CONSTITUTION_RIGHTS|bhr=False] Raj travelled from a point X straight to Y at a distance of 80 metres. He turned right and walked 50 metres, then again turned right an
+Q043 [POL_PARLIAMENT_EXEC|bhr=False] Which of the following Constitutional Amendment in India has decided the maximum strength ofthe Council of Minister with Chief Minister
+Q069 [POL_LOCAL_BODIES_COMMISSIONS|bhr=False] What is the system of governance in the Panchayat Raj set-up ?
+Q073 [POL_LOCAL_BODIES_COMMISSIONS|bhr=False] Which one of the following Schedules of the Constitution of India contains provisions regarding Anti-defection Act ?
+Q075 [POL_PARLIAMENT_EXEC|bhr=False] Under which Article of the Indian Constitution the Annual Financial Statement (Budget) is necessary to be laid before the Parliament ?
+Q088 [POL_PARLIAMENT_EXEC|bhr=False] The Speaker of the Lok Sabha enjoys
+Q095 [POL_PARLIAMENT_EXEC|bhr=False] Which one of the following is electoral college for the President but not forum for his impeachment ?
+Q097 [POL_FED_JUDICIARY_EMERG|bhr=False] CIRCLE is related to RICELC in the same way SQUARE is related to
+Q099 [POL_PARLIAMENT_EXEC|bhr=False] The Parliament can make any law for the whole or any part of India for implementing International treaties
+Q118 [POL_CONSTITUTION_RIGHTS|bhr=False] A British Citizen staying in India can not claim right to Freedom of trade and profession
+Q127 [POL_CONSTITUTION_RIGHTS|bhr=True] Match List — I of leaders with List — 11 @ of their territory and selec! answer from the code given below List-I List - a. Kunwar i. Fa
+Q135 [POL_PARLIAMENT_EXEC|bhr=False] Minimum age for M.P. (Lower house), M.P. (Upper house) and President is
+Q137 [POL_PARLIAMENT_EXEC|bhr=False] The person who has beéRPresident of India, Ambassador to-USA, China, Turkey and Thailand alongwith vice chancellor to Jawahar Lal Unive
+Q142 [POL_LOCAL_BODIES_COMMISSIONS|bhr=False] The primary function of the Finance Commission in India is to
+Q147 [POL_CONSTITUTION_RIGHTS|bhr=False] Match List — I of Pre-Congress organisations with List—II of their leaders and choose answer from the codes given below • List - 1 List
+Q149 [POL_CONSTITUTION_RIGHTS|bhr=False] There are 15 chairs in a row. Position of P is at the middle, and Q is at 12th position counting from the right. How many chairs are th
+
+--- 66th POLITY (13 rows) ---
+Q044 [POL_PARLIAMENT_EXEC|bhr=True] Bihar politician Late Raghuvansh Prasad Singh was for the first time elected to which Lok Sabha?
+Q045 [POL_LOCAL_BODIES_COMMISSIONS|bhr=False] Which among the following is not a member of the Quadrilateral Security Dialogue—an informal forum?
+Q054 [POL_PARLIAMENT_EXEC|bhr=False] On the occasion of the first anniversary of the Fit India Movement, who gave the Mantra, Fitness Ki Dose, Aadha Ghanta Roz (Fitness Dos
+Q055 [POL_PARLIAMENT_EXEC|bhr=False] On the one hundred birth anniversary of Rajmata Vijaya Raje Scindia, Prime Minister Narendra Modi released a
+Q062 [POL_CONSTITUTION_RIGHTS|bhr=False] Triratna or Three Jewels, i.e., right knowledge, right faith and right action are related to which of the following?
+Q102 [POL_LOCAL_BODIES_COMMISSIONS|bhr=False] Which Article in the Indian Constitution is related with the establishment of the Election Commission of India?
+Q103 [POL_LOCAL_BODIES_COMMISSIONS|bhr=False] Who is the Head of the National Commission for Women at present?
+Q104 [POL_FED_JUDICIARY_EMERG|bhr=False] What is meant by 'Rule of Law'?
+Q105 [POL_LOCAL_BODIES_COMMISSIONS|bhr=False] Which Article gives the list of 29 functions to be performed by the Panchayati Raj Institutions?
+Q107 [POL_LOCAL_BODIES_COMMISSIONS|bhr=False] The legislative origins of the 73rd Constitutional Amendment Act can be traced back to which Constitutional Amendment Bill?
+Q113 [POL_CONSTITUTION_RIGHTS|bhr=False] Which of the following countries is India's top trading partner in 2019-20?
+Q134 [POL_CONSTITUTION_RIGHTS|bhr=False] Which of the following pairs is 13 correct?
+Q138 [POL_PARLIAMENT_EXEC|bhr=True] Who was the first Chief Minister of Bihar?
+
+=== BUCKET 3: 70th_reexam GEOGRAPHY DROP AUDIT ===
+Q021 [BIHAR_SPECIAL/BHR_GEO_AGRO_MINERALS|bhr=True] In which district of Bihar, wheat crop production is maximum
+Q078 [BIHAR_SPECIAL/BHR_GEO_AGRO_MINERALS|bhr=True] Which river is known as the 'Sorrow of Bihar'
+Q096 [BIHAR_SPECIAL/BHR_GEO_AGRO_MINERALS|bhr=True] Amarkantak source place of Son river is situated at
+Q108 [CURRENT_AFFAIRS/CA_SCI_SPACE_DEFENCE|bhr=False] Who is the current Chairman of the Indian Space Research Organisation (ISRO) ?
+Q110 [CURRENT_AFFAIRS/CA_SUMMITS_INTL|bhr=False] Which country hosted the COP28 climate summit in 2023 ?
+Q133 [BIHAR_SPECIAL/BHR_GEO_AGRO_MINERALS|bhr=True] Which State of India is called as the State of Minerals ?
+
+=== BUCKET 4: MISSING MENTAL_ABILITY AUDIT ===
+66th Q016 [SCIENCE/SCI_CHEM_ACIDS_METALS_ALLOYS] The pH of a solution changes from 3 to 6. The H + ion concentration will
+66th Q025 [SCIENCE/SCI_PHY_OPTICS_MODERN] The sensitive area of the human tongue to bitterness is
+66th Q049 [CURRENT_AFFAIRS/CA_SUMMITS_INTL] Recently in USA, 'Operation MAGA' is related to
+66th Q053 [CURRENT_AFFAIRS/CA_NATIONAL_SCHEMES] 'Operation My Saheli' launched in September 2020 aims
+66th Q086 [GEOGRAPHY/GEO_INDIAN] The State of India with the highest percentage of tribal population to its total population as per the 2011 Census is
+66th Q099 [SCIENCE/SCI_PHY_OPTICS_MODERN] What is the percentage of all types of forest area to the total geographical area of Bihar State?
+67th_cancelled Q037 [CURRENT_AFFAIRS/CA_AWARDS_SPORTS] Who is the Indian footballer who won the All India Football Federation (AIFF) Men's Player of the Year Award for 2021?
+67th_cancelled Q092 [GEOGRAPHY/GEO_INDIAN] Pattiseema Project is associated with the integration of which of the following rivers?
+67th_cancelled Q105 [HISTORY/HIS_INC_SWADESHI_REV] The 'split system' in the Indian administration relates to
+67th_cancelled Q124 [CURRENT_AFFAIRS/CA_BIHAR_STATE] Under Digital ' Bihar Programme, which students will receive computer education and training from 2021—22 onwards?
+67th_reexam Q034 [SCIENCE/SCI_PHY_OPTICS_MODERN] The speed of light will be minimum while passing through
+67th_reexam Q036 [SCIENCE/SCI_PHY_MECHANICS_HEAT_SOUND] If the spinning speed of the earth increases, then the weight of the body at the equator will
+67th_reexam Q037 [SCIENCE/SCI_PHY_MECHANICS_HEAT_SOUND] Who is the first person to define speed?
+67th_reexam Q057 [CURRENT_AFFAIRS/CA_BIHAR_STATE] The' Operation Prahar' in Bihar is related to
+67th_reexam Q064 [POLITY/POL_FED_JUDICIARY_EMERG] Who presided an emergency session of the General Assembly discuss Russia's 67. to military operations in Ukraine?
+67th_reexam Q068 [CURRENT_AFFAIRS/CA_SUMMITS_INTL] With reference to the UN peacekeeping 71. operations, consider the following statements : 1. UN peacekeepers can use force only for the
+67th_reexam Q125 [SCIENCE/SCI_PHY_OPTICS_MODERN] The total geographical area of Bihar State is
+67th_reexam Q146 [CURRENT_AFFAIRS/CA_BUDGET_SURVEY] What was the Tax-GDP ratio in the financial year 2021—22 in India?
+68th Q002 [POLITY/POL_CONSTITUTION_RIGHTS] What the duration in the making of was the Indian Constitution?
+68th Q011 [ECONOMY/ECO_FISCAL_PLANNING] Which of the following are the objectives of the SEZ Act, 2005? l. Generation of additional economic activity lis goods and 2. Promotio
+68th Q021 [GEOGRAPHY/GEO_INDIAN] At what percentage has Bihar registered the lowest Female Workforce Participation Rate for the year 2020—2022? ) 4% in rural and 6•5% i
+68th Q032 [HISTORY/HIS_GANDHIAN_MASS_MOVEMENTS] Which of the following statements are not correct regarding the Non-Cooperation Movement in the towns? 1. Only the upper caste and the 
+68th Q040 [HISTORY/HIS_GANDHIAN_MASS_MOVEMENTS] Who led cultivators in Bihar during the Non-Cooperation Movement?
+68th Q105 [BIHAR_SPECIAL/BHR_GEO_AGRO_MINERALS] Which of the following is the last railway 1 station of Bihar in the train route from Bhagalpur towards Mirza Cheuki?
+69th Q037 [HISTORY/HIS_CONSTITUTIONAL_SUBHAS_INDEP] The three-day celebration of Thadingyut Festival is celebrated in which country?
+69th Q050 [CURRENT_AFFAIRS/CA_NATIONAL_SCHEMES] The National Education Policy, 2020 emphasizes the integration of vocational education into mainstream education from which grade onwar
+69th Q051 [ECONOMY/ECO_EXTERNAL_AGRI_SCHEMES] India signed the Economic Cooperation and Trade Agree- ment (ECTA) with which country?
+69th Q054 [HISTORY/HIS_CONSTITUTIONAL_SUBHAS_INDEP] The ‘Lisbon Declaration’, which made headlines, is associated with the conservation of which entity?
+69th Q072 [HISTORY/HIS_REFORMS_PRESS_EDUCATION] Consider the following statements regarding Wood’s Dispatch of 1854 : 1. It recommended English as the medium of instruction for higher
+69th Q113 [ECONOMY/ECO_MACRO_MONETARY] Consider the following statements about infant mortality rate : 1. It is the probability of dying between birth and exactly 1 year of a
+69th Q117 [ECONOMY/ECO_MACRO_MONETARY] Consider the following state- ments about the Production- Linked Incentive (PLI) scheme : 1. The scheme offers a production-linked ince
+69th Q119 [POLITY/POL_FED_JUDICIARY_EMERG] Which of the following is/are the consequence(s) of invoking Article 360, declaration of a financial emergency? 1. The President may or
+70th Q025 [SCIENCE/SCI_PHY_ELEC_MAG_UNITS] The meter that is used to measure the distance moved by the vehicle is known as Speedometer
+70th Q030 [CURRENT_AFFAIRS/CA_INDICES_REPORTS] According to the Index of Industrial Production (IIP) data from the Ministry of Statistics and Programme Implementation, which indices 
+70th Q041 [GEOGRAPHY/GEO_INDIAN] Which of the following is a cause of rural to urban migration in India ?
+70th Q049 [BIHAR_SPECIAL/BHR_CENSUS_DISTRICTS_ADMIN] Which of the following districts of Bihar has the highest percentage of Scheduled @ • Tribe population in 2011 census ? •
+70th Q050 [SCIENCE/SCI_CHEM_ATOMIC_PHYSICAL] Which of the following are exothermic processes ? Evaporation of water. ii. Dilution of an acid (H2S04). iii. Reaction of water with qu
+70th Q053 [POLITY/POL_PARLIAMENT_EXEC] By which time Governor has to retum an ordinary bill to the concerned State Legislature for reconsideration ?
+70th Q085 [BIHAR_SPECIAL/BHR_CENSUS_DISTRICTS_ADMIN] What is the sex ratio in Bihar as per the Census 2011 of India ?
+70th Q103 [BIHAR_SPECIAL/BHR_GEO_AGRO_MINERALS] In which of the following years the Bihar state Hydroelectric power corporation was established ?
+70th_reexam Q144 [HISTORY/HIS_GANDHIAN_MASS_MOVEMENTS] If C is brother of B, B is son of A, @ @ Dis father of C and A is female, then A is
+71st Q122 [SCIENCE/SCI_PHY_MECHANICS_HEAT_SOUND] A truck starts from rest down a hill with a constant acceleration. It achieves 400 meters in 20 seconds. Ifthe weight ofthe fruck is 7 
+71st Q124 [SCIENCE/SCI_PHY_MECHANICS_HEAT_SOUND] In which medium, the speed of sound is maxirmnn?
+
+=== BUCKET 5: ORTHOGONAL BIHAR MATRIX & RESIDUAL/CA_UNMATCHED ===
+subject_id      BIHAR_SPECIAL  CURRENT_AFFAIRS  ...  SCIENCE  All
+exam_cycle                                      ...              
+66th                        5                6  ...        2   28
+67th_cancelled             11                8  ...        0   35
+67th_reexam                11                9  ...        1   37
+68th                       15                8  ...        0   34
+69th                        8                1  ...        0   20
+70th                        7               10  ...        0   28
+70th_reexam                15                1  ...        1   27
+71st                        8                3  ...        0   18
+All                        80               46  ...        4  227
+
+[9 rows x 9 columns]
+
+--- Top 25 ca_unmatched (69th-71st, total=23) ---
+69th Q006 [CA_APPOINTMENTS_PERSONS] What is the full form of GPT in ChatGPT, recently seen in the news?
+69th Q013 [CA_SCI_SPACE_DEFENCE] What is the name of Tesla’s humanoid robot launched in October 2022?
+69th Q026 [CA_BIHAR_STATE] An AC current can be produced by
+69th Q027 [CA_BIHAR_STATE] Current density is
+69th Q039 [CA_ENV_CONSERVATION] ‘Net Metering’ is sometimes seen in the news in the context of promoting
+69th Q044 [CA_AWARDS_SPORTS] In the context of sports, which of the following pairs are correctly matched? 1. Flushing Meadows : French Open 2. Venus Rosewater
+69th Q100 [CA_SCI_SPACE_DEFENCE] Where does the El Niño current flow?
+70th Q007 [CA_AWARDS_SPORTS] Who won the Men Singles title at the French Open Tennis Toumament 2024 ?
+70th Q021 [CA_APPOINTMENTS_PERSONS] When was the undersea cable-based Chennai-Andaman and Nicobar (CANI) Project inaugurated and dedicated to the nation by Prime Mini
+70th Q023 [CA_BOOKS_DAYS_MISC] In which Lok Sabha seat, one of India's Particularly Vulnerable Tribal Groups (PVTGs), Shompen tribe, for the first time exercised
+70th Q027 [CA_INDICES_REPORTS] What is the position of India in manufacturing of mobile phones in 2023 ?
+70th Q091 [CA_APPOINTMENTS_PERSONS] Name the place where Donald Trump was speaking at an election rally when an alleged Shooter, Thomas Matthew Crooks, shot and injur
+70th Q128 [CA_AWARDS_SPORTS] What is the title of the film by Payal Kapadia for which she became the first Indian filmmaker to win the Grand Prix Award at the 
+70th Q147 [CA_APPOINTMENTS_PERSONS] What is the current profession of the young U. P. Woman, Artivwho was conferred the Amal Clooney Women's Empowerment Award by the 
+70th Q150 [CA_APPOINTMENTS_PERSONS] Name the constituency from where the new Chief Minister of Odisha, Mohan Charan Majhi was elected in the recent State Assembly ele
+70th_reexam Q049 [CA_AWARDS_SPORTS] Which country hosted the 0022 Winter Olympics ?
+70th_reexam Q054 [CA_ENV_CONSERVATION] Which company became the first Indian company to cross the 200 @ billion USD market capitalization in 2023 ?
+71st Q019 [CA_BOOKS_DAYS_MISC] What is the e city mayor who proclaimed 14, 2025, as Dr. B. R. Ambe&Day in New York City?
+71st Q023 [CA_SUMMITS_INTL] The I-N climate conference held in Baku in 2024 concluded with an agreement that:
+71st Q027 [CA_AWARDS_SPORTS] In which city was ction Stunmitheld in February 2025? CO
+71st Q037 [CA_INDICES_REPORTS] Which ofthe following is not among the top ten principal commodities oflndia's export during April-September 2024-25?
+71st Q044 [CA_BUDGET_SURVEY] India's foreign exchmge reserves : Increased to around USD 640 billion as ofthe end of December 2024
+71st Q129 [CA_BIHAR_STATE] Inshortcircuit,th ofelecfric current in a time circuit:

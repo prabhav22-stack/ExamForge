@@ -1,0 +1,36 @@
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Caches and test environments
+.pytest_cache/
+.coverage
+htmlcov/
+.groq_cache/
+
+# Virtual Environments
+venv/
+env/
+ENV/
+.venv/
+
+# Secrets and environment variables
+.env
+*.pem
+*.key
+
+# OS artifacts
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Disposable scratch and local backups
+scratch/
+backups/
+_local_backups/
+*.pdf
+*.zip
+data/raw_pdfs/
+data/cache/*.db
+outputs/

@@ -1,0 +1,169 @@
+{
+  "generated_at_utc": "2026-11-25T12:42:46.195296+00:00",
+  "raw_dir": "C:\\Users\\prabh\\.gemini\\antigravity\\worktrees\\ExamForge\\bpsc_prelims_overhaul\\data\\raw\\pyqs",
+  "target_cycles": [
+    "64th",
+    "65th",
+    "66th",
+    "67th_cancelled",
+    "67th_reexam",
+    "68th",
+    "69th",
+    "70th",
+    "70th_reexam",
+    "71st"
+  ],
+  "cycles": {
+    "64th": {
+      "cycle": "64th",
+      "exam_date": "2018-12-16",
+      "status": "MISSING",
+      "format": null,
+      "local_path": null,
+      "source_url": null,
+      "http_status": null,
+      "reason": "Not listed on official BPSC question-booklets portal and no local drop-in found",
+      "expected_dropin": [
+        "data/raw/pyqs/64th.pdf",
+        "data/raw/pyqs/64th.json"
+      ]
+    },
+    "65th": {
+      "cycle": "65th",
+      "exam_date": "2019-10-15",
+      "status": "MISSING",
+      "format": null,
+      "local_path": null,
+      "source_url": null,
+      "http_status": null,
+      "reason": "Not listed on official BPSC question-booklets portal and no local drop-in found",
+      "expected_dropin": [
+        "data/raw/pyqs/65th.pdf",
+        "data/raw/pyqs/65th.json"
+      ]
+    },
+    "66th": {
+      "cycle": "66th",
+      "status": "ACQUIRED_LOCAL",
+      "format": "official_pdf",
+      "local_path": "C:\\Users\\prabh\\.gemini\\antigravity\\worktrees\\ExamForge\\bpsc_prelims_overhaul\\data\\raw\\pyqs\\66th.pdf",
+      "key_path": null,
+      "source_url": "local_drop_in",
+      "http_status": null,
+      "sha256": "afd570a72c03a83d242646e1ec352e4b6290eaf8b8cee58aeea8594d09bc5fa1",
+      "bytes": 11295355,
+      "fetched_at_utc": "2026-11-25T12:42:47.043246+00:00",
+      "exam_date": "2020-12-27"
+    },
+    "67th_cancelled": {
+      "cycle": "67th_cancelled",
+      "status": "ACQUIRED_LOCAL",
+      "format": "official_pdf",
+      "local_path": "C:\\Users\\prabh\\.gemini\\antigravity\\worktrees\\ExamForge\\bpsc_prelims_overhaul\\data\\raw\\pyqs\\67th_cancelled.pdf",
+      "key_path": null,
+      "source_url": "local_drop_in",
+      "http_status": null,
+      "sha256": "6129a9b78742235c7084fca64bd94fff3989402f1bf2205845feb8b70bdecf41",
+      "bytes": 14403390,
+      "fetched_at_utc": "2026-11-25T12:42:47.054848+00:00",
+      "exam_date": "2022-05-08"
+    },
+    "67th_reexam": {
+      "cycle": "67th_reexam",
+      "status": "ACQUIRED_LOCAL",
+      "format": "official_pdf",
+      "local_path": "C:\\Users\\prabh\\.gemini\\antigravity\\worktrees\\ExamForge\\bpsc_prelims_overhaul\\data\\raw\\pyqs\\67th_reexam.pdf",
+      "key_path": null,
+      "source_url": "local_drop_in",
+      "http_status": null,
+      "sha256": "ea59df9ca70af710225e1a959309eef75a2550b6b2e27a9c3f30939f11a1a8cc",
+      "bytes": 21305642,
+      "fetched_at_utc": "2026-11-25T12:42:47.071542+00:00",
+      "exam_date": "2022-09-30"
+    },
+    "68th": {
+      "cycle": "68th",
+      "status": "ACQUIRED_LOCAL",
+      "format": "official_pdf",
+      "local_path": "C:\\Users\\prabh\\.gemini\\antigravity\\worktrees\\ExamForge\\bpsc_prelims_overhaul\\data\\raw\\pyqs\\68th.pdf",
+      "key_path": null,
+      "source_url": "local_drop_in",
+      "http_status": null,
+      "sha256": "e29f50cf509371a8614d5e4fdeb05c19524f2d0e029405a3367770444bf0fbb0",
+      "bytes": 21818845,
+      "fetched_at_utc": "2026-11-25T12:42:47.089096+00:00",
+      "exam_date": "2023-02-12"
+    },
+    "69th": {
+      "cycle": "69th",
+      "status": "ACQUIRED_LOCAL",
+      "format": "official_pdf",
+      "local_path": "C:\\Users\\prabh\\.gemini\\antigravity\\worktrees\\ExamForge\\bpsc_prelims_overhaul\\data\\raw\\pyqs\\69th.pdf",
+      "key_path": null,
+      "source_url": "local_drop_in",
+      "http_status": null,
+      "sha256": "bccf870fe0e436925c50aa5749edb5979a24dcd8ed8537bf9db579ba498a3418",
+      "bytes": 285830,
+      "fetched_at_utc": "2026-11-25T12:42:47.089865+00:00",
+      "exam_date": "2023-09-30"
+    },
+    "70th": {
+      "cycle": "70th",
+      "status": "ACQUIRED_LOCAL",
+      "format": "official_pdf",
+      "local_path": "C:\\Users\\prabh\\.gemini\\antigravity\\worktrees\\ExamForge\\bpsc_prelims_overhaul\\data\\raw\\pyqs\\70th.pdf",
+      "key_path": "C:\\Users\\prabh\\.gemini\\antigravity\\worktrees\\ExamForge\\bpsc_prelims_overhaul\\data\\raw\\pyqs\\70th_key.pdf",
+      "source_url": "local_drop_in",
+      "http_status": null,
+      "sha256": "3e99ef2f1ef495bdfb28266334054fe9d32bf2d54db69bc5ba574c91b0b8621e",
+      "bytes": 9924396,
+      "fetched_at_utc": "2026-11-25T12:42:47.097993+00:00",
+      "exam_date": "2024-12-13"
+    },
+    "70th_reexam": {
+      "cycle": "70th_reexam",
+      "status": "ACQUIRED_LOCAL",
+      "format": "official_pdf",
+      "local_path": "C:\\Users\\prabh\\.gemini\\antigravity\\worktrees\\ExamForge\\bpsc_prelims_overhaul\\data\\raw\\pyqs\\70th_reexam.pdf",
+      "key_path": "C:\\Users\\prabh\\.gemini\\antigravity\\worktrees\\ExamForge\\bpsc_prelims_overhaul\\data\\raw\\pyqs\\70th_reexam_key.pdf",
+      "source_url": "local_drop_in",
+      "http_status": null,
+      "sha256": "c76faf661c0c304ad5ca8a6dd1f7e0846122cb30f4985eb845b8ee4c65a720bb",
+      "bytes": 9771929,
+      "fetched_at_utc": "2026-11-25T12:42:47.105932+00:00",
+      "exam_date": "2025-01-04"
+    },
+    "71st": {
+      "cycle": "71st",
+      "status": "ACQUIRED_LOCAL",
+      "format": "official_pdf",
+      "local_path": "C:\\Users\\prabh\\.gemini\\antigravity\\worktrees\\ExamForge\\bpsc_prelims_overhaul\\data\\raw\\pyqs\\71st.pdf",
+      "key_path": "C:\\Users\\prabh\\.gemini\\antigravity\\worktrees\\ExamForge\\bpsc_prelims_overhaul\\data\\raw\\pyqs\\71st_key.pdf",
+      "source_url": "local_drop_in",
+      "http_status": null,
+      "sha256": "958421972df264d094b1eebf199bfd759eaf7bbea7310b2b8011a708bfcbd4e9",
+      "bytes": 3117837,
+      "fetched_at_utc": "2026-11-25T12:42:47.108767+00:00",
+      "exam_date": "2025-09-13"
+    }
+  },
+  "summary": {
+    "total_target": 10,
+    "acquired_count": 8,
+    "missing_count": 2,
+    "acquired_cycles": [
+      "66th",
+      "67th_cancelled",
+      "67th_reexam",
+      "68th",
+      "69th",
+      "70th",
+      "70th_reexam",
+      "71st"
+    ],
+    "missing_cycles": [
+      "64th",
+      "65th"
+    ]
+  }
+}

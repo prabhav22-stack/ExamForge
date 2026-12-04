@@ -1,0 +1,47 @@
+# Deterministic Entity-to-Unit/Subtopic Priors (WP14 + WP21)
+rules:
+  - pattern: "\\barticle\\s+\\d+[a-z]?\\b"
+    unit_id: "POL_CONSTITUTION_RIGHTS"
+    weight: 1.0
+  - pattern: "\\b(?:42nd|44th|73rd|74th|86th|101st|103rd|104th|105th|106th)\\s+amendment\\b"
+    unit_id: "POL_CONSTITUTION_RIGHTS"
+    weight: 1.0
+  - pattern: "\\b(?:fifth schedule|anti-defection|panchayati raj|finance commission|attorney general|rule of law)\\b"
+    unit_id: "POL_CONSTITUTION_RIGHTS"
+    weight: 1.0
+  - pattern: "\\b(?:regulating act|pitt's india|charter act|government of india act|indian councils act|pre-congress|wood's dispatch)\\b"
+    unit_id: "HIS_REFORMS_PRESS_EDUCATION"
+    weight: 0.9
+  - pattern: "\\b(?:vitamin\\s+[a-ek]|scurvy|beriberi|rickets|pellagra|xerophthalmia|insulin|thyroxine|adrenaline)\\b"
+    unit_id: "SCI_BIO_HUMAN_PHYS_NUTRITION"
+    weight: 1.0
+  - pattern: "\\b(?:si unit|newton|joule|watt|pascal|hertz|ohm|ampere|volt|coulomb|decibel|dioptre|ac current|electric current|current density|short circuit)\\b"
+    unit_id: "SCI_PHY_ELEC_MAG_UNITS"
+    weight: 1.0
+  - pattern: "\\b(?:plane mirror|focal distance|focal length|concave mirror|photoelectric|speed of sound)\\b"
+    unit_id: "SCI_PHY_OPTICS_MODERN"
+    weight: 1.0
+  - pattern: "\\b(?:gandak|kosi|bagmati|kamla|mahananda|son river|punpun|phalgu|karmanasa|kakolat|valmiki tiger)\\b"
+    unit_id: "BHR_GEO_AGRO_MINERALS"
+    weight: 1.0
+  - pattern: "\\b(?:kunwar singh|raj kumar shukla|sahajanand saraswati|jayaprakash narayan|karpoori thakur|vidyapati)\\b"
+    unit_id: "BHR_HISTORY_CULTURE"
+    weight: 1.0
+  - pattern: "\\b(?:champaran|non-cooperation|civil disobedience|quit india|dandi march)\\b"
+    unit_id: "HIS_GANDHIAN_MASS_MOVEMENTS"
+    weight: 0.9
+  - pattern: "\\b(?:swadeshi|home rule|woman freedom fighter|freedom fighter)\\b"
+    unit_id: "HIS_INC_SWADESHI_REV"
+    weight: 0.9
+  - pattern: "\\b(?:ashoka|chandragupta|maurya|bindusara|kautilya|arthashastra|megasthenes|indica|buddhist council|triratna|vaisheshika|atom theory)\\b"
+    unit_id: "HIS_ANCIENT"
+    weight: 1.0
+  - pattern: "\\b(?:pietra dura|mughal|sultanate|akbar|aurangzeb|sher shah|babur|humayun)\\b"
+    unit_id: "HIS_MEDIEVAL"
+    weight: 1.0
+  - pattern: "\\b(?:continent|el nino|el niño|maginot line|heat wave|playground of europe)\\b"
+    unit_id: "GEO_PHYSICAL"
+    weight: 1.0
+  - pattern: "\\b(?:wildlife sanctuar|gangetic dolphin|solar energy|state of minerals)\\b"
+    unit_id: "GEO_MINERALS_ENV"
+    weight: 1.0

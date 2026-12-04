@@ -1,0 +1,22 @@
+stages:
+  - test
+
+variables:
+  PIP_CACHE_DIR: "$CI_PROJECT_DIR/.cache/pip"
+
+cache:
+  paths:
+    - .cache/pip/
+
+verify_examforge_bpsc:
+  stage: test
+  image: python:3.11
+  before_script:
+    - apt-get update && apt-get install -y --no-install-recommends libfreetype6 || true
+    - pip install -r requirements.txt
+  script:
+    - python -m py_compile app.py
+    - pytest -v
+  only:
+    - main
+    - bpsc_prelims_overhaul

@@ -1,0 +1,44 @@
+unit_id,subject_id,unit_name,observable_subtopics,est_hours_to_target,current_attempt_rate,current_cond_accuracy,target_attempt_rate,target_cond_accuracy,status
+HIS_ANCIENT,HISTORY,Ancient India (Pre-History to Post-Gupta),5,17.5,0.5,0.52,0.9,0.86,untouched
+HIS_MEDIEVAL,HISTORY,"Medieval India (Sultanate, Mughals & Bhakti-Sufi)",4,14.0,0.5,0.52,0.9,0.86,untouched
+HIS_COLONIAL_EXPANSION_1857,HISTORY,"British Expansion, Revenue Systems & 1857 Revolt",3,10.5,0.5,0.52,0.9,0.86,untouched
+HIS_REFORMS_PRESS_EDUCATION,HISTORY,"Socio-Religious Reforms, Colonial Press & Education",3,10.5,0.5,0.52,0.9,0.86,untouched
+HIS_INC_SWADESHI_REV,HISTORY,"INC Early Phase, Swadeshi & Revolutionary Movement (1885–1916)",3,10.5,0.5,0.52,0.9,0.86,untouched
+HIS_GANDHIAN_MASS_MOVEMENTS,HISTORY,Gandhian Mass Movements & Peasant Politics (1917–1942),3,10.5,0.5,0.52,0.9,0.86,untouched
+HIS_CONSTITUTIONAL_SUBHAS_INDEP,HISTORY,"Constitutional Talks, Subhas Bose, INA & Independence (1927–1947)",3,10.5,0.5,0.52,0.9,0.86,untouched
+HIS_PEASANT_TRIBAL_BIHAR,HISTORY,"Peasant, Tribal & Bihar-Linked Freedom Movements",3,10.5,0.5,0.52,0.9,0.86,untouched
+GEO_PHYSICAL,GEOGRAPHY,"Physical Geography (Geomorphology, Climatology & Oceanography)",3,10.5,0.45,0.5,0.88,0.84,untouched
+GEO_INDIAN,GEOGRAPHY,"Indian Geography (Physiography, Drainage, Monsoon, Soils & Crops)",4,14.0,0.45,0.5,0.88,0.84,untouched
+GEO_WORLD_MAPPING,GEOGRAPHY,"World Geography, Strategic Straits, Borders & Mapping",3,10.5,0.45,0.5,0.88,0.84,untouched
+GEO_MINERALS_ENV,GEOGRAPHY,"Minerals, Energy, Environment, Ecology & Biodiversity",3,10.5,0.45,0.5,0.88,0.84,untouched
+POL_CONSTITUTION_RIGHTS,POLITY,"Constitutional Framework, Preamble, Fundamental Rights & DPSP",3,10.5,0.5,0.52,0.92,0.88,untouched
+POL_PARLIAMENT_EXEC,POLITY,"Union & State Executive, Parliament & Legislative Procedures",3,10.5,0.5,0.52,0.92,0.88,untouched
+POL_FED_JUDICIARY_EMERG,POLITY,"Judiciary, Centre–State Federalism & Emergency Provisions",3,10.5,0.5,0.52,0.92,0.88,untouched
+POL_LOCAL_BODIES_COMMISSIONS,POLITY,"Panchayati Raj, Municipalities & Constitutional/Statutory Bodies",3,10.5,0.5,0.52,0.92,0.88,untouched
+ECO_MACRO_MONETARY,ECONOMY,"Macroeconomics, National Income, Inflation, RBI & Banking",4,14.0,0.35,0.45,0.85,0.8,untouched
+ECO_FISCAL_PLANNING,ECONOMY,"Fiscal Policy, Taxation, Five-Year Plans & Poverty/Employment",4,14.0,0.35,0.45,0.85,0.8,untouched
+ECO_EXTERNAL_AGRI_SCHEMES,ECONOMY,"External Sector, Bretton Woods Institutions & Indian Agriculture",3,10.5,0.35,0.45,0.85,0.8,untouched
+SCI_PHY_MECHANICS_HEAT_SOUND,SCIENCE,"Physics: Mechanics, Gravitation, Fluids, Heat & Sound",4,14.0,0.45,0.5,0.9,0.85,untouched
+SCI_PHY_OPTICS_MODERN,SCIENCE,"Physics: Optics, Light, Nuclear Physics & Semiconductors",3,10.5,0.45,0.5,0.9,0.85,untouched
+SCI_PHY_ELEC_MAG_UNITS,SCIENCE,"Physics: SI Units, Instruments, Electricity & Magnetism",3,10.5,0.45,0.5,0.9,0.85,untouched
+SCI_CHEM_ATOMIC_PHYSICAL,SCIENCE,"Chemistry: Atomic Structure, Periodic Table & Physical Chemistry",3,10.5,0.45,0.5,0.9,0.85,untouched
+SCI_CHEM_ACIDS_METALS_ALLOYS,SCIENCE,"Chemistry: Acids, Bases, Salts, Metals, Alloys & Metallurgy",3,10.5,0.45,0.5,0.9,0.85,untouched
+SCI_CHEM_ORGANIC_EVERYDAY,SCIENCE,"Chemistry: Organic Compounds, Fuels, Polymers & Everyday Chemistry",3,10.5,0.45,0.5,0.9,0.85,untouched
+SCI_BIO_CELL_BOTANY_GENETICS,SCIENCE,"Biology: Cell Biology, Genetics, Biotech & Plant Physiology",2,7.0,0.45,0.5,0.9,0.85,untouched
+SCI_BIO_HUMAN_PHYS_NUTRITION,SCIENCE,"Biology: Human Systems, Blood, Hormones & Nutrition",3,10.5,0.45,0.5,0.9,0.85,untouched
+SCI_BIO_DISEASES_APPLIED,SCIENCE,"Biology: Human Diseases, Pathogens, Immunity & Applied Science",3,10.5,0.45,0.5,0.9,0.85,untouched
+MA_ARITHMETIC_WORD_PROBLEMS,MENTAL_ABILITY,"Arithmetic Word Problems, Percentages, Ratio, Interest & TSD",3,10.5,0.7,0.65,0.95,0.95,untouched
+MA_REASONING_ALGEBRA_GEOM,MENTAL_ABILITY,"Logical Reasoning, Number Series, Algebra, Geometry & Mensuration",4,14.0,0.7,0.65,0.95,0.95,untouched
+BHR_HISTORY_CULTURE,BIHAR_SPECIAL,"Bihar Art, Architecture, Culture & Personalities (Static)",3,10.5,0.45,0.48,0.9,0.85,untouched
+BHR_GEO_AGRO_MINERALS,BIHAR_SPECIAL,"Bihar Physical Geography, Rivers, Soils, Agro-Climate & Minerals",3,10.5,0.45,0.48,0.9,0.85,untouched
+BHR_CENSUS_DISTRICTS_ADMIN,BIHAR_SPECIAL,"Bihar Census 2011, Administrative Divisions & Legislature",3,10.5,0.45,0.48,0.9,0.85,untouched
+CA_NATIONAL_SCHEMES,CURRENT_AFFAIRS,"National Policies, Flagship Schemes, Bills & Portals",3,10.5,0.4,0.45,0.85,0.78,untouched
+CA_BIHAR_STATE,CURRENT_AFFAIRS,"Bihar Current Affairs, State Schemes & Infrastructure",3,10.5,0.4,0.45,0.85,0.78,untouched
+CA_BUDGET_SURVEY,CURRENT_AFFAIRS,"Union & Bihar Budgets, Economic Surveys & Macro Reports",3,10.5,0.4,0.45,0.85,0.78,untouched
+CA_APPOINTMENTS_PERSONS,CURRENT_AFFAIRS,"Important Appointments, Constitutional Heads & Persons in News",3,10.5,0.4,0.45,0.85,0.78,untouched
+CA_SUMMITS_INTL,CURRENT_AFFAIRS,"International Summits, Diplomacy & Global Events",3,10.5,0.4,0.45,0.85,0.78,untouched
+CA_AWARDS_SPORTS,CURRENT_AFFAIRS,"National & International Awards, Honours & Sports",3,10.5,0.4,0.45,0.85,0.78,untouched
+CA_INDICES_REPORTS,CURRENT_AFFAIRS,"Global & National Indices, Rankings & Institutional Reports",2,7.0,0.4,0.45,0.85,0.78,untouched
+CA_SCI_SPACE_DEFENCE,CURRENT_AFFAIRS,"Current Space, Defence Exercises, Missiles & Emerging Tech",3,10.5,0.4,0.45,0.85,0.78,untouched
+CA_ENV_CONSERVATION,CURRENT_AFFAIRS,"Contemporary Environment, Ramsar Sites, Reserves & Climate Events",2,7.0,0.4,0.45,0.85,0.78,untouched
+CA_BOOKS_DAYS_MISC,CURRENT_AFFAIRS,"Recent Books, Authors, Important Days & Themes",3,10.5,0.4,0.45,0.85,0.78,untouched

@@ -1,0 +1,624 @@
+relative_news_cues:
+- recently
+- in the news
+- in news
+- currently
+- current
+- newly appointed
+- was appointed as
+- has been appointed
+- appointed as
+- took charge as
+- sworn in as
+- won the
+- conferred with
+- awarded the
+- honoured with
+- honored with
+- hosted the
+- summit held in
+- was held in
+- edition of
+- theme of
+- ranked
+- ranking
+- topped the
+- launched by
+- inaugurated
+- unveiled
+- joint military exercise
+- bilateral exercise
+- naval exercise
+- air exercise
+- mou signed
+- brand ambassador
+- gi tag
+- geographical indication
+- passed away
+- authored the book
+- new president of
+- new prime minister of
+- re-elected as
+- became the first
+- first bird ringing
+- award,
+- digital india award
+- election rally
+- operation prahar
+yearless_ca_cues:
+- pm vishwakarma
+- pm-vishwakarma
+- pm surya ghar
+- lakshpati didi
+- namo drone didi
+- pm-janman
+- pm janman
+- pm shri
+- pm gati shakti
+- pm pranam
+- kisan samman nidhi
+- svamitva
+- production linked incentive
+- pli scheme
+- national education policy
+- mother tongue survey
+- saat nischay
+- seven resolves
+- har ghar gangajal
+- kosi-mechi
+- patna metro
+- bhashini
+- ondc
+- chandrayaan
+- aditya-l1
+- gaganyaan
+- spadex
+- gslv
+- gslv-f15
+- nvs-02
+- pslv
+- lvm3
+- sslv
+- james webb
+- samudrayaan
+- deep ocean mission
+- indiaai mission
+- national quantum mission
+- ram mandir
+- new parliament
+- global hunger index
+- world happiness report
+- global innovation index
+- global gender gap
+- human development index
+- press freedom index
+- henley passport index
+- swachh survekshan
+- sdg india index
+- multidimensional poverty index
+- export preparedness index
+- fiscal health index
+- g20
+- g20 summit
+- g-20 summit
+- g7 summit
+- brics summit
+- sco summit
+- quad summit
+- bimstec summit
+- asean summit
+- nobel prize
+- bharat ratna
+- padma vibhushan
+- padma bhushan
+- padma shri
+- booker prize
+- ramon magsaysay
+- dadasaheb phalke
+- sahitya akademi
+- jnanpith award
+- khel ratna
+- arjuna award
+- paralympics
+- olympics
+- asian games
+- chess olympiad
+- world championship
+- grand slam
+- flushing meadows
+- wimbledon
+- t20 world cup
+- ramsar site
+- nagi bird sanctuary
+- nakti bird sanctuary
+- international big cat alliance
+- operation kaveri
+- operation ajay
+- operation indravati
+- operation dost
+- cyclone dana
+- cyclone fengal
+- cyclone remal
+- cyclone biparjoy
+- cyclone michaung
+- bharatiya nyaya sanhita
+- nari shakti vandan
+- niti aayog report
+- sipri
+- bare necessities index
+- un peacekeeping
+- donald trump
+- plfs
+- nfhs
+- services export
+budget_survey_cues:
+- union budget
+- bihar budget
+- economic survey
+- bihar economic survey
+- isfr
+- india state of forest report
+- nfhs
+- national family health survey
+- periodic labour force survey
+- plfs
+- niti aayog
+- swachh survekshan
+- global hunger index
+- human development index
+- world happiness
+- ease of doing business
+- gsdp
+- gross state domestic product
+- fiscal deficit
+- revenue deficit
+- primary deficit
+- saat nischay
+- jeevika
+- multidimensional poverty index
+- bare necessities index
+- green budget
+- net state domestic product
+- services export
+contemporary_static_anchors:
+- gst council
+- 101st amendment
+- 102nd amendment
+- 103rd amendment
+- 104th amendment
+- 105th amendment
+- 106th amendment
+- niti aayog
+- article 370
+- jammu and kashmir reorganisation
+- ladakh union territory
+- abrogation
+- chandrayaan
+- aditya-l1
+- gaganyaan
+- crispr
+- mrna
+- red sea
+- strait of hormuz
+- bab-el-mandeb
+- black sea
+- south china sea
+- paris agreement
+- kigali amendment
+- minamata convention
+- cop2
+- cop3
+- panchamrit
+- net zero
+- imec
+- chabahar
+- ramsar
+- surya tilak
+- dholera
+- lithium
+- insolvent
+- insolvency and bankruptcy
+- monetary policy committee
+- inflation targeting
+- upi
+- cbdc
+- digital rupee
+- aadhaar
+- puttaswamy
+- nari shakti
+- bharatiya nyaya sanhita
+static_year_allowlist_contexts:
+- census
+- base year
+- 2011-12
+- constitutional amendment
+- act,
+- act of
+- 'act '
+- commission
+- revolt
+- satyagraha
+- movement
+- congress session
+- battle of
+- treaty of
+static_veto_guards:
+  science_textbook_cues:
+  - si unit
+  - s.i. unit
+  - chemical formula
+  - valency
+  - atomic number
+  - isotope
+  - mitochondria
+  - photosynthesis
+  - vitamin
+  - deficiency of
+  - concave mirror
+  - convex mirror
+  - concave lens
+  - convex lens
+  - focal length
+  - ohm's law
+  - alloy of
+  - acid present in
+  - ph value
+  - newton's
+  - archimedes
+  - blood group
+  - hemoglobin
+  - haemoglobin
+  - enzyme
+  - chromosome
+  - xylem
+  - phloem
+  economy_static_theory_cues:
+  - five-year plan
+  - five year plan
+  - mahalanobis
+  - harrod domar
+  - bombay plan
+  - green revolution
+  - m s swaminathan
+  - white revolution
+  - verghese kurien
+  - disguised unemployment
+  - structural unemployment
+  - frictional unemployment
+  - phillips curve
+  - lorenz curve
+  - gini coefficient
+  - laffer curve
+  - kuznets curve
+  - repo rate
+  - reverse repo
+  - cash reserve ratio
+  - crr
+  - statutory liquidity ratio
+  - slr
+  - open market operation
+  - lender of last resort
+  - hilton young
+  - tendulkar committee
+  - rangarajan committee
+  - sarkaria commission
+  - balwant rai mehta
+  - 1991 reforms
+  - lpg reforms
+  - adam smith
+  - keynesian
+  - gdp deflator
+  - elasticity of demand
+  - giffen good
+  historical_entity_cues:
+  - harappa
+  - mohenjodaro
+  - indus valley
+  - vedic
+  - rigveda
+  - maurya
+  - ashoka
+  - chandragupta
+  - gupta
+  - samudragupta
+  - chola
+  - pallava
+  - delhi sultanate
+  - alauddin khalji
+  - muhammad bin tughlaq
+  - balban
+  - iltutmish
+  - mughal
+  - akbar
+  - aurangzeb
+  - babur
+  - humayun
+  - shah jahan
+  - sher shah suri
+  - maratha
+  - shivaji
+  - governor-general
+  - governor general
+  - viceroy
+  - inc session
+  - indian national congress
+  - mahatma gandhi
+  - gandhiji
+  - kunwar singh
+  - champaran satyagraha
+  - 1917 champaran
+  - tinkathia
+  - non-cooperation
+  - civil disobedience
+  - quit india
+  - swadeshi movement
+  - bhagat singh
+  - subhas chandra bose
+  - permanant settlement
+  - permanent settlement
+  - ryotwari
+  - mahalwari
+  - buddha
+  - mahavira
+  - jainism
+  - buddhism
+  - places in ancient
+  - ancient india
+  static_modern_override_anniversary_cues:
+  - statue
+  - museum
+  - centenary
+  - anniversary
+  - commemorat
+  - renamed
+  - unesco
+  - tableau
+  - biopic
+ca_beat_gazetteers:
+  CA_BIHAR_STATE:
+  - bihar
+  - patna
+  - nitish kumar
+  - saat nischay
+  - jeevika
+  - nalanda
+  - rajgir
+  - bodh gaya
+  - gaya
+  - darbhanga
+  - muzaffarpur
+  - bhagalpur
+  - purnia
+  - kosi-mechi
+  - gangajal
+  - bihar cabinet
+  - bihar budget
+  - bihar economic survey
+  - bihar diwas
+  - makhana board
+  - nagi bird
+  - startup policy
+  - dd bihar
+  - bihar education
+  CA_BUDGET_SURVEY:
+  - budget
+  - economic survey
+  - fiscal deficit
+  - revenue deficit
+  - primary deficit
+  - allocation
+  - outlay
+  - gsdp
+  - gdp growth
+  - tax slab
+  - capital expenditure
+  - capex
+  - plfs
+  - nfhs
+  - tax-gdp
+  - tax gdp
+  - foreign direct investment
+  - fdi
+  - trade balance
+  - merchandise
+  - foreign exchange reserves
+  CA_SUMMITS_INTL:
+  - g20
+  - g-20
+  - g7
+  - brics
+  - sco
+  - shanghai cooperation
+  - quad
+  - bimstec
+  - asean
+  - united nations
+  - cop2
+  - cop3
+  - unfccc
+  - nato
+  - summit
+  - bilateral
+  - diplomatic
+  - israel
+  - ukraine
+  - russia
+  - red sea
+  - imec
+  - operation kaveri
+  - operation ajay
+  - treaty
+  - wto
+  - ministerial conference
+  - un security council
+  - hamas
+  - assassinated
+  CA_AWARDS_SPORTS:
+  - padma
+  - bharat ratna
+  - nobel
+  - booker
+  - sahitya akademi
+  - jnanpith
+  - dadasaheb
+  - oscar
+  - academy award
+  - grammy
+  - ramon magsaysay
+  - olympic
+  - paralympic
+  - asian games
+  - commonwealth
+  - world cup
+  - cricket
+  - chess
+  - grandmaster
+  - badminton
+  - athletics
+  - medal
+  - khel ratna
+  - arjuna award
+  - player of the year
+  - aiff
+  - football
+  - equal pay
+  - olympic day
+  - fifa
+  - bcci
+  - carrom
+  CA_APPOINTMENTS_PERSONS:
+  - appointed
+  - chief justice
+  - election commissioner
+  - cag
+  - attorney general
+  - governor of
+  - chairman of
+  - chairperson
+  - ceo of
+  - director general
+  - president of
+  - prime minister of
+  - passed away
+  - obituary
+  - secretary-general
+  - sworn in
+  CA_INDICES_REPORTS:
+  - index
+  - ranked
+  - ranking
+  - report
+  - niti aayog
+  - undp
+  - world bank
+  - imf
+  - wef
+  - world economic forum
+  - swachh survekshan
+  - hunger
+  - happiness
+  - press freedom
+  - innovation
+  - henley
+  - gender gap
+  - sdg india
+  - sipri
+  - multidimensional poverty
+  CA_SCI_SPACE_DEFENCE:
+  - isro
+  - nasa
+  - chandrayaan
+  - aditya-l1
+  - gaganyaan
+  - spadex
+  - pslv
+  - gslv
+  - lvm3
+  - satellite
+  - spacecraft
+  - drdo
+  - missile
+  - agni
+  - brahmos
+  - naval
+  - 'ins '
+  - submarine
+  - aircraft carrier
+  - exercise
+  - yudh abhyas
+  - malabar
+  - indiaai
+  - supercomputer
+  - quantum
+  - semiconductor
+  - samudrayaan
+  - air force
+  - iaf
+  - nuclear fusion
+  - dark side of the moon
+  - defexpo
+  - world space week
+  CA_ENV_CONSERVATION:
+  - ramsar
+  - wetland
+  - biosphere
+  - tiger reserve
+  - wildlife sanctuary
+  - cyclone
+  - cop
+  - isfr
+  - forest cover
+  - net zero
+  - cheetah
+  - kuno
+  - species
+  - red list
+  - iucn
+  - big cat alliance
+  - ibca
+  - blue flag
+  - important bird
+  - bird sanctuary
+  - biodiversity
+  - glacier
+  - plant pollinators
+  CA_NATIONAL_SCHEMES:
+  - yojana
+  - scheme
+  - mission
+  - portal
+  - abhiyan
+  - pm-
+  - pradhan mantri
+  - 'pm '
+  - vishwakarma
+  - surya ghar
+  - lakshpati didi
+  - bharatiya nyaya sanhita
+  - bill
+  - act
+  - committee
+  - commission
+  - policy
+  - mother tongue survey
+  - financial literacy
+  - parliament building
+  - senior citizens
+  - panchayati raj day
+  - bharatmala
+  - pvtg
+  - pvgt
+  CA_BOOKS_DAYS_MISC:
+  - book
+  - authored
+  - author of
+  - autobiography
+  - memoir
+  - theme of
+  - international day
+  - world day
+  - national day
+  - diwas
+  - unesco
+  - gi tag
+  - geographical indication
