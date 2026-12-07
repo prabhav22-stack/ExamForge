@@ -136,12 +136,22 @@ def generate_hierarchy_ranking_pdf(master_json_path: Path, output_pdf_path: Path
     story: List[Any] = []
     texam = master["target_exam"]
     dims = master["registry_dimensions"]
+    wp25 = master.get("wp25_stage3_hardening", {})
+    n_eff_unw = float(wp25.get("n_eff_unweighted", wp25.get("n_eff_cycles", 6.0)))
+    n_eff_kish = float(wp25.get("n_eff_kish_decayed", n_eff_unw))
+
+    # Optional Round 3 classification / CI / subtopic BSS metadata (if present on disk)
+    r3_path = master_json_path.parent / "round3_audit_report.json"
+    r3_meta = json.loads(r3_path.read_text(encoding="utf-8")) if r3_path.exists() else {}
+    r3_unit_map = {u["unit_id"]: u for u in r3_meta.get("p3_unit_classifications", [])}
+    r3_st_map = {s["subtopic_id"]: s for s in r3_meta.get("p3_subtopic_classifications", [])}
 
     story.append(Paragraph("72nd BPSC Prelims: Subject, Unit & Subtopic Weighting Guide", st_title))
     story.append(Paragraph(
         f"Target Exam: {texam['name']} ({texam['exam_date']}) | "
         f"{dims['dynamic_subject_count']} Subjects -> {dims['dynamic_unit_count']} Units -> {dims['dynamic_subtopic_count']} Subtopics | "
-        f"Total Conserved Questions: {master['subject_forecast']['expected_sum']:.2f}",
+        f"Conserved Qs: {master['subject_forecast']['expected_sum']:.2f} | "
+        f"N_eff={n_eff_unw:.1f} (Kish ESS={n_eff_kish:.4f})",
         st_sub,
     ))
     story.append(Spacer(1, 6))
@@ -183,11 +193,15 @@ def generate_hierarchy_ranking_pdf(master_json_path: Path, output_pdf_path: Path
     story.append(_styled_tbl(subj_rows, [32, 205, 65, 58, 85, 50, 45]))
     story.append(Spacer(1, 6))
     story.append(Paragraph(
-        "Display Policy (D2): Expected Qs at Subject, Unit, and Subtopic levels use deterministic largest-remainder (Hamilton) rounding at 2 dp so each hierarchy level sums to exactly 150.00.",
+        "Display Policy (D2/P7): Expected Qs at Subject, Unit, and Subtopic levels use deterministic hierarchical largest-remainder rounding at 2 dp so every level sums to exactly 150.00.",
         st_cell,
     ))
     story.append(Paragraph(
-        "Precision & Tie Note (D5): Subtopic P(>=1) is displayed to 2 dp as an exploratory indicator (OOS Brier=0.233, near coin-flip); units ranked #2–#13 have overlapping 80% rank intervals [Rank_Q10, Rank_Q90] and are statistical ties.",
+        "Tier Cutoffs (P7): Tier S (>=1.25 Q), Tier A (0.95-1.25 Q), Tier B (0.70-0.95 Q), Tier C (<0.70 Q). Boundaries are heuristic thresholds vs +/-0.4 Q sampling noise; '*' marks subtopics whose 80% bootstrap CI crosses a cutoff.",
+        st_cell,
+    ))
+    story.append(Paragraph(
+        "Calibration & Precision Notes (P5/P6): Subtopic P(>=1) Brier Skill Score <= 0 (near coin-flip); guide displays coarse Presence buckets (Likely >=0.70 / Possible >=0.40 / Unlikely <0.40), keeping exploratory probabilities in JSON only. Under overdispersion/paired noise, empirical 80% NegBin PI coverage drops below 70% (treat [Q10, Q90] as lower bounds). Units ranked #2-#13 have overlapping rank intervals and are statistical ties; only INFORMATIVE-ROBUST units are reliable anchors.",
         st_cell,
     ))
     story.append(Spacer(1, 6))
@@ -215,7 +229,7 @@ def generate_hierarchy_ranking_pdf(master_json_path: Path, output_pdf_path: Path
         unit_disp_map = {str(u["unit_id"]): uqd for u, uqd in zip(s_units, unit_disp_qs)}
 
         # Compact Subject-Level Unit Ranking Table
-        u_ov_rows: List[List[Any]] = [["#", "Unit ID", "Unit Name", "Exp Q", "Share", "Rank [Q10,Q90]", "P(Top15)", "P(>=1)", "Booklet Refs"]]
+        u_ov_rows: List[List[Any]] = [["#", "Unit ID", "Unit Name", "Exp Q", "Share", "Rank [Q10,Q90]", "P(Top15)", "P(>=1)", "Reliability", "Booklet Refs"]]
         for u_rank, u in enumerate(s_units, 1):
             uid = str(u["unit_id"])
             br = unit_brief_map.get(uid, {})
@@ -225,6 +239,9 @@ def generate_hierarchy_ranking_pdf(master_json_path: Path, output_pdf_path: Path
             uq = unit_disp_map[uid]
             rk_band = f"[{u.get('rank_q10', '-')}, {u.get('rank_q90', '-')}]" if "rank_q10" in u else f"[{u['q10']:.0f}, {u['q90']:.0f}]"
             p_t15 = f"{float(u.get('prob_top_15', 0.0)):.2f}" if "prob_top_15" in u else "-"
+            r3_u = r3_unit_map.get(uid, {})
+            rel_lbl = str(r3_u.get("reliability_class", "INFO-ROBUST" if float(u.get("data_weight", 0.0)) >= 0.7 else "PRIOR-DRIVEN"))
+            rel_lbl = rel_lbl.replace("INFORMATIVE-ROBUST", "INFO-ROBUST")
             u_ov_rows.append([
                 _p(str(u_rank), st_cell_bold),
                 _p(uid, st_cell),
@@ -234,9 +251,10 @@ def generate_hierarchy_ranking_pdf(master_json_path: Path, output_pdf_path: Path
                 _p(rk_band, st_cell),
                 _p(p_t15, st_cell),
                 _p(f"{u['prob_ge_1']:.2f}", st_cell),
+                _p(rel_lbl, st_cell),
                 _p(cite_str, st_cell),
             ])
-        story.append(_styled_tbl(u_ov_rows, [18, 98, 114, 34, 34, 52, 36, 36, 118], header_bg="#1E3A8A"))
+        story.append(_styled_tbl(u_ov_rows, [16, 86, 102, 32, 32, 48, 34, 34, 52, 104], header_bg="#1E3A8A"))
         story.append(Spacer(1, 8))
 
         # Within each Unit: Ranked Subtopics Table
@@ -258,7 +276,7 @@ def generate_hierarchy_ranking_pdf(master_json_path: Path, output_pdf_path: Path
                 key=lambda x: (-float(x["expected_q_reconciled"]), -float(x["prob_bb_ge_1"]), str(x["subtopic_id"])),
             )
             st_disp_qs = _largest_remainder_round([float(r["expected_q_reconciled"]) for r in sts], uq, 2)
-            st_rows: List[List[Any]] = [["#", "Subtopic ID", "Subtopic Name", "Tier", "Exp Q", "P(>=1)", "Booklet Citations / Prep"]]
+            st_rows: List[List[Any]] = [["#", "Subtopic ID", "Subtopic Name", "Tier", "Exp Q", "Presence", "Booklet Citations / Prep"]]
             for st_rank, (r, eq_st_disp) in enumerate(zip(sts, st_disp_qs), 1):
                 eq_st_raw = float(r["expected_q_reconciled"])
                 if eq_st_raw >= 1.25:
@@ -269,16 +287,24 @@ def generate_hierarchy_ranking_pdf(master_json_path: Path, output_pdf_path: Path
                     tier_short = "Tier B"
                 else:
                     tier_short = "Tier C"
+                r3_st = r3_st_map.get(str(r["subtopic_id"]), {})
+                if r3_st.get("is_tier_boundary", False):
+                    tier_short = f"{tier_short}*"
+                p_val = float(r["prob_bb_ge_1"])
+                pres_bucket = str(r.get("prob_bb_bucket") or ("Likely" if p_val >= 0.70 else ("Possible" if p_val >= 0.40 else "Unlikely")))
+                st_name = str(r["subtopic_name"])
+                if int(r.get("raw_total_count_all", 0)) == 0:
+                    st_name = f"{st_name} [Prior-driven, no data]"
                 st_cite = str(r.get("booklet_citations", "") or "").strip()
                 if st_cite in {"", "nan", "NaN", "None"}:
                     st_cite = "EXTERNAL_PREP"
                 st_rows.append([
                     _p(str(st_rank), st_cell_bold),
                     _p(r["subtopic_id"], st_cell),
-                    _p(r["subtopic_name"], st_cell),
+                    _p(st_name, st_cell),
                     _p(tier_short, st_cell),
                     _p(f"{eq_st_disp:.2f}", st_cell_bold),
-                    _p(f"{float(r['prob_bb_ge_1']):.2f}", st_cell),
+                    _p(pres_bucket, st_cell),
                     _p(st_cite, st_cell),
                 ])
 

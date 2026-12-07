@@ -1,0 +1,3136 @@
+{
+  "p1_independent_reimpl": {
+    "max_weight_diff": 4.952954490988759e-09,
+    "ess_diff": 3.4963596462489477e-09,
+    "kish_ess_reimpl": 5.611496,
+    "max_subject_diff": 4.553410875018926e-07,
+    "max_unit_S_u_diff": 4.1201069223006925e-09,
+    "max_E_eff_diff": 1.7374386374058304e-09,
+    "max_unit_gp_diff": 2.920883979129485e-09,
+    "max_unit_bb_diff": 3.429869055437962e-09,
+    "sample_5_units": [
+      {
+        "unit_id": "BHR_HISTORY_CULTURE",
+        "diff_S_u": 0.0,
+        "diff_E_eff": 0.0,
+        "diff_gp_mean": 0.0,
+        "diff_bb_prob": 0.0
+      },
+      {
+        "unit_id": "ECO_EXTERNAL_AGRI_SCHEMES",
+        "diff_S_u": 0.0,
+        "diff_E_eff": 0.0,
+        "diff_gp_mean": 0.0,
+        "diff_bb_prob": 0.0
+      },
+      {
+        "unit_id": "SCI_BIO_HUMAN_PHYS_NUTRITION",
+        "diff_S_u": 0.0,
+        "diff_E_eff": 0.0,
+        "diff_gp_mean": 0.0,
+        "diff_bb_prob": 0.0
+      },
+      {
+        "unit_id": "HIS_REFORMS_PRESS_EDUCATION",
+        "diff_S_u": 0.0,
+        "diff_E_eff": 0.0,
+        "diff_gp_mean": 0.0,
+        "diff_bb_prob": 0.0
+      },
+      {
+        "unit_id": "CA_BOOKS_DAYS_MISC",
+        "diff_S_u": 0.0,
+        "diff_E_eff": 0.0,
+        "diff_gp_mean": 0.0,
+        "diff_bb_prob": 0.0
+      }
+    ],
+    "passed_1e_6": true
+  },
+  "p2_base_parity": {
+    "max_unit_diff": 0.0,
+    "max_subtopic_diff": 0.0,
+    "n_sweeps": 35
+  },
+  "p3_unit_classifications": [
+    {
+      "unit_id": "HIS_ANCIENT",
+      "subject_id": "HISTORY",
+      "base_exp_q": 5.5992,
+      "prior_only_exp_q": 4.2198,
+      "data_weight": 0.5796,
+      "boot_80_ci": [
+        5.902,
+        7.3
+      ],
+      "max_delta_exp_q": 0.7319,
+      "max_rank_shift": 2,
+      "rank_band": [
+        1,
+        4
+      ],
+      "worst_sweep": "noise=0.2_seed=43",
+      "ci_excludes_prior": true,
+      "reliability_class": "INFORMATIVE-ROBUST"
+    },
+    {
+      "unit_id": "HIS_MEDIEVAL",
+      "subject_id": "HISTORY",
+      "base_exp_q": 4.0567,
+      "prior_only_exp_q": 4.2198,
+      "data_weight": 0.5796,
+      "boot_80_ci": [
+        3.393,
+        4.697
+      ],
+      "max_delta_exp_q": 0.3956,
+      "max_rank_shift": 5,
+      "rank_band": [
+        7,
+        16
+      ],
+      "worst_sweep": "noise=0.2_seed=43",
+      "ci_excludes_prior": false,
+      "reliability_class": "PRIOR-DRIVEN"
+    },
+    {
+      "unit_id": "HIS_COLONIAL_EXPANSION_1857",
+      "subject_id": "HISTORY",
+      "base_exp_q": 3.059,
+      "prior_only_exp_q": 4.2198,
+      "data_weight": 0.5796,
+      "boot_80_ci": [
+        1.516,
+        3.379
+      ],
+      "max_delta_exp_q": 0.9245,
+      "max_rank_shift": 15,
+      "rank_band": [
+        11,
+        35
+      ],
+      "worst_sweep": "noise=0.2_seed=42",
+      "ci_excludes_prior": true,
+      "reliability_class": "FRAGILE"
+    },
+    {
+      "unit_id": "HIS_REFORMS_PRESS_EDUCATION",
+      "subject_id": "HISTORY",
+      "base_exp_q": 4.4017,
+      "prior_only_exp_q": 4.2198,
+      "data_weight": 0.5796,
+      "boot_80_ci": [
+        2.878,
+        5.133
+      ],
+      "max_delta_exp_q": 0.6378,
+      "max_rank_shift": 9,
+      "rank_band": [
+        4,
+        15
+      ],
+      "worst_sweep": "noise=0.2_seed=42",
+      "ci_excludes_prior": false,
+      "reliability_class": "FRAGILE"
+    },
+    {
+      "unit_id": "HIS_INC_SWADESHI_REV",
+      "subject_id": "HISTORY",
+      "base_exp_q": 3.5982,
+      "prior_only_exp_q": 4.2198,
+      "data_weight": 0.5796,
+      "boot_80_ci": [
+        2.687,
+        3.863
+      ],
+      "max_delta_exp_q": 0.5401,
+      "max_rank_shift": 8,
+      "rank_band": [
+        9,
+        23
+      ],
+      "worst_sweep": "noise=0.2_seed=45",
+      "ci_excludes_prior": true,
+      "reliability_class": "FRAGILE"
+    },
+    {
+      "unit_id": "HIS_GANDHIAN_MASS_MOVEMENTS",
+      "subject_id": "HISTORY",
+      "base_exp_q": 4.2213,
+      "prior_only_exp_q": 4.2198,
+      "data_weight": 0.5796,
+      "boot_80_ci": [
+        3.266,
+        5.509
+      ],
+      "max_delta_exp_q": 0.6688,
+      "max_rank_shift": 9,
+      "rank_band": [
+        6,
+        19
+      ],
+      "worst_sweep": "noise=0.2_seed=44",
+      "ci_excludes_prior": false,
+      "reliability_class": "FRAGILE"
+    },
+    {
+      "unit_id": "HIS_CONSTITUTIONAL_SUBHAS_INDEP",
+      "subject_id": "HISTORY",
+      "base_exp_q": 4.456,
+      "prior_only_exp_q": 4.2198,
+      "data_weight": 0.5796,
+      "boot_80_ci": [
+        3.398,
+        5.3
+      ],
+      "max_delta_exp_q": 0.5762,
+      "max_rank_shift": 9,
+      "rank_band": [
+        5,
+        14
+      ],
+      "worst_sweep": "noise=0.2_seed=43",
+      "ci_excludes_prior": false,
+      "reliability_class": "FRAGILE"
+    },
+    {
+      "unit_id": "HIS_PEASANT_TRIBAL_BIHAR",
+      "subject_id": "HISTORY",
+      "base_exp_q": 4.3666,
+      "prior_only_exp_q": 4.2198,
+      "data_weight": 0.5796,
+      "boot_80_ci": [
+        3.513,
+        6.197
+      ],
+      "max_delta_exp_q": 0.3647,
+      "max_rank_shift": 4,
+      "rank_band": [
+        4,
+        12
+      ],
+      "worst_sweep": "noise=0.1_seed=46",
+      "ci_excludes_prior": false,
+      "reliability_class": "PRIOR-DRIVEN"
+    },
+    {
+      "unit_id": "GEO_PHYSICAL",
+      "subject_id": "GEOGRAPHY",
+      "base_exp_q": 3.9608,
+      "prior_only_exp_q": 4.5562,
+      "data_weight": 0.5796,
+      "boot_80_ci": [
+        2.201,
+        4.847
+      ],
+      "max_delta_exp_q": 0.6663,
+      "max_rank_shift": 8,
+      "rank_band": [
+        6,
+        21
+      ],
+      "worst_sweep": "noise=0.2_seed=46",
+      "ci_excludes_prior": false,
+      "reliability_class": "FRAGILE"
+    },
+    {
+      "unit_id": "GEO_INDIAN",
+      "subject_id": "GEOGRAPHY",
+      "base_exp_q": 5.6232,
+      "prior_only_exp_q": 4.5562,
+      "data_weight": 0.5796,
+      "boot_80_ci": [
+        5.539,
+        6.821
+      ],
+      "max_delta_exp_q": 0.8489,
+      "max_rank_shift": 2,
+      "rank_band": [
+        1,
+        4
+      ],
+      "worst_sweep": "noise=0.2_seed=46",
+      "ci_excludes_prior": true,
+      "reliability_class": "INFORMATIVE-ROBUST"
+    },
+    {
+      "unit_id": "GEO_WORLD_MAPPING",
+      "subject_id": "GEOGRAPHY",
+      "base_exp_q": 4.3879,
+      "prior_only_exp_q": 4.5562,
+      "data_weight": 0.5796,
+      "boot_80_ci": [
+        2.849,
+        5.084
+      ],
+      "max_delta_exp_q": 0.4653,
+      "max_rank_shift": 4,
+      "rank_band": [
+        3,
+        10
+      ],
+      "worst_sweep": "noise=0.2_seed=46",
+      "ci_excludes_prior": false,
+      "reliability_class": "PRIOR-DRIVEN"
+    },
+    {
+      "unit_id": "GEO_MINERALS_ENV",
+      "subject_id": "GEOGRAPHY",
+      "base_exp_q": 4.2528,
+      "prior_only_exp_q": 4.5562,
+      "data_weight": 0.5796,
+      "boot_80_ci": [
+        3.189,
+        4.432
+      ],
+      "max_delta_exp_q": 0.455,
+      "max_rank_shift": 4,
+      "rank_band": [
+        5,
+        13
+      ],
+      "worst_sweep": "noise=0.2_seed=42",
+      "ci_excludes_prior": true,
+      "reliability_class": "INFORMATIVE-ROBUST"
+    },
+    {
+      "unit_id": "POL_CONSTITUTION_RIGHTS",
+      "subject_id": "POLITY",
+      "base_exp_q": 4.1082,
+      "prior_only_exp_q": 3.293,
+      "data_weight": 0.6368,
+      "boot_80_ci": [
+        3.24,
+        5.754
+      ],
+      "max_delta_exp_q": 0.4806,
+      "max_rank_shift": 6,
+      "rank_band": [
+        5,
+        16
+      ],
+      "worst_sweep": "revert_127_groq_overrides",
+      "ci_excludes_prior": false,
+      "reliability_class": "FRAGILE"
+    },
+    {
+      "unit_id": "POL_PARLIAMENT_EXEC",
+      "subject_id": "POLITY",
+      "base_exp_q": 3.843,
+      "prior_only_exp_q": 3.293,
+      "data_weight": 0.6368,
+      "boot_80_ci": [
+        2.849,
+        5.073
+      ],
+      "max_delta_exp_q": 0.7038,
+      "max_rank_shift": 10,
+      "rank_band": [
+        8,
+        25
+      ],
+      "worst_sweep": "noise=0.2_seed=44",
+      "ci_excludes_prior": false,
+      "reliability_class": "FRAGILE"
+    },
+    {
+      "unit_id": "POL_FED_JUDICIARY_EMERG",
+      "subject_id": "POLITY",
+      "base_exp_q": 2.4411,
+      "prior_only_exp_q": 3.293,
+      "data_weight": 0.6368,
+      "boot_80_ci": [
+        1.347,
+        2.521
+      ],
+      "max_delta_exp_q": 0.6234,
+      "max_rank_shift": 8,
+      "rank_band": [
+        29,
+        41
+      ],
+      "worst_sweep": "noise=0.2_seed=43",
+      "ci_excludes_prior": true,
+      "reliability_class": "FRAGILE"
+    },
+    {
+      "unit_id": "POL_LOCAL_BODIES_COMMISSIONS",
+      "subject_id": "POLITY",
+      "base_exp_q": 2.7798,
+      "prior_only_exp_q": 3.293,
+      "data_weight": 0.6368,
+      "boot_80_ci": [
+        1.833,
+        3.21
+      ],
+      "max_delta_exp_q": 0.3885,
+      "max_rank_shift": 10,
+      "rank_band": [
+        25,
+        36
+      ],
+      "worst_sweep": "noise=0.2_seed=42",
+      "ci_excludes_prior": true,
+      "reliability_class": "FRAGILE"
+    },
+    {
+      "unit_id": "ECO_MACRO_MONETARY",
+      "subject_id": "ECONOMY",
+      "base_exp_q": 3.3433,
+      "prior_only_exp_q": 3.4075,
+      "data_weight": 0.5796,
+      "boot_80_ci": [
+        2.023,
+        4.249
+      ],
+      "max_delta_exp_q": 0.3147,
+      "max_rank_shift": 7,
+      "rank_band": [
+        16,
+        28
+      ],
+      "worst_sweep": "revert_127_groq_overrides",
+      "ci_excludes_prior": false,
+      "reliability_class": "FRAGILE"
+    },
+    {
+      "unit_id": "ECO_FISCAL_PLANNING",
+      "subject_id": "ECONOMY",
+      "base_exp_q": 3.3681,
+      "prior_only_exp_q": 3.4075,
+      "data_weight": 0.5796,
+      "boot_80_ci": [
+        2.518,
+        4.338
+      ],
+      "max_delta_exp_q": 0.4316,
+      "max_rank_shift": 8,
+      "rank_band": [
+        16,
+        30
+      ],
+      "worst_sweep": "noise=0.2_seed=44",
+      "ci_excludes_prior": false,
+      "reliability_class": "FRAGILE"
+    },
+    {
+      "unit_id": "ECO_EXTERNAL_AGRI_SCHEMES",
+      "subject_id": "ECONOMY",
+      "base_exp_q": 3.5111,
+      "prior_only_exp_q": 3.4075,
+      "data_weight": 0.5796,
+      "boot_80_ci": [
+        2.388,
+        4.552
+      ],
+      "max_delta_exp_q": 0.5955,
+      "max_rank_shift": 6,
+      "rank_band": [
+        13,
+        24
+      ],
+      "worst_sweep": "noise=0.2_seed=46",
+      "ci_excludes_prior": false,
+      "reliability_class": "FRAGILE"
+    },
+    {
+      "unit_id": "SCI_PHY_MECHANICS_HEAT_SOUND",
+      "subject_id": "SCIENCE",
+      "base_exp_q": 4.0037,
+      "prior_only_exp_q": 3.1156,
+      "data_weight": 0.5796,
+      "boot_80_ci": [
+        3.564,
+        5.692
+      ],
+      "max_delta_exp_q": 0.56,
+      "max_rank_shift": 8,
+      "rank_band": [
+        10,
+        21
+      ],
+      "worst_sweep": "noise=0.1_seed=42",
+      "ci_excludes_prior": true,
+      "reliability_class": "FRAGILE"
+    },
+    {
+      "unit_id": "SCI_PHY_OPTICS_MODERN",
+      "subject_id": "SCIENCE",
+      "base_exp_q": 2.8513,
+      "prior_only_exp_q": 3.1156,
+      "data_weight": 0.5796,
+      "boot_80_ci": [
+        2.18,
+        3.174
+      ],
+      "max_delta_exp_q": 0.2234,
+      "max_rank_shift": 4,
+      "rank_band": [
+        28,
+        36
+      ],
+      "worst_sweep": "noise=0.05_seed=44",
+      "ci_excludes_prior": false,
+      "reliability_class": "PRIOR-DRIVEN"
+    },
+    {
+      "unit_id": "SCI_PHY_ELEC_MAG_UNITS",
+      "subject_id": "SCIENCE",
+      "base_exp_q": 2.9226,
+      "prior_only_exp_q": 3.1156,
+      "data_weight": 0.5796,
+      "boot_80_ci": [
+        1.874,
+        3.539
+      ],
+      "max_delta_exp_q": 0.3879,
+      "max_rank_shift": 7,
+      "rank_band": [
+        25,
+        38
+      ],
+      "worst_sweep": "noise=0.2_seed=43",
+      "ci_excludes_prior": false,
+      "reliability_class": "FRAGILE"
+    },
+    {
+      "unit_id": "SCI_CHEM_ATOMIC_PHYSICAL",
+      "subject_id": "SCIENCE",
+      "base_exp_q": 2.9274,
+      "prior_only_exp_q": 3.1156,
+      "data_weight": 0.5796,
+      "boot_80_ci": [
+        2.155,
+        3.721
+      ],
+      "max_delta_exp_q": 0.4764,
+      "max_rank_shift": 8,
+      "rank_band": [
+        22,
+        36
+      ],
+      "worst_sweep": "noise=0.2_seed=45",
+      "ci_excludes_prior": false,
+      "reliability_class": "FRAGILE"
+    },
+    {
+      "unit_id": "SCI_CHEM_ACIDS_METALS_ALLOYS",
+      "subject_id": "SCIENCE",
+      "base_exp_q": 3.6403,
+      "prior_only_exp_q": 3.1156,
+      "data_weight": 0.5796,
+      "boot_80_ci": [
+        2.744,
+        5.514
+      ],
+      "max_delta_exp_q": 0.5095,
+      "max_rank_shift": 9,
+      "rank_band": [
+        12,
+        25
+      ],
+      "worst_sweep": "noise=0.2_seed=43",
+      "ci_excludes_prior": false,
+      "reliability_class": "FRAGILE"
+    },
+    {
+      "unit_id": "SCI_CHEM_ORGANIC_EVERYDAY",
+      "subject_id": "SCIENCE",
+      "base_exp_q": 2.9862,
+      "prior_only_exp_q": 3.1156,
+      "data_weight": 0.5796,
+      "boot_80_ci": [
+        2.351,
+        3.676
+      ],
+      "max_delta_exp_q": 0.4135,
+      "max_rank_shift": 9,
+      "rank_band": [
+        23,
+        37
+      ],
+      "worst_sweep": "noise=0.2_seed=45",
+      "ci_excludes_prior": false,
+      "reliability_class": "FRAGILE"
+    },
+    {
+      "unit_id": "SCI_BIO_CELL_BOTANY_GENETICS",
+      "subject_id": "SCIENCE",
+      "base_exp_q": 3.1775,
+      "prior_only_exp_q": 3.1156,
+      "data_weight": 0.5796,
+      "boot_80_ci": [
+        2.532,
+        3.847
+      ],
+      "max_delta_exp_q": 0.4616,
+      "max_rank_shift": 8,
+      "rank_band": [
+        17,
+        30
+      ],
+      "worst_sweep": "noise=0.2_seed=45",
+      "ci_excludes_prior": false,
+      "reliability_class": "FRAGILE"
+    },
+    {
+      "unit_id": "SCI_BIO_HUMAN_PHYS_NUTRITION",
+      "subject_id": "SCIENCE",
+      "base_exp_q": 3.2011,
+      "prior_only_exp_q": 3.1156,
+      "data_weight": 0.5796,
+      "boot_80_ci": [
+        2.34,
+        4.548
+      ],
+      "max_delta_exp_q": 0.4512,
+      "max_rank_shift": 10,
+      "rank_band": [
+        17,
+        34
+      ],
+      "worst_sweep": "noise=0.1_seed=44",
+      "ci_excludes_prior": false,
+      "reliability_class": "FRAGILE"
+    },
+    {
+      "unit_id": "SCI_BIO_DISEASES_APPLIED",
+      "subject_id": "SCIENCE",
+      "base_exp_q": 2.3299,
+      "prior_only_exp_q": 3.1156,
+      "data_weight": 0.5796,
+      "boot_80_ci": [
+        1.181,
+        2.356
+      ],
+      "max_delta_exp_q": 0.5358,
+      "max_rank_shift": 6,
+      "rank_band": [
+        33,
+        42
+      ],
+      "worst_sweep": "noise=0.2_seed=43",
+      "ci_excludes_prior": true,
+      "reliability_class": "FRAGILE"
+    },
+    {
+      "unit_id": "MA_ARITHMETIC_WORD_PROBLEMS",
+      "subject_id": "MENTAL_ABILITY",
+      "base_exp_q": 3.4335,
+      "prior_only_exp_q": 4.7647,
+      "data_weight": 0.5796,
+      "boot_80_ci": [
+        2.018,
+        3.366
+      ],
+      "max_delta_exp_q": 1.005,
+      "max_rank_shift": 12,
+      "rank_band": [
+        8,
+        29
+      ],
+      "worst_sweep": "noise=0.2_seed=44",
+      "ci_excludes_prior": true,
+      "reliability_class": "FRAGILE"
+    },
+    {
+      "unit_id": "MA_REASONING_ALGEBRA_GEOM",
+      "subject_id": "MENTAL_ABILITY",
+      "base_exp_q": 6.0959,
+      "prior_only_exp_q": 4.7647,
+      "data_weight": 0.5796,
+      "boot_80_ci": [
+        6.062,
+        7.658
+      ],
+      "max_delta_exp_q": 1.0065,
+      "max_rank_shift": 2,
+      "rank_band": [
+        1,
+        3
+      ],
+      "worst_sweep": "noise=0.2_seed=44",
+      "ci_excludes_prior": true,
+      "reliability_class": "FRAGILE"
+    },
+    {
+      "unit_id": "BHR_HISTORY_CULTURE",
+      "subject_id": "BIHAR_SPECIAL",
+      "base_exp_q": 3.0128,
+      "prior_only_exp_q": 3.6142,
+      "data_weight": 0.6866,
+      "boot_80_ci": [
+        1.877,
+        4.055
+      ],
+      "max_delta_exp_q": 0.7358,
+      "max_rank_shift": 13,
+      "rank_band": [
+        20,
+        40
+      ],
+      "worst_sweep": "revert_127_groq_overrides",
+      "ci_excludes_prior": false,
+      "reliability_class": "FRAGILE"
+    },
+    {
+      "unit_id": "BHR_GEO_AGRO_MINERALS",
+      "subject_id": "BIHAR_SPECIAL",
+      "base_exp_q": 4.9855,
+      "prior_only_exp_q": 3.6142,
+      "data_weight": 0.6866,
+      "boot_80_ci": [
+        4.724,
+        6.886
+      ],
+      "max_delta_exp_q": 0.7062,
+      "max_rank_shift": 7,
+      "rank_band": [
+        3,
+        11
+      ],
+      "worst_sweep": "noise=0.2_seed=43",
+      "ci_excludes_prior": true,
+      "reliability_class": "FRAGILE"
+    },
+    {
+      "unit_id": "BHR_CENSUS_DISTRICTS_ADMIN",
+      "subject_id": "BIHAR_SPECIAL",
+      "base_exp_q": 2.8444,
+      "prior_only_exp_q": 3.6142,
+      "data_weight": 0.6866,
+      "boot_80_ci": [
+        1.525,
+        3.371
+      ],
+      "max_delta_exp_q": 0.4105,
+      "max_rank_shift": 11,
+      "rank_band": [
+        23,
+        37
+      ],
+      "worst_sweep": "noise=0.1_seed=42",
+      "ci_excludes_prior": true,
+      "reliability_class": "FRAGILE"
+    },
+    {
+      "unit_id": "CA_NATIONAL_SCHEMES",
+      "subject_id": "CURRENT_AFFAIRS",
+      "base_exp_q": 2.9312,
+      "prior_only_exp_q": 2.621,
+      "data_weight": 0.5796,
+      "boot_80_ci": [
+        2.215,
+        5.0
+      ],
+      "max_delta_exp_q": 0.47,
+      "max_rank_shift": 8,
+      "rank_band": [
+        24,
+        37
+      ],
+      "worst_sweep": "paired_w=1.0",
+      "ci_excludes_prior": false,
+      "reliability_class": "FRAGILE"
+    },
+    {
+      "unit_id": "CA_BIHAR_STATE",
+      "subject_id": "CURRENT_AFFAIRS",
+      "base_exp_q": 2.2938,
+      "prior_only_exp_q": 2.621,
+      "data_weight": 0.5796,
+      "boot_80_ci": [
+        1.68,
+        2.881
+      ],
+      "max_delta_exp_q": 0.4106,
+      "max_rank_shift": 4,
+      "rank_band": [
+        36,
+        43
+      ],
+      "worst_sweep": "noise=0.2_seed=45",
+      "ci_excludes_prior": false,
+      "reliability_class": "PRIOR-DRIVEN"
+    },
+    {
+      "unit_id": "CA_BUDGET_SURVEY",
+      "subject_id": "CURRENT_AFFAIRS",
+      "base_exp_q": 3.4242,
+      "prior_only_exp_q": 2.621,
+      "data_weight": 0.5796,
+      "boot_80_ci": [
+        3.014,
+        5.069
+      ],
+      "max_delta_exp_q": 0.5414,
+      "max_rank_shift": 12,
+      "rank_band": [
+        17,
+        33
+      ],
+      "worst_sweep": "noise=0.2_seed=46",
+      "ci_excludes_prior": true,
+      "reliability_class": "FRAGILE"
+    },
+    {
+      "unit_id": "CA_APPOINTMENTS_PERSONS",
+      "subject_id": "CURRENT_AFFAIRS",
+      "base_exp_q": 2.4408,
+      "prior_only_exp_q": 2.621,
+      "data_weight": 0.5796,
+      "boot_80_ci": [
+        1.681,
+        3.199
+      ],
+      "max_delta_exp_q": 0.6259,
+      "max_rank_shift": 12,
+      "rank_band": [
+        26,
+        42
+      ],
+      "worst_sweep": "noise=0.2_seed=44",
+      "ci_excludes_prior": false,
+      "reliability_class": "FRAGILE"
+    },
+    {
+      "unit_id": "CA_SUMMITS_INTL",
+      "subject_id": "CURRENT_AFFAIRS",
+      "base_exp_q": 2.8458,
+      "prior_only_exp_q": 2.621,
+      "data_weight": 0.5796,
+      "boot_80_ci": [
+        2.014,
+        3.759
+      ],
+      "max_delta_exp_q": 0.3063,
+      "max_rank_shift": 7,
+      "rank_band": [
+        26,
+        37
+      ],
+      "worst_sweep": "noise=0.1_seed=44",
+      "ci_excludes_prior": false,
+      "reliability_class": "FRAGILE"
+    },
+    {
+      "unit_id": "CA_AWARDS_SPORTS",
+      "subject_id": "CURRENT_AFFAIRS",
+      "base_exp_q": 3.4599,
+      "prior_only_exp_q": 2.621,
+      "data_weight": 0.5796,
+      "boot_80_ci": [
+        3.054,
+        5.31
+      ],
+      "max_delta_exp_q": 0.3477,
+      "max_rank_shift": 9,
+      "rank_band": [
+        17,
+        28
+      ],
+      "worst_sweep": "noise=0.2_seed=43",
+      "ci_excludes_prior": true,
+      "reliability_class": "FRAGILE"
+    },
+    {
+      "unit_id": "CA_INDICES_REPORTS",
+      "subject_id": "CURRENT_AFFAIRS",
+      "base_exp_q": 2.19,
+      "prior_only_exp_q": 2.621,
+      "data_weight": 0.5796,
+      "boot_80_ci": [
+        1.502,
+        2.208
+      ],
+      "max_delta_exp_q": 0.5209,
+      "max_rank_shift": 6,
+      "rank_band": [
+        35,
+        42
+      ],
+      "worst_sweep": "noise=0.2_seed=43",
+      "ci_excludes_prior": true,
+      "reliability_class": "FRAGILE"
+    },
+    {
+      "unit_id": "CA_SCI_SPACE_DEFENCE",
+      "subject_id": "CURRENT_AFFAIRS",
+      "base_exp_q": 2.5571,
+      "prior_only_exp_q": 2.621,
+      "data_weight": 0.5796,
+      "boot_80_ci": [
+        1.551,
+        3.511
+      ],
+      "max_delta_exp_q": 0.3817,
+      "max_rank_shift": 5,
+      "rank_band": [
+        32,
+        41
+      ],
+      "worst_sweep": "noise=0.1_seed=46",
+      "ci_excludes_prior": false,
+      "reliability_class": "PRIOR-DRIVEN"
+    },
+    {
+      "unit_id": "CA_ENV_CONSERVATION",
+      "subject_id": "CURRENT_AFFAIRS",
+      "base_exp_q": 2.0607,
+      "prior_only_exp_q": 2.621,
+      "data_weight": 0.5796,
+      "boot_80_ci": [
+        0.854,
+        2.199
+      ],
+      "max_delta_exp_q": 0.3666,
+      "max_rank_shift": 3,
+      "rank_band": [
+        39,
+        43
+      ],
+      "worst_sweep": "noise=0.2_seed=45",
+      "ci_excludes_prior": true,
+      "reliability_class": "INFORMATIVE-ROBUST"
+    },
+    {
+      "unit_id": "CA_BOOKS_DAYS_MISC",
+      "subject_id": "CURRENT_AFFAIRS",
+      "base_exp_q": 2.0063,
+      "prior_only_exp_q": 2.621,
+      "data_weight": 0.5796,
+      "boot_80_ci": [
+        0.683,
+        2.197
+      ],
+      "max_delta_exp_q": 0.3458,
+      "max_rank_shift": 4,
+      "rank_band": [
+        39,
+        43
+      ],
+      "worst_sweep": "noise=0.2_seed=46",
+      "ci_excludes_prior": true,
+      "reliability_class": "INFORMATIVE-ROBUST"
+    }
+  ],
+  "p3_subtopic_classifications": [
+    {
+      "subtopic_id": "HIS_ANC_IVC",
+      "unit_id": "HIS_ANCIENT",
+      "base_exp_q": 1.3682,
+      "prior_only_exp_q": 1.1198,
+      "boot_80_ci": [
+        1.354,
+        2.521
+      ],
+      "max_delta_exp_q": 0.5305,
+      "worst_sweep": "revert_127_groq_overrides",
+      "ci_excludes_prior": true,
+      "is_tier_boundary": false,
+      "reliability_class": "FRAGILE"
+    },
+    {
+      "subtopic_id": "HIS_ANC_VEDIC",
+      "unit_id": "HIS_ANCIENT",
+      "base_exp_q": 0.6413,
+      "prior_only_exp_q": 1.1198,
+      "boot_80_ci": [
+        0.169,
+        0.687
+      ],
+      "max_delta_exp_q": 0.2002,
+      "worst_sweep": "noise=0.1_seed=45",
+      "ci_excludes_prior": true,
+      "is_tier_boundary": false,
+      "reliability_class": "FRAGILE"
+    },
+    {
+      "subtopic_id": "HIS_ANC_BUDDHISM_JAINISM",
+      "unit_id": "HIS_ANCIENT",
+      "base_exp_q": 0.9127,
+      "prior_only_exp_q": 1.1198,
+      "boot_80_ci": [
+        0.505,
+        1.363
+      ],
+      "max_delta_exp_q": 0.1733,
+      "worst_sweep": "noise=0.2_seed=43",
+      "ci_excludes_prior": false,
+      "is_tier_boundary": true,
+      "reliability_class": "FRAGILE"
+    },
+    {
+      "subtopic_id": "HIS_ANC_MAURYA_GUPTA",
+      "unit_id": "HIS_ANCIENT",
+      "base_exp_q": 1.525,
+      "prior_only_exp_q": 1.1198,
+      "boot_80_ci": [
+        1.19,
+        2.704
+      ],
+      "max_delta_exp_q": 0.2377,
+      "worst_sweep": "noise=0.2_seed=45",
+      "ci_excludes_prior": true,
+      "is_tier_boundary": true,
+      "reliability_class": "FRAGILE"
+    },
+    {
+      "subtopic_id": "HIS_ANC_POST_GUPTA_SOUTH",
+      "unit_id": "HIS_ANCIENT",
+      "base_exp_q": 1.152,
+      "prior_only_exp_q": 1.1198,
+      "boot_80_ci": [
+        1.016,
+        1.694
+      ],
+      "max_delta_exp_q": 0.258,
+      "worst_sweep": "noise=0.1_seed=43",
+      "ci_excludes_prior": false,
+      "is_tier_boundary": true,
+      "reliability_class": "FRAGILE"
+    },
+    {
+      "subtopic_id": "HIS_MED_SULTANATE",
+      "unit_id": "HIS_MEDIEVAL",
+      "base_exp_q": 1.3103,
+      "prior_only_exp_q": 1.0142,
+      "boot_80_ci": [
+        1.014,
+        1.865
+      ],
+      "max_delta_exp_q": 0.4325,
+      "worst_sweep": "noise=0.2_seed=44",
+      "ci_excludes_prior": false,
+      "is_tier_boundary": true,
+      "reliability_class": "FRAGILE"
+    },
+    {
+      "subtopic_id": "HIS_MED_MUGHAL_SHER",
+      "unit_id": "HIS_MEDIEVAL",
+      "base_exp_q": 1.6141,
+      "prior_only_exp_q": 1.0142,
+      "boot_80_ci": [
+        1.351,
+        2.537
+      ],
+      "max_delta_exp_q": 0.3584,
+      "worst_sweep": "noise=0.2_seed=46",
+      "ci_excludes_prior": true,
+      "is_tier_boundary": false,
+      "reliability_class": "FRAGILE"
+    },
+    {
+      "subtopic_id": "HIS_MED_VIJAYANAGARA_MARATHA",
+      "unit_id": "HIS_MEDIEVAL",
+      "base_exp_q": 0.619,
+      "prior_only_exp_q": 1.0142,
+      "boot_80_ci": [
+        0.167,
+        0.671
+      ],
+      "max_delta_exp_q": 0.2642,
+      "worst_sweep": "noise=0.2_seed=42",
+      "ci_excludes_prior": true,
+      "is_tier_boundary": false,
+      "reliability_class": "FRAGILE"
+    },
+    {
+      "subtopic_id": "HIS_MED_BHAKTI_SUFI",
+      "unit_id": "HIS_MEDIEVAL",
+      "base_exp_q": 0.5133,
+      "prior_only_exp_q": 1.0142,
+      "boot_80_ci": [
+        0.0,
+        0.505
+      ],
+      "max_delta_exp_q": 0.4839,
+      "worst_sweep": "noise=0.2_seed=43",
+      "ci_excludes_prior": true,
+      "is_tier_boundary": false,
+      "reliability_class": "FRAGILE"
+    },
+    {
+      "subtopic_id": "HIS_COL_CONQUEST_ACTS",
+      "unit_id": "HIS_COLONIAL_EXPANSION_1857",
+      "base_exp_q": 1.1908,
+      "prior_only_exp_q": 1.0197,
+      "boot_80_ci": [
+        0.5,
+        2.009
+      ],
+      "max_delta_exp_q": 0.4327,
+      "worst_sweep": "revert_127_groq_overrides",
+      "ci_excludes_prior": false,
+      "is_tier_boundary": true,
+      "reliability_class": "FRAGILE"
+    },
+    {
+      "subtopic_id": "HIS_COL_LAND_REVENUE_DRAIN",
+      "unit_id": "HIS_COLONIAL_EXPANSION_1857",
+      "base_exp_q": 0.908,
+      "prior_only_exp_q": 1.0197,
+      "boot_80_ci": [
+        0.167,
+        1.014
+      ],
+      "max_delta_exp_q": 0.4818,
+      "worst_sweep": "noise=0.2_seed=42",
+      "ci_excludes_prior": true,
+      "is_tier_boundary": true,
+      "reliability_class": "FRAGILE"
+    },
+    {
+      "subtopic_id": "HIS_COL_REVOLT_1857",
+      "unit_id": "HIS_COLONIAL_EXPANSION_1857",
+      "base_exp_q": 0.9602,
+      "prior_only_exp_q": 1.0197,
+      "boot_80_ci": [
+        0.336,
+        1.016
+      ],
+      "max_delta_exp_q": 0.4276,
+      "worst_sweep": "noise=0.2_seed=42",
+      "ci_excludes_prior": true,
+      "is_tier_boundary": true,
+      "reliability_class": "FRAGILE"
+    },
+    {
+      "subtopic_id": "HIS_REF_SOCIO_RELIGIOUS",
+      "unit_id": "HIS_REFORMS_PRESS_EDUCATION",
+      "base_exp_q": 1.7788,
+      "prior_only_exp_q": 1.4672,
+      "boot_80_ci": [
+        1.014,
+        2.391
+      ],
+      "max_delta_exp_q": 0.3914,
+      "worst_sweep": "noise=0.1_seed=46",
+      "ci_excludes_prior": false,
+      "is_tier_boundary": true,
+      "reliability_class": "PRIOR-DRIVEN"
+    },
+    {
+      "subtopic_id": "HIS_REF_COLONIAL_EDUCATION",
+      "unit_id": "HIS_REFORMS_PRESS_EDUCATION",
+      "base_exp_q": 1.422,
+      "prior_only_exp_q": 1.4672,
+      "boot_80_ci": [
+        1.018,
+        1.715
+      ],
+      "max_delta_exp_q": 0.3832,
+      "worst_sweep": "noise=0.2_seed=42",
+      "ci_excludes_prior": false,
+      "is_tier_boundary": true,
+      "reliability_class": "FRAGILE"
+    },
+    {
+      "subtopic_id": "HIS_REF_PRESS_VICEROYS",
+      "unit_id": "HIS_REFORMS_PRESS_EDUCATION",
+      "base_exp_q": 1.2009,
+      "prior_only_exp_q": 1.4672,
+      "boot_80_ci": [
+        0.347,
+        1.38
+      ],
+      "max_delta_exp_q": 0.2225,
+      "worst_sweep": "noise=0.2_seed=44",
+      "ci_excludes_prior": true,
+      "is_tier_boundary": true,
+      "reliability_class": "FRAGILE"
+    },
+    {
+      "subtopic_id": "HIS_INC_FOUNDING_MODERATES",
+      "unit_id": "HIS_INC_SWADESHI_REV",
+      "base_exp_q": 1.5358,
+      "prior_only_exp_q": 1.1994,
+      "boot_80_ci": [
+        0.671,
+        2.199
+      ],
+      "max_delta_exp_q": 0.2607,
+      "worst_sweep": "noise=0.2_seed=43",
+      "ci_excludes_prior": false,
+      "is_tier_boundary": true,
+      "reliability_class": "PRIOR-DRIVEN"
+    },
+    {
+      "subtopic_id": "HIS_INC_SWADESHI_SPLITS",
+      "unit_id": "HIS_INC_SWADESHI_REV",
+      "base_exp_q": 1.4563,
+      "prior_only_exp_q": 1.1994,
+      "boot_80_ci": [
+        1.009,
+        2.183
+      ],
+      "max_delta_exp_q": 0.2027,
+      "worst_sweep": "noise=0.1_seed=46",
+      "ci_excludes_prior": false,
+      "is_tier_boundary": true,
+      "reliability_class": "FRAGILE"
+    },
+    {
+      "subtopic_id": "HIS_INC_EARLY_REVOLUTIONARIES",
+      "unit_id": "HIS_INC_SWADESHI_REV",
+      "base_exp_q": 0.6062,
+      "prior_only_exp_q": 1.1994,
+      "boot_80_ci": [
+        0.167,
+        0.667
+      ],
+      "max_delta_exp_q": 0.4052,
+      "worst_sweep": "noise=0.2_seed=45",
+      "ci_excludes_prior": true,
+      "is_tier_boundary": false,
+      "reliability_class": "FRAGILE"
+    },
+    {
+      "subtopic_id": "HIS_GAN_EARLY_KHILAFAT_NCM",
+      "unit_id": "HIS_GANDHIAN_MASS_MOVEMENTS",
+      "base_exp_q": 1.4856,
+      "prior_only_exp_q": 1.4071,
+      "boot_80_ci": [
+        0.84,
+        2.511
+      ],
+      "max_delta_exp_q": 0.2956,
+      "worst_sweep": "noise=0.2_seed=42",
+      "ci_excludes_prior": false,
+      "is_tier_boundary": true,
+      "reliability_class": "PRIOR-DRIVEN"
+    },
+    {
+      "subtopic_id": "HIS_GAN_CDM_DANDI_SALT",
+      "unit_id": "HIS_GANDHIAN_MASS_MOVEMENTS",
+      "base_exp_q": 0.877,
+      "prior_only_exp_q": 1.4071,
+      "boot_80_ci": [
+        0.333,
+        1.5
+      ],
+      "max_delta_exp_q": 0.4703,
+      "worst_sweep": "noise=0.2_seed=46",
+      "ci_excludes_prior": false,
+      "is_tier_boundary": true,
+      "reliability_class": "FRAGILE"
+    },
+    {
+      "subtopic_id": "HIS_GAN_QUIT_INDIA_42",
+      "unit_id": "HIS_GANDHIAN_MASS_MOVEMENTS",
+      "base_exp_q": 1.8587,
+      "prior_only_exp_q": 1.4071,
+      "boot_80_ci": [
+        1.192,
+        2.414
+      ],
+      "max_delta_exp_q": 0.7173,
+      "worst_sweep": "noise=0.2_seed=44",
+      "ci_excludes_prior": false,
+      "is_tier_boundary": true,
+      "reliability_class": "FRAGILE"
+    },
+    {
+      "subtopic_id": "HIS_CON_SIMON_NEHRU_RTC_1935",
+      "unit_id": "HIS_CONSTITUTIONAL_SUBHAS_INDEP",
+      "base_exp_q": 1.2027,
+      "prior_only_exp_q": 1.4853,
+      "boot_80_ci": [
+        0.678,
+        1.69
+      ],
+      "max_delta_exp_q": 0.2496,
+      "worst_sweep": "noise=0.1_seed=43",
+      "ci_excludes_prior": false,
+      "is_tier_boundary": true,
+      "reliability_class": "FRAGILE"
+    },
+    {
+      "subtopic_id": "HIS_CON_HSRA_REVOLUTIONARIES",
+      "unit_id": "HIS_CONSTITUTIONAL_SUBHAS_INDEP",
+      "base_exp_q": 1.1346,
+      "prior_only_exp_q": 1.4853,
+      "boot_80_ci": [
+        0.683,
+        1.349
+      ],
+      "max_delta_exp_q": 0.4254,
+      "worst_sweep": "noise=0.2_seed=45",
+      "ci_excludes_prior": true,
+      "is_tier_boundary": true,
+      "reliability_class": "FRAGILE"
+    },
+    {
+      "subtopic_id": "HIS_CON_SUBHAS_INA_PARTITION",
+      "unit_id": "HIS_CONSTITUTIONAL_SUBHAS_INDEP",
+      "base_exp_q": 2.1187,
+      "prior_only_exp_q": 1.4853,
+      "boot_80_ci": [
+        1.505,
+        2.908
+      ],
+      "max_delta_exp_q": 0.4365,
+      "worst_sweep": "noise=0.2_seed=42",
+      "ci_excludes_prior": true,
+      "is_tier_boundary": false,
+      "reliability_class": "INFORMATIVE-ROBUST"
+    },
+    {
+      "subtopic_id": "HIS_BHR_1857_TRIBAL",
+      "unit_id": "HIS_PEASANT_TRIBAL_BIHAR",
+      "base_exp_q": 1.0015,
+      "prior_only_exp_q": 1.4555,
+      "boot_80_ci": [
+        0.342,
+        1.514
+      ],
+      "max_delta_exp_q": 0.2754,
+      "worst_sweep": "noise=0.1_seed=46",
+      "ci_excludes_prior": false,
+      "is_tier_boundary": true,
+      "reliability_class": "FRAGILE"
+    },
+    {
+      "subtopic_id": "HIS_BHR_CHAMPARAN_KISAN",
+      "unit_id": "HIS_PEASANT_TRIBAL_BIHAR",
+      "base_exp_q": 1.2063,
+      "prior_only_exp_q": 1.4555,
+      "boot_80_ci": [
+        0.847,
+        1.683
+      ],
+      "max_delta_exp_q": 0.1811,
+      "worst_sweep": "noise=0.05_seed=46",
+      "ci_excludes_prior": false,
+      "is_tier_boundary": true,
+      "reliability_class": "FRAGILE"
+    },
+    {
+      "subtopic_id": "HIS_BHR_CONGRESS_SOCIALIST_1942",
+      "unit_id": "HIS_PEASANT_TRIBAL_BIHAR",
+      "base_exp_q": 2.1588,
+      "prior_only_exp_q": 1.4555,
+      "boot_80_ci": [
+        1.865,
+        3.338
+      ],
+      "max_delta_exp_q": 0.3834,
+      "worst_sweep": "noise=0.2_seed=45",
+      "ci_excludes_prior": true,
+      "is_tier_boundary": false,
+      "reliability_class": "INFORMATIVE-ROBUST"
+    },
+    {
+      "subtopic_id": "GEO_PHYS_GEOMORPH",
+      "unit_id": "GEO_PHYSICAL",
+      "base_exp_q": 2.2217,
+      "prior_only_exp_q": 1.3203,
+      "boot_80_ci": [
+        1.352,
+        3.536
+      ],
+      "max_delta_exp_q": 0.4851,
+      "worst_sweep": "noise=0.2_seed=42",
+      "ci_excludes_prior": true,
+      "is_tier_boundary": false,
+      "reliability_class": "INFORMATIVE-ROBUST"
+    },
+    {
+      "subtopic_id": "GEO_PHYS_CLIMATOLOGY",
+      "unit_id": "GEO_PHYSICAL",
+      "base_exp_q": 0.9836,
+      "prior_only_exp_q": 1.3203,
+      "boot_80_ci": [
+        0.333,
+        1.016
+      ],
+      "max_delta_exp_q": 0.4615,
+      "worst_sweep": "noise=0.2_seed=46",
+      "ci_excludes_prior": true,
+      "is_tier_boundary": true,
+      "reliability_class": "FRAGILE"
+    },
+    {
+      "subtopic_id": "GEO_PHYS_OCEANOGRAPHY",
+      "unit_id": "GEO_PHYSICAL",
+      "base_exp_q": 0.7555,
+      "prior_only_exp_q": 1.3203,
+      "boot_80_ci": [
+        0.0,
+        0.842
+      ],
+      "max_delta_exp_q": 0.4347,
+      "worst_sweep": "noise=0.2_seed=44",
+      "ci_excludes_prior": true,
+      "is_tier_boundary": true,
+      "reliability_class": "FRAGILE"
+    },
+    {
+      "subtopic_id": "GEO_IND_PHYSIOGRAPHY_PASSES",
+      "unit_id": "GEO_INDIAN",
+      "base_exp_q": 1.026,
+      "prior_only_exp_q": 1.4058,
+      "boot_80_ci": [
+        0.674,
+        1.352
+      ],
+      "max_delta_exp_q": 0.1477,
+      "worst_sweep": "noise=0.2_seed=42",
+      "ci_excludes_prior": true,
+      "is_tier_boundary": true,
+      "reliability_class": "FRAGILE"
+    },
+    {
+      "subtopic_id": "GEO_IND_DRAINAGE_ISLANDS",
+      "unit_id": "GEO_INDIAN",
+      "base_exp_q": 1.5646,
+      "prior_only_exp_q": 1.4058,
+      "boot_80_ci": [
+        0.863,
+        2.384
+      ],
+      "max_delta_exp_q": 0.3681,
+      "worst_sweep": "noise=0.1_seed=46",
+      "ci_excludes_prior": false,
+      "is_tier_boundary": true,
+      "reliability_class": "FRAGILE"
+    },
+    {
+      "subtopic_id": "GEO_IND_MONSOON_SOILS_CROPS",
+      "unit_id": "GEO_INDIAN",
+      "base_exp_q": 1.1731,
+      "prior_only_exp_q": 1.4058,
+      "boot_80_ci": [
+        0.669,
+        1.539
+      ],
+      "max_delta_exp_q": 0.2152,
+      "worst_sweep": "noise=0.2_seed=43",
+      "ci_excludes_prior": false,
+      "is_tier_boundary": true,
+      "reliability_class": "FRAGILE"
+    },
+    {
+      "subtopic_id": "GEO_IND_DEMOGRAPHICS_CENSUS",
+      "unit_id": "GEO_INDIAN",
+      "base_exp_q": 1.8595,
+      "prior_only_exp_q": 1.4058,
+      "boot_80_ci": [
+        1.845,
+        3.181
+      ],
+      "max_delta_exp_q": 0.5692,
+      "worst_sweep": "revert_127_groq_overrides",
+      "ci_excludes_prior": true,
+      "is_tier_boundary": false,
+      "reliability_class": "INFORMATIVE-ROBUST"
+    },
+    {
+      "subtopic_id": "GEO_WLD_STRAITS_CANALS",
+      "unit_id": "GEO_WORLD_MAPPING",
+      "base_exp_q": 0.9365,
+      "prior_only_exp_q": 1.4626,
+      "boot_80_ci": [
+        0.174,
+        1.021
+      ],
+      "max_delta_exp_q": 0.2137,
+      "worst_sweep": "noise=0.2_seed=42",
+      "ci_excludes_prior": true,
+      "is_tier_boundary": true,
+      "reliability_class": "FRAGILE"
+    },
+    {
+      "subtopic_id": "GEO_WLD_MOUNTAINS_DESERTS",
+      "unit_id": "GEO_WORLD_MAPPING",
+      "base_exp_q": 0.9553,
+      "prior_only_exp_q": 1.4626,
+      "boot_80_ci": [
+        0.333,
+        0.863
+      ],
+      "max_delta_exp_q": 0.3349,
+      "worst_sweep": "noise=0.2_seed=46",
+      "ci_excludes_prior": true,
+      "is_tier_boundary": true,
+      "reliability_class": "FRAGILE"
+    },
+    {
+      "subtopic_id": "GEO_WLD_RIVERS_LAKES_BORDERS",
+      "unit_id": "GEO_WORLD_MAPPING",
+      "base_exp_q": 2.4961,
+      "prior_only_exp_q": 1.4626,
+      "boot_80_ci": [
+        1.878,
+        3.535
+      ],
+      "max_delta_exp_q": 0.3178,
+      "worst_sweep": "noise=0.1_seed=43",
+      "ci_excludes_prior": true,
+      "is_tier_boundary": false,
+      "reliability_class": "INFORMATIVE-ROBUST"
+    },
+    {
+      "subtopic_id": "GEO_MIN_COAL_METAL_ENERGY",
+      "unit_id": "GEO_MINERALS_ENV",
+      "base_exp_q": 1.8408,
+      "prior_only_exp_q": 1.4176,
+      "boot_80_ci": [
+        1.516,
+        2.213
+      ],
+      "max_delta_exp_q": 0.3225,
+      "worst_sweep": "noise=0.2_seed=45",
+      "ci_excludes_prior": true,
+      "is_tier_boundary": false,
+      "reliability_class": "INFORMATIVE-ROBUST"
+    },
+    {
+      "subtopic_id": "GEO_ENV_ECOLOGY_BIODIVERSITY",
+      "unit_id": "GEO_MINERALS_ENV",
+      "base_exp_q": 1.6323,
+      "prior_only_exp_q": 1.4176,
+      "boot_80_ci": [
+        0.84,
+        2.202
+      ],
+      "max_delta_exp_q": 0.3725,
+      "worst_sweep": "noise=0.2_seed=43",
+      "ci_excludes_prior": false,
+      "is_tier_boundary": true,
+      "reliability_class": "PRIOR-DRIVEN"
+    },
+    {
+      "subtopic_id": "GEO_ENV_POLLUTION_TREATIES",
+      "unit_id": "GEO_MINERALS_ENV",
+      "base_exp_q": 0.7798,
+      "prior_only_exp_q": 1.4176,
+      "boot_80_ci": [
+        0.0,
+        1.027
+      ],
+      "max_delta_exp_q": 0.4892,
+      "worst_sweep": "noise=0.2_seed=44",
+      "ci_excludes_prior": true,
+      "is_tier_boundary": true,
+      "reliability_class": "FRAGILE"
+    },
+    {
+      "subtopic_id": "POL_CON_MAKING_PREAMBLE_SCHED",
+      "unit_id": "POL_CONSTITUTION_RIGHTS",
+      "base_exp_q": 2.0585,
+      "prior_only_exp_q": 1.3694,
+      "boot_80_ci": [
+        1.692,
+        3.399
+      ],
+      "max_delta_exp_q": 0.7344,
+      "worst_sweep": "revert_127_groq_overrides",
+      "ci_excludes_prior": true,
+      "is_tier_boundary": false,
+      "reliability_class": "FRAGILE"
+    },
+    {
+      "subtopic_id": "POL_CON_FUNDAMENTAL_RIGHTS",
+      "unit_id": "POL_CONSTITUTION_RIGHTS",
+      "base_exp_q": 1.0049,
+      "prior_only_exp_q": 1.3694,
+      "boot_80_ci": [
+        0.338,
+        1.676
+      ],
+      "max_delta_exp_q": 0.3494,
+      "worst_sweep": "noise=0.1_seed=45",
+      "ci_excludes_prior": false,
+      "is_tier_boundary": true,
+      "reliability_class": "FRAGILE"
+    },
+    {
+      "subtopic_id": "POL_CON_DPSP_DUTIES_AMEND",
+      "unit_id": "POL_CONSTITUTION_RIGHTS",
+      "base_exp_q": 1.0448,
+      "prior_only_exp_q": 1.3694,
+      "boot_80_ci": [
+        0.516,
+        1.208
+      ],
+      "max_delta_exp_q": 0.3385,
+      "worst_sweep": "noise=0.2_seed=42",
+      "ci_excludes_prior": true,
+      "is_tier_boundary": true,
+      "reliability_class": "FRAGILE"
+    },
+    {
+      "subtopic_id": "POL_EXEC_UNION_STATE",
+      "unit_id": "POL_PARLIAMENT_EXEC",
+      "base_exp_q": 1.2741,
+      "prior_only_exp_q": 1.281,
+      "boot_80_ci": [
+        0.847,
+        1.861
+      ],
+      "max_delta_exp_q": 0.3203,
+      "worst_sweep": "noise=0.2_seed=44",
+      "ci_excludes_prior": false,
+      "is_tier_boundary": true,
+      "reliability_class": "FRAGILE"
+    },
+    {
+      "subtopic_id": "POL_PARL_STRUCTURE_BILLS",
+      "unit_id": "POL_PARLIAMENT_EXEC",
+      "base_exp_q": 1.9478,
+      "prior_only_exp_q": 1.281,
+      "boot_80_ci": [
+        1.532,
+        2.897
+      ],
+      "max_delta_exp_q": 0.3583,
+      "worst_sweep": "noise=0.2_seed=42",
+      "ci_excludes_prior": true,
+      "is_tier_boundary": false,
+      "reliability_class": "INFORMATIVE-ROBUST"
+    },
+    {
+      "subtopic_id": "POL_PARL_MOTIONS_COMMITTEES",
+      "unit_id": "POL_PARLIAMENT_EXEC",
+      "base_exp_q": 0.6212,
+      "prior_only_exp_q": 1.281,
+      "boot_80_ci": [
+        0.167,
+        0.674
+      ],
+      "max_delta_exp_q": 0.446,
+      "worst_sweep": "noise=0.2_seed=42",
+      "ci_excludes_prior": true,
+      "is_tier_boundary": false,
+      "reliability_class": "FRAGILE"
+    },
+    {
+      "subtopic_id": "POL_JUD_SUPREME_HIGH_COURTS",
+      "unit_id": "POL_FED_JUDICIARY_EMERG",
+      "base_exp_q": 1.3652,
+      "prior_only_exp_q": 0.8137,
+      "boot_80_ci": [
+        0.847,
+        1.838
+      ],
+      "max_delta_exp_q": 0.2702,
+      "worst_sweep": "noise=0.2_seed=42",
+      "ci_excludes_prior": true,
+      "is_tier_boundary": true,
+      "reliability_class": "FRAGILE"
+    },
+    {
+      "subtopic_id": "POL_FED_CENTRE_STATE_REL",
+      "unit_id": "POL_FED_JUDICIARY_EMERG",
+      "base_exp_q": 0.4021,
+      "prior_only_exp_q": 0.8137,
+      "boot_80_ci": [
+        0.0,
+        0.167
+      ],
+      "max_delta_exp_q": 0.3248,
+      "worst_sweep": "noise=0.2_seed=43",
+      "ci_excludes_prior": true,
+      "is_tier_boundary": false,
+      "reliability_class": "FRAGILE"
+    },
+    {
+      "subtopic_id": "POL_FED_EMERGENCY_PROVISIONS",
+      "unit_id": "POL_FED_JUDICIARY_EMERG",
+      "base_exp_q": 0.6738,
+      "prior_only_exp_q": 0.8137,
+      "boot_80_ci": [
+        0.171,
+        0.836
+      ],
+      "max_delta_exp_q": 0.2781,
+      "worst_sweep": "noise=0.1_seed=46",
+      "ci_excludes_prior": false,
+      "is_tier_boundary": true,
+      "reliability_class": "FRAGILE"
+    },
+    {
+      "subtopic_id": "POL_LOC_PANCHAYAT_MUNI",
+      "unit_id": "POL_LOCAL_BODIES_COMMISSIONS",
+      "base_exp_q": 1.2085,
+      "prior_only_exp_q": 0.9266,
+      "boot_80_ci": [
+        0.838,
+        1.849
+      ],
+      "max_delta_exp_q": 0.1606,
+      "worst_sweep": "noise=0.1_seed=44",
+      "ci_excludes_prior": false,
+      "is_tier_boundary": true,
+      "reliability_class": "PRIOR-DRIVEN"
+    },
+    {
+      "subtopic_id": "POL_BODIES_CONSTITUTIONAL",
+      "unit_id": "POL_LOCAL_BODIES_COMMISSIONS",
+      "base_exp_q": 1.0776,
+      "prior_only_exp_q": 0.9266,
+      "boot_80_ci": [
+        0.5,
+        1.676
+      ],
+      "max_delta_exp_q": 0.3147,
+      "worst_sweep": "noise=0.2_seed=43",
+      "ci_excludes_prior": false,
+      "is_tier_boundary": true,
+      "reliability_class": "FRAGILE"
+    },
+    {
+      "subtopic_id": "POL_BODIES_STATUTORY_REFORMS",
+      "unit_id": "POL_LOCAL_BODIES_COMMISSIONS",
+      "base_exp_q": 0.4938,
+      "prior_only_exp_q": 0.9266,
+      "boot_80_ci": [
+        0.0,
+        0.342
+      ],
+      "max_delta_exp_q": 0.3967,
+      "worst_sweep": "noise=0.1_seed=43",
+      "ci_excludes_prior": true,
+      "is_tier_boundary": false,
+      "reliability_class": "FRAGILE"
+    },
+    {
+      "subtopic_id": "ECO_MAC_NATIONAL_INCOME",
+      "unit_id": "ECO_MACRO_MONETARY",
+      "base_exp_q": 1.3523,
+      "prior_only_exp_q": 0.8358,
+      "boot_80_ci": [
+        1.011,
+        2.042
+      ],
+      "max_delta_exp_q": 0.3458,
+      "worst_sweep": "revert_127_groq_overrides",
+      "ci_excludes_prior": true,
+      "is_tier_boundary": true,
+      "reliability_class": "FRAGILE"
+    },
+    {
+      "subtopic_id": "ECO_MAC_INFLATION_INDICES",
+      "unit_id": "ECO_MACRO_MONETARY",
+      "base_exp_q": 0.3936,
+      "prior_only_exp_q": 0.8358,
+      "boot_80_ci": [
+        0.0,
+        0.338
+      ],
+      "max_delta_exp_q": 0.3819,
+      "worst_sweep": "noise=0.2_seed=44",
+      "ci_excludes_prior": true,
+      "is_tier_boundary": false,
+      "reliability_class": "FRAGILE"
+    },
+    {
+      "subtopic_id": "ECO_MAC_RBI_MONETARY_TOOLS",
+      "unit_id": "ECO_MACRO_MONETARY",
+      "base_exp_q": 0.8631,
+      "prior_only_exp_q": 0.8358,
+      "boot_80_ci": [
+        0.338,
+        1.037
+      ],
+      "max_delta_exp_q": 0.1942,
+      "worst_sweep": "noise=0.1_seed=45",
+      "ci_excludes_prior": false,
+      "is_tier_boundary": true,
+      "reliability_class": "FRAGILE"
+    },
+    {
+      "subtopic_id": "ECO_MAC_BANKING_REGULATORS",
+      "unit_id": "ECO_MACRO_MONETARY",
+      "base_exp_q": 0.7343,
+      "prior_only_exp_q": 0.8358,
+      "boot_80_ci": [
+        0.336,
+        1.18
+      ],
+      "max_delta_exp_q": 0.2535,
+      "worst_sweep": "noise=0.2_seed=43",
+      "ci_excludes_prior": false,
+      "is_tier_boundary": true,
+      "reliability_class": "FRAGILE"
+    },
+    {
+      "subtopic_id": "ECO_FIS_PUBLIC_FINANCE_BUDGET",
+      "unit_id": "ECO_FISCAL_PLANNING",
+      "base_exp_q": 0.9481,
+      "prior_only_exp_q": 0.842,
+      "boot_80_ci": [
+        0.678,
+        1.34
+      ],
+      "max_delta_exp_q": 0.1403,
+      "worst_sweep": "noise=0.05_seed=46",
+      "ci_excludes_prior": false,
+      "is_tier_boundary": true,
+      "reliability_class": "FRAGILE"
+    },
+    {
+      "subtopic_id": "ECO_FIS_TAXATION_GST",
+      "unit_id": "ECO_FISCAL_PLANNING",
+      "base_exp_q": 0.4699,
+      "prior_only_exp_q": 0.842,
+      "boot_80_ci": [
+        0.0,
+        0.509
+      ],
+      "max_delta_exp_q": 0.3714,
+      "worst_sweep": "noise=0.1_seed=45",
+      "ci_excludes_prior": true,
+      "is_tier_boundary": false,
+      "reliability_class": "FRAGILE"
+    },
+    {
+      "subtopic_id": "ECO_FIS_FIVE_YEAR_PLANS",
+      "unit_id": "ECO_FISCAL_PLANNING",
+      "base_exp_q": 0.8898,
+      "prior_only_exp_q": 0.842,
+      "boot_80_ci": [
+        0.505,
+        1.505
+      ],
+      "max_delta_exp_q": 0.3257,
+      "worst_sweep": "noise=0.2_seed=46",
+      "ci_excludes_prior": false,
+      "is_tier_boundary": true,
+      "reliability_class": "FRAGILE"
+    },
+    {
+      "subtopic_id": "ECO_FIS_POVERTY_UNEMPLOYMENT",
+      "unit_id": "ECO_FISCAL_PLANNING",
+      "base_exp_q": 1.0602,
+      "prior_only_exp_q": 0.842,
+      "boot_80_ci": [
+        0.667,
+        1.53
+      ],
+      "max_delta_exp_q": 0.3567,
+      "worst_sweep": "noise=0.2_seed=44",
+      "ci_excludes_prior": false,
+      "is_tier_boundary": true,
+      "reliability_class": "FRAGILE"
+    },
+    {
+      "subtopic_id": "ECO_EXT_BOP_FOREX_LPG",
+      "unit_id": "ECO_EXTERNAL_AGRI_SCHEMES",
+      "base_exp_q": 0.9971,
+      "prior_only_exp_q": 1.1704,
+      "boot_80_ci": [
+        0.34,
+        1.52
+      ],
+      "max_delta_exp_q": 0.3011,
+      "worst_sweep": "tier3_bm25_up_tfidf_dn_20pct",
+      "ci_excludes_prior": false,
+      "is_tier_boundary": true,
+      "reliability_class": "FRAGILE"
+    },
+    {
+      "subtopic_id": "ECO_EXT_INTL_INSTITUTIONS",
+      "unit_id": "ECO_EXTERNAL_AGRI_SCHEMES",
+      "base_exp_q": 0.6096,
+      "prior_only_exp_q": 1.1704,
+      "boot_80_ci": [
+        0.167,
+        0.521
+      ],
+      "max_delta_exp_q": 0.386,
+      "worst_sweep": "noise=0.2_seed=46",
+      "ci_excludes_prior": true,
+      "is_tier_boundary": false,
+      "reliability_class": "FRAGILE"
+    },
+    {
+      "subtopic_id": "ECO_EXT_AGRI_IND_INFRA",
+      "unit_id": "ECO_EXTERNAL_AGRI_SCHEMES",
+      "base_exp_q": 1.9044,
+      "prior_only_exp_q": 1.1704,
+      "boot_80_ci": [
+        1.541,
+        2.852
+      ],
+      "max_delta_exp_q": 0.3835,
+      "worst_sweep": "noise=0.1_seed=44",
+      "ci_excludes_prior": true,
+      "is_tier_boundary": false,
+      "reliability_class": "INFORMATIVE-ROBUST"
+    },
+    {
+      "subtopic_id": "SCI_PHY_MECHANICS_GRAVITY",
+      "unit_id": "SCI_PHY_MECHANICS_HEAT_SOUND",
+      "base_exp_q": 1.7973,
+      "prior_only_exp_q": 1.0009,
+      "boot_80_ci": [
+        1.505,
+        3.222
+      ],
+      "max_delta_exp_q": 0.4703,
+      "worst_sweep": "noise=0.2_seed=45",
+      "ci_excludes_prior": true,
+      "is_tier_boundary": false,
+      "reliability_class": "FRAGILE"
+    },
+    {
+      "subtopic_id": "SCI_PHY_FLUIDS_PROPERTIES",
+      "unit_id": "SCI_PHY_MECHANICS_HEAT_SOUND",
+      "base_exp_q": 0.4646,
+      "prior_only_exp_q": 1.0009,
+      "boot_80_ci": [
+        0.167,
+        0.509
+      ],
+      "max_delta_exp_q": 0.1627,
+      "worst_sweep": "noise=0.2_seed=42",
+      "ci_excludes_prior": true,
+      "is_tier_boundary": false,
+      "reliability_class": "INFORMATIVE-ROBUST"
+    },
+    {
+      "subtopic_id": "SCI_PHY_HEAT_THERMODYNAMICS",
+      "unit_id": "SCI_PHY_MECHANICS_HEAT_SOUND",
+      "base_exp_q": 0.973,
+      "prior_only_exp_q": 1.0009,
+      "boot_80_ci": [
+        0.5,
+        2.023
+      ],
+      "max_delta_exp_q": 0.4035,
+      "worst_sweep": "noise=0.2_seed=44",
+      "ci_excludes_prior": false,
+      "is_tier_boundary": true,
+      "reliability_class": "FRAGILE"
+    },
+    {
+      "subtopic_id": "SCI_PHY_SOUND_WAVES",
+      "unit_id": "SCI_PHY_MECHANICS_HEAT_SOUND",
+      "base_exp_q": 0.7688,
+      "prior_only_exp_q": 1.0009,
+      "boot_80_ci": [
+        0.34,
+        1.171
+      ],
+      "max_delta_exp_q": 0.4212,
+      "worst_sweep": "noise=0.2_seed=45",
+      "ci_excludes_prior": false,
+      "is_tier_boundary": true,
+      "reliability_class": "FRAGILE"
+    },
+    {
+      "subtopic_id": "SCI_PHY_OPTICS_MIRRORS_LENSES",
+      "unit_id": "SCI_PHY_OPTICS_MODERN",
+      "base_exp_q": 1.3277,
+      "prior_only_exp_q": 0.9504,
+      "boot_80_ci": [
+        0.678,
+        1.875
+      ],
+      "max_delta_exp_q": 0.2076,
+      "worst_sweep": "noise=0.2_seed=42",
+      "ci_excludes_prior": false,
+      "is_tier_boundary": true,
+      "reliability_class": "FRAGILE"
+    },
+    {
+      "subtopic_id": "SCI_PHY_EYE_WAVE_OPTICS",
+      "unit_id": "SCI_PHY_OPTICS_MODERN",
+      "base_exp_q": 0.8463,
+      "prior_only_exp_q": 0.9504,
+      "boot_80_ci": [
+        0.5,
+        1.334
+      ],
+      "max_delta_exp_q": 0.2013,
+      "worst_sweep": "noise=0.05_seed=43",
+      "ci_excludes_prior": false,
+      "is_tier_boundary": true,
+      "reliability_class": "FRAGILE"
+    },
+    {
+      "subtopic_id": "SCI_PHY_MODERN_SEMI",
+      "unit_id": "SCI_PHY_OPTICS_MODERN",
+      "base_exp_q": 0.6774,
+      "prior_only_exp_q": 0.9504,
+      "boot_80_ci": [
+        0.333,
+        0.838
+      ],
+      "max_delta_exp_q": 0.2267,
+      "worst_sweep": "noise=0.2_seed=42",
+      "ci_excludes_prior": true,
+      "is_tier_boundary": true,
+      "reliability_class": "FRAGILE"
+    },
+    {
+      "subtopic_id": "SCI_PHY_SI_UNITS_INSTRUMENTS",
+      "unit_id": "SCI_PHY_ELEC_MAG_UNITS",
+      "base_exp_q": 1.0773,
+      "prior_only_exp_q": 0.9742,
+      "boot_80_ci": [
+        0.676,
+        1.365
+      ],
+      "max_delta_exp_q": 0.3387,
+      "worst_sweep": "noise=0.2_seed=46",
+      "ci_excludes_prior": false,
+      "is_tier_boundary": true,
+      "reliability_class": "FRAGILE"
+    },
+    {
+      "subtopic_id": "SCI_PHY_ELECTRICITY_CIRCUITS",
+      "unit_id": "SCI_PHY_ELEC_MAG_UNITS",
+      "base_exp_q": 0.8431,
+      "prior_only_exp_q": 0.9742,
+      "boot_80_ci": [
+        0.343,
+        1.18
+      ],
+      "max_delta_exp_q": 0.3319,
+      "worst_sweep": "noise=0.2_seed=46",
+      "ci_excludes_prior": false,
+      "is_tier_boundary": true,
+      "reliability_class": "FRAGILE"
+    },
+    {
+      "subtopic_id": "SCI_PHY_MAGNETISM_EM_DEVICES",
+      "unit_id": "SCI_PHY_ELEC_MAG_UNITS",
+      "base_exp_q": 1.0022,
+      "prior_only_exp_q": 0.9742,
+      "boot_80_ci": [
+        0.507,
+        1.356
+      ],
+      "max_delta_exp_q": 0.2688,
+      "worst_sweep": "noise=0.1_seed=46",
+      "ci_excludes_prior": false,
+      "is_tier_boundary": true,
+      "reliability_class": "FRAGILE"
+    },
+    {
+      "subtopic_id": "SCI_CHEM_ATOMIC_STRUCTURE",
+      "unit_id": "SCI_CHEM_ATOMIC_PHYSICAL",
+      "base_exp_q": 1.1639,
+      "prior_only_exp_q": 0.9758,
+      "boot_80_ci": [
+        0.833,
+        2.0
+      ],
+      "max_delta_exp_q": 0.2777,
+      "worst_sweep": "revert_127_groq_overrides",
+      "ci_excludes_prior": false,
+      "is_tier_boundary": true,
+      "reliability_class": "FRAGILE"
+    },
+    {
+      "subtopic_id": "SCI_CHEM_BONDING_PERIODIC",
+      "unit_id": "SCI_CHEM_ATOMIC_PHYSICAL",
+      "base_exp_q": 0.7873,
+      "prior_only_exp_q": 0.9758,
+      "boot_80_ci": [
+        0.333,
+        1.183
+      ],
+      "max_delta_exp_q": 0.2478,
+      "worst_sweep": "noise=0.2_seed=46",
+      "ci_excludes_prior": false,
+      "is_tier_boundary": true,
+      "reliability_class": "FRAGILE"
+    },
+    {
+      "subtopic_id": "SCI_CHEM_PHYSICAL_STATES_SOLUTIONS",
+      "unit_id": "SCI_CHEM_ATOMIC_PHYSICAL",
+      "base_exp_q": 0.9762,
+      "prior_only_exp_q": 0.9758,
+      "boot_80_ci": [
+        0.5,
+        1.365
+      ],
+      "max_delta_exp_q": 0.24,
+      "worst_sweep": "noise=0.2_seed=42",
+      "ci_excludes_prior": false,
+      "is_tier_boundary": true,
+      "reliability_class": "FRAGILE"
+    },
+    {
+      "subtopic_id": "SCI_CHEM_ACIDS_BASES_SALTS",
+      "unit_id": "SCI_CHEM_ACIDS_METALS_ALLOYS",
+      "base_exp_q": 1.6273,
+      "prior_only_exp_q": 1.2134,
+      "boot_80_ci": [
+        1.516,
+        2.537
+      ],
+      "max_delta_exp_q": 0.2865,
+      "worst_sweep": "noise=0.2_seed=42",
+      "ci_excludes_prior": true,
+      "is_tier_boundary": false,
+      "reliability_class": "INFORMATIVE-ROBUST"
+    },
+    {
+      "subtopic_id": "SCI_CHEM_METALS_METALLURGY",
+      "unit_id": "SCI_CHEM_ACIDS_METALS_ALLOYS",
+      "base_exp_q": 1.1765,
+      "prior_only_exp_q": 1.2134,
+      "boot_80_ci": [
+        0.847,
+        1.84
+      ],
+      "max_delta_exp_q": 0.2652,
+      "worst_sweep": "noise=0.2_seed=45",
+      "ci_excludes_prior": false,
+      "is_tier_boundary": true,
+      "reliability_class": "FRAGILE"
+    },
+    {
+      "subtopic_id": "SCI_CHEM_ALLOYS_CORROSION",
+      "unit_id": "SCI_CHEM_ACIDS_METALS_ALLOYS",
+      "base_exp_q": 0.8365,
+      "prior_only_exp_q": 1.2134,
+      "boot_80_ci": [
+        0.174,
+        1.349
+      ],
+      "max_delta_exp_q": 0.1796,
+      "worst_sweep": "noise=0.05_seed=44",
+      "ci_excludes_prior": false,
+      "is_tier_boundary": true,
+      "reliability_class": "FRAGILE"
+    },
+    {
+      "subtopic_id": "SCI_CHEM_CARBON_ORGANIC",
+      "unit_id": "SCI_CHEM_ORGANIC_EVERYDAY",
+      "base_exp_q": 1.2511,
+      "prior_only_exp_q": 0.9954,
+      "boot_80_ci": [
+        1.009,
+        1.692
+      ],
+      "max_delta_exp_q": 0.2454,
+      "worst_sweep": "noise=0.2_seed=45",
+      "ci_excludes_prior": true,
+      "is_tier_boundary": true,
+      "reliability_class": "FRAGILE"
+    },
+    {
+      "subtopic_id": "SCI_CHEM_FUELS_POLYMERS",
+      "unit_id": "SCI_CHEM_ORGANIC_EVERYDAY",
+      "base_exp_q": 0.8251,
+      "prior_only_exp_q": 0.9954,
+      "boot_80_ci": [
+        0.338,
+        1.18
+      ],
+      "max_delta_exp_q": 0.1613,
+      "worst_sweep": "noise=0.1_seed=42",
+      "ci_excludes_prior": false,
+      "is_tier_boundary": true,
+      "reliability_class": "FRAGILE"
+    },
+    {
+      "subtopic_id": "SCI_CHEM_FERTILIZERS_EVERYDAY",
+      "unit_id": "SCI_CHEM_ORGANIC_EVERYDAY",
+      "base_exp_q": 0.9101,
+      "prior_only_exp_q": 0.9954,
+      "boot_80_ci": [
+        0.671,
+        1.016
+      ],
+      "max_delta_exp_q": 0.3128,
+      "worst_sweep": "noise=0.05_seed=44",
+      "ci_excludes_prior": false,
+      "is_tier_boundary": true,
+      "reliability_class": "FRAGILE"
+    },
+    {
+      "subtopic_id": "SCI_BIO_CELL_GENETICS_BIOTECH",
+      "unit_id": "SCI_BIO_CELL_BOTANY_GENETICS",
+      "base_exp_q": 1.0292,
+      "prior_only_exp_q": 1.5887,
+      "boot_80_ci": [
+        0.507,
+        1.183
+      ],
+      "max_delta_exp_q": 0.264,
+      "worst_sweep": "noise=0.2_seed=46",
+      "ci_excludes_prior": true,
+      "is_tier_boundary": true,
+      "reliability_class": "FRAGILE"
+    },
+    {
+      "subtopic_id": "SCI_BIO_PLANT_BOTANY",
+      "unit_id": "SCI_BIO_CELL_BOTANY_GENETICS",
+      "base_exp_q": 2.1483,
+      "prior_only_exp_q": 1.5887,
+      "boot_80_ci": [
+        1.836,
+        2.877
+      ],
+      "max_delta_exp_q": 0.44,
+      "worst_sweep": "noise=0.2_seed=42",
+      "ci_excludes_prior": true,
+      "is_tier_boundary": false,
+      "reliability_class": "INFORMATIVE-ROBUST"
+    },
+    {
+      "subtopic_id": "SCI_BIO_HUMAN_DIGESTION_NUTRITION",
+      "unit_id": "SCI_BIO_HUMAN_PHYS_NUTRITION",
+      "base_exp_q": 1.1333,
+      "prior_only_exp_q": 1.067,
+      "boot_80_ci": [
+        0.509,
+        2.353
+      ],
+      "max_delta_exp_q": 0.1787,
+      "worst_sweep": "half_life=None",
+      "ci_excludes_prior": false,
+      "is_tier_boundary": true,
+      "reliability_class": "FRAGILE"
+    },
+    {
+      "subtopic_id": "SCI_BIO_BLOOD_CIRC_EXCRETION",
+      "unit_id": "SCI_BIO_HUMAN_PHYS_NUTRITION",
+      "base_exp_q": 0.9847,
+      "prior_only_exp_q": 1.067,
+      "boot_80_ci": [
+        0.338,
+        1.366
+      ],
+      "max_delta_exp_q": 0.548,
+      "worst_sweep": "noise=0.1_seed=44",
+      "ci_excludes_prior": false,
+      "is_tier_boundary": true,
+      "reliability_class": "FRAGILE"
+    },
+    {
+      "subtopic_id": "SCI_BIO_NERVOUS_ENDOCRINE",
+      "unit_id": "SCI_BIO_HUMAN_PHYS_NUTRITION",
+      "base_exp_q": 1.0832,
+      "prior_only_exp_q": 1.067,
+      "boot_80_ci": [
+        0.667,
+        1.685
+      ],
+      "max_delta_exp_q": 0.3376,
+      "worst_sweep": "noise=0.2_seed=45",
+      "ci_excludes_prior": false,
+      "is_tier_boundary": true,
+      "reliability_class": "FRAGILE"
+    },
+    {
+      "subtopic_id": "SCI_BIO_MICROBIAL_DISEASES",
+      "unit_id": "SCI_BIO_DISEASES_APPLIED",
+      "base_exp_q": 0.8882,
+      "prior_only_exp_q": 0.7766,
+      "boot_80_ci": [
+        0.5,
+        0.859
+      ],
+      "max_delta_exp_q": 0.3348,
+      "worst_sweep": "noise=0.2_seed=43",
+      "ci_excludes_prior": false,
+      "is_tier_boundary": true,
+      "reliability_class": "FRAGILE"
+    },
+    {
+      "subtopic_id": "SCI_BIO_GENETIC_DEFICIENCY_ENV",
+      "unit_id": "SCI_BIO_DISEASES_APPLIED",
+      "base_exp_q": 0.5956,
+      "prior_only_exp_q": 0.7766,
+      "boot_80_ci": [
+        0.167,
+        0.511
+      ],
+      "max_delta_exp_q": 0.4316,
+      "worst_sweep": "noise=0.2_seed=44",
+      "ci_excludes_prior": true,
+      "is_tier_boundary": false,
+      "reliability_class": "FRAGILE"
+    },
+    {
+      "subtopic_id": "SCI_BIO_IMMUNITY_VACCINES_BIOAPP",
+      "unit_id": "SCI_BIO_DISEASES_APPLIED",
+      "base_exp_q": 0.846,
+      "prior_only_exp_q": 0.7766,
+      "boot_80_ci": [
+        0.333,
+        1.18
+      ],
+      "max_delta_exp_q": 0.2018,
+      "worst_sweep": "noise=0.2_seed=44",
+      "ci_excludes_prior": false,
+      "is_tier_boundary": true,
+      "reliability_class": "FRAGILE"
+    },
+    {
+      "subtopic_id": "MA_ARITH_PERCENT_PROFIT",
+      "unit_id": "MA_ARITHMETIC_WORD_PROBLEMS",
+      "base_exp_q": 1.1785,
+      "prior_only_exp_q": 1.1445,
+      "boot_80_ci": [
+        0.505,
+        1.505
+      ],
+      "max_delta_exp_q": 0.6504,
+      "worst_sweep": "noise=0.2_seed=43",
+      "ci_excludes_prior": false,
+      "is_tier_boundary": true,
+      "reliability_class": "FRAGILE"
+    },
+    {
+      "subtopic_id": "MA_ARITH_RATIO_AVERAGE_MIXTURE",
+      "unit_id": "MA_ARITHMETIC_WORD_PROBLEMS",
+      "base_exp_q": 0.831,
+      "prior_only_exp_q": 1.1445,
+      "boot_80_ci": [
+        0.167,
+        0.681
+      ],
+      "max_delta_exp_q": 0.3919,
+      "worst_sweep": "noise=0.2_seed=46",
+      "ci_excludes_prior": true,
+      "is_tier_boundary": false,
+      "reliability_class": "FRAGILE"
+    },
+    {
+      "subtopic_id": "MA_ARITH_WORK_PIPES_TSD",
+      "unit_id": "MA_ARITHMETIC_WORD_PROBLEMS",
+      "base_exp_q": 1.4239,
+      "prior_only_exp_q": 1.1445,
+      "boot_80_ci": [
+        0.833,
+        1.69
+      ],
+      "max_delta_exp_q": 0.3177,
+      "worst_sweep": "noise=0.2_seed=44",
+      "ci_excludes_prior": false,
+      "is_tier_boundary": true,
+      "reliability_class": "FRAGILE"
+    },
+    {
+      "subtopic_id": "MA_REAS_SERIES_CODING_LOGIC",
+      "unit_id": "MA_REASONING_ALGEBRA_GEOM",
+      "base_exp_q": 1.9659,
+      "prior_only_exp_q": 1.524,
+      "boot_80_ci": [
+        1.361,
+        3.402
+      ],
+      "max_delta_exp_q": 0.5118,
+      "worst_sweep": "noise=0.2_seed=44",
+      "ci_excludes_prior": false,
+      "is_tier_boundary": false,
+      "reliability_class": "FRAGILE"
+    },
+    {
+      "subtopic_id": "MA_REAS_PUZZLES_CLOCK_CAL",
+      "unit_id": "MA_REASONING_ALGEBRA_GEOM",
+      "base_exp_q": 2.1606,
+      "prior_only_exp_q": 1.524,
+      "boot_80_ci": [
+        1.685,
+        3.273
+      ],
+      "max_delta_exp_q": 0.3985,
+      "worst_sweep": "noise=0.2_seed=46",
+      "ci_excludes_prior": true,
+      "is_tier_boundary": false,
+      "reliability_class": "INFORMATIVE-ROBUST"
+    },
+    {
+      "subtopic_id": "MA_ALG_NUMBER_TRIG_PROB",
+      "unit_id": "MA_REASONING_ALGEBRA_GEOM",
+      "base_exp_q": 1.0512,
+      "prior_only_exp_q": 1.524,
+      "boot_80_ci": [
+        0.514,
+        1.84
+      ],
+      "max_delta_exp_q": 0.2557,
+      "worst_sweep": "noise=0.2_seed=45",
+      "ci_excludes_prior": false,
+      "is_tier_boundary": true,
+      "reliability_class": "FRAGILE"
+    },
+    {
+      "subtopic_id": "MA_GEOM_MENSURATION_TRIG",
+      "unit_id": "MA_REASONING_ALGEBRA_GEOM",
+      "base_exp_q": 0.9182,
+      "prior_only_exp_q": 1.524,
+      "boot_80_ci": [
+        0.5,
+        1.347
+      ],
+      "max_delta_exp_q": 0.1826,
+      "worst_sweep": "paired_w=0.0",
+      "ci_excludes_prior": true,
+      "is_tier_boundary": true,
+      "reliability_class": "FRAGILE"
+    },
+    {
+      "subtopic_id": "BHR_HC_ART_ARCH",
+      "unit_id": "BHR_HISTORY_CULTURE",
+      "base_exp_q": 1.6156,
+      "prior_only_exp_q": 1.0043,
+      "boot_80_ci": [
+        1.014,
+        3.345
+      ],
+      "max_delta_exp_q": 0.5805,
+      "worst_sweep": "revert_127_groq_overrides",
+      "ci_excludes_prior": true,
+      "is_tier_boundary": true,
+      "reliability_class": "FRAGILE"
+    },
+    {
+      "subtopic_id": "BHR_HC_FAIRS_LANG_LIT",
+      "unit_id": "BHR_HISTORY_CULTURE",
+      "base_exp_q": 0.6573,
+      "prior_only_exp_q": 1.0043,
+      "boot_80_ci": [
+        0.152,
+        0.521
+      ],
+      "max_delta_exp_q": 0.2976,
+      "worst_sweep": "noise=0.2_seed=44",
+      "ci_excludes_prior": true,
+      "is_tier_boundary": false,
+      "reliability_class": "FRAGILE"
+    },
+    {
+      "subtopic_id": "BHR_HC_PERSONALITIES_INST",
+      "unit_id": "BHR_HISTORY_CULTURE",
+      "base_exp_q": 0.74,
+      "prior_only_exp_q": 1.0043,
+      "boot_80_ci": [
+        0.174,
+        0.833
+      ],
+      "max_delta_exp_q": 0.2901,
+      "worst_sweep": "noise=0.2_seed=45",
+      "ci_excludes_prior": true,
+      "is_tier_boundary": true,
+      "reliability_class": "FRAGILE"
+    },
+    {
+      "subtopic_id": "BHR_GEO_PHYSIO_SOILS",
+      "unit_id": "BHR_GEO_AGRO_MINERALS",
+      "base_exp_q": 1.141,
+      "prior_only_exp_q": 1.6618,
+      "boot_80_ci": [
+        0.842,
+        1.354
+      ],
+      "max_delta_exp_q": 0.1506,
+      "worst_sweep": "noise=0.1_seed=46",
+      "ci_excludes_prior": true,
+      "is_tier_boundary": true,
+      "reliability_class": "FRAGILE"
+    },
+    {
+      "subtopic_id": "BHR_GEO_RIVERS_LAKES_RESERVES",
+      "unit_id": "BHR_GEO_AGRO_MINERALS",
+      "base_exp_q": 1.8752,
+      "prior_only_exp_q": 1.6618,
+      "boot_80_ci": [
+        1.542,
+        2.856
+      ],
+      "max_delta_exp_q": 0.4432,
+      "worst_sweep": "noise=0.2_seed=46",
+      "ci_excludes_prior": false,
+      "is_tier_boundary": false,
+      "reliability_class": "PRIOR-DRIVEN"
+    },
+    {
+      "subtopic_id": "BHR_GEO_AGRO_GI_MINERALS",
+      "unit_id": "BHR_GEO_AGRO_MINERALS",
+      "base_exp_q": 1.9692,
+      "prior_only_exp_q": 1.6618,
+      "boot_80_ci": [
+        1.502,
+        3.671
+      ],
+      "max_delta_exp_q": 0.4955,
+      "worst_sweep": "noise=0.2_seed=44",
+      "ci_excludes_prior": false,
+      "is_tier_boundary": false,
+      "reliability_class": "FRAGILE"
+    },
+    {
+      "subtopic_id": "BHR_CEN_DEMOGRAPHICS_2011",
+      "unit_id": "BHR_CENSUS_DISTRICTS_ADMIN",
+      "base_exp_q": 1.0156,
+      "prior_only_exp_q": 0.9481,
+      "boot_80_ci": [
+        0.345,
+        1.505
+      ],
+      "max_delta_exp_q": 0.2125,
+      "worst_sweep": "noise=0.1_seed=45",
+      "ci_excludes_prior": false,
+      "is_tier_boundary": true,
+      "reliability_class": "FRAGILE"
+    },
+    {
+      "subtopic_id": "BHR_CEN_DISTRICTS_DIVISIONS",
+      "unit_id": "BHR_CENSUS_DISTRICTS_ADMIN",
+      "base_exp_q": 0.637,
+      "prior_only_exp_q": 0.9481,
+      "boot_80_ci": [
+        0.167,
+        0.671
+      ],
+      "max_delta_exp_q": 0.2224,
+      "worst_sweep": "noise=0.05_seed=46",
+      "ci_excludes_prior": true,
+      "is_tier_boundary": false,
+      "reliability_class": "FRAGILE"
+    },
+    {
+      "subtopic_id": "BHR_ADM_STATIC_POLITY",
+      "unit_id": "BHR_CENSUS_DISTRICTS_ADMIN",
+      "base_exp_q": 1.1918,
+      "prior_only_exp_q": 0.9481,
+      "boot_80_ci": [
+        0.507,
+        1.835
+      ],
+      "max_delta_exp_q": 0.3746,
+      "worst_sweep": "noise=0.1_seed=44",
+      "ci_excludes_prior": false,
+      "is_tier_boundary": true,
+      "reliability_class": "FRAGILE"
+    },
+    {
+      "subtopic_id": "CA_NAT_WELFARE_SCHEMES",
+      "unit_id": "CA_NATIONAL_SCHEMES",
+      "base_exp_q": 0.9583,
+      "prior_only_exp_q": 0.9771,
+      "boot_80_ci": [
+        0.5,
+        2.0
+      ],
+      "max_delta_exp_q": 0.4632,
+      "worst_sweep": "revert_127_groq_overrides",
+      "ci_excludes_prior": false,
+      "is_tier_boundary": true,
+      "reliability_class": "FRAGILE"
+    },
+    {
+      "subtopic_id": "CA_NAT_DIGITAL_INFRA",
+      "unit_id": "CA_NATIONAL_SCHEMES",
+      "base_exp_q": 0.8684,
+      "prior_only_exp_q": 0.9771,
+      "boot_80_ci": [
+        0.5,
+        1.194
+      ],
+      "max_delta_exp_q": 0.2566,
+      "worst_sweep": "noise=0.1_seed=43",
+      "ci_excludes_prior": false,
+      "is_tier_boundary": true,
+      "reliability_class": "FRAGILE"
+    },
+    {
+      "subtopic_id": "CA_NAT_BILLS_ACTS_COMMS",
+      "unit_id": "CA_NATIONAL_SCHEMES",
+      "base_exp_q": 1.1044,
+      "prior_only_exp_q": 0.9771,
+      "boot_80_ci": [
+        0.667,
+        2.347
+      ],
+      "max_delta_exp_q": 0.269,
+      "worst_sweep": "paired_w=1.0",
+      "ci_excludes_prior": false,
+      "is_tier_boundary": true,
+      "reliability_class": "FRAGILE"
+    },
+    {
+      "subtopic_id": "CA_BHR_SCHEMES_GOVERNANCE",
+      "unit_id": "CA_BIHAR_STATE",
+      "base_exp_q": 0.8631,
+      "prior_only_exp_q": 0.7646,
+      "boot_80_ci": [
+        0.345,
+        1.667
+      ],
+      "max_delta_exp_q": 0.2161,
+      "worst_sweep": "tier3_bm25_dn_ent_up_20pct",
+      "ci_excludes_prior": false,
+      "is_tier_boundary": true,
+      "reliability_class": "FRAGILE"
+    },
+    {
+      "subtopic_id": "CA_BHR_INFRA_CORRIDORS",
+      "unit_id": "CA_BIHAR_STATE",
+      "base_exp_q": 0.2923,
+      "prior_only_exp_q": 0.7646,
+      "boot_80_ci": [
+        0.0,
+        0.0
+      ],
+      "max_delta_exp_q": 0.2279,
+      "worst_sweep": "noise=0.2_seed=43",
+      "ci_excludes_prior": true,
+      "is_tier_boundary": false,
+      "reliability_class": "INFORMATIVE-ROBUST"
+    },
+    {
+      "subtopic_id": "CA_BHR_NEWS_EVENTS_SPORTS",
+      "unit_id": "CA_BIHAR_STATE",
+      "base_exp_q": 1.1384,
+      "prior_only_exp_q": 0.7646,
+      "boot_80_ci": [
+        0.849,
+        1.838
+      ],
+      "max_delta_exp_q": 0.4524,
+      "worst_sweep": "noise=0.2_seed=43",
+      "ci_excludes_prior": true,
+      "is_tier_boundary": true,
+      "reliability_class": "FRAGILE"
+    },
+    {
+      "subtopic_id": "CA_BUD_UNION_BUDGET",
+      "unit_id": "CA_BUDGET_SURVEY",
+      "base_exp_q": 0.9691,
+      "prior_only_exp_q": 1.1414,
+      "boot_80_ci": [
+        0.502,
+        2.0
+      ],
+      "max_delta_exp_q": 0.4218,
+      "worst_sweep": "noise=0.2_seed=46",
+      "ci_excludes_prior": false,
+      "is_tier_boundary": true,
+      "reliability_class": "FRAGILE"
+    },
+    {
+      "subtopic_id": "CA_BUD_BIHAR_BUDGET_SURVEY",
+      "unit_id": "CA_BUDGET_SURVEY",
+      "base_exp_q": 1.086,
+      "prior_only_exp_q": 1.1414,
+      "boot_80_ci": [
+        0.674,
+        1.877
+      ],
+      "max_delta_exp_q": 0.3803,
+      "worst_sweep": "noise=0.2_seed=44",
+      "ci_excludes_prior": false,
+      "is_tier_boundary": true,
+      "reliability_class": "FRAGILE"
+    },
+    {
+      "subtopic_id": "CA_BUD_ECO_SURVEY_MACRO",
+      "unit_id": "CA_BUDGET_SURVEY",
+      "base_exp_q": 1.3691,
+      "prior_only_exp_q": 1.1414,
+      "boot_80_ci": [
+        1.171,
+        2.048
+      ],
+      "max_delta_exp_q": 0.1922,
+      "worst_sweep": "noise=0.1_seed=46",
+      "ci_excludes_prior": true,
+      "is_tier_boundary": true,
+      "reliability_class": "FRAGILE"
+    },
+    {
+      "subtopic_id": "CA_APT_INDIA_CONSTITUTIONAL",
+      "unit_id": "CA_APPOINTMENTS_PERSONS",
+      "base_exp_q": 0.4051,
+      "prior_only_exp_q": 0.8136,
+      "boot_80_ci": [
+        0.0,
+        0.342
+      ],
+      "max_delta_exp_q": 0.2608,
+      "worst_sweep": "noise=0.2_seed=44",
+      "ci_excludes_prior": true,
+      "is_tier_boundary": false,
+      "reliability_class": "INFORMATIVE-ROBUST"
+    },
+    {
+      "subtopic_id": "CA_APT_DEFENCE_INTL_PERSONS",
+      "unit_id": "CA_APPOINTMENTS_PERSONS",
+      "base_exp_q": 1.7467,
+      "prior_only_exp_q": 0.8136,
+      "boot_80_ci": [
+        1.52,
+        2.872
+      ],
+      "max_delta_exp_q": 0.567,
+      "worst_sweep": "noise=0.2_seed=43",
+      "ci_excludes_prior": true,
+      "is_tier_boundary": false,
+      "reliability_class": "FRAGILE"
+    },
+    {
+      "subtopic_id": "CA_APT_FIRSTS_OBITUARIES",
+      "unit_id": "CA_APPOINTMENTS_PERSONS",
+      "base_exp_q": 0.2891,
+      "prior_only_exp_q": 0.8136,
+      "boot_80_ci": [
+        0.0,
+        0.0
+      ],
+      "max_delta_exp_q": 0.5666,
+      "worst_sweep": "noise=0.2_seed=44",
+      "ci_excludes_prior": true,
+      "is_tier_boundary": false,
+      "reliability_class": "FRAGILE"
+    },
+    {
+      "subtopic_id": "CA_SUM_MULTILATERAL",
+      "unit_id": "CA_SUMMITS_INTL",
+      "base_exp_q": 1.0734,
+      "prior_only_exp_q": 0.9486,
+      "boot_80_ci": [
+        0.843,
+        1.527
+      ],
+      "max_delta_exp_q": 0.2381,
+      "worst_sweep": "noise=0.1_seed=45",
+      "ci_excludes_prior": false,
+      "is_tier_boundary": true,
+      "reliability_class": "FRAGILE"
+    },
+    {
+      "subtopic_id": "CA_SUM_DIPLOMACY_CORRIDORS",
+      "unit_id": "CA_SUMMITS_INTL",
+      "base_exp_q": 0.8918,
+      "prior_only_exp_q": 0.9486,
+      "boot_80_ci": [
+        0.167,
+        1.375
+      ],
+      "max_delta_exp_q": 0.2355,
+      "worst_sweep": "noise=0.2_seed=42",
+      "ci_excludes_prior": false,
+      "is_tier_boundary": true,
+      "reliability_class": "FRAGILE"
+    },
+    {
+      "subtopic_id": "CA_SUM_GEOPOLITICS_OPS",
+      "unit_id": "CA_SUMMITS_INTL",
+      "base_exp_q": 0.8805,
+      "prior_only_exp_q": 0.9486,
+      "boot_80_ci": [
+        0.5,
+        1.525
+      ],
+      "max_delta_exp_q": 0.1817,
+      "worst_sweep": "noise=0.2_seed=42",
+      "ci_excludes_prior": false,
+      "is_tier_boundary": true,
+      "reliability_class": "FRAGILE"
+    },
+    {
+      "subtopic_id": "CA_AWD_NATIONAL_CIV_LIT_FILM",
+      "unit_id": "CA_AWARDS_SPORTS",
+      "base_exp_q": 0.6454,
+      "prior_only_exp_q": 1.1533,
+      "boot_80_ci": [
+        0.333,
+        1.018
+      ],
+      "max_delta_exp_q": 0.2851,
+      "worst_sweep": "noise=0.2_seed=44",
+      "ci_excludes_prior": true,
+      "is_tier_boundary": true,
+      "reliability_class": "FRAGILE"
+    },
+    {
+      "subtopic_id": "CA_AWD_INTL_NOBEL_BOOKER",
+      "unit_id": "CA_AWARDS_SPORTS",
+      "base_exp_q": 1.3817,
+      "prior_only_exp_q": 1.1533,
+      "boot_80_ci": [
+        0.833,
+        2.417
+      ],
+      "max_delta_exp_q": 0.3281,
+      "worst_sweep": "noise=0.05_seed=46",
+      "ci_excludes_prior": false,
+      "is_tier_boundary": true,
+      "reliability_class": "FRAGILE"
+    },
+    {
+      "subtopic_id": "CA_SPT_GAMES_CRICKET_CHESS",
+      "unit_id": "CA_AWARDS_SPORTS",
+      "base_exp_q": 1.4329,
+      "prior_only_exp_q": 1.1533,
+      "boot_80_ci": [
+        1.375,
+        2.349
+      ],
+      "max_delta_exp_q": 0.1716,
+      "worst_sweep": "noise=0.2_seed=43",
+      "ci_excludes_prior": true,
+      "is_tier_boundary": false,
+      "reliability_class": "INFORMATIVE-ROBUST"
+    },
+    {
+      "subtopic_id": "CA_IND_GLOBAL_RANKINGS",
+      "unit_id": "CA_INDICES_REPORTS",
+      "base_exp_q": 0.9822,
+      "prior_only_exp_q": 1.095,
+      "boot_80_ci": [
+        0.509,
+        1.016
+      ],
+      "max_delta_exp_q": 0.2933,
+      "worst_sweep": "noise=0.2_seed=43",
+      "ci_excludes_prior": true,
+      "is_tier_boundary": true,
+      "reliability_class": "FRAGILE"
+    },
+    {
+      "subtopic_id": "CA_IND_NATIONAL_RANKINGS",
+      "unit_id": "CA_INDICES_REPORTS",
+      "base_exp_q": 1.2078,
+      "prior_only_exp_q": 1.095,
+      "boot_80_ci": [
+        0.674,
+        1.667
+      ],
+      "max_delta_exp_q": 0.2276,
+      "worst_sweep": "noise=0.2_seed=43",
+      "ci_excludes_prior": false,
+      "is_tier_boundary": true,
+      "reliability_class": "FRAGILE"
+    },
+    {
+      "subtopic_id": "CA_SCI_SPACE_MISSIONS",
+      "unit_id": "CA_SCI_SPACE_DEFENCE",
+      "base_exp_q": 0.993,
+      "prior_only_exp_q": 0.8524,
+      "boot_80_ci": [
+        0.667,
+        1.516
+      ],
+      "max_delta_exp_q": 0.3272,
+      "worst_sweep": "noise=0.2_seed=43",
+      "ci_excludes_prior": false,
+      "is_tier_boundary": true,
+      "reliability_class": "FRAGILE"
+    },
+    {
+      "subtopic_id": "CA_SCI_DEFENCE_EXERCISES",
+      "unit_id": "CA_SCI_SPACE_DEFENCE",
+      "base_exp_q": 0.3632,
+      "prior_only_exp_q": 0.8524,
+      "boot_80_ci": [
+        0.0,
+        0.333
+      ],
+      "max_delta_exp_q": 0.2658,
+      "worst_sweep": "noise=0.2_seed=44",
+      "ci_excludes_prior": true,
+      "is_tier_boundary": false,
+      "reliability_class": "INFORMATIVE-ROBUST"
+    },
+    {
+      "subtopic_id": "CA_SCI_EMERGING_TECH",
+      "unit_id": "CA_SCI_SPACE_DEFENCE",
+      "base_exp_q": 1.2009,
+      "prior_only_exp_q": 0.8524,
+      "boot_80_ci": [
+        0.516,
+        2.028
+      ],
+      "max_delta_exp_q": 0.332,
+      "worst_sweep": "noise=0.2_seed=46",
+      "ci_excludes_prior": false,
+      "is_tier_boundary": true,
+      "reliability_class": "FRAGILE"
+    },
+    {
+      "subtopic_id": "CA_ENV_RAMSAR_RESERVES_SPECIES",
+      "unit_id": "CA_ENV_CONSERVATION",
+      "base_exp_q": 1.1286,
+      "prior_only_exp_q": 1.0303,
+      "boot_80_ci": [
+        0.34,
+        1.52
+      ],
+      "max_delta_exp_q": 0.4183,
+      "worst_sweep": "noise=0.2_seed=45",
+      "ci_excludes_prior": false,
+      "is_tier_boundary": true,
+      "reliability_class": "FRAGILE"
+    },
+    {
+      "subtopic_id": "CA_ENV_CLIMATE_ISFR_CYCLONES",
+      "unit_id": "CA_ENV_CONSERVATION",
+      "base_exp_q": 0.9321,
+      "prior_only_exp_q": 1.0303,
+      "boot_80_ci": [
+        0.167,
+        1.032
+      ],
+      "max_delta_exp_q": 0.5005,
+      "worst_sweep": "noise=0.2_seed=43",
+      "ci_excludes_prior": false,
+      "is_tier_boundary": true,
+      "reliability_class": "FRAGILE"
+    },
+    {
+      "subtopic_id": "CA_MISC_BOOKS_AUTHORS",
+      "unit_id": "CA_BOOKS_DAYS_MISC",
+      "base_exp_q": 0.3005,
+      "prior_only_exp_q": 0.6688,
+      "boot_80_ci": [
+        0.0,
+        0.0
+      ],
+      "max_delta_exp_q": 0.3406,
+      "worst_sweep": "noise=0.2_seed=46",
+      "ci_excludes_prior": true,
+      "is_tier_boundary": false,
+      "reliability_class": "INFORMATIVE-ROBUST"
+    },
+    {
+      "subtopic_id": "CA_MISC_DAYS_THEMES",
+      "unit_id": "CA_BOOKS_DAYS_MISC",
+      "base_exp_q": 0.8429,
+      "prior_only_exp_q": 0.6688,
+      "boot_80_ci": [
+        0.34,
+        1.023
+      ],
+      "max_delta_exp_q": 0.2822,
+      "worst_sweep": "noise=0.05_seed=46",
+      "ci_excludes_prior": false,
+      "is_tier_boundary": true,
+      "reliability_class": "FRAGILE"
+    },
+    {
+      "subtopic_id": "CA_MISC_UNESCO_GI_FIRSTS",
+      "unit_id": "CA_BOOKS_DAYS_MISC",
+      "base_exp_q": 0.863,
+      "prior_only_exp_q": 0.6688,
+      "boot_80_ci": [
+        0.174,
+        1.347
+      ],
+      "max_delta_exp_q": 0.2027,
+      "worst_sweep": "noise=0.2_seed=43",
+      "ci_excludes_prior": false,
+      "is_tier_boundary": true,
+      "reliability_class": "FRAGILE"
+    }
+  ],
+  "p4_null_decomposition": {
+    "real_engine_mae": 1.6167,
+    "real_engine_spearman": 0.3937,
+    "subject_size_only_mae": 1.6869,
+    "subject_size_only_spearman": 0.3023,
+    "engine_lift_over_subject_only_rho": 0.0914,
+    "shuffle_all_labels": {
+      "mae_mean": 1.9169,
+      "rho_mean": -0.0056,
+      "rho_ci80": [
+        -0.1521,
+        0.1286
+      ]
+    },
+    "shuffle_within_subject": {
+      "mae_mean": 1.7752,
+      "rho_mean": 0.2061,
+      "rho_ci80": [
+        0.1502,
+        0.2631
+      ]
+    },
+    "shuffle_cycle_order": {
+      "mae_mean": 1.6302,
+      "rho_mean": 0.3595,
+      "rho_ci80": [
+        0.3403,
+        0.3774
+      ]
+    }
+  },
+  "p5_synthetic_calibration": {
+    "calibrated_width_multiplier": 1.51,
+    "bias_decomposition_stationary": {
+      "full_engine_eb_max_bias": 0.3775,
+      "without_reconciliation_max_bias": 0.3775,
+      "without_eb_shrinkage_max_bias": 0.206
+    },
+    "scenarios_fresh_500": {
+      "(a)_stationary_DM": {
+        "max_abs_unit_bias_vs_true": 0.3615,
+        "engine_mae_vs_qnext": 2.461,
+        "engine_mae_vs_true_mu": 0.7242,
+        "raw_80pct_cov": 0.6821,
+        "calibrated_80pct_cov": 0.8081,
+        "brier": 0.1394,
+        "baseline_mae_vs_true_mu": {
+          "CumMean": 0.8675,
+          "EWMA_0.75": 1.0117,
+          "Shrink_Uniform": 0.5709,
+          "SubjectSize_Unif": 0.615,
+          "Oracle_TrueMu": 2.3635
+        }
+      },
+      "(b)_strong_drift": {
+        "max_abs_unit_bias_vs_true": 5.3447,
+        "engine_mae_vs_qnext": 2.7779,
+        "engine_mae_vs_true_mu": 1.286,
+        "raw_80pct_cov": 0.616,
+        "calibrated_80pct_cov": 0.748,
+        "brier": 0.1951,
+        "baseline_mae_vs_true_mu": {
+          "CumMean": 1.4185,
+          "EWMA_0.75": 1.3197,
+          "Shrink_Uniform": 1.1342,
+          "SubjectSize_Unif": 1.1317,
+          "Oracle_TrueMu": 2.2637
+        }
+      },
+      "(c)_strong_break_68th": {
+        "max_abs_unit_bias_vs_true": 0.6448,
+        "engine_mae_vs_qnext": 2.4887,
+        "engine_mae_vs_true_mu": 0.7625,
+        "raw_80pct_cov": 0.6749,
+        "calibrated_80pct_cov": 0.8105,
+        "brier": 0.1371,
+        "baseline_mae_vs_true_mu": {
+          "CumMean": 0.9039,
+          "EWMA_0.75": 1.022,
+          "Shrink_Uniform": 0.5896,
+          "SubjectSize_Unif": 0.673,
+          "Oracle_TrueMu": 2.3791
+        }
+      },
+      "(d)_overdisp_paired": {
+        "max_abs_unit_bias_vs_true": 0.2367,
+        "engine_mae_vs_qnext": 3.7645,
+        "engine_mae_vs_true_mu": 1.3248,
+        "raw_80pct_cov": 0.5041,
+        "calibrated_80pct_cov": 0.6473,
+        "brier": 0.3164,
+        "baseline_mae_vs_true_mu": {
+          "CumMean": 1.4479,
+          "EWMA_0.75": 1.6633,
+          "Shrink_Uniform": 0.8033,
+          "SubjectSize_Unif": 0.772,
+          "Oracle_TrueMu": 3.5991
+        }
+      },
+      "(e)_label_noise_10pct": {
+        "max_abs_unit_bias_vs_true": 0.4724,
+        "engine_mae_vs_qnext": 2.4558,
+        "engine_mae_vs_true_mu": 0.6935,
+        "raw_80pct_cov": 0.6827,
+        "calibrated_80pct_cov": 0.8082,
+        "brier": 0.1395,
+        "baseline_mae_vs_true_mu": {
+          "CumMean": 0.8321,
+          "EWMA_0.75": 0.9736,
+          "Shrink_Uniform": 0.569,
+          "SubjectSize_Unif": 0.615,
+          "Oracle_TrueMu": 2.3635
+        }
+      }
+    }
+  },
+  "p6_brier_skill_score": {
+    "units": {
+      "brier": 0.07961,
+      "climatology_brier": 0.0693,
+      "bss": -0.14874,
+      "bss_95_ci": [
+        -0.44321,
+        -0.00734
+      ],
+      "reliability_5bins": [
+        {
+          "bin": 1,
+          "range": "[0.00, 0.20]",
+          "count": 1,
+          "mean_predicted": 0.1907,
+          "observed_accuracy": 1.0
+        },
+        {
+          "bin": 3,
+          "range": "[0.40, 0.60]",
+          "count": 3,
+          "mean_predicted": 0.5444,
+          "observed_accuracy": 1.0
+        },
+        {
+          "bin": 4,
+          "range": "[0.60, 0.80]",
+          "count": 17,
+          "mean_predicted": 0.7379,
+          "observed_accuracy": 0.9412
+        },
+        {
+          "bin": 5,
+          "range": "[0.80, 1.00]",
+          "count": 194,
+          "mean_predicted": 0.8897,
+          "observed_accuracy": 0.9227
+        }
+      ]
+    },
+    "subtopics": {
+      "brier": 0.23151,
+      "climatology_brier": 0.23454,
+      "bss": 0.01289,
+      "bss_95_ci": [
+        -0.04333,
+        0.06389
+      ],
+      "reliability_5bins": [
+        {
+          "bin": 1,
+          "range": "[0.00, 0.20]",
+          "count": 31,
+          "mean_predicted": 0.1746,
+          "observed_accuracy": 0.3548
+        },
+        {
+          "bin": 2,
+          "range": "[0.20, 0.40]",
+          "count": 71,
+          "mean_predicted": 0.3311,
+          "observed_accuracy": 0.4507
+        },
+        {
+          "bin": 3,
+          "range": "[0.40, 0.60]",
+          "count": 161,
+          "mean_predicted": 0.521,
+          "observed_accuracy": 0.6211
+        },
+        {
+          "bin": 4,
+          "range": "[0.60, 0.80]",
+          "count": 259,
+          "mean_predicted": 0.6944,
+          "observed_accuracy": 0.6216
+        },
+        {
+          "bin": 5,
+          "range": "[0.80, 1.00]",
+          "count": 148,
+          "mean_predicted": 0.8503,
+          "observed_accuracy": 0.777
+        }
+      ]
+    }
+  },
+  "p9_ground_truth_csv": {
+    "path": "D:\\Stuff\\ExamForge\\outputs\\round2_label_ground_truth_sample_120.csv",
+    "rows": 120
+  }
+}

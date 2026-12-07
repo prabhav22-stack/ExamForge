@@ -14,6 +14,29 @@ import numpy as np
 from scipy import stats
 
 
+def compute_cycle_group_kish_ess(
+    weights: np.ndarray,
+    cycle_groups: Optional[List[str]] = None,
+) -> float:
+    """
+    Canonical Cycle-Group Kish Effective Sample Size (ESS).
+    Aggregates paper weights by base cycle group first so paired re-exams never inflate ESS,
+    then returns (sum_g w_g)^2 / sum_g (w_g^2).
+    """
+    w = np.asarray(weights, dtype=float)
+    n_exams = len(w)
+    if n_exams <= 0:
+        return 0.0
+    groups = [str(g) for g in cycle_groups] if (cycle_groups is not None and len(cycle_groups) == n_exams) else [str(i) for i in range(n_exams)]
+    w_by_group: Dict[str, float] = {}
+    for g, wv in zip(groups, w):
+        w_by_group[g] = w_by_group.get(g, 0.0) + float(wv)
+    wg = np.asarray(list(w_by_group.values()), dtype=float)
+    sum_wg = float(np.sum(wg))
+    sum_wg2 = float(np.sum(wg ** 2))
+    return float((sum_wg ** 2) / max(1e-12, sum_wg2))
+
+
 def compute_calendar_exam_weights(
     n_exams: int,
     decay: float = 1.0,
@@ -50,14 +73,7 @@ def compute_calendar_exam_weights(
         w_raw = np.maximum(1e-9, cw * idx_decay * reg)
 
     # Aggregate by cycle_group so paired re-exams (0.5 + 0.5) never inflate Kish ESS
-    groups = [str(g) for g in cycle_groups] if (cycle_groups is not None and len(cycle_groups) == n_exams) else [str(i) for i in range(n_exams)]
-    w_by_group: Dict[str, float] = {}
-    for g, wv in zip(groups, w_raw):
-        w_by_group[g] = w_by_group.get(g, 0.0) + float(wv)
-    wg = np.asarray(list(w_by_group.values()), dtype=float)
-    sum_wg = float(np.sum(wg))
-    sum_wg2 = float(np.sum(wg ** 2))
-    n_kish = (sum_wg ** 2) / max(1e-12, sum_wg2)
+    n_kish = compute_cycle_group_kish_ess(w_raw, cycle_groups)
     return w_raw * (n_kish / max(1e-12, float(np.sum(w_raw))))
 
 

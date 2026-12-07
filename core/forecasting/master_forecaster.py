@@ -24,6 +24,7 @@ from core.forecasting.beta_binomial import fit_beta_binomial_binary
 from core.forecasting.concept_miner import compute_repeatability_stats, mine_unit_repeat_clusters
 from core.forecasting.dirichlet_multinomial import (
     compute_calendar_exam_weights,
+    compute_cycle_group_kish_ess,
     fit_dirichlet_multinomial,
     forecast_orthogonal_bihar_footprint,
 )
@@ -72,6 +73,7 @@ def run_master_forecast(
     config: Dict[str, Any],
     cycle_rules: Dict[str, Any],
     out_json_path: Optional[Path] = None,
+    fast_stage3_only: bool = False,
 ) -> Dict[str, Any]:
     target_cfg = config.get("target_exam", {})
     repro_cfg = config.get("reproducibility", {})
@@ -234,6 +236,10 @@ def run_master_forecast(
             cycle_groups=cycle_groups,
         )
 
+    # Canonical Cycle-Group Kish ESS rescaling so sum(winner_weights) == compute_cycle_group_kish_ess(...) everywhere
+    _kish_decayed = compute_cycle_group_kish_ess(winner_weights, cycle_groups)
+    winner_weights = winner_weights * (_kish_decayed / max(1e-12, float(np.sum(winner_weights))))
+
     # 2. Level 1: Anchored + Constrained 150-Q Dirichlet-Multinomial Subject Allocation
     l1_cfg = config.get("level1_allocation", {})
     print(f"[STEP 2/8] Level 1-3 Hierarchical Forecasting (elapsed {time.perf_counter()-t_pipe0:.1f}s) ...", flush=True)
@@ -340,6 +346,19 @@ def run_master_forecast(
     st_parent_unit = {st["subtopic_id"]: st["unit_id"] for st in subtopics}
     unit_exp_map = {u["unit_id"]: float(u["expected_q_reconciled"]) for u in gp_final["units"]}
     reconcile_subtopics_to_units(gp_subtopics, unit_exp_map, st_parent_unit)
+
+    if fast_stage3_only:
+        return {
+            "dm_fit": dm_fit,
+            "gp_final": gp_final,
+            "gp_subtopics": gp_subtopics,
+            "bb_units_fit": bb_units_fit,
+            "bb_subtopics_fit": bb_subtopics_fit,
+            "winner_weights": winner_weights,
+            "n_eff_kish_decayed": float(_kish_decayed),
+            "n_eff_unweighted": float(np.sum(cycle_weights)),
+            "ablation": ablation,
+        }
 
     # 4. Regime-Shift Audit (Block-Permuted by Cycle Group), BH-FDR Secular Trends & Substitution Pairs
     n_perm = int(fc_cfg.get("permutation_iterations", 10000))
@@ -586,6 +605,8 @@ def run_master_forecast(
             "raw_count_70_71": int(st_df["exam_cycle"].isin(recent_70_71).sum()),
             "cycles_appeared": int(st_rec["cycles_appeared"]),
             "prob_bb_ge_1": round(p_bb_val, 4),
+            "prob_bb_ge_1_exploratory": True,
+            "prob_bb_bucket": "Likely" if p_bb_val >= 0.70 else ("Possible" if p_bb_val >= 0.40 else "Unlikely"),
             "repeat_cluster_rate": round(rep_val, 4),
             "bihar_context_share": round(float(st_df["is_bihar_context"].astype(bool).mean()), 4) if len(st_df) > 0 else 0.0,
             "dominant_archetype_post68": dom_arch,
@@ -1012,13 +1033,7 @@ def run_master_forecast(
         proc_dir / "eduteria_chapter_parity_audit.csv",
     )
 
-    # Compute Kish ESS of stacked/decayed weights and MC analytic moment parity
-    _wg_map: Dict[str, float] = {}
-    for _g, _wv in zip(cycle_groups, winner_weights):
-        _wg_map[_g] = _wg_map.get(_g, 0.0) + float(_wv)
-    _wg_arr = np.asarray(list(_wg_map.values()), dtype=float)
-    _kish_decayed = float((np.sum(_wg_arr) ** 2) / max(1e-12, float(np.sum(_wg_arr ** 2))))
-
+    # MC analytic moment parity (canonical _kish_decayed already computed from compute_cycle_group_kish_ess)
     _mc_u_mean = np.mean(mc_draws_wp, axis=0)
     _mc_u_se = np.std(mc_draws_wp, axis=0, ddof=1) / np.sqrt(max(1, mc_draws_wp.shape[0]))
     _gp_u_mean = np.array([float(u["expected_q_reconciled"]) for u in gp_final["units"]], dtype=float)
@@ -1119,7 +1134,8 @@ def run_master_forecast(
             "t_papers": int(E),
             "n_eff_cycles": round(float(np.sum(cycle_weights)), 4),
             "n_eff_unweighted": round(float(np.sum(cycle_weights)), 4),
-            "n_eff_kish_decayed": round(_kish_decayed, 4),
+            "n_eff_kish_decayed": round(_kish_decayed, 8),
+            "winner_weights": [round(float(x), 8) for x in winner_weights],
             "n_cycle_groups_evaluated": int((ablation.get("stacking_meta") or {}).get("n_cycle_groups_evaluated", 0)),
             "t_papers_evaluated": int((ablation.get("stacking_meta") or {}).get("t_papers_evaluated", 0)),
             "paired_reexam_weight": paired_reexam_weight,

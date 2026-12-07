@@ -153,8 +153,8 @@ def fit_gamma_poisson_units(
             "r_u": round(r_u, 6),
             "p_u": round(p_u, 6),
             "p_rec_u": round(p_u, 6),
-            "S_u": round(float(S_u[j]), 4),
-            "E_eff": round(E_eff, 4),
+            "S_u": round(float(S_u[j]), 8),
+            "E_eff": round(E_eff, 8),
             "effective_exposure": round(E_eff, 4),
             "b0_used": round(b0, 4),
             "data_weight": round(data_weight, 4),
@@ -165,9 +165,9 @@ def fit_gamma_poisson_units(
             "empirical_overdispersion_ratio": round(overdisp_ratio, 4),
             "is_high_volatility_unit": bool(emp_var_w > nb_var_u and overdisp_ratio > 1.5),
             "cycles_appeared": int(cycles_appeared),
-            "expected_yield": round(final_yield, 4),
-            "expected_q_unreconciled": round(final_yield, 4),
-            "expected_yield_nb": round(lam_u, 4),
+            "expected_yield": round(final_yield, 8),
+            "expected_q_unreconciled": round(final_yield, 8),
+            "expected_yield_nb": round(lam_u, 8),
             "expected_yield_hurdle": round(hurdle_expected, 4),
             "prob_nb_ge_1": round(prob_ge_1, 4),
             "prob_ge_1": round(final_prob_ge_1, 4),
@@ -217,8 +217,8 @@ def reconcile_gamma_poisson_units(
     for u in gp_fit["units"]:
         sid = u["subject_id"]
         gp_val = float(u["expected_yield"])
-        u["expected_q_gp"] = round(gp_val, 6)
-        u["expected_q_unreconciled"] = round(gp_val, 6)
+        u["expected_q_gp"] = round(gp_val, 8)
+        u["expected_q_unreconciled"] = round(gp_val, 8)
         denom = subj_sums.get(sid, 0.0)
         rec_val = subj_exp_map.get(sid, gp_val) * (gp_val / denom) if denom > 0 else gp_val
         u["expected_q_reconciled"] = rec_val

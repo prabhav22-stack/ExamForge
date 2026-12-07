@@ -64,7 +64,7 @@ def fit_beta_binomial_binary(
                 a0, b0 = 0.5, 0.5
         else:
             a0, b0 = 0.5, 0.5
-        priors[sid] = {"alpha_0": round(a0, 4), "beta_0": round(b0, 4)}
+        priors[sid] = {"alpha_0": round(a0, 8), "beta_0": round(b0, 8)}
 
     items_out: List[Dict[str, Any]] = []
     for j, iid in enumerate(item_ids):
@@ -89,7 +89,7 @@ def fit_beta_binomial_binary(
             "total_exams_E": int(n_exams),
             "k_eff": round(float(k_eff[j]), 4),
             "E_eff": round(E_eff, 4),
-            "prob_bb_ge_1": round(p_bb, 4),
+            "prob_bb_ge_1": round(p_bb, 8),
             "ci_90_lower": round(ci_low, 4),
             "ci_90_upper": round(ci_high, 4),
             "alpha_post": round(a_post, 4),

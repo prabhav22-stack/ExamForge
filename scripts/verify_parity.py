@@ -187,12 +187,107 @@ def verify_all(root_dir: Path = REPO_ROOT, outputs_dir: Optional[Path] = None, p
     expected_n_dates = (d_end - d_start).days + 1
     assert len(daily_h) == expected_n_dates, f"Empty calendar days in schedule: got {len(daily_h)} active vs {expected_n_dates} span"
 
-    return {"pdf_pages": len(doc), "schedule_days": int(smeta.get("inclusive_days", 0)), "max_daily_hours": round(float(daily_h.max()), 2)}
+    guide_pages = verify_hierarchy_guide_pdf(master, out_d / "72ND_BPSC_SUBJECT_UNIT_SUBTOPIC_RANKING.pdf")
+    return {"pdf_pages": len(doc), "guide_pages": guide_pages, "schedule_days": int(smeta.get("inclusive_days", 0)), "max_daily_hours": round(float(daily_h.max()), 2)}
+
+
+def verify_hierarchy_guide_pdf(master: Dict[str, Any], guide_pdf_path: Path) -> int:
+    """WP30 / Round 3 (P8): Row-by-row table parity across Subjects, Units, Subtopics, Tiers & 150.00 rounding sums."""
+    from core.reporting.hierarchy_pdf_builder import _largest_remainder_round
+
+    assert guide_pdf_path.exists(), f"Missing hierarchy weighting guide PDF: {guide_pdf_path}"
+    gdoc = pymupdf.open(guide_pdf_path)
+    assert len(gdoc) > 0, "Hierarchy PDF has 0 pages"
+    gtxt = "\n".join(gdoc[i].get_text("text") for i in range(len(gdoc)))
+    assert "NaN" not in gtxt, "Found 'NaN' in Hierarchy PDF"
+    assert not re.search(r"(?:=|\||:)\s*None\b", gtxt), "Found rendered 'None' value in Hierarchy PDF"
+
+    def _key(s: str) -> str:
+        return re.sub(r"[^A-Z0-9]", "", str(s or "").upper())
+
+    subj_lookup = {_key(s["subject_id"]): str(s["subject_id"]) for s in master["subject_forecast"]["subjects"]}
+    unit_lookup = {_key(u["unit_id"]): str(u["unit_id"]) for u in master["unit_forecast"]["units"]}
+    st_lookup = {_key(st["subtopic_id"]): str(st["subtopic_id"]) for st in master["subtopic_priority_matrix"]}
+
+    pdf_subj_rows: Dict[str, float] = {}
+    pdf_unit_rows: Dict[str, float] = {}
+    pdf_st_rows: Dict[str, tuple[str, float]] = {}
+
+    for p_i in range(len(gdoc)):
+        for tbl in gdoc[p_i].find_tables().tables:
+            ext = tbl.extract()
+            if not ext or not ext[0]:
+                continue
+            hdr = [str(c or "").replace("\n", " ").strip() for c in ext[0]]
+            if hdr == ["Rank", "Subject", "Expected Qs", "Share (%)", "80% Range [Q10, Q90]", "Std Dev", "Units"]:
+                for row in ext[1:]:
+                    lbl = str(row[1] or "")
+                    if "(" in lbl and ")" in lbl:
+                        raw_sid = lbl.split("(")[-1].split(")")[0]
+                        sid = subj_lookup.get(_key(raw_sid))
+                        if sid:
+                            pdf_subj_rows[sid] = float(str(row[2]).strip())
+            elif len(hdr) >= 5 and hdr[1] == "Unit ID":
+                exp_idx = hdr.index("Exp Q")
+                for row in ext[1:]:
+                    uid = unit_lookup.get(_key(row[1]))
+                    if uid:
+                        pdf_unit_rows[uid] = float(str(row[exp_idx]).strip())
+            elif len(hdr) >= 6 and hdr[1] == "Subtopic ID":
+                t_idx = hdr.index("Tier")
+                exp_idx = hdr.index("Exp Q")
+                for row in ext[1:]:
+                    stid = st_lookup.get(_key(row[1]))
+                    if stid:
+                        t_clean = str(row[t_idx] or "").replace("\n", " ").strip().rstrip("*")
+                        pdf_st_rows[stid] = (t_clean, float(str(row[exp_idx]).strip()))
+
+    # Recompute exact hierarchical largest-remainder display values from master JSON
+    subjects_sorted = sorted(master["subject_forecast"]["subjects"], key=lambda x: -float(x["expected_count"]))
+    s_disp = _largest_remainder_round([float(s["expected_count"]) for s in subjects_sorted], 150.0, 2)
+    assert round(sum(pdf_subj_rows.values()), 2) == 150.00, f"Guide Subject sum != 150.00: {sum(pdf_subj_rows.values())}"
+    assert len(pdf_subj_rows) == len(subjects_sorted), f"Guide Subject count mismatch: {len(pdf_subj_rows)}"
+    for s, exp_disp in zip(subjects_sorted, s_disp):
+        sid = str(s["subject_id"])
+        assert sid in pdf_subj_rows, f"Missing subject {sid} in guide PDF"
+        assert abs(pdf_subj_rows[sid] - exp_disp) < 1e-6, f"Guide Subject {sid} mismatch: {pdf_subj_rows[sid]} vs {exp_disp}"
+
+    units_by_s: Dict[str, list] = {}
+    for u in master["unit_forecast"]["units"]:
+        units_by_s.setdefault(str(u["subject_id"]), []).append(u)
+    sts_by_u: Dict[str, list] = {}
+    for st in master["subtopic_priority_matrix"]:
+        sts_by_u.setdefault(str(st["unit_id"]), []).append(st)
+
+    assert len(pdf_unit_rows) == len(master["unit_forecast"]["units"]), f"Guide Unit count mismatch (dropped unit?): {len(pdf_unit_rows)}"
+    assert round(sum(pdf_unit_rows.values()), 2) == 150.00, f"Guide Unit sum != 150.00: {sum(pdf_unit_rows.values())}"
+    assert len(pdf_st_rows) == len(master["subtopic_priority_matrix"]), f"Guide Subtopic count mismatch: {len(pdf_st_rows)}"
+    assert round(sum(v[1] for v in pdf_st_rows.values()), 2) == 150.00, "Guide Subtopic sum != 150.00"
+
+    for s, sq in zip(subjects_sorted, s_disp):
+        s_units = sorted(units_by_s[str(s["subject_id"])], key=lambda x: (-float(x["expected_q_reconciled"]), str(x["unit_id"])))
+        u_disp = _largest_remainder_round([float(u["expected_q_reconciled"]) for u in s_units], sq, 2)
+        for u, uq in zip(s_units, u_disp):
+            uid = str(u["unit_id"])
+            assert uid in pdf_unit_rows, f"Missing unit {uid} in guide PDF"
+            assert abs(pdf_unit_rows[uid] - uq) < 1e-6, f"Guide Unit {uid} Exp Q mismatch: {pdf_unit_rows[uid]} vs {uq}"
+            sts = sorted(sts_by_u[uid], key=lambda x: (-float(x["expected_q_reconciled"]), -float(x["prob_bb_ge_1"]), str(x["subtopic_id"])))
+            st_disp = _largest_remainder_round([float(r["expected_q_reconciled"]) for r in sts], uq, 2)
+            for r, stq in zip(sts, st_disp):
+                stid = str(r["subtopic_id"])
+                assert stid in pdf_st_rows, f"Missing subtopic {stid} in guide PDF"
+                obs_tier, obs_q = pdf_st_rows[stid]
+                eq_raw = float(r["expected_q_reconciled"])
+                exp_tier = "Tier S" if eq_raw >= 1.25 else ("Tier A" if eq_raw >= 0.95 else ("Tier B" if eq_raw >= 0.70 else "Tier C"))
+                assert obs_tier == exp_tier, f"Guide Subtopic {stid} Tier mismatch: {obs_tier} vs {exp_tier}"
+                assert abs(obs_q - stq) < 1e-6, f"Guide Subtopic {stid} Exp Q mismatch: {obs_q} vs {stq}"
+
+    return len(gdoc)
 
 
 def main() -> int:
     res = verify_all()
-    print(f"PARITY & CLEANROOM VERIFICATION: PASSED (PDF pages={res['pdf_pages']}, schedule_days={res['schedule_days']}, max_daily_hours={res['max_daily_hours']})")
+    print(f"PARITY & CLEANROOM VERIFICATION: PASSED (PDF pages={res['pdf_pages']}, guide_pages={res['guide_pages']}, schedule_days={res['schedule_days']}, max_daily_hours={res['max_daily_hours']})")
     return 0
 
 
