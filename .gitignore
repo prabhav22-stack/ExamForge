@@ -34,6 +34,7 @@ _local_backups/
 data/raw_pdfs/
 data/cache/*.db
 data/personal/pyq_attempts.sqlite
+data/personal/pyq_ledger.json
 data/processed/.cache/
 data/processed/*.sqlite
 outputs/

@@ -1,13 +1,16 @@
 """
 core/practice/attempt_store.py
-WP31.2: Cloud-Safe Dual-Backend Attempt Ledger (Supabase PostgreSQL + Local SQLite Fallback)
-and closed-loop sync to data/personal/mock_logs.csv.
+WP31.2: Cloud-Safe Dual-Backend Attempt Ledger:
+  1. GitHub Private Branch (`ledger/pyq_ledger.json` on `ledger-data` branch) when
+     GITHUB_TOKEN & GITHUB_REPO are configured in st.secrets or os.environ.
+  2. Local JSON Fallback (`data/personal/pyq_ledger.json`) when offline.
+Plus closed-loop sync to data/personal/mock_logs.csv.
 """
 
 from __future__ import annotations
 
+import json
 import os
-import sqlite3
 import uuid
 from datetime import datetime, timezone
 from pathlib import Path
@@ -16,8 +19,28 @@ from typing import Any, Dict, List, Optional, Tuple, Union
 import pandas as pd
 
 from core.portfolio_optimisation.mock_tracker import MOCK_COLUMNS
+from core.practice.github_store import (
+    DEFAULT_LEDGER_BRANCH,
+    GitHubLedgerClient,
+    empty_ledger_doc,
+    normalize_ledger_doc,
+)
 
 NEG_PENALTY = 1.0 / 3.0
+
+SESSION_COLS = [
+    "session_id", "mode", "subject_filter", "started_at", "completed_at", "total_questions",
+    "attempted", "correct", "wrong", "skipped_e", "blank_penalized", "net_score", "scaled_150_score", "duration_sec",
+]
+ATTEMPT_COLS = [
+    "attempt_id", "session_id", "question_id", "exam_cycle", "subject_id",
+    "unit_id", "subtopic_id", "selected_option", "correct_option", "outcome",
+    "confidence_tag", "error_tag", "time_spent_sec", "created_at",
+]
+VAULT_COLS = [
+    "question_id", "bookmarked", "personal_note", "error_tag",
+    "review_stage", "next_review_date", "last_outcome", "updated_at",
+]
 
 
 def score_response(
@@ -46,120 +69,86 @@ def score_response(
     return ("WRONG", -NEG_PENALTY)
 
 
-def resolve_supabase_db_url() -> Optional[str]:
-    """Checks st.secrets (gracefully ignoring missing secrets.toml) and os.environ for SUPABASE_DB_URL."""
-    env_url = os.environ.get("SUPABASE_DB_URL", "").strip()
-    if env_url:
-        return env_url
+def _read_secret_or_env(key: str, default: str = "") -> str:
+    env_val = os.environ.get(key, "").strip()
+    if env_val:
+        return env_val
     try:
         import streamlit as st
 
-        sec_val = st.secrets.get("SUPABASE_DB_URL", "")
+        sec_val = st.secrets.get(key, "")
         if sec_val:
             return str(sec_val).strip()
     except Exception:
         pass
-    return None
+    return default
+
+
+def resolve_github_config() -> Tuple[Optional[str], Optional[str], str]:
+    """Reads GITHUB_TOKEN, GITHUB_REPO, and optional GITHUB_LEDGER_BRANCH from env or st.secrets."""
+    tok = _read_secret_or_env("GITHUB_TOKEN", "")
+    repo = _read_secret_or_env("GITHUB_REPO", "")
+    branch = _read_secret_or_env("GITHUB_LEDGER_BRANCH", DEFAULT_LEDGER_BRANCH) or DEFAULT_LEDGER_BRANCH
+    return (tok or None, repo or None, branch)
 
 
 class AttemptStore:
-    """Unified repository over PostgreSQL (Supabase) when SUPABASE_DB_URL is set, else local SQLite."""
+    """Dual-backend ledger over GitHub `ledger-data` branch (cloud) or local JSON file (offline)."""
 
-    def __init__(self, db_url: Optional[str] = None, sqlite_path: Optional[Path] = None):
-        self.db_url = db_url if db_url is not None else resolve_supabase_db_url()
-        self.sqlite_path = sqlite_path or Path("data/personal/pyq_attempts.sqlite")
-        self.is_postgres = bool(self.db_url)
-        self.backend_label = "Cloud Postgres" if self.is_postgres else "Local SQLite"
-        self.ph = "%s" if self.is_postgres else "?"
-        self.init_db()
+    def __init__(
+        self,
+        json_path: Optional[Path] = None,
+        github_token: Optional[str] = None,
+        github_repo: Optional[str] = None,
+        github_branch: Optional[str] = None,
+        sqlite_path: Optional[Path] = None,
+    ):
+        env_tok, env_repo, env_branch = resolve_github_config()
+        tok = env_tok if github_token is None else (github_token.strip() or None)
+        repo = env_repo if github_repo is None else (github_repo.strip() or None)
+        branch = (github_branch or env_branch or DEFAULT_LEDGER_BRANCH).strip()
 
-    def _connect(self):
-        if self.is_postgres:
-            import psycopg2
+        if json_path is not None:
+            self.json_path = Path(json_path)
+        elif sqlite_path is not None:
+            self.json_path = Path(sqlite_path).with_suffix(".json")
+        else:
+            self.json_path = Path("data/personal/pyq_ledger.json")
 
-            return psycopg2.connect(self.db_url)
-        self.sqlite_path.parent.mkdir(parents=True, exist_ok=True)
-        return sqlite3.connect(self.sqlite_path)
+        self.is_github = bool(tok and repo)
+        self.github_client: Optional[GitHubLedgerClient] = (
+            GitHubLedgerClient(repo=repo, token=tok, branch=branch) if self.is_github else None
+        )
+        self.backend_label = f"GitHub ({repo}@{branch})" if self.is_github else "Local JSON"
+        self._doc: Dict[str, Any] = empty_ledger_doc()
+        self._sha: Optional[str] = None
+        self.reload()
 
-    def init_db(self) -> None:
-        bool_type = "BOOLEAN" if self.is_postgres else "INTEGER"
-        ddl_statements = [
-            """
-            CREATE TABLE IF NOT EXISTS sessions (
-                session_id TEXT PRIMARY KEY,
-                mode TEXT NOT NULL,
-                subject_filter TEXT DEFAULT 'ALL',
-                started_at TEXT NOT NULL,
-                completed_at TEXT,
-                total_questions INTEGER NOT NULL,
-                attempted INTEGER NOT NULL DEFAULT 0,
-                correct INTEGER NOT NULL DEFAULT 0,
-                wrong INTEGER NOT NULL DEFAULT 0,
-                skipped_e INTEGER NOT NULL DEFAULT 0,
-                blank_penalized INTEGER NOT NULL DEFAULT 0,
-                net_score REAL NOT NULL DEFAULT 0.0,
-                scaled_150_score REAL NOT NULL DEFAULT 0.0,
-                duration_sec REAL NOT NULL DEFAULT 0.0
-            )
-            """,
-            """
-            CREATE TABLE IF NOT EXISTS attempts (
-                attempt_id TEXT PRIMARY KEY,
-                session_id TEXT NOT NULL,
-                question_id TEXT NOT NULL,
-                exam_cycle TEXT,
-                subject_id TEXT,
-                unit_id TEXT,
-                subtopic_id TEXT,
-                selected_option TEXT,
-                correct_option TEXT NOT NULL,
-                outcome TEXT NOT NULL,
-                confidence_tag TEXT NOT NULL DEFAULT 'NONE',
-                error_tag TEXT NOT NULL DEFAULT 'NONE',
-                time_spent_sec REAL NOT NULL DEFAULT 0.0,
-                created_at TEXT NOT NULL,
-                FOREIGN KEY (session_id) REFERENCES sessions(session_id)
-            )
-            """,
-            f"""
-            CREATE TABLE IF NOT EXISTS mistake_vault (
-                question_id TEXT PRIMARY KEY,
-                bookmarked {bool_type} NOT NULL DEFAULT 0,
-                personal_note TEXT NOT NULL DEFAULT '',
-                error_tag TEXT NOT NULL DEFAULT 'NONE',
-                review_stage INTEGER NOT NULL DEFAULT 0,
-                next_review_date TEXT,
-                last_outcome TEXT,
-                updated_at TEXT NOT NULL
-            )
-            """,
-            """
-            CREATE TABLE IF NOT EXISTS user_settings (
-                key TEXT PRIMARY KEY,
-                value TEXT NOT NULL
-            )
-            """,
-        ]
-        with self._connect() as conn:
-            cur = conn.cursor()
-            for stmt in ddl_statements:
-                cur.execute(stmt)
-            # Safe additive migrations for older SQLite DBs created in WP30
-            if not self.is_postgres:
-                cur.execute("PRAGMA table_info(sessions)")
-                cols = {r[1] for r in cur.fetchall()}
-                if "subject_filter" not in cols:
-                    cur.execute("ALTER TABLE sessions ADD COLUMN subject_filter TEXT DEFAULT 'ALL'")
-                if "scaled_150_score" not in cols:
-                    cur.execute("ALTER TABLE sessions ADD COLUMN scaled_150_score REAL NOT NULL DEFAULT 0.0")
-            conn.commit()
+    def reload(self) -> Dict[str, Any]:
+        if self.is_github and self.github_client is not None:
+            self._doc, self._sha = self.github_client.load_ledger()
+        else:
+            if self.json_path.exists():
+                raw = json.loads(self.json_path.read_text(encoding="utf-8"))
+                self._doc = normalize_ledger_doc(raw)
+            else:
+                self._doc = empty_ledger_doc()
+                self.json_path.parent.mkdir(parents=True, exist_ok=True)
+                self.json_path.write_text(json.dumps(self._doc, indent=2), encoding="utf-8")
+        return self._doc
 
-    def _upsert_sql(self, table: str, cols: List[str], pk_col: str) -> str:
-        p = self.ph
-        placeholders = ", ".join([p] * len(cols))
-        col_list = ", ".join(cols)
-        updates = ", ".join(f"{c} = EXCLUDED.{c}" for c in cols if c != pk_col)
-        return f"INSERT INTO {table} ({col_list}) VALUES ({placeholders}) ON CONFLICT ({pk_col}) DO UPDATE SET {updates}"
+    def _commit(self, message: str) -> Optional[str]:
+        self._doc = normalize_ledger_doc(self._doc)
+        if self.is_github and self.github_client is not None:
+            self._sha = self.github_client.save_ledger(self._doc, sha=self._sha, message=message)
+            return self._sha
+        self.json_path.parent.mkdir(parents=True, exist_ok=True)
+        self.json_path.write_text(json.dumps(self._doc, indent=2, ensure_ascii=False), encoding="utf-8")
+        return None
+
+    def push_sync(self, message: str = "Manual ExamForge ledger sync") -> Optional[str]:
+        """Explicitly commits the current ledger state to GitHub (or local JSON)."""
+        return self._commit(message=message)
 
     def save_session_attempts(
         self,
@@ -186,59 +175,71 @@ class AttemptStore:
         net_score = float(correct_c) - NEG_PENALTY * float(wrong_c + blank_c)
         scaled_150 = (net_score * 150.0 / float(n_tot)) if n_tot > 0 else 0.0
 
-        existing_vault = self.load_vault_df()
-        vault_map = {str(r["question_id"]): dict(r) for _, r in existing_vault.iterrows()} if not existing_vault.empty else {}
+        sess_rec = {
+            "session_id": str(session_id),
+            "mode": str(mode),
+            "subject_filter": str(subject_filter),
+            "started_at": start_iso,
+            "completed_at": now_iso,
+            "total_questions": int(n_tot),
+            "attempted": int(attempted_c),
+            "correct": int(correct_c),
+            "wrong": int(wrong_c),
+            "skipped_e": int(skip_c),
+            "blank_penalized": int(blank_c),
+            "net_score": round(net_score, 4),
+            "scaled_150_score": round(scaled_150, 2),
+            "duration_sec": round(float(duration_sec), 2),
+        }
 
-        p = self.ph
-        with self._connect() as conn:
-            cur = conn.cursor()
-            s_cols = [
-                "session_id", "mode", "subject_filter", "started_at", "completed_at", "total_questions",
-                "attempted", "correct", "wrong", "skipped_e", "blank_penalized", "net_score", "scaled_150_score", "duration_sec",
-            ]
-            cur.execute(
-                self._upsert_sql("sessions", s_cols, "session_id"),
-                (
-                    session_id, str(mode), str(subject_filter), start_iso, now_iso, n_tot,
-                    attempted_c, correct_c, wrong_c, skip_c, blank_c,
-                    round(net_score, 4), round(scaled_150, 2), round(float(duration_sec), 2),
-                ),
-            )
-            cur.execute(f"DELETE FROM attempts WHERE session_id = {p}", (session_id,))
-            a_cols = [
-                "attempt_id", "session_id", "question_id", "exam_cycle", "subject_id",
-                "unit_id", "subtopic_id", "selected_option", "correct_option", "outcome",
-                "confidence_tag", "error_tag", "time_spent_sec", "created_at",
-            ]
-            a_sql = f"INSERT INTO attempts ({', '.join(a_cols)}) VALUES ({', '.join([p] * len(a_cols))})"
-            for idx, r in enumerate(attempt_rows):
-                aid = str(r.get("attempt_id") or f"{session_id}_{idx:03d}")
-                cur.execute(
-                    a_sql,
-                    (
-                        aid, session_id, str(r["question_id"]), str(r.get("exam_cycle", "")),
-                        str(r.get("subject_id", "")), str(r.get("unit_id", "")), str(r.get("subtopic_id", "")),
-                        str(r.get("selected_option", "")), str(r["correct_option"]), str(r["outcome"]),
-                        str(r.get("confidence_tag", "NONE")), str(r.get("error_tag", "NONE")),
-                        round(float(r.get("time_spent_sec", 0.0)), 2), str(r.get("created_at") or now_iso),
-                    ),
-                )
-                # Update mistake_vault spaced review state for wrong/blank or previously tracked items
-                qid = str(r["question_id"])
-                out_str = str(r["outcome"])
-                if out_str in {"WRONG", "BLANK_PENALTY"} or qid in vault_map:
-                    prev_v = vault_map.get(qid, {"review_stage": 0, "bookmarked": 0, "personal_note": "", "error_tag": "NONE"})
-                    new_stage, next_dt = update_spaced_review(prev_v, out_str, today=today_str)
-                    bmk = bool(prev_v.get("bookmarked", False)) if self.is_postgres else int(bool(prev_v.get("bookmarked", False)))
-                    err_t = str(r.get("error_tag", "NONE"))
-                    if err_t == "NONE":
-                        err_t = str(prev_v.get("error_tag", "NONE"))
-                    v_cols = ["question_id", "bookmarked", "personal_note", "error_tag", "review_stage", "next_review_date", "last_outcome", "updated_at"]
-                    cur.execute(
-                        self._upsert_sql("mistake_vault", v_cols, "question_id"),
-                        (qid, bmk, str(prev_v.get("personal_note", "")), err_t, new_stage, next_dt, out_str, now_iso),
-                    )
-            conn.commit()
+        sessions = [s for s in self._doc["sessions"] if str(s.get("session_id")) != str(session_id)]
+        sessions.append(sess_rec)
+        self._doc["sessions"] = sessions
+
+        attempts = [a for a in self._doc["attempts"] if str(a.get("session_id")) != str(session_id)]
+        vault_map = {str(v["question_id"]): dict(v) for v in self._doc["mistake_vault"]}
+
+        for idx, r in enumerate(attempt_rows):
+            aid = str(r.get("attempt_id") or f"{session_id}_{idx:03d}")
+            qid = str(r["question_id"])
+            out_str = str(r["outcome"])
+            attempts.append({
+                "attempt_id": aid,
+                "session_id": str(session_id),
+                "question_id": qid,
+                "exam_cycle": str(r.get("exam_cycle", "")),
+                "subject_id": str(r.get("subject_id", "")),
+                "unit_id": str(r.get("unit_id", "")),
+                "subtopic_id": str(r.get("subtopic_id", "")),
+                "selected_option": str(r.get("selected_option", "")),
+                "correct_option": str(r["correct_option"]),
+                "outcome": out_str,
+                "confidence_tag": str(r.get("confidence_tag", "NONE")),
+                "error_tag": str(r.get("error_tag", "NONE")),
+                "time_spent_sec": round(float(r.get("time_spent_sec", 0.0)), 2),
+                "created_at": str(r.get("created_at") or now_iso),
+            })
+
+            if out_str in {"WRONG", "BLANK_PENALTY"} or qid in vault_map:
+                prev_v = vault_map.get(qid, {"review_stage": 0, "bookmarked": False, "personal_note": "", "error_tag": "NONE"})
+                new_stage, next_dt = update_spaced_review(prev_v, out_str, today=today_str)
+                err_t = str(r.get("error_tag", "NONE"))
+                if err_t == "NONE":
+                    err_t = str(prev_v.get("error_tag", "NONE"))
+                vault_map[qid] = {
+                    "question_id": qid,
+                    "bookmarked": bool(prev_v.get("bookmarked", False)),
+                    "personal_note": str(prev_v.get("personal_note", "")),
+                    "error_tag": err_t,
+                    "review_stage": int(new_stage),
+                    "next_review_date": next_dt,
+                    "last_outcome": out_str,
+                    "updated_at": now_iso,
+                }
+
+        self._doc["attempts"] = attempts
+        self._doc["mistake_vault"] = list(vault_map.values())
+        self._commit(message=f"Submit session {session_id} ({mode})")
 
         return {
             "session_id": session_id,
@@ -263,84 +264,71 @@ class AttemptStore:
         last_outcome: Optional[str] = None,
     ) -> None:
         now_iso = datetime.now(timezone.utc).isoformat()
-        vdf = self.load_vault_df()
-        cur_row = {}
-        if not vdf.empty and question_id in set(vdf["question_id"].astype(str)):
-            cur_row = vdf[vdf["question_id"].astype(str) == question_id].iloc[0].to_dict()
+        vault_map = {str(v["question_id"]): dict(v) for v in self._doc["mistake_vault"]}
+        cur_row = vault_map.get(question_id, {})
 
-        bmk_val = bool(cur_row.get("bookmarked", False)) if bookmarked is None else bool(bookmarked)
-        bmk_db = bmk_val if self.is_postgres else int(bmk_val)
-        note_val = str(cur_row.get("personal_note", "")) if personal_note is None else str(personal_note)
-        err_val = str(cur_row.get("error_tag", "NONE")) if error_tag is None else str(error_tag)
-        stg_val = int(cur_row.get("review_stage", 0)) if review_stage is None else int(review_stage)
-        nrd_val = str(cur_row.get("next_review_date") or now_iso[:10]) if next_review_date is None else str(next_review_date)
-        lo_val = str(cur_row.get("last_outcome") or "NONE") if last_outcome is None else str(last_outcome)
-
-        v_cols = ["question_id", "bookmarked", "personal_note", "error_tag", "review_stage", "next_review_date", "last_outcome", "updated_at"]
-        with self._connect() as conn:
-            cur = conn.cursor()
-            cur.execute(
-                self._upsert_sql("mistake_vault", v_cols, "question_id"),
-                (question_id, bmk_db, note_val, err_val, stg_val, nrd_val, lo_val, now_iso),
-            )
-            conn.commit()
+        vault_map[question_id] = {
+            "question_id": str(question_id),
+            "bookmarked": bool(cur_row.get("bookmarked", False)) if bookmarked is None else bool(bookmarked),
+            "personal_note": str(cur_row.get("personal_note", "")) if personal_note is None else str(personal_note),
+            "error_tag": str(cur_row.get("error_tag", "NONE")) if error_tag is None else str(error_tag),
+            "review_stage": int(cur_row.get("review_stage", 0)) if review_stage is None else int(review_stage),
+            "next_review_date": str(cur_row.get("next_review_date") or now_iso[:10]) if next_review_date is None else str(next_review_date),
+            "last_outcome": str(cur_row.get("last_outcome") or "NONE") if last_outcome is None else str(last_outcome),
+            "updated_at": now_iso,
+        }
+        self._doc["mistake_vault"] = list(vault_map.values())
+        self._commit(message=f"Update Mistake Vault {question_id}")
 
     def mark_vault_mastered(self, question_id: str) -> None:
         self.upsert_vault_item(question_id, review_stage=3, next_review_date="9999-12-31")
 
     def update_attempt_error_tag(self, attempt_id: str, error_tag: str) -> None:
-        p = self.ph
-        with self._connect() as conn:
-            cur = conn.cursor()
-            cur.execute(f"UPDATE attempts SET error_tag = {p} WHERE attempt_id = {p}", (str(error_tag), str(attempt_id)))
-            conn.commit()
+        updated = False
+        for a in self._doc["attempts"]:
+            if str(a.get("attempt_id")) == str(attempt_id):
+                a["error_tag"] = str(error_tag)
+                updated = True
+        if updated:
+            self._commit(message=f"Tag attempt {attempt_id} -> {error_tag}")
 
     def get_setting(self, key: str, default: str = "") -> str:
-        p = self.ph
-        with self._connect() as conn:
-            cur = conn.cursor()
-            cur.execute(f"SELECT value FROM user_settings WHERE key = {p}", (str(key),))
-            row = cur.fetchone()
-            return str(row[0]) if row else default
+        return str(self._doc["user_settings"].get(str(key), default))
 
     def set_setting(self, key: str, value: str) -> None:
-        with self._connect() as conn:
-            cur = conn.cursor()
-            cur.execute(self._upsert_sql("user_settings", ["key", "value"], "key"), (str(key), str(value)))
-            conn.commit()
-
-    def _query_df(self, sql: str, default_cols: List[str]) -> pd.DataFrame:
-        with self._connect() as conn:
-            df = pd.read_sql_query(sql, conn)
-        return df if not df.empty else pd.DataFrame(columns=default_cols)
+        self._doc["user_settings"][str(key)] = str(value)
+        self._commit(message=f"Update setting {key}")
 
     def load_sessions_df(self) -> pd.DataFrame:
-        return self._query_df(
-            "SELECT * FROM sessions ORDER BY started_at ASC",
-            [
-                "session_id", "mode", "subject_filter", "started_at", "completed_at", "total_questions",
-                "attempted", "correct", "wrong", "skipped_e", "blank_penalized", "net_score", "scaled_150_score", "duration_sec",
-            ],
-        )
+        rows = self._doc.get("sessions", [])
+        if not rows:
+            return pd.DataFrame(columns=SESSION_COLS)
+        df = pd.DataFrame(rows)
+        for c in SESSION_COLS:
+            if c not in df.columns:
+                df[c] = None
+        return df[SESSION_COLS].sort_values("started_at", ascending=True).reset_index(drop=True)
 
     def load_attempts_df(self) -> pd.DataFrame:
-        return self._query_df(
-            "SELECT * FROM attempts ORDER BY created_at ASC",
-            [
-                "attempt_id", "session_id", "question_id", "exam_cycle", "subject_id",
-                "unit_id", "subtopic_id", "selected_option", "correct_option", "outcome",
-                "confidence_tag", "error_tag", "time_spent_sec", "created_at",
-            ],
-        )
+        rows = self._doc.get("attempts", [])
+        if not rows:
+            return pd.DataFrame(columns=ATTEMPT_COLS)
+        df = pd.DataFrame(rows)
+        for c in ATTEMPT_COLS:
+            if c not in df.columns:
+                df[c] = None
+        return df[ATTEMPT_COLS].sort_values("created_at", ascending=True).reset_index(drop=True)
 
     def load_vault_df(self) -> pd.DataFrame:
-        df = self._query_df(
-            "SELECT * FROM mistake_vault ORDER BY updated_at DESC",
-            ["question_id", "bookmarked", "personal_note", "error_tag", "review_stage", "next_review_date", "last_outcome", "updated_at"],
-        )
-        if not df.empty:
-            df["bookmarked"] = df["bookmarked"].astype(bool)
-        return df
+        rows = self._doc.get("mistake_vault", [])
+        if not rows:
+            return pd.DataFrame(columns=VAULT_COLS)
+        df = pd.DataFrame(rows)
+        for c in VAULT_COLS:
+            if c not in df.columns:
+                df[c] = None
+        df["bookmarked"] = df["bookmarked"].astype(bool)
+        return df[VAULT_COLS].sort_values("updated_at", ascending=False).reset_index(drop=True)
 
     def export_ledger_csv_bytes(self) -> bytes:
         return self.load_attempts_df().to_csv(index=False).encode("utf-8")
@@ -349,25 +337,42 @@ class AttemptStore:
 # ---------------------------------------------------------------------------
 # Backward-compatible module-level helpers (used by WP30 tests & callers)
 # ---------------------------------------------------------------------------
-def init_db(sqlite_path: Path) -> None:
-    AttemptStore(db_url="", sqlite_path=sqlite_path)
+def _local_store(path: Path) -> AttemptStore:
+    return AttemptStore(json_path=Path(path).with_suffix(".json"), github_token="", github_repo="")
 
 
-def create_session(sqlite_path: Path, mode: str, total_questions: int, session_id: Optional[str] = None, started_at: Optional[str] = None) -> str:
-    store = AttemptStore(db_url="", sqlite_path=sqlite_path)
+def init_db(path: Path) -> None:
+    _local_store(path)
+
+
+def create_session(path: Path, mode: str, total_questions: int, session_id: Optional[str] = None, started_at: Optional[str] = None) -> str:
+    store = _local_store(path)
     sid = session_id or f"SES_{uuid.uuid4().hex[:12]}"
     ts = started_at or datetime.now(timezone.utc).isoformat()
-    with store._connect() as conn:
-        conn.cursor().execute(
-            "INSERT OR REPLACE INTO sessions (session_id, mode, started_at, total_questions) VALUES (?, ?, ?, ?)",
-            (sid, str(mode), ts, int(total_questions)),
-        )
-        conn.commit()
+    sessions = [s for s in store._doc["sessions"] if str(s.get("session_id")) != sid]
+    sessions.append({
+        "session_id": sid,
+        "mode": str(mode),
+        "subject_filter": "ALL",
+        "started_at": ts,
+        "completed_at": None,
+        "total_questions": int(total_questions),
+        "attempted": 0,
+        "correct": 0,
+        "wrong": 0,
+        "skipped_e": 0,
+        "blank_penalized": 0,
+        "net_score": 0.0,
+        "scaled_150_score": 0.0,
+        "duration_sec": 0.0,
+    })
+    store._doc["sessions"] = sessions
+    store._commit(message=f"Create session {sid}")
     return sid
 
 
 def save_session_attempts(
-    sqlite_path: Path,
+    path: Path,
     session_id: str,
     mode: str,
     attempt_rows: List[Dict[str, Any]],
@@ -375,7 +380,7 @@ def save_session_attempts(
     started_at: Optional[str] = None,
     completed_at: Optional[str] = None,
 ) -> Dict[str, Any]:
-    return AttemptStore(db_url="", sqlite_path=sqlite_path).save_session_attempts(
+    return _local_store(path).save_session_attempts(
         session_id=session_id,
         mode=mode,
         attempt_rows=attempt_rows,
@@ -385,23 +390,20 @@ def save_session_attempts(
     )
 
 
-def update_attempt_error_tag(sqlite_path: Path, attempt_id: str, error_tag: str) -> None:
-    if sqlite_path.exists():
-        AttemptStore(db_url="", sqlite_path=sqlite_path).update_attempt_error_tag(attempt_id, error_tag)
+def update_attempt_error_tag(path: Path, attempt_id: str, error_tag: str) -> None:
+    _local_store(path).update_attempt_error_tag(attempt_id, error_tag)
 
 
-def load_sessions_df(sqlite_path: Path) -> pd.DataFrame:
-    if not sqlite_path.exists():
-        return AttemptStore(db_url="", sqlite_path=sqlite_path).load_sessions_df()
-    return AttemptStore(db_url="", sqlite_path=sqlite_path).load_sessions_df()
+def load_sessions_df(path: Path) -> pd.DataFrame:
+    return _local_store(path).load_sessions_df()
 
 
-def load_attempts_df(sqlite_path: Path) -> pd.DataFrame:
-    return AttemptStore(db_url="", sqlite_path=sqlite_path).load_attempts_df()
+def load_attempts_df(path: Path) -> pd.DataFrame:
+    return _local_store(path).load_attempts_df()
 
 
 def sync_to_mock_logs(store_or_path: Union[AttemptStore, Path], mock_logs_csv_path: Path) -> pd.DataFrame:
-    store = store_or_path if isinstance(store_or_path, AttemptStore) else AttemptStore(db_url="", sqlite_path=store_or_path)
+    store = store_or_path if isinstance(store_or_path, AttemptStore) else _local_store(store_or_path)
     sessions_df = store.load_sessions_df()
     attempts_df = store.load_attempts_df()
 

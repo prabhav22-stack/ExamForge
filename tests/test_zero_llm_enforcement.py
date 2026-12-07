@@ -31,9 +31,11 @@ BANNED_NETWORK_SUBMODULES = {
     "subprocess",
 }
 
-# Only offline historical acquisition / OCR parser are allowed subprocess or requests
+# Only offline historical acquisition / OCR parser are allowed subprocess or requests;
+# github_store.py is allowlisted for urllib.request strictly targeting api.github.com.
 ALLOWED_REQUESTS_FILES = {str((REPO_ROOT / "core" / "historical_data" / "acquire.py").resolve())}
 ALLOWED_SUBPROCESS_FILES = {str((REPO_ROOT / "core" / "historical_data" / "pdf_parser.py").resolve())}
+ALLOWED_URLLIB_FILES = {str((REPO_ROOT / "core" / "practice" / "github_store.py").resolve())}
 
 BANNED_ENDPOINTS = (
     "api.groq.com",
@@ -78,6 +80,8 @@ def check_source_code_clean(src: str, filename: str = "<memory>") -> None:
                         continue
                     if top == "subprocess" and abs_f in ALLOWED_SUBPROCESS_FILES:
                         continue
+                    if name_low == "urllib.request" and abs_f in ALLOWED_URLLIB_FILES:
+                        continue
                     raise AssertionError(f"Disallowed network/subprocess import '{alias.name}' in {filename}")
         elif isinstance(node, ast.ImportFrom):
             mod = (node.module or "").lower()
@@ -89,6 +93,8 @@ def check_source_code_clean(src: str, filename: str = "<memory>") -> None:
                 if top == "requests" and abs_f in ALLOWED_REQUESTS_FILES:
                     continue
                 if top == "subprocess" and abs_f in ALLOWED_SUBPROCESS_FILES:
+                    continue
+                if mod == "urllib.request" and abs_f in ALLOWED_URLLIB_FILES:
                     continue
                 raise AssertionError(f"Disallowed network/subprocess import from '{node.module}' in {filename}")
         elif isinstance(node, ast.Call):
@@ -103,6 +109,13 @@ def check_source_code_clean(src: str, filename: str = "<memory>") -> None:
         assert ep not in low, f"Banned LLM endpoint '{ep}' found in {filename}"
     for tok in BANNED_LEGACY_TOKENS:
         assert tok not in low, f"Legacy IGNOU/invalid token '{tok}' found in {filename}"
+
+    if abs_f in ALLOWED_URLLIB_FILES:
+        import re
+
+        assert 'github_api_host = "api.github.com"' in low, f"GITHUB_API_HOST must be api.github.com in {filename}"
+        for host in re.findall(r"https?://([a-z0-9.\-]+)", low):
+            assert host == "api.github.com", f"Disallowed urllib host '{host}' in {filename}"
 
 
 def test_zero_llm_imports_and_endpoints():

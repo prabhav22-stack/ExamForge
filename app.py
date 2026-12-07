@@ -1,7 +1,7 @@
 """
 app.py
-ExamForge — WP31 4-Page Daily PYQ Testing Studio, Cloud-Safe Ledger & Mistake Vault.
-Zero-LLM deterministic runtime core; dual-backend persistence (Supabase Postgres / Local SQLite).
+ExamForge — WP31 4-Page Daily PYQ Testing Studio, Private GitHub-Backed Ledger & Mistake Vault.
+Zero-LLM deterministic runtime core; dual-backend persistence (GitHub `ledger-data` branch / Local JSON).
 """
 
 from __future__ import annotations
@@ -76,11 +76,13 @@ if _in_streamlit_runtime():
     from core.practice.attempt_store import AttemptStore
 
     bank_df = load_practice_bank_cached()
-    store = AttemptStore(sqlite_path=ROOT / "data" / "personal" / "pyq_attempts.sqlite")
+    if "wp31_store" not in st.session_state:
+        st.session_state["wp31_store"] = AttemptStore(json_path=ROOT / "data" / "personal" / "pyq_ledger.json")
+    store = st.session_state["wp31_store"]
 
     with st.sidebar:
         st.title("ExamForge Studio")
-        if store.is_postgres:
+        if store.is_github:
             st.success(f"DB: {store.backend_label}")
         else:
             st.info(f"DB: {store.backend_label}")

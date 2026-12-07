@@ -229,13 +229,13 @@ def load_practice_bundle(root_dir: Path) -> Dict[str, Any]:
     edu_p = proc / "eduteria_pyq_reference.parquet"
     master_p = proc / "72ND_BPSC_FORECAST_MASTER.json"
     wl_p = root_dir / "outputs" / "72nd_distractor_watchlist.csv"
-    sqlite_p = root_dir / "data" / "personal" / "pyq_attempts.sqlite"
+    ledger_p = root_dir / "data" / "personal" / "pyq_ledger.json"
 
     if not corpus_p.exists():
         return {"ready": False, "bank_df": pd.DataFrame(), "sessions_df": pd.DataFrame(), "attempts_df": pd.DataFrame(), "vault_df": pd.DataFrame()}
 
     bank_df = load_unified_question_bank(corpus_p, edu_p, master_p, include_pre66=True, watchlist_csv_path=wl_p if wl_p.exists() else None)
-    store = AttemptStore(sqlite_path=sqlite_p)
+    store = AttemptStore(json_path=ledger_p)
     sessions_df = store.load_sessions_df()
     attempts_df = store.load_attempts_df()
     vault_df = store.load_vault_df()
@@ -246,6 +246,6 @@ def load_practice_bundle(root_dir: Path) -> Dict[str, Any]:
         "attempts_df": attempts_df,
         "vault_df": vault_df,
         "store": store,
-        "sqlite_path": sqlite_p,
+        "ledger_path": ledger_p,
         "mock_logs_path": root_dir / "data" / "personal" / "mock_logs.csv",
     }

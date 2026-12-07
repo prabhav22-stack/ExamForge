@@ -29,9 +29,10 @@ def render_ledger_page(store: AttemptStore, master: Dict[str, Any], mock_logs_pa
     att_df = store.load_attempts_df()
 
     b1, b2, _ = st.columns([1.2, 1.2, 2.0])
-    if b1.button("Sync to `mock_logs.csv`"):
+    if b1.button("Sync Ledger & `mock_logs.csv`"):
+        store.push_sync(message="Manual ExamForge ledger sync")
         synced = sync_to_mock_logs(store, mock_logs_path)
-        st.success(f"Synced {len(synced)} unit-session rows to `{mock_logs_path.name}`.")
+        st.success(f"Synced {len(synced)} unit-session rows to `{store.backend_label}` & `{mock_logs_path.name}`.")
     b2.download_button(
         "Download Ledger CSV",
         data=store.export_ledger_csv_bytes(),

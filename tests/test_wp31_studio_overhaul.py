@@ -38,17 +38,69 @@ def test_wp31_bank_and_watchlist_matching():
 
 
 def test_wp31_dual_backend_spaced_review_and_sync(tmp_path: Path):
-    db_path = tmp_path / "wp31.sqlite"
-    store = AttemptStore(db_url="", sqlite_path=db_path)
-    assert store.backend_label == "Local SQLite"
-    assert store.is_postgres is False
+    json_path = tmp_path / "wp31.json"
+    store = AttemptStore(json_path=json_path, github_token="", github_repo="")
+    assert store.backend_label == "Local JSON"
+    assert store.is_github is False
+    assert json_path.exists()
 
-    # Verify Postgres parameterized SQL builder syntax without requiring live Postgres server
-    pg_dummy = AttemptStore.__new__(AttemptStore)
-    pg_dummy.is_postgres = True
-    pg_dummy.ph = "%s"
-    sql_pg = pg_dummy._upsert_sql("user_settings", ["key", "value"], "key")
-    assert "%s, %s" in sql_pg and "ON CONFLICT (key) DO UPDATE SET" in sql_pg
+    # Verify GitHubLedgerClient branch auto-creation, sha tracking, 409 retry, and commit-on-write
+    from core.practice.github_store import GitHubLedgerClient
+    import base64
+    import urllib.error
+
+    calls = []
+    state = {"branch_exists": False, "sha": None, "content": None, "force_409_once": True}
+
+    def fake_request(self_cli, method, endpoint, payload=None):
+        calls.append((method, endpoint))
+        if method == "GET" and endpoint.startswith("/repos/owner/repo/git/ref/heads/ledger-data"):
+            if not state["branch_exists"]:
+                raise urllib.error.HTTPError("https://api.github.com" + endpoint, 404, "Not Found", {}, None)
+            return {"object": {"sha": "branch_sha_1"}}
+        if method == "GET" and endpoint == "/repos/owner/repo":
+            return {"default_branch": "main"}
+        if method == "GET" and endpoint == "/repos/owner/repo/git/ref/heads/main":
+            return {"object": {"sha": "main_sha_0"}}
+        if method == "POST" and endpoint == "/repos/owner/repo/git/refs":
+            assert payload["ref"] == "refs/heads/ledger-data"
+            state["branch_exists"] = True
+            return {"ref": "refs/heads/ledger-data"}
+        if method == "GET" and endpoint.startswith("/repos/owner/repo/contents/ledger/pyq_ledger.json"):
+            if state["content"] is None:
+                raise urllib.error.HTTPError("https://api.github.com" + endpoint, 404, "Not Found", {}, None)
+            return {"sha": state["sha"], "content": state["content"]}
+        if method == "PUT" and endpoint == "/repos/owner/repo/contents/ledger/pyq_ledger.json":
+            assert payload["branch"] == "ledger-data"
+            if state["force_409_once"]:
+                state["force_409_once"] = False
+                raise urllib.error.HTTPError("https://api.github.com" + endpoint, 409, "Conflict", {}, None)
+            state["sha"] = "file_sha_2" if state["sha"] else "file_sha_1"
+            state["content"] = payload["content"]
+            return {"content": {"sha": state["sha"]}}
+        raise AssertionError(f"Unexpected GitHub call: {method} {endpoint}")
+
+    orig_req = GitHubLedgerClient._request
+    GitHubLedgerClient._request = fake_request
+    try:
+        gh_store = AttemptStore(github_token="tok_123", github_repo="owner/repo", github_branch="ledger-data")
+        assert gh_store.is_github is True
+        assert gh_store.backend_label == "GitHub (owner/repo@ledger-data)"
+        # Init only reads, never commits
+        assert not any(m == "PUT" for m, _ in calls)
+
+        # Vault note update triggers commit + branch creation + 409 retry
+        gh_store.upsert_vault_item("71st_Q1", bookmarked=True, personal_note="Check Art 356")
+        assert state["branch_exists"] is True
+        assert state["sha"] == "file_sha_1"
+        decoded = json.loads(base64.b64decode(state["content"]).decode("utf-8"))
+        assert decoded["mistake_vault"][0]["personal_note"] == "Check Art 356"
+
+        # Manual sync commits updated sha
+        new_sha = gh_store.push_sync("Manual sync test")
+        assert new_sha == "file_sha_2"
+    finally:
+        GitHubLedgerClient._request = orig_req
 
     # Spaced repetition transitions: wrong -> +1d stage 0, correct 0->1 (+3d), 1->2 (+7d), 2->3 (mastered)
     today = "2026-12-07"
