@@ -33,6 +33,7 @@ _local_backups/
 *.zip
 data/raw_pdfs/
 data/cache/*.db
+data/personal/pyq_attempts.sqlite
 data/processed/.cache/
 data/processed/*.sqlite
 outputs/

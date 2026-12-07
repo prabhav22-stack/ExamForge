@@ -9,6 +9,8 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+import time
+import uuid
 
 import numpy as np
 import pandas as pd
@@ -22,6 +24,21 @@ from core.portfolio_optimisation.progress_optimizer import (
     load_studied_units,
     save_studied_units,
 )
+from core.practice.analytics import (
+    compute_confidence_ev_audit,
+    compute_score_summary,
+    compute_unit_diagnostics,
+    select_adaptive_questions,
+)
+from core.practice.attempt_store import (
+    load_attempts_df,
+    load_sessions_df,
+    save_session_attempts,
+    score_response,
+    sync_to_mock_logs,
+    update_attempt_error_tag,
+)
+from core.practice.question_bank import load_practice_bundle
 from core.reporting.portal_loaders import build_tab_payloads, load_portal_bundle
 
 
@@ -49,6 +66,11 @@ PROGRESS_PATH = ROOT / DEFAULT_PROGRESS_REL
 def load_artifacts():
     bundle = load_portal_bundle(ROOT)
     return bundle.get("master"), bundle.get("corpus_df"), bundle
+
+
+@st.cache_data
+def load_practice_bank_cached():
+    return load_practice_bundle(ROOT).get("bank_df", pd.DataFrame())
 
 
 if _in_streamlit_runtime():
@@ -117,13 +139,15 @@ if _in_streamlit_runtime():
         st.metric("Orthogonal Bihar Footprint", f"{bihar_fp['expected_total_bihar_questions']:.1f} Qs", f"10–90%: {bihar_fp['q10']:.0f}–{bihar_fp['q90']:.0f}")
         st.caption(f"Master SHA-256: `{_portal_bundle.get('master_sha256', '')}` | Generated: `{_portal_bundle.get('generated_ts', '')}`")
 
-    tab1, tab2, tab3, tab4, tab5, tab6 = st.tabs([
+    tab1, tab2, tab3, tab4, tab5, tab6, tab7, tab8 = st.tabs([
         "1. Score-Maximization Frontier",
         "2. Subject & Unit Forecaster",
         "3. Current Affairs, Themes & PYQs",
         "4. Walk-Forward Audit & Exports",
         "5. 30-Day Execution & Mock/Stress",
         "6. Booklet Intelligence & Page Guide",
+        "7. PYQ Tester",
+        "8. Performance Analyzer",
     ])
 
     # ------------------------------------------------------------------
@@ -705,4 +729,289 @@ if _in_streamlit_runtime():
                 st.caption(
                     f"Total Cells={ed_ch.get('total_cells', 0)} | EXACT={ed_ch.get('exact_rate', 0.0)*100:.1f}% | "
                     f"WITHIN_1={ed_ch.get('within_1_rate', 0.0)*100:.1f}% | DRIFT_GE_2={ed_ch.get('drift_ge_2_count', 0)} | MAE={ed_ch.get('mae', 0.0):.3f}"
+                )
+
+    # ------------------------------------------------------------------
+    # TAB 7: PYQ TESTER (@st.fragment QUIZ RUNNER)
+    # ------------------------------------------------------------------
+    SQLITE_PATH = ROOT / "data" / "personal" / "pyq_attempts.sqlite"
+    MOCK_LOGS_PATH = ROOT / "data" / "personal" / "mock_logs.csv"
+    bank_df = load_practice_bank_cached()
+
+    with tab7:
+        st.subheader("Closed-Loop PYQ Tester (Authentic +1 / -1/3 / Option-E = 0)")
+        if bank_df.empty:
+            st.warning("Unified PYQ bank is empty. Run `python scripts/run_pipeline.py` first.")
+        else:
+            sc1, sc2, sc3, sc4 = st.columns([1.2, 1.0, 1.0, 0.8])
+            mode_label = sc1.selectbox(
+                "Practice Mode",
+                ["FULL_MOCK", "WEAK_UNIT_DRILL", "TOPIC_PRACTICE", "MISTAKE_REDRILL"],
+                format_func=lambda m: {
+                    "FULL_MOCK": "Full Mock (150 Qs)",
+                    "WEAK_UNIT_DRILL": "Weak-Unit Drill",
+                    "TOPIC_PRACTICE": "Topic Practice",
+                    "MISTAKE_REDRILL": "Mistake Re-Drill",
+                }[m],
+            )
+            cycles_avail = sorted(bank_df[~bank_df["is_pre_66th"].astype(bool)]["exam_cycle"].astype(str).unique().tolist())
+            subj_avail = ["ALL"] + sorted(bank_df["subject_id"].astype(str).unique().tolist())
+            sel_cycle = sc2.selectbox("Cycle Filter", ["ALL"] + cycles_avail if mode_label != "FULL_MOCK" else cycles_avail, index=len(cycles_avail) - 1 if mode_label == "FULL_MOCK" and cycles_avail else 0)
+            sel_subj = sc3.selectbox("Subject Filter", subj_avail, disabled=(mode_label == "FULL_MOCK"))
+            n_qs_req = sc4.number_input("Questions", min_value=5, max_value=150, value=150 if mode_label == "FULL_MOCK" else 20, step=5, disabled=(mode_label == "FULL_MOCK"))
+
+            tf1, tf2, tf3, tf4 = st.columns([1.2, 1.0, 1.0, 1.0])
+            unit_cands = ["ALL"] + sorted(bank_df[(bank_df["subject_id"] == sel_subj) if sel_subj != "ALL" else (bank_df["unit_id"] != "")]["unit_id"].replace("", np.nan).dropna().unique().tolist())
+            sel_unit = tf1.selectbox("Unit Filter", unit_cands, disabled=(mode_label != "TOPIC_PRACTICE"))
+            feedback_mode = tf2.toggle("Instant Feedback", value=(mode_label != "FULL_MOCK"))
+            enforce_blank = tf3.toggle("Enforce Blank -1/3 Penalty", value=(mode_label == "FULL_MOCK"))
+            include_pre66 = tf4.toggle("Include Pre-66th Drills", value=False, disabled=(mode_label != "TOPIC_PRACTICE"))
+
+            if st.button("Start New Session", type="primary"):
+                att_hist = load_attempts_df(SQLITE_PATH)
+                q_df = select_adaptive_questions(
+                    bank_df=bank_df,
+                    attempts_df=att_hist,
+                    mode=mode_label,
+                    filters={
+                        "exam_cycle": sel_cycle,
+                        "subject_id": sel_subj,
+                        "unit_id": sel_unit,
+                        "include_pre66": include_pre66,
+                    },
+                    n_questions=int(n_qs_req),
+                    seed=int(time.time()) % 100000,
+                )
+                if q_df.empty:
+                    st.warning("No matching questions found for the selected filters.")
+                else:
+                    st.session_state["wp30_quiz"] = {
+                        "session_id": f"SES_{uuid.uuid4().hex[:10]}",
+                        "mode": mode_label,
+                        "feedback_mode": bool(feedback_mode),
+                        "enforce_blank": bool(enforce_blank),
+                        "questions": q_df.to_dict(orient="records"),
+                        "q_idx": 0,
+                        "answers": {},
+                        "confidences": {},
+                        "error_tags": {},
+                        "flagged": [],
+                        "q_times": {},
+                        "start_ts": time.time(),
+                        "q_enter_ts": time.time(),
+                        "submitted": False,
+                        "summary": None,
+                    }
+
+            @st.fragment
+            def _render_pyq_quiz_fragment():
+                qstate = st.session_state.get("wp30_quiz")
+                if not qstate:
+                    st.info("Configure your session above and click **Start New Session** to begin.")
+                    return
+
+                qs = qstate["questions"]
+                n_tot = len(qs)
+                idx = int(qstate["q_idx"])
+                cur = qs[idx]
+                qid = str(cur["question_id"])
+
+                now_t = time.time()
+                elapsed = now_t - float(qstate["start_ts"])
+                timer_txt = f"Elapsed: {int(elapsed // 60):02d}:{int(elapsed % 60):02d}"
+                if qstate["mode"] == "FULL_MOCK":
+                    rem = max(0.0, 7200.0 - elapsed)
+                    timer_txt += f" | Remaining: {int(rem // 60):02d}:{int(rem % 60):02d}"
+
+                st.progress((idx + 1) / max(1, n_tot), text=f"Question {idx + 1} of {n_tot} | {timer_txt} | Answered: {len(qstate['answers'])}/{n_tot}")
+
+                st.markdown(f"**[{cur['exam_cycle']} Q{cur['q_num']}]** `{cur['subject_id']}` / `{cur['unit_id'] or cur['eduteria_section']}`")
+                st.markdown(cur["stem_en"])
+                if cur.get("stem_hi"):
+                    st.caption(cur["stem_hi"])
+
+                opt_labels = {
+                    "A": f"A. {cur['option_a']}",
+                    "B": f"B. {cur['option_b']}",
+                    "C": f"C. {cur['option_c']}",
+                    "D": f"D. {cur['option_d']}",
+                    "E": f"E. {cur['option_e']}",
+                }
+                prev_ans = qstate["answers"].get(qid)
+                opt_keys = ["A", "B", "C", "D", "E"]
+                sel_key = st.radio(
+                    "Select Option",
+                    opt_keys,
+                    index=opt_keys.index(prev_ans) if prev_ans in opt_keys else None,
+                    format_func=lambda k: opt_labels[k],
+                    key=f"wp30_opt_{qstate['session_id']}_{qid}",
+                    disabled=bool(qstate["submitted"]),
+                )
+                if sel_key is not None:
+                    qstate["answers"][qid] = sel_key
+
+                conf_prev = qstate["confidences"].get(qid, "NONE")
+                conf_val = st.segmented_control(
+                    "Confidence Tag",
+                    ["NONE", "SURE", "FIFTY_FIFTY", "GUESS"],
+                    default=conf_prev,
+                    key=f"wp30_conf_{qstate['session_id']}_{qid}",
+                    disabled=bool(qstate["submitted"]),
+                )
+                if conf_val:
+                    qstate["confidences"][qid] = conf_val
+
+                # Instant Feedback or Post-Test Review Card
+                show_rev = bool(qstate["submitted"]) or (bool(qstate["feedback_mode"]) and qid in qstate["answers"])
+                if show_rev:
+                    sel_cur = qstate["answers"].get(qid, "")
+                    out_lbl, delta_v = score_response(sel_cur, cur["correct_option"], qstate["enforce_blank"])
+                    badge_fn = st.success if out_lbl == "CORRECT" else (st.info if out_lbl == "SKIPPED_E" else st.error)
+                    badge_fn(f"Outcome: **{out_lbl}** ({delta_v:+.2f}) | Correct Answer: **{cur['correct_option']}** | Booklet: `{cur['booklet_refs']}`")
+                    if cur.get("explanation_text"):
+                        st.caption(f"Explanation: {cur['explanation_text']}")
+                    if qstate["submitted"]:
+                        cur_err = qstate["error_tags"].get(qid, "NONE")
+                        new_err = st.selectbox(
+                            "Post-Test Error Tag",
+                            ["NONE", "FACT_GAP", "CONCEPT_TRAP", "SILLY_MISTAKE", "CA_MISS"],
+                            index=["NONE", "FACT_GAP", "CONCEPT_TRAP", "SILLY_MISTAKE", "CA_MISS"].index(cur_err),
+                            key=f"wp30_err_{qstate['session_id']}_{qid}",
+                        )
+                        if new_err != cur_err:
+                            qstate["error_tags"][qid] = new_err
+                            update_attempt_error_tag(SQLITE_PATH, f"{qstate['session_id']}_{idx:03d}", new_err)
+
+                def _flush_q_time():
+                    dt_q = time.time() - float(qstate.get("q_enter_ts", time.time()))
+                    qstate["q_times"][qid] = qstate["q_times"].get(qid, 0.0) + max(0.0, dt_q)
+                    qstate["q_enter_ts"] = time.time()
+
+                nav1, nav2, nav3, nav4 = st.columns(4)
+                if nav1.button("Previous", disabled=(idx == 0), key=f"wp30_prev_{qstate['session_id']}"):
+                    _flush_q_time()
+                    qstate["q_idx"] = max(0, idx - 1)
+                    st.rerun(scope="fragment")
+                if nav2.button("Next", disabled=(idx >= n_tot - 1), key=f"wp30_next_{qstate['session_id']}"):
+                    _flush_q_time()
+                    qstate["q_idx"] = min(n_tot - 1, idx + 1)
+                    st.rerun(scope="fragment")
+                flag_lbl = "Unflag" if qid in qstate["flagged"] else "Flag Question"
+                if nav3.button(flag_lbl, key=f"wp30_flag_{qstate['session_id']}"):
+                    if qid in qstate["flagged"]:
+                        qstate["flagged"].remove(qid)
+                    else:
+                        qstate["flagged"].append(qid)
+                    st.rerun(scope="fragment")
+                if nav4.button("Submit Session", type="primary", disabled=bool(qstate["submitted"]), key=f"wp30_sub_{qstate['session_id']}"):
+                    _flush_q_time()
+                    att_rows = []
+                    for i_q, qitem in enumerate(qs):
+                        iqid = str(qitem["question_id"])
+                        isel = qstate["answers"].get(iqid, "")
+                        iout, _ = score_response(isel, qitem["correct_option"], qstate["enforce_blank"])
+                        att_rows.append({
+                            "attempt_id": f"{qstate['session_id']}_{i_q:03d}",
+                            "question_id": iqid,
+                            "exam_cycle": qitem["exam_cycle"],
+                            "subject_id": qitem["subject_id"],
+                            "unit_id": qitem["unit_id"],
+                            "subtopic_id": qitem["subtopic_id"],
+                            "selected_option": isel,
+                            "correct_option": qitem["correct_option"],
+                            "outcome": iout,
+                            "confidence_tag": qstate["confidences"].get(iqid, "NONE"),
+                            "error_tag": qstate["error_tags"].get(iqid, "NONE"),
+                            "time_spent_sec": qstate["q_times"].get(iqid, 0.0),
+                        })
+                    qstate["summary"] = save_session_attempts(
+                        SQLITE_PATH,
+                        qstate["session_id"],
+                        qstate["mode"],
+                        att_rows,
+                        duration_sec=time.time() - float(qstate["start_ts"]),
+                    )
+                    sync_to_mock_logs(SQLITE_PATH, MOCK_LOGS_PATH)
+                    qstate["submitted"] = True
+                    st.rerun(scope="fragment")
+
+                if qstate["submitted"] and qstate.get("summary"):
+                    sm = qstate["summary"]
+                    st.success(
+                        f"Session Saved & Synced to `mock_logs.csv`! Net Score: **{sm['net_score']:.2f} / {sm['total_questions']}** | "
+                        f"Correct={sm['correct']}, Wrong={sm['wrong']}, Skipped(E)={sm['skipped_e']}, Blank Penalty={sm['blank_penalized']}"
+                    )
+
+            _render_pyq_quiz_fragment()
+
+    # ------------------------------------------------------------------
+    # TAB 8: PERSONAL PERFORMANCE ANALYZER
+    # ------------------------------------------------------------------
+    with tab8:
+        st.subheader("Personal PYQ Performance Analyzer & Closed-Loop Sync")
+        sess_df = load_sessions_df(SQLITE_PATH)
+        att_df = load_attempts_df(SQLITE_PATH)
+
+        if st.button("Sync SQLite Attempts -> `data/personal/mock_logs.csv`"):
+            synced = sync_to_mock_logs(SQLITE_PATH, MOCK_LOGS_PATH)
+            st.success(f"Synced {len(synced)} unit-session rows to `{MOCK_LOGS_PATH.name}`.")
+
+        if att_df.empty:
+            st.info("No practiced PYQs recorded yet. Complete a session in Tab 7 to unlock unit diagnostics, guessing EV audit, and pacing telemetry.")
+        else:
+            ov_sum = compute_score_summary(att_df)
+            k1, k2, k3, k4, k5 = st.columns(5)
+            k1.metric("Sessions Completed", int(sess_df["completed_at"].notna().sum()) if not sess_df.empty else 0)
+            k2.metric("Total PYQs Practiced", ov_sum["total_questions"])
+            k3.metric("Overall Accuracy", f"{ov_sum['accuracy_pct']:.1f}%")
+            k4.metric("Avg Net (Scaled 150)", f"{ov_sum['scaled_150_net']:.2f}")
+            k5.metric("Negative-Marking Bleed", f"-{ov_sum['neg_marking_bleed'] + ov_sum['blank_penalty_drag']:.2f}")
+
+            if not sess_df.empty:
+                comp_s = sess_df[sess_df["completed_at"].notna()].copy()
+                if not comp_s.empty:
+                    comp_s["scaled_150"] = comp_s["net_score"].astype(float) * 150.0 / np.maximum(1, comp_s["total_questions"].astype(float))
+                    fig_tr = go.Figure(go.Scatter(
+                        x=comp_s["started_at"].astype(str).str[:16],
+                        y=comp_s["scaled_150"],
+                        mode="lines+markers",
+                        name="Scaled Net / 150",
+                        line=dict(color="#1E3A8A", width=2.5),
+                    ))
+                    fig_tr.add_hline(y=88.0, line_dash="dash", line_color="#D97706", annotation_text="71st UR (88.0)")
+                    fig_tr.add_hline(y=91.67, line_dash="dash", line_color="#DC2626", annotation_text="Post-68th Peak (91.67)")
+                    fig_tr.update_layout(title="Scaled-to-150 Net Score Trend Across Practice Sessions", height=320, yaxis_title="Scaled Net Score")
+                    st.plotly_chart(fig_tr, use_container_width=True)
+
+            udiag = compute_unit_diagnostics(att_df, master)
+            tested_u = udiag[udiag["attempted"] > 0]
+            st.subheader("Weakest Units Priority Fix Table (with WP22 Booklet Page Citations)")
+            st.dataframe(
+                tested_u[["unit_id", "subject_id", "attempted", "correct", "wrong", "accuracy_pct", "net_bleed", "avg_sec_per_q", "expected_72nd_q", "priority_fix_score", "booklet_refs"]],
+                use_container_width=True,
+                hide_index=True,
+                column_config={
+                    "accuracy_pct": st.column_config.ProgressColumn("Accuracy %", min_value=0, max_value=100, format="%.1f%%"),
+                    "priority_fix_score": st.column_config.NumberColumn("Priority Fix", format="%.3f"),
+                },
+            )
+
+            ev_col, err_col = st.columns(2)
+            with ev_col:
+                st.subheader("Guessing EV Audit (vs 25.0% Breakeven)")
+                ev_df = compute_confidence_ev_audit(att_df)
+                st.dataframe(ev_df, use_container_width=True, hide_index=True)
+            with err_col:
+                st.subheader("Error-Tag Breakdown & Pacing Outliers")
+                err_vc = att_df[att_df["outcome"].isin(["WRONG", "BLANK_PENALTY"])]["error_tag"].value_counts().reset_index()
+                err_vc.columns = ["error_tag", "count"]
+                st.dataframe(err_vc, use_container_width=True, hide_index=True)
+
+            mistakes_df = att_df[att_df["outcome"].isin(["WRONG", "BLANK_PENALTY"])].copy()
+            if not mistakes_df.empty:
+                st.download_button(
+                    "Download Mistake Log (`mistakes_review.csv`)",
+                    data=mistakes_df.to_csv(index=False).encode("utf-8"),
+                    file_name="mistakes_review.csv",
+                    mime="text/csv",
                 )
