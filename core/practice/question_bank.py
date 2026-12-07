@@ -44,6 +44,7 @@ def load_unified_question_bank(
     eduteria_parquet_path: Path,
     master_json_path: Optional[Path] = None,
     include_pre66: bool = True,
+    watchlist_csv_path: Optional[Path] = None,
 ) -> pd.DataFrame:
     """
     Returns a clean, deterministic DataFrame of active PYQs with valid answer keys
@@ -192,30 +193,59 @@ def load_unified_question_bank(
     out = pd.DataFrame(rows)
     if not out.empty:
         out = out.drop_duplicates(subset=["question_id"]).reset_index(drop=True)
+        # WP31.1.4: Tag high-frequency distractor watchlist items
+        wl_q_keys = set()
+        wl_entities: List[str] = []
+        if watchlist_csv_path is not None and watchlist_csv_path.exists():
+            dw_df = pd.read_csv(watchlist_csv_path)
+            for _, wr in dw_df.iterrows():
+                ec = _clean_text(wr.get("exam_cycle", ""))
+                qn_w = wr.get("q_num")
+                if ec and pd.notna(qn_w):
+                    wl_q_keys.add((ec, int(qn_w)))
+                ent = _clean_text(wr.get("entity", "")).lower()
+                if len(ent) >= 4 and ent != "morethanon":
+                    wl_entities.append(ent)
+        wl_ent_set = sorted(set(wl_entities))
+        wl_pat = re.compile(r"\b(?:" + "|".join(re.escape(e) for e in wl_ent_set[:150]) + r")\b", re.I) if wl_ent_set else None
+
+        flags: List[bool] = []
+        for _, qr in out.iterrows():
+            hit = (str(qr["exam_cycle"]), int(qr["q_num"])) in wl_q_keys
+            if not hit and wl_pat is not None:
+                blob = f"{qr['stem_en']} {qr['option_a']} {qr['option_b']} {qr['option_c']} {qr['option_d']}"
+                hit = bool(wl_pat.search(blob))
+            flags.append(hit)
+        out["is_distractor_watchlist"] = flags
     return out
 
 
 def load_practice_bundle(root_dir: Path) -> Dict[str, Any]:
-    """Headless-safe loader for Tabs 7 & 8 practice bank and persistent SQLite ledger."""
-    from core.practice.attempt_store import load_attempts_df, load_sessions_df
+    """Headless-safe loader for 4-page practice studio and dual-backend AttemptStore."""
+    from core.practice.attempt_store import AttemptStore
 
     proc = root_dir / "data" / "processed"
     corpus_p = proc / "bpsc_classified_corpus.csv"
     edu_p = proc / "eduteria_pyq_reference.parquet"
     master_p = proc / "72ND_BPSC_FORECAST_MASTER.json"
+    wl_p = root_dir / "outputs" / "72nd_distractor_watchlist.csv"
     sqlite_p = root_dir / "data" / "personal" / "pyq_attempts.sqlite"
 
     if not corpus_p.exists():
-        return {"ready": False, "bank_df": pd.DataFrame(), "sessions_df": pd.DataFrame(), "attempts_df": pd.DataFrame()}
+        return {"ready": False, "bank_df": pd.DataFrame(), "sessions_df": pd.DataFrame(), "attempts_df": pd.DataFrame(), "vault_df": pd.DataFrame()}
 
-    bank_df = load_unified_question_bank(corpus_p, edu_p, master_p, include_pre66=True)
-    sessions_df = load_sessions_df(sqlite_p)
-    attempts_df = load_attempts_df(sqlite_p)
+    bank_df = load_unified_question_bank(corpus_p, edu_p, master_p, include_pre66=True, watchlist_csv_path=wl_p if wl_p.exists() else None)
+    store = AttemptStore(sqlite_path=sqlite_p)
+    sessions_df = store.load_sessions_df()
+    attempts_df = store.load_attempts_df()
+    vault_df = store.load_vault_df()
     return {
         "ready": True,
         "bank_df": bank_df,
         "sessions_df": sessions_df,
         "attempts_df": attempts_df,
+        "vault_df": vault_df,
+        "store": store,
         "sqlite_path": sqlite_p,
         "mock_logs_path": root_dir / "data" / "personal" / "mock_logs.csv",
     }

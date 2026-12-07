@@ -1,20 +1,21 @@
 """
 core/practice/attempt_store.py
-WP30.1: Persistent SQLite Attempt Ledger & Closed-Loop Sync to data/personal/mock_logs.csv.
+WP31.2: Cloud-Safe Dual-Backend Attempt Ledger (Supabase PostgreSQL + Local SQLite Fallback)
+and closed-loop sync to data/personal/mock_logs.csv.
 """
 
 from __future__ import annotations
 
+import os
 import sqlite3
 import uuid
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional, Tuple, Union
 
 import pandas as pd
 
 from core.portfolio_optimisation.mock_tracker import MOCK_COLUMNS
-
 
 NEG_PENALTY = 1.0 / 3.0
 
@@ -45,14 +46,49 @@ def score_response(
     return ("WRONG", -NEG_PENALTY)
 
 
-def init_db(sqlite_path: Path) -> None:
-    sqlite_path.parent.mkdir(parents=True, exist_ok=True)
-    with sqlite3.connect(sqlite_path) as conn:
-        conn.execute(
+def resolve_supabase_db_url() -> Optional[str]:
+    """Checks st.secrets (gracefully ignoring missing secrets.toml) and os.environ for SUPABASE_DB_URL."""
+    env_url = os.environ.get("SUPABASE_DB_URL", "").strip()
+    if env_url:
+        return env_url
+    try:
+        import streamlit as st
+
+        sec_val = st.secrets.get("SUPABASE_DB_URL", "")
+        if sec_val:
+            return str(sec_val).strip()
+    except Exception:
+        pass
+    return None
+
+
+class AttemptStore:
+    """Unified repository over PostgreSQL (Supabase) when SUPABASE_DB_URL is set, else local SQLite."""
+
+    def __init__(self, db_url: Optional[str] = None, sqlite_path: Optional[Path] = None):
+        self.db_url = db_url if db_url is not None else resolve_supabase_db_url()
+        self.sqlite_path = sqlite_path or Path("data/personal/pyq_attempts.sqlite")
+        self.is_postgres = bool(self.db_url)
+        self.backend_label = "Cloud Postgres" if self.is_postgres else "Local SQLite"
+        self.ph = "%s" if self.is_postgres else "?"
+        self.init_db()
+
+    def _connect(self):
+        if self.is_postgres:
+            import psycopg2
+
+            return psycopg2.connect(self.db_url)
+        self.sqlite_path.parent.mkdir(parents=True, exist_ok=True)
+        return sqlite3.connect(self.sqlite_path)
+
+    def init_db(self) -> None:
+        bool_type = "BOOLEAN" if self.is_postgres else "INTEGER"
+        ddl_statements = [
             """
             CREATE TABLE IF NOT EXISTS sessions (
                 session_id TEXT PRIMARY KEY,
                 mode TEXT NOT NULL,
+                subject_filter TEXT DEFAULT 'ALL',
                 started_at TEXT NOT NULL,
                 completed_at TEXT,
                 total_questions INTEGER NOT NULL,
@@ -62,11 +98,10 @@ def init_db(sqlite_path: Path) -> None:
                 skipped_e INTEGER NOT NULL DEFAULT 0,
                 blank_penalized INTEGER NOT NULL DEFAULT 0,
                 net_score REAL NOT NULL DEFAULT 0.0,
+                scaled_150_score REAL NOT NULL DEFAULT 0.0,
                 duration_sec REAL NOT NULL DEFAULT 0.0
             )
-            """
-        )
-        conn.execute(
+            """,
             """
             CREATE TABLE IF NOT EXISTS attempts (
                 attempt_id TEXT PRIMARY KEY,
@@ -85,27 +120,246 @@ def init_db(sqlite_path: Path) -> None:
                 created_at TEXT NOT NULL,
                 FOREIGN KEY (session_id) REFERENCES sessions(session_id)
             )
+            """,
+            f"""
+            CREATE TABLE IF NOT EXISTS mistake_vault (
+                question_id TEXT PRIMARY KEY,
+                bookmarked {bool_type} NOT NULL DEFAULT 0,
+                personal_note TEXT NOT NULL DEFAULT '',
+                error_tag TEXT NOT NULL DEFAULT 'NONE',
+                review_stage INTEGER NOT NULL DEFAULT 0,
+                next_review_date TEXT,
+                last_outcome TEXT,
+                updated_at TEXT NOT NULL
+            )
+            """,
             """
+            CREATE TABLE IF NOT EXISTS user_settings (
+                key TEXT PRIMARY KEY,
+                value TEXT NOT NULL
+            )
+            """,
+        ]
+        with self._connect() as conn:
+            cur = conn.cursor()
+            for stmt in ddl_statements:
+                cur.execute(stmt)
+            # Safe additive migrations for older SQLite DBs created in WP30
+            if not self.is_postgres:
+                cur.execute("PRAGMA table_info(sessions)")
+                cols = {r[1] for r in cur.fetchall()}
+                if "subject_filter" not in cols:
+                    cur.execute("ALTER TABLE sessions ADD COLUMN subject_filter TEXT DEFAULT 'ALL'")
+                if "scaled_150_score" not in cols:
+                    cur.execute("ALTER TABLE sessions ADD COLUMN scaled_150_score REAL NOT NULL DEFAULT 0.0")
+            conn.commit()
+
+    def _upsert_sql(self, table: str, cols: List[str], pk_col: str) -> str:
+        p = self.ph
+        placeholders = ", ".join([p] * len(cols))
+        col_list = ", ".join(cols)
+        updates = ", ".join(f"{c} = EXCLUDED.{c}" for c in cols if c != pk_col)
+        return f"INSERT INTO {table} ({col_list}) VALUES ({placeholders}) ON CONFLICT ({pk_col}) DO UPDATE SET {updates}"
+
+    def save_session_attempts(
+        self,
+        session_id: str,
+        mode: str,
+        attempt_rows: List[Dict[str, Any]],
+        duration_sec: float = 0.0,
+        subject_filter: str = "ALL",
+        started_at: Optional[str] = None,
+        completed_at: Optional[str] = None,
+    ) -> Dict[str, Any]:
+        from core.practice.analytics import update_spaced_review
+
+        now_iso = completed_at or datetime.now(timezone.utc).isoformat()
+        start_iso = started_at or now_iso
+        today_str = now_iso[:10]
+
+        correct_c = sum(1 for r in attempt_rows if r["outcome"] == "CORRECT")
+        wrong_c = sum(1 for r in attempt_rows if r["outcome"] == "WRONG")
+        skip_c = sum(1 for r in attempt_rows if r["outcome"] == "SKIPPED_E")
+        blank_c = sum(1 for r in attempt_rows if r["outcome"] == "BLANK_PENALTY")
+        attempted_c = correct_c + wrong_c
+        n_tot = len(attempt_rows)
+        net_score = float(correct_c) - NEG_PENALTY * float(wrong_c + blank_c)
+        scaled_150 = (net_score * 150.0 / float(n_tot)) if n_tot > 0 else 0.0
+
+        existing_vault = self.load_vault_df()
+        vault_map = {str(r["question_id"]): dict(r) for _, r in existing_vault.iterrows()} if not existing_vault.empty else {}
+
+        p = self.ph
+        with self._connect() as conn:
+            cur = conn.cursor()
+            s_cols = [
+                "session_id", "mode", "subject_filter", "started_at", "completed_at", "total_questions",
+                "attempted", "correct", "wrong", "skipped_e", "blank_penalized", "net_score", "scaled_150_score", "duration_sec",
+            ]
+            cur.execute(
+                self._upsert_sql("sessions", s_cols, "session_id"),
+                (
+                    session_id, str(mode), str(subject_filter), start_iso, now_iso, n_tot,
+                    attempted_c, correct_c, wrong_c, skip_c, blank_c,
+                    round(net_score, 4), round(scaled_150, 2), round(float(duration_sec), 2),
+                ),
+            )
+            cur.execute(f"DELETE FROM attempts WHERE session_id = {p}", (session_id,))
+            a_cols = [
+                "attempt_id", "session_id", "question_id", "exam_cycle", "subject_id",
+                "unit_id", "subtopic_id", "selected_option", "correct_option", "outcome",
+                "confidence_tag", "error_tag", "time_spent_sec", "created_at",
+            ]
+            a_sql = f"INSERT INTO attempts ({', '.join(a_cols)}) VALUES ({', '.join([p] * len(a_cols))})"
+            for idx, r in enumerate(attempt_rows):
+                aid = str(r.get("attempt_id") or f"{session_id}_{idx:03d}")
+                cur.execute(
+                    a_sql,
+                    (
+                        aid, session_id, str(r["question_id"]), str(r.get("exam_cycle", "")),
+                        str(r.get("subject_id", "")), str(r.get("unit_id", "")), str(r.get("subtopic_id", "")),
+                        str(r.get("selected_option", "")), str(r["correct_option"]), str(r["outcome"]),
+                        str(r.get("confidence_tag", "NONE")), str(r.get("error_tag", "NONE")),
+                        round(float(r.get("time_spent_sec", 0.0)), 2), str(r.get("created_at") or now_iso),
+                    ),
+                )
+                # Update mistake_vault spaced review state for wrong/blank or previously tracked items
+                qid = str(r["question_id"])
+                out_str = str(r["outcome"])
+                if out_str in {"WRONG", "BLANK_PENALTY"} or qid in vault_map:
+                    prev_v = vault_map.get(qid, {"review_stage": 0, "bookmarked": 0, "personal_note": "", "error_tag": "NONE"})
+                    new_stage, next_dt = update_spaced_review(prev_v, out_str, today=today_str)
+                    bmk = bool(prev_v.get("bookmarked", False)) if self.is_postgres else int(bool(prev_v.get("bookmarked", False)))
+                    err_t = str(r.get("error_tag", "NONE"))
+                    if err_t == "NONE":
+                        err_t = str(prev_v.get("error_tag", "NONE"))
+                    v_cols = ["question_id", "bookmarked", "personal_note", "error_tag", "review_stage", "next_review_date", "last_outcome", "updated_at"]
+                    cur.execute(
+                        self._upsert_sql("mistake_vault", v_cols, "question_id"),
+                        (qid, bmk, str(prev_v.get("personal_note", "")), err_t, new_stage, next_dt, out_str, now_iso),
+                    )
+            conn.commit()
+
+        return {
+            "session_id": session_id,
+            "total_questions": n_tot,
+            "attempted": attempted_c,
+            "correct": correct_c,
+            "wrong": wrong_c,
+            "skipped_e": skip_c,
+            "blank_penalized": blank_c,
+            "net_score": round(net_score, 4),
+            "scaled_150_score": round(scaled_150, 2),
+        }
+
+    def upsert_vault_item(
+        self,
+        question_id: str,
+        bookmarked: Optional[bool] = None,
+        personal_note: Optional[str] = None,
+        error_tag: Optional[str] = None,
+        review_stage: Optional[int] = None,
+        next_review_date: Optional[str] = None,
+        last_outcome: Optional[str] = None,
+    ) -> None:
+        now_iso = datetime.now(timezone.utc).isoformat()
+        vdf = self.load_vault_df()
+        cur_row = {}
+        if not vdf.empty and question_id in set(vdf["question_id"].astype(str)):
+            cur_row = vdf[vdf["question_id"].astype(str) == question_id].iloc[0].to_dict()
+
+        bmk_val = bool(cur_row.get("bookmarked", False)) if bookmarked is None else bool(bookmarked)
+        bmk_db = bmk_val if self.is_postgres else int(bmk_val)
+        note_val = str(cur_row.get("personal_note", "")) if personal_note is None else str(personal_note)
+        err_val = str(cur_row.get("error_tag", "NONE")) if error_tag is None else str(error_tag)
+        stg_val = int(cur_row.get("review_stage", 0)) if review_stage is None else int(review_stage)
+        nrd_val = str(cur_row.get("next_review_date") or now_iso[:10]) if next_review_date is None else str(next_review_date)
+        lo_val = str(cur_row.get("last_outcome") or "NONE") if last_outcome is None else str(last_outcome)
+
+        v_cols = ["question_id", "bookmarked", "personal_note", "error_tag", "review_stage", "next_review_date", "last_outcome", "updated_at"]
+        with self._connect() as conn:
+            cur = conn.cursor()
+            cur.execute(
+                self._upsert_sql("mistake_vault", v_cols, "question_id"),
+                (question_id, bmk_db, note_val, err_val, stg_val, nrd_val, lo_val, now_iso),
+            )
+            conn.commit()
+
+    def mark_vault_mastered(self, question_id: str) -> None:
+        self.upsert_vault_item(question_id, review_stage=3, next_review_date="9999-12-31")
+
+    def update_attempt_error_tag(self, attempt_id: str, error_tag: str) -> None:
+        p = self.ph
+        with self._connect() as conn:
+            cur = conn.cursor()
+            cur.execute(f"UPDATE attempts SET error_tag = {p} WHERE attempt_id = {p}", (str(error_tag), str(attempt_id)))
+            conn.commit()
+
+    def get_setting(self, key: str, default: str = "") -> str:
+        p = self.ph
+        with self._connect() as conn:
+            cur = conn.cursor()
+            cur.execute(f"SELECT value FROM user_settings WHERE key = {p}", (str(key),))
+            row = cur.fetchone()
+            return str(row[0]) if row else default
+
+    def set_setting(self, key: str, value: str) -> None:
+        with self._connect() as conn:
+            cur = conn.cursor()
+            cur.execute(self._upsert_sql("user_settings", ["key", "value"], "key"), (str(key), str(value)))
+            conn.commit()
+
+    def _query_df(self, sql: str, default_cols: List[str]) -> pd.DataFrame:
+        with self._connect() as conn:
+            df = pd.read_sql_query(sql, conn)
+        return df if not df.empty else pd.DataFrame(columns=default_cols)
+
+    def load_sessions_df(self) -> pd.DataFrame:
+        return self._query_df(
+            "SELECT * FROM sessions ORDER BY started_at ASC",
+            [
+                "session_id", "mode", "subject_filter", "started_at", "completed_at", "total_questions",
+                "attempted", "correct", "wrong", "skipped_e", "blank_penalized", "net_score", "scaled_150_score", "duration_sec",
+            ],
         )
-        conn.commit()
+
+    def load_attempts_df(self) -> pd.DataFrame:
+        return self._query_df(
+            "SELECT * FROM attempts ORDER BY created_at ASC",
+            [
+                "attempt_id", "session_id", "question_id", "exam_cycle", "subject_id",
+                "unit_id", "subtopic_id", "selected_option", "correct_option", "outcome",
+                "confidence_tag", "error_tag", "time_spent_sec", "created_at",
+            ],
+        )
+
+    def load_vault_df(self) -> pd.DataFrame:
+        df = self._query_df(
+            "SELECT * FROM mistake_vault ORDER BY updated_at DESC",
+            ["question_id", "bookmarked", "personal_note", "error_tag", "review_stage", "next_review_date", "last_outcome", "updated_at"],
+        )
+        if not df.empty:
+            df["bookmarked"] = df["bookmarked"].astype(bool)
+        return df
+
+    def export_ledger_csv_bytes(self) -> bytes:
+        return self.load_attempts_df().to_csv(index=False).encode("utf-8")
 
 
-def create_session(
-    sqlite_path: Path,
-    mode: str,
-    total_questions: int,
-    session_id: Optional[str] = None,
-    started_at: Optional[str] = None,
-) -> str:
-    init_db(sqlite_path)
+# ---------------------------------------------------------------------------
+# Backward-compatible module-level helpers (used by WP30 tests & callers)
+# ---------------------------------------------------------------------------
+def init_db(sqlite_path: Path) -> None:
+    AttemptStore(db_url="", sqlite_path=sqlite_path)
+
+
+def create_session(sqlite_path: Path, mode: str, total_questions: int, session_id: Optional[str] = None, started_at: Optional[str] = None) -> str:
+    store = AttemptStore(db_url="", sqlite_path=sqlite_path)
     sid = session_id or f"SES_{uuid.uuid4().hex[:12]}"
     ts = started_at or datetime.now(timezone.utc).isoformat()
-    with sqlite3.connect(sqlite_path) as conn:
-        conn.execute(
-            """
-            INSERT OR REPLACE INTO sessions (session_id, mode, started_at, total_questions)
-            VALUES (?, ?, ?, ?)
-            """,
+    with store._connect() as conn:
+        conn.cursor().execute(
+            "INSERT OR REPLACE INTO sessions (session_id, mode, started_at, total_questions) VALUES (?, ?, ?, ?)",
             (sid, str(mode), ts, int(total_questions)),
         )
         conn.commit()
@@ -121,119 +375,35 @@ def save_session_attempts(
     started_at: Optional[str] = None,
     completed_at: Optional[str] = None,
 ) -> Dict[str, Any]:
-    """Persists a completed session and all its attempts atomically."""
-    init_db(sqlite_path)
-    now_iso = completed_at or datetime.now(timezone.utc).isoformat()
-    start_iso = started_at or now_iso
-
-    correct_c = sum(1 for r in attempt_rows if r["outcome"] == "CORRECT")
-    wrong_c = sum(1 for r in attempt_rows if r["outcome"] == "WRONG")
-    skip_c = sum(1 for r in attempt_rows if r["outcome"] == "SKIPPED_E")
-    blank_c = sum(1 for r in attempt_rows if r["outcome"] == "BLANK_PENALTY")
-    attempted_c = correct_c + wrong_c
-    net_score = float(correct_c) - NEG_PENALTY * float(wrong_c + blank_c)
-
-    with sqlite3.connect(sqlite_path) as conn:
-        conn.execute(
-            """
-            INSERT OR REPLACE INTO sessions (
-                session_id, mode, started_at, completed_at, total_questions,
-                attempted, correct, wrong, skipped_e, blank_penalized, net_score, duration_sec
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-            """,
-            (
-                session_id,
-                str(mode),
-                start_iso,
-                now_iso,
-                len(attempt_rows),
-                attempted_c,
-                correct_c,
-                wrong_c,
-                skip_c,
-                blank_c,
-                round(net_score, 4),
-                round(float(duration_sec), 2),
-            ),
-        )
-        conn.execute("DELETE FROM attempts WHERE session_id = ?", (session_id,))
-        for idx, r in enumerate(attempt_rows):
-            aid = str(r.get("attempt_id") or f"{session_id}_{idx:03d}")
-            conn.execute(
-                """
-                INSERT INTO attempts (
-                    attempt_id, session_id, question_id, exam_cycle, subject_id,
-                    unit_id, subtopic_id, selected_option, correct_option, outcome,
-                    confidence_tag, error_tag, time_spent_sec, created_at
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-                """,
-                (
-                    aid,
-                    session_id,
-                    str(r["question_id"]),
-                    str(r.get("exam_cycle", "")),
-                    str(r.get("subject_id", "")),
-                    str(r.get("unit_id", "")),
-                    str(r.get("subtopic_id", "")),
-                    str(r.get("selected_option", "")),
-                    str(r["correct_option"]),
-                    str(r["outcome"]),
-                    str(r.get("confidence_tag", "NONE")),
-                    str(r.get("error_tag", "NONE")),
-                    round(float(r.get("time_spent_sec", 0.0)), 2),
-                    str(r.get("created_at") or now_iso),
-                ),
-            )
-        conn.commit()
-
-    return {
-        "session_id": session_id,
-        "total_questions": len(attempt_rows),
-        "attempted": attempted_c,
-        "correct": correct_c,
-        "wrong": wrong_c,
-        "skipped_e": skip_c,
-        "blank_penalized": blank_c,
-        "net_score": round(net_score, 4),
-    }
+    return AttemptStore(db_url="", sqlite_path=sqlite_path).save_session_attempts(
+        session_id=session_id,
+        mode=mode,
+        attempt_rows=attempt_rows,
+        duration_sec=duration_sec,
+        started_at=started_at,
+        completed_at=completed_at,
+    )
 
 
 def update_attempt_error_tag(sqlite_path: Path, attempt_id: str, error_tag: str) -> None:
-    if not sqlite_path.exists():
-        return
-    with sqlite3.connect(sqlite_path) as conn:
-        conn.execute("UPDATE attempts SET error_tag = ? WHERE attempt_id = ?", (str(error_tag), str(attempt_id)))
-        conn.commit()
+    if sqlite_path.exists():
+        AttemptStore(db_url="", sqlite_path=sqlite_path).update_attempt_error_tag(attempt_id, error_tag)
 
 
 def load_sessions_df(sqlite_path: Path) -> pd.DataFrame:
     if not sqlite_path.exists():
-        return pd.DataFrame(columns=[
-            "session_id", "mode", "started_at", "completed_at", "total_questions",
-            "attempted", "correct", "wrong", "skipped_e", "blank_penalized", "net_score", "duration_sec",
-        ])
-    with sqlite3.connect(sqlite_path) as conn:
-        return pd.read_sql_query("SELECT * FROM sessions ORDER BY started_at ASC", conn)
+        return AttemptStore(db_url="", sqlite_path=sqlite_path).load_sessions_df()
+    return AttemptStore(db_url="", sqlite_path=sqlite_path).load_sessions_df()
 
 
 def load_attempts_df(sqlite_path: Path) -> pd.DataFrame:
-    if not sqlite_path.exists():
-        return pd.DataFrame(columns=[
-            "attempt_id", "session_id", "question_id", "exam_cycle", "subject_id",
-            "unit_id", "subtopic_id", "selected_option", "correct_option", "outcome",
-            "confidence_tag", "error_tag", "time_spent_sec", "created_at",
-        ])
-    with sqlite3.connect(sqlite_path) as conn:
-        return pd.read_sql_query("SELECT * FROM attempts ORDER BY created_at ASC", conn)
+    return AttemptStore(db_url="", sqlite_path=sqlite_path).load_attempts_df()
 
 
-def sync_to_mock_logs(sqlite_path: Path, mock_logs_csv_path: Path) -> pd.DataFrame:
-    """
-    Aggregates completed sessions from SQLite by (session_id, unit_id) into the exact
-    schema expected by core/portfolio_optimisation/mock_tracker.py (`mock_logs.csv`).
-    """
-    sessions_df = load_sessions_df(sqlite_path)
-    attempts_df = load_attempts_df(sqlite_path)
+def sync_to_mock_logs(store_or_path: Union[AttemptStore, Path], mock_logs_csv_path: Path) -> pd.DataFrame:
+    store = store_or_path if isinstance(store_or_path, AttemptStore) else AttemptStore(db_url="", sqlite_path=store_or_path)
+    sessions_df = store.load_sessions_df()
+    attempts_df = store.load_attempts_df()
 
     mock_logs_csv_path.parent.mkdir(parents=True, exist_ok=True)
     if sessions_df.empty or attempts_df.empty:
