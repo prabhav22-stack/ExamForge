@@ -251,6 +251,55 @@ def reconcile_gamma_poisson_units(
     return gp_fit
 
 
+def reconcile_subtopics_to_units(
+    gp_subtopics: Dict[str, Any],
+    unit_exp_map: Dict[str, float],
+    subtopic_to_unit_map: Dict[str, str],
+) -> Dict[str, Any]:
+    """
+    WP29.1: Strict Parent-Child Subtopic-to-Unit NB Reconciliation.
+    Scales subtopic means within each parent unit so sum(subtopic.expected_q_reconciled) == unit_exp_map[unit_id]
+    to < 1e-9, and updates p_rec_u, prob_nb_ge_1, and quantiles consistently.
+    """
+    unit_sums: Dict[str, float] = {}
+    for st in gp_subtopics["units"]:
+        stid = str(st["unit_id"])
+        parent_uid = str(subtopic_to_unit_map.get(stid, ""))
+        unit_sums[parent_uid] = unit_sums.get(parent_uid, 0.0) + float(st["expected_yield"])
+
+    for st in gp_subtopics["units"]:
+        stid = str(st["unit_id"])
+        parent_uid = str(subtopic_to_unit_map.get(stid, ""))
+        gp_val = float(st["expected_yield"])
+        st["expected_q_gp"] = round(gp_val, 6)
+        st["expected_q_unreconciled"] = round(gp_val, 6)
+        denom = unit_sums.get(parent_uid, 0.0)
+        target_u = float(unit_exp_map.get(parent_uid, denom))
+        rec_val = target_u * (gp_val / denom) if denom > 0 else gp_val
+        st["expected_q_reconciled"] = rec_val
+        st["expected_yield"] = rec_val
+
+        r_u = max(1e-6, float(st["r_u"]))
+        p_rec = float(r_u / (r_u + max(1e-9, rec_val))) if rec_val > 0 else 1.0 - 1e-9
+        p_rec = float(np.clip(p_rec, 1e-6, 1.0 - 1e-9))
+        st["p_rec_u"] = round(p_rec, 6)
+        st["p_u"] = round(p_rec, 6)
+
+        p0_nb = float(stats.nbinom.pmf(0, r_u, p_rec))
+        st["prob_nb_ge_1"] = round(float(np.clip(1.0 - p0_nb, 0.0, 1.0)), 4)
+        if not st.get("hurdle_active", False):
+            st["prob_ge_1"] = st["prob_nb_ge_1"]
+        st["prob_ge_2"] = round(float(np.clip(1.0 - stats.nbinom.cdf(1, r_u, p_rec), 0.0, 1.0)), 4)
+        st["prob_ge_3"] = round(float(np.clip(1.0 - stats.nbinom.cdf(2, r_u, p_rec), 0.0, 1.0)), 4)
+        st["prob_ge_5"] = round(float(np.clip(1.0 - stats.nbinom.cdf(4, r_u, p_rec), 0.0, 1.0)), 4)
+        st["q10"] = float(stats.nbinom.ppf(0.10, r_u, p_rec))
+        st["q50"] = float(stats.nbinom.ppf(0.50, r_u, p_rec))
+        st["q90"] = float(stats.nbinom.ppf(0.90, r_u, p_rec))
+
+    gp_subtopics["reconciled_expected_sum"] = sum(float(st["expected_q_reconciled"]) for st in gp_subtopics["units"])
+    return gp_subtopics
+
+
 def unit_predictive_pmf(unit_rec: Dict[str, Any], max_c: int, bb_prob_ge_1: Optional[float] = None) -> np.ndarray:
     """Computes normalized predictive PMF over c = 0..max_c for RPS/NLL/Pinball evaluation."""
     r_u = float(unit_rec["r_u"])

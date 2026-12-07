@@ -457,15 +457,19 @@ ca_beat_gazetteers:
   - padma
   - bharat ratna
   - nobel
+  - nobel prize
   - booker
+  - booker prize
   - sahitya akademi
   - jnanpith
   - dadasaheb
   - oscar
   - academy award
+  - academy awards
   - grammy
   - ramon magsaysay
   - olympic
+  - olympics
   - paralympic
   - asian games
   - commonwealth
@@ -474,6 +478,13 @@ ca_beat_gazetteers:
   - chess
   - grandmaster
   - badminton
+  - tennis
+  - marathon
+  - grand slam
+  - us open
+  - wimbledon
+  - time magazine
+  - national film award
   - athletics
   - medal
   - khel ratna

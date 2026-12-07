@@ -17,9 +17,18 @@ import pandas as pd
 from scipy import stats
 from scipy.optimize import Bounds, LinearConstraint, milp
 
-_MILP_OPTS = {"mip_rel_gap": 0.005, "time_limit": 5.0, "presolve": True}
-_MILP_CURVE_OPTS = {"mip_rel_gap": 0.01, "time_limit": 1.5, "presolve": True}
-_MCKP_CVAR_OPTS = {"mip_rel_gap": 0.005, "time_limit": 8.0, "presolve": True}
+_MILP_OPTS = {"mip_rel_gap": 1e-12, "node_limit": 200000, "presolve": True}
+_MILP_CURVE_OPTS = {"mip_rel_gap": 1e-12, "node_limit": 200000, "presolve": True}
+_MCKP_CVAR_OPTS = {"mip_rel_gap": 1e-12, "node_limit": 200000, "presolve": True}
+
+
+def _add_lex_tiebreak(c: np.ndarray, n_binary: int) -> np.ndarray:
+    """WP28.3 (F07): Perturbation 1e-6*(i+1)/n strictly dominates mip_rel_gap=1e-12 on binary ties."""
+    c_out = np.asarray(c, dtype=float).copy()
+    nb = min(int(n_binary), len(c_out))
+    if nb > 0:
+        c_out[:nb] += 1e-6 * (np.arange(1, nb + 1, dtype=float) / float(nb))
+    return c_out
 
 
 def _lhs_uniform(rng: np.random.Generator, B: int, D: int) -> np.ndarray:
@@ -271,17 +280,18 @@ def _solve_milp_maximin_for_k(q_hist: np.ndarray, k: int) -> Tuple[List[int], fl
         LinearConstraint(A_k, lb=float(k), ub=float(k)),
         LinearConstraint(A_hist, lb=0.0, ub=np.inf),
     ]
-    res = milp(c=c, integrality=integrality, bounds=Bounds(lb, ub), constraints=constraints, options=_MILP_OPTS)
+    res = milp(c=_add_lex_tiebreak(c, U), integrality=integrality, bounds=Bounds(lb, ub), constraints=constraints, options=_MILP_OPTS)
     if res.x is None:
         return list(range(k)), 0.0
     chosen = [i for i in range(U) if res.x[i] > 0.5]
-    return chosen, float(res.x[-1])
+    wc_exact = float(np.min(np.sum(q_hist[:, chosen], axis=1))) if chosen else 0.0
+    return chosen, wc_exact
 
 
 def _solve_milp_min_units_for_target(q_hist: np.ndarray, target: float) -> Optional[List[int]]:
     """Solves min sum x_u s.t. sum x_u q_{u,e} >= target for all e."""
     E, U = q_hist.shape
-    c = np.ones(U, dtype=float)
+    c = _add_lex_tiebreak(np.ones(U, dtype=float), U)
     integrality = np.ones(U, dtype=int)
     bounds = Bounds(np.zeros(U), np.ones(U))
     constraints = LinearConstraint(q_hist, lb=float(target), ub=np.inf)
@@ -347,7 +357,7 @@ def _solve_milp_cvar10_for_k(mc_sub: np.ndarray, k: int, alpha: float = 0.10) ->
     A_cvar[np.arange(B), U + 1 + np.arange(B)] = 1.0
 
     res = milp(
-        c=c,
+        c=_add_lex_tiebreak(c, U),
         integrality=integrality,
         bounds=Bounds(lb, ub),
         constraints=[
@@ -578,10 +588,10 @@ def _solve_hours_knapsack_expected(
         return []
     if float(np.sum(hours)) <= budget_hours + 1e-9:
         return [j for j in range(U) if marginal_gains[j] > 0]
-    c = -np.asarray(marginal_gains, dtype=float)
+    c = _add_lex_tiebreak(-np.asarray(marginal_gains, dtype=float), U)
     integrality = np.ones(U, dtype=int)
     res = milp(
-        c=c,
+        c=_add_lex_tiebreak(c, U),
         integrality=integrality,
         bounds=Bounds(np.zeros(U), np.ones(U)),
         constraints=LinearConstraint(hours.reshape(1, -1), lb=-np.inf, ub=float(budget_hours)),
@@ -627,7 +637,7 @@ def _solve_hours_knapsack_cvar10(
     A_cvar[:, U] = -1.0
     A_cvar[np.arange(B), U + 1 + np.arange(B)] = 1.0
     res = milp(
-        c=c,
+        c=_add_lex_tiebreak(c, U),
         integrality=integrality,
         bounds=Bounds(lb, ub),
         constraints=[
@@ -655,7 +665,7 @@ def _solve_min_hours_for_net_target(
         return None
     U = len(exp_marginal)
     res = milp(
-        c=np.asarray(hours, dtype=float),
+        c=_add_lex_tiebreak(np.asarray(hours, dtype=float), U),
         integrality=np.ones(U, dtype=int),
         bounds=Bounds(np.zeros(U), np.ones(U)),
         constraints=LinearConstraint(exp_marginal.reshape(1, -1), lb=needed_gain, ub=np.inf),
@@ -1093,6 +1103,7 @@ def solve_mckp_30day_plan(
     binary_expected_net: Optional[float] = None,
     cvar_alpha: float = 0.10,
     cvar_subsample: int = 1000,
+    cutoff_thresholds: Optional[Dict[str, float]] = None,
 ) -> Dict[str, Any]:
     """
     WP18: Multi-Choice Knapsack MILP (MCKP) over 4 mastery tiers per unit:
@@ -1132,7 +1143,7 @@ def solve_mckp_30day_plan(
     ub.append(float(budget_hours))
 
     res_exp = milp(
-        c=c_exp,
+        c=_add_lex_tiebreak(c_exp, n_vars),
         integrality=np.ones(n_vars, dtype=int),
         bounds=Bounds(np.zeros(n_vars), np.ones(n_vars)),
         constraints=LinearConstraint(np.vstack(rows_A), lb=np.asarray(lb, dtype=float), ub=np.asarray(ub, dtype=float)),
@@ -1188,7 +1199,7 @@ def solve_mckp_30day_plan(
     ub_all = np.concatenate([np.asarray(ub_c, dtype=float), np.full(S, np.inf, dtype=float)])
 
     res_cvar = milp(
-        c=c_cvar,
+        c=_add_lex_tiebreak(c_cvar, U * L),
         integrality=integ_cvar,
         bounds=Bounds(lb_v, ub_v),
         constraints=LinearConstraint(A_all, lb=lb_all, ub=ub_all),
@@ -1198,6 +1209,8 @@ def solve_mckp_30day_plan(
         x_cvar = np.round(res_cvar.x[:U * L]).astype(int).reshape(U, L)
     else:
         x_cvar = x_exp.copy()
+
+    cut_map = cutoff_thresholds or {"ur_71st": 88.0, "ur_post68_peak": 91.67, "safe_buffer": 95.0}
 
     def _eval_plan(x_mat: np.ndarray) -> Dict[str, Any]:
         chosen_tiers = np.argmax(x_mat, axis=1)
@@ -1209,6 +1222,7 @@ def solve_mckp_30day_plan(
         tail = net_draws[net_draws <= q10]
         cvar10 = float(np.mean(tail)) if len(tail) > 0 else q10
         p_clear = float(np.mean(net_draws >= float(target_net_marks)))
+        p_cutoffs = {k: round(float(np.mean(net_draws >= float(v))), 4) for k, v in cut_map.items()}
         unit_rows = []
         for u in range(U):
             l_idx = int(chosen_tiers[u])
@@ -1225,6 +1239,7 @@ def solve_mckp_30day_plan(
             "expected_net_score": round(exp_net, 4),
             "cvar10_net_score": round(cvar10, 4),
             "prob_clear_cutoff": round(p_clear, 4),
+            "prob_clear_cutoffs": p_cutoffs,
             "n_units_active": int(np.sum(chosen_tiers > 0)),
             "unit_tiers": unit_rows,
         }

@@ -1,0 +1,778 @@
+# Declarative Crosswalk: EduTeria 120 Chapter Tags -> ExamForge Canonical Registry (WP24.8.2)
+# Validated against CanonicalBPSCRegistry and SHA-256 hashed in registry_manifest.json.
+
+version: "1.0"
+
+mental_ability_tag:
+  tag: "Mathematics and Reasoning"
+  subject_id: "MENTAL_ABILITY"
+  unit_ids: ["MA_ARITHMETIC_WORD_PROBLEMS", "MA_REASONING_ALGEBRA_GEOM"]
+
+bihar_special_slices:
+  - tag: "History of Bihar"
+    subject_id: "BIHAR_SPECIAL"
+    unit_ids: ["BHR_HISTORY_CULTURE", "HIS_PEASANT_TRIBAL_BIHAR", "HIS_ANCIENT", "HIS_MEDIEVAL"]
+    cues: ["history", "ancient", "medieval", "modern", "1857", "champaran", "kunwar singh", "maurya", "ashoka", "nalanda", "vikramshila", "sher shah", "patna kalam", "madhubani", "kisan sabha", "santhal", "munda", "buddha", "mahavira"]
+  - tag: "Geography of Bihar"
+    subject_id: "BIHAR_SPECIAL"
+    unit_ids: ["BHR_GEO_AGRO_MINERALS"]
+    cues: ["river", "kosi", "gandak", "son", "soil", "mineral", "pyrite", "amjhore", "valmiki", "kabar", "kanwar", "nagi", "nakti", "plateau", "hills", "climate", "makhana", "litchi", "waterfall"]
+  - tag: "Polity of Bihar"
+    subject_id: "BIHAR_SPECIAL"
+    unit_ids: ["BHR_CENSUS_DISTRICTS_ADMIN"]
+    cues: ["legislative assembly", "legislative council", "governor", "high court", "panchayat", "chief minister", "seats", "lok sabha", "rajya sabha"]
+  - tag: "Census of Bihar"
+    subject_id: "BIHAR_SPECIAL"
+    unit_ids: ["BHR_CENSUS_DISTRICTS_ADMIN"]
+    cues: ["census", "literacy", "sex ratio", "population density", "decadal growth", "urbanisation", "2011"]
+  - tag: "Bihar Economic Survey and Budget"
+    subject_id: "CURRENT_AFFAIRS"
+    unit_ids: ["CA_BUDGET_SURVEY"]
+    cues: ["bihar budget", "bihar economic survey", "gsdp", "per capita income", "fiscal deficit bihar", "revenue surplus"]
+  - tag: "Bihar Current Affairs"
+    subject_id: "CURRENT_AFFAIRS"
+    unit_ids: ["CA_BIHAR_STATE"]
+    cues: ["bihar", "patna metro", "saat nischay", "jeevika", "rajgir", "expressway", "airport", "scheme", "yojana", "award"]
+
+chapters:
+  # --- Modern India (13) ---
+  "Arrival of European trading companies in India":
+    section: "Modern India"
+    subject_id: "HISTORY"
+    unit_ids: ["HIS_COLONIAL_EXPANSION_1857"]
+    subtopic_ids: ["HIS_COL_CONQUEST_ACTS"]
+    cues: ["portuguese", "dutch", "french", "east india company", "factory", "surat", "masulipatnam", "calicut", "vasco da gama", "dupleix", "carnatic", "plassey", "buxar", "european"]
+  "Acts, British colonial policies political, economic, administrative)":
+    section: "Modern India"
+    subject_id: "HISTORY"
+    unit_ids: ["HIS_COLONIAL_EXPANSION_1857", "HIS_CONSTITUTIONAL_SUBHAS_INDEP"]
+    subtopic_ids: ["HIS_COL_CONQUEST_ACTS", "HIS_COL_LAND_REVENUE_DRAIN"]
+    cues: ["regulating act", "charter act", "pitt", "permanent settlement", "ryotwari", "mahalwari", "subsidiary alliance", "doctrine of lapse", "drain of wealth", "government of india act", "morley", "montagu"]
+  "Tribal/Peasant Movements":
+    section: "Modern India"
+    subject_id: "HISTORY"
+    unit_ids: ["HIS_PEASANT_TRIBAL_BIHAR"]
+    subtopic_ids: ["HIS_BHR_1857_TRIBAL", "HIS_BHR_CHAMPARAN_KISAN"]
+    cues: ["santhal", "munda", "ulgulan", "kol", "tana bhagat", "ho uprising", "kisan sabha", "champaran", "tinkathia", "indigo", "moplah", "tebhaga", "bardoli", "peasant", "tribal", "bakasht", "sanyasi"]
+  "Socio-religious reform movements":
+    section: "Modern India"
+    subject_id: "HISTORY"
+    unit_ids: ["HIS_REFORMS_PRESS_EDUCATION"]
+    subtopic_ids: ["HIS_REF_SOCIO_RELIGIOUS"]
+    cues: ["brahmo samaj", "arya samaj", "ramkrishna", "ramakrishna", "satyashodhak", "prarthana samaj", "aligarh", "theosophical", "sati", "widow remarriage", "young bengal", "wahabi", "faraizi"]
+  "Revolt of 1857":
+    section: "Modern India"
+    subject_id: "HISTORY"
+    unit_ids: ["HIS_COLONIAL_EXPANSION_1857", "HIS_PEASANT_TRIBAL_BIHAR"]
+    subtopic_ids: ["HIS_COL_REVOLT_1857", "HIS_BHR_1857_TRIBAL"]
+    cues: ["1857", "sepoy", "mangal pandey", "kunwar singh", "lakshmibai", "nana sahib", "tantia tope", "begum hazrat mahal", "bahadur shah", "barrackpore", "meerut", "jagdishpur", "peer ali"]
+  "Revolutionary activities":
+    section: "Modern India"
+    subject_id: "HISTORY"
+    unit_ids: ["HIS_INC_SWADESHI_REV", "HIS_CONSTITUTIONAL_SUBHAS_INDEP"]
+    subtopic_ids: ["HIS_INC_EARLY_REVOLUTIONARIES", "HIS_CON_HSRA_REVOLUTIONARIES"]
+    cues: ["anushilan", "jugantar", "abhinav bharat", "ghadar", "khudiram bose", "prafulla chaki", "bhagat singh", "hsra", "kakori", "chittagong", "surya sen", "chandrashekhar azad", "komagata maru", "savarkar", "madame cama", "azad dasta"]
+  "Indian National Movement":
+    section: "Modern India"
+    subject_id: "HISTORY"
+    unit_ids: ["HIS_INC_SWADESHI_REV", "HIS_GANDHIAN_MASS_MOVEMENTS", "HIS_CONSTITUTIONAL_SUBHAS_INDEP"]
+    subtopic_ids: ["HIS_INC_SWADESHI_SPLITS", "HIS_GAN_EARLY_KHILAFAT_NCM", "HIS_GAN_CDM_DANDI_SALT", "HIS_GAN_QUIT_INDIA_42", "HIS_CON_SUBHAS_INA_PARTITION"]
+    cues: ["swadeshi", "partition of bengal", "home rule", "lucknow pact", "rowlatt", "jallianwala", "khilafat", "non-cooperation", "chauri chaura", "dandi", "salt satyagraha", "civil disobedience", "quit india", "simon commission", "round table", "cabinet mission", "cripps", "mountbatten", "ina", "azad hind"]
+  "Governor General and their works":
+    section: "Modern India"
+    subject_id: "HISTORY"
+    unit_ids: ["HIS_REFORMS_PRESS_EDUCATION", "HIS_COLONIAL_EXPANSION_1857"]
+    subtopic_ids: ["HIS_REF_PRESS_VICEROYS"]
+    cues: ["viceroy", "governor general", "governor-general", "lord curzon", "lord ripon", "lord lytton", "lord dalhousie", "lord cornwallis", "warren hastings", "lord wellesley", "william bentinck", "lord canning", "lord irwin", "lord linlithgow", "lord wavell"]
+  "Congress Session":
+    section: "Modern India"
+    subject_id: "HISTORY"
+    unit_ids: ["HIS_INC_SWADESHI_REV", "HIS_CONSTITUTIONAL_SUBHAS_INDEP", "HIS_PEASANT_TRIBAL_BIHAR"]
+    subtopic_ids: ["HIS_INC_FOUNDING_MODERATES"]
+    cues: ["congress session", "inc session", "presided over", "president of indian national congress", "bankipur", "gaya session", "ramgarh session", "lahore session", "karachi session", "surat split", "haripura", "tripuri", "belgaum", "calcutta session", "bombay session"]
+  "Various Institutions/ Organisations":
+    section: "Modern India"
+    subject_id: "HISTORY"
+    unit_ids: ["HIS_INC_SWADESHI_REV", "HIS_REFORMS_PRESS_EDUCATION"]
+    subtopic_ids: ["HIS_INC_FOUNDING_MODERATES", "HIS_REF_COLONIAL_EDUCATION"]
+    cues: ["founded", "association", "sabha", "society", "committee", "commission", "college", "university", "servants of india", "asiatic society", "swaraj party", "forward bloc", "socialist party"]
+  "Magazines, Newspapers, Books":
+    section: "Modern India"
+    subject_id: "HISTORY"
+    unit_ids: ["HIS_REFORMS_PRESS_EDUCATION"]
+    subtopic_ids: ["HIS_REF_PRESS_VICEROYS"]
+    cues: ["newspaper", "journal", "magazine", "weekly", "gazette", "authored", "book", "wrote", "editor", "kesari", "maratha", "harijan", "young india", "amrita bazar", "hind swaraj", "satyarth prakash", "gulamgiri", "neel darpan"]
+  "Important personalities and related facts":
+    section: "Modern India"
+    subject_id: "HISTORY"
+    unit_ids: ["HIS_REFORMS_PRESS_EDUCATION", "HIS_GANDHIAN_MASS_MOVEMENTS", "HIS_CONSTITUTIONAL_SUBHAS_INDEP"]
+    subtopic_ids: ["HIS_REF_SOCIO_RELIGIOUS", "HIS_CON_SUBHAS_INA_PARTITION"]
+    cues: ["rammohan roy", "vivekananda", "dayananda", "phule", "gandhi", "subhas", "nehru", "patel", "ambedkar", "tilak", "gokhale", "lajpat rai", "annie besant", "sarojini naidu", "rajendra prasad", "jayaprakash"]
+  "Miscellaneous":
+    section: "Modern India"
+    subject_id: "HISTORY"
+    unit_ids: ["HIS_COLONIAL_EXPANSION_1857", "HIS_REFORMS_PRESS_EDUCATION", "HIS_GANDHIAN_MASS_MOVEMENTS"]
+    subtopic_ids: ["HIS_REF_COLONIAL_EDUCATION"]
+    cues: ["modern india"]
+
+  # --- Medieval India (11) ---
+  "Slave Dynasty":
+    section: "Medieval India"
+    subject_id: "HISTORY"
+    unit_ids: ["HIS_MEDIEVAL"]
+    subtopic_ids: ["HIS_MED_SULTANATE"]
+    cues: ["aibak", "iltutmish", "razia", "balban", "mamluk", "slave dynasty", "chahalgani", "sijda", "paibos", "qutub minar"]
+  "Khilji dynasty":
+    section: "Medieval India"
+    subject_id: "HISTORY"
+    unit_ids: ["HIS_MEDIEVAL"]
+    subtopic_ids: ["HIS_MED_SULTANATE"]
+    cues: ["khalji", "khilji", "alauddin", "jalaluddin", "malik kafur", "dagh", "chehra", "market control"]
+  "Tughlaq Dynasty":
+    section: "Medieval India"
+    subject_id: "HISTORY"
+    unit_ids: ["HIS_MEDIEVAL"]
+    subtopic_ids: ["HIS_MED_SULTANATE"]
+    cues: ["tughlaq", "ghiyasuddin", "muhammad bin tughlaq", "firoz shah", "token currency", "diwan-i-amir-kohi", "diwan-i-khairat", "ibn battuta"]
+  "Sayyid dynasty":
+    section: "Medieval India"
+    subject_id: "HISTORY"
+    unit_ids: ["HIS_MEDIEVAL"]
+    subtopic_ids: ["HIS_MED_SULTANATE"]
+    cues: ["sayyid", "khizr khan", "mubarak shah"]
+  "Lodhi dynasty":
+    section: "Medieval India"
+    subject_id: "HISTORY"
+    unit_ids: ["HIS_MEDIEVAL"]
+    subtopic_ids: ["HIS_MED_SULTANATE"]
+    cues: ["lodi", "lodhi", "bahlul", "sikandar lodi", "ibrahim lodi", "agra"]
+  "Mughal Era":
+    section: "Medieval India"
+    subject_id: "HISTORY"
+    unit_ids: ["HIS_MEDIEVAL"]
+    subtopic_ids: ["HIS_MED_MUGHAL_SHER"]
+    cues: ["mughal", "babur", "humayun", "sher shah", "akbar", "jahangir", "shah jahan", "aurangzeb", "mansabdari", "zabt", "dahsala", "panipat", "khanwa", "haldighati", "din-i-ilahi"]
+  "Maratha Empire":
+    section: "Medieval India"
+    subject_id: "HISTORY"
+    unit_ids: ["HIS_MEDIEVAL"]
+    subtopic_ids: ["HIS_MED_VIJAYANAGARA_MARATHA"]
+    cues: ["maratha", "shivaji", "ashtapradhan", "peshwa", "chauth", "sardeshmukhi", "purandar", "sambhaji", "rajaram"]
+  "History of South India":
+    section: "Medieval India"
+    subject_id: "HISTORY"
+    unit_ids: ["HIS_MEDIEVAL", "HIS_ANCIENT"]
+    subtopic_ids: ["HIS_MED_VIJAYANAGARA_MARATHA", "HIS_ANC_POST_GUPTA_SOUTH"]
+    cues: ["vijayanagara", "bahmani", "krishnadevaraya", "harihara", "bukka", "talikota", "mahmud gawan", "chola", "pandya", "pallava", "chalukya", "rashtrakuta", "hoysala", "sangam"]
+  "Bhakti movement / Sufi movement":
+    section: "Medieval India"
+    subject_id: "HISTORY"
+    unit_ids: ["HIS_MEDIEVAL"]
+    subtopic_ids: ["HIS_MED_BHAKTI_SUFI"]
+    cues: ["bhakti", "sufi", "kabir", "nanak", "mirabai", "tulsidas", "chaitanya", "shankaracharya", "ramanujacharya", "chishti", "suhrawardi", "nizamuddin", "moinuddin"]
+  "Medieval writers and their books/works":
+    section: "Medieval India"
+    subject_id: "HISTORY"
+    unit_ids: ["HIS_MEDIEVAL"]
+    subtopic_ids: ["HIS_MED_MUGHAL_SHER", "HIS_MED_SULTANATE"]
+    cues: ["abul fazl", "ain-i-akbari", "akbarnama", "barani", "tarikh", "amir khusrau", "baburnama", "tuzuk", "badayuni", "al-biruni", "chach nama", "tabaqat"]
+  "Medieval Architecture and related Personalities":
+    section: "Medieval India"
+    subject_id: "HISTORY"
+    unit_ids: ["HIS_MEDIEVAL"]
+    subtopic_ids: ["HIS_MED_BHAKTI_SUFI"]
+    cues: ["taj mahal", "red fort", "fatehpur sikri", "humayun tomb", "sasaram", "pietra dura", "buland darwaza", "alai darwaza", "mosque", "tomb", "painting"]
+
+  # --- Ancient India (9) ---
+  "Indus Valley Civilization / Harappan Civilization":
+    section: "Ancient India"
+    subject_id: "HISTORY"
+    unit_ids: ["HIS_ANCIENT"]
+    subtopic_ids: ["HIS_ANC_IVC"]
+    cues: ["indus", "harappa", "mohenjodaro", "lothal", "kalibangan", "dholavira", "banawali", "rakhigarhi", "great bath", "dockyard", "chalcolithic", "neolithic", "palaeolithic"]
+  "Vedic Period":
+    section: "Ancient India"
+    subject_id: "HISTORY"
+    unit_ids: ["HIS_ANCIENT"]
+    subtopic_ids: ["HIS_ANC_VEDIC"]
+    cues: ["vedic", "rigveda", "samaveda", "yajurveda", "atharvaveda", "upanishad", "brahmana", "aranyaka", "sabha", "samiti", "gayatri", "varna", "ashrama", "aryan"]
+  "Mahajanapada Period":
+    section: "Ancient India"
+    subject_id: "HISTORY"
+    unit_ids: ["HIS_ANCIENT"]
+    subtopic_ids: ["HIS_ANC_MAURYA_GUPTA"]
+    cues: ["mahajanapada", "magadha", "haryanka", "bimbisara", "ajatashatru", "shishunaga", "nanda", "anguttara", "vajji", "kashi", "kosala", "avanti"]
+  "Buddhism and Jainism":
+    section: "Ancient India"
+    subject_id: "HISTORY"
+    unit_ids: ["HIS_ANCIENT"]
+    subtopic_ids: ["HIS_ANC_BUDDHISM_JAINISM"]
+    cues: ["buddha", "buddhism", "gautama", "tripitaka", "bodh gaya", "sarnath", "kushinagar", "lumbini", "buddhist council", "mahavira", "jain", "jainism", "tirthankara", "syadvada", "pavapuri", "ajivika"]
+  "Mauryan Period":
+    section: "Ancient India"
+    subject_id: "HISTORY"
+    unit_ids: ["HIS_ANCIENT"]
+    subtopic_ids: ["HIS_ANC_MAURYA_GUPTA"]
+    cues: ["maurya", "chandragupta maurya", "bindusara", "ashoka", "kalinga", "rock edict", "pillar edict", "arthashastra", "kautilya", "chanakya", "megasthenes", "indica", "pataliputra"]
+  "Post-Mauryan period":
+    section: "Ancient India"
+    subject_id: "HISTORY"
+    unit_ids: ["HIS_ANCIENT"]
+    subtopic_ids: ["HIS_ANC_POST_GUPTA_SOUTH"]
+    cues: ["shunga", "kanva", "satavahana", "kushana", "kanishka", "indo-greek", "menander", "milinda", "shaka", "rudradaman", "gandhara art", "mathura art", "kharavela"]
+  "Gupta period":
+    section: "Ancient India"
+    subject_id: "HISTORY"
+    unit_ids: ["HIS_ANCIENT"]
+    subtopic_ids: ["HIS_ANC_MAURYA_GUPTA"]
+    cues: ["gupta", "samudragupta", "chandragupta ii", "vikramaditya", "kumaragupta", "skandagupta", "allahabad pillar", "prayag prashasti", "fa-hien", "kalidasa", "aryabhata", "varahamihira", "nalanda"]
+  "Post-Gupta period":
+    section: "Ancient India"
+    subject_id: "HISTORY"
+    unit_ids: ["HIS_ANCIENT"]
+    subtopic_ids: ["HIS_ANC_POST_GUPTA_SOUTH"]
+    cues: ["harshavardhana", "harsha", "hieun tsang", "xuanzang", "banabhatta", "harshacharita", "vakataka", "pravarasena", "pulakeshin", "maitrika", "pala", "bhaskar varman"]
+  "Miscellaneous (Ancient)":
+    section: "Ancient India"
+    subject_id: "HISTORY"
+    unit_ids: ["HIS_ANCIENT"]
+    subtopic_ids: ["HIS_ANC_POST_GUPTA_SOUTH"]
+    cues: ["ancient", "philosophy", "sankhya", "nyaya", "vaisheshika", "yoga", "mimamsa", "vedanta"]
+
+  # --- Indian Constitution and Polity (15) ---
+  "Preamble":
+    section: "Indian Constitution and Polity"
+    subject_id: "POLITY"
+    unit_ids: ["POL_CONSTITUTION_RIGHTS"]
+    subtopic_ids: ["POL_CON_MAKING_PREAMBLE_SCHED"]
+    cues: ["preamble", "sovereign", "socialist", "secular", "democratic", "republic", "objective resolution", "berubari", "kesavananda"]
+  "Main features and sources of the Indian Constitution":
+    section: "Indian Constitution and Polity"
+    subject_id: "POLITY"
+    unit_ids: ["POL_CONSTITUTION_RIGHTS"]
+    subtopic_ids: ["POL_CON_MAKING_PREAMBLE_SCHED"]
+    cues: ["constituent assembly", "drafting committee", "borrowed", "sources of constitution", "salient features", "single citizenship", "parliamentary system", "cabinet mission assembly"]
+  "Union and Its Territory":
+    section: "Indian Constitution and Polity"
+    subject_id: "POLITY"
+    unit_ids: ["POL_CONSTITUTION_RIGHTS"]
+    subtopic_ids: ["POL_CON_MAKING_PREAMBLE_SCHED"]
+    cues: ["union and its territory", "article 1", "article 2", "article 3", "article 4", "states reorganization", "fazl ali", "dhar commission", "union territory", "citizenship", "article 5"]
+  "Fundamental Rights":
+    section: "Indian Constitution and Polity"
+    subject_id: "POLITY"
+    unit_ids: ["POL_CONSTITUTION_RIGHTS"]
+    subtopic_ids: ["POL_CON_FUNDAMENTAL_RIGHTS"]
+    cues: ["fundamental rights", "part iii", "article 12", "article 13", "article 14", "article 15", "article 16", "article 17", "article 19", "article 20", "article 21", "article 22", "article 23", "article 24", "article 25", "article 32", "writ", "habeas corpus", "mandamus", "certiorari", "quo warranto"]
+  "Fundamental Duties":
+    section: "Indian Constitution and Polity"
+    subject_id: "POLITY"
+    unit_ids: ["POL_CONSTITUTION_RIGHTS"]
+    subtopic_ids: ["POL_CON_DPSP_DUTIES_AMEND"]
+    cues: ["fundamental duties", "part iva", "article 51a", "swaran singh"]
+  "Directive Principles of State Policy":
+    section: "Indian Constitution and Polity"
+    subject_id: "POLITY"
+    unit_ids: ["POL_CONSTITUTION_RIGHTS"]
+    subtopic_ids: ["POL_CON_DPSP_DUTIES_AMEND"]
+    cues: ["directive principles", "dpsp", "part iv", "article 36", "article 38", "article 39", "article 40", "article 44", "uniform civil code", "article 45", "article 48", "article 50", "article 51"]
+  "Executive":
+    section: "Indian Constitution and Polity"
+    subject_id: "POLITY"
+    unit_ids: ["POL_PARLIAMENT_EXEC"]
+    subtopic_ids: ["POL_EXEC_UNION_STATE"]
+    cues: ["president", "vice president", "prime minister", "council of ministers", "governor", "chief minister", "attorney general", "advocate general", "impeachment", "ordinance", "pardoning", "article 52", "article 72", "article 74", "article 75", "article 123", "article 153", "article 161", "article 213"]
+  "Legislature":
+    section: "Indian Constitution and Polity"
+    subject_id: "POLITY"
+    unit_ids: ["POL_PARLIAMENT_EXEC"]
+    subtopic_ids: ["POL_PARL_STRUCTURE_BILLS", "POL_PARL_MOTIONS_COMMITTEES"]
+    cues: ["parliament", "lok sabha", "rajya sabha", "speaker", "money bill", "finance bill", "joint sitting", "quorum", "zero hour", "question hour", "no-confidence", "cut motion", "public accounts committee", "estimates committee", "vidhan sabha", "vidhan parishad", "legislative council", "article 108", "article 110"]
+  "Judiciary":
+    section: "Indian Constitution and Polity"
+    subject_id: "POLITY"
+    unit_ids: ["POL_FED_JUDICIARY_EMERG"]
+    subtopic_ids: ["POL_JUD_SUPREME_HIGH_COURTS"]
+    cues: ["supreme court", "high court", "chief justice", "collegium", "judicial review", "judicial activism", "pil", "lok adalat", "tribunal", "article 124", "article 131", "article 143", "article 214", "article 226"]
+  "Centre-State Relations":
+    section: "Indian Constitution and Polity"
+    subject_id: "POLITY"
+    unit_ids: ["POL_FED_JUDICIARY_EMERG"]
+    subtopic_ids: ["POL_FED_CENTRE_STATE_REL", "POL_FED_EMERGENCY_PROVISIONS"]
+    cues: ["centre-state", "federalism", "sarkaria", "punchhi", "rajamannar", "inter-state council", "river water dispute", "zonal council", "emergency", "article 262", "article 263", "article 352", "article 356", "article 360", "president's rule"]
+  "Panchayati Raj":
+    section: "Indian Constitution and Polity"
+    subject_id: "POLITY"
+    unit_ids: ["POL_LOCAL_BODIES_COMMISSIONS"]
+    subtopic_ids: ["POL_LOC_PANCHAYAT_MUNI"]
+    cues: ["panchayati raj", "panchayat", "municipality", "73rd amendment", "74th amendment", "gram sabha", "balwant rai mehta", "ashok mehta", "lm singhvi", "pesa", "article 243"]
+  "Constitutional Bodies":
+    section: "Indian Constitution and Polity"
+    subject_id: "POLITY"
+    unit_ids: ["POL_LOCAL_BODIES_COMMISSIONS"]
+    subtopic_ids: ["POL_BODIES_CONSTITUTIONAL"]
+    cues: ["election commission", "cag", "comptroller and auditor general", "finance commission", "upsc", "ncsc", "ncst", "ncbc", "article 148", "article 280", "article 315", "article 324"]
+  "Extra-constitutional bodies":
+    section: "Indian Constitution and Polity"
+    subject_id: "POLITY"
+    unit_ids: ["POL_LOCAL_BODIES_COMMISSIONS"]
+    subtopic_ids: ["POL_BODIES_STATUTORY_REFORMS"]
+    cues: ["niti aayog", "nhrc", "cvc", "central vigilance", "lokpal", "lokayukta", "central information commission", "rti", "cbi", "statutory"]
+  "Important Articles, Schedules and Constitutional Amendments of the Indian Constitution":
+    section: "Indian Constitution and Polity"
+    subject_id: "POLITY"
+    unit_ids: ["POL_CONSTITUTION_RIGHTS", "POL_FED_JUDICIARY_EMERG"]
+    subtopic_ids: ["POL_CON_MAKING_PREAMBLE_SCHED", "POL_CON_DPSP_DUTIES_AMEND", "POL_FED_EMERGENCY_PROVISIONS"]
+    cues: ["schedule", "seventh schedule", "eighth schedule", "tenth schedule", "eleventh schedule", "twelfth schedule", "amendment", "article 368", "42nd", "44th", "86th", "101st", "106th", "concurrent list", "union list", "state list"]
+  "Elections and political parties":
+    section: "Indian Constitution and Polity"
+    subject_id: "POLITY"
+    unit_ids: ["POL_LOCAL_BODIES_COMMISSIONS"]
+    subtopic_ids: ["POL_BODIES_STATUTORY_REFORMS"]
+    cues: ["election", "political party", "national party", "anti-defection", "evm", "vvpat", "nota", "model code of conduct", "representation of the people", "tarkunde", "dinesh goswami"]
+
+  # --- Bihar Special (6) ---
+  "History of Bihar":
+    section: "Bihar Special"
+    subject_id: "BIHAR_SPECIAL"
+    unit_ids: ["BHR_HISTORY_CULTURE", "HIS_PEASANT_TRIBAL_BIHAR"]
+    subtopic_ids: ["BHR_HC_ART_ARCH", "BHR_HC_FAIRS_LANG_LIT", "BHR_HC_PERSONALITIES_INST"]
+    cues: ["patna kalam", "madhubani", "manjusha", "didarganj", "barabar", "nalanda", "vikramshila", "vidyapati", "dinkar", "renu", "kunwar singh", "champaran", "kisan sabha"]
+  "Geography of Bihar":
+    section: "Bihar Special"
+    subject_id: "BIHAR_SPECIAL"
+    unit_ids: ["BHR_GEO_AGRO_MINERALS"]
+    subtopic_ids: ["BHR_GEO_PHYSIO_SOILS", "BHR_GEO_RIVERS_LAKES_RESERVES", "BHR_GEO_AGRO_GI_MINERALS"]
+    cues: ["kosi", "gandak", "son river", "punpun", "phalgu", "someshwar", "kaimur", "valmiki", "kanwar", "kabar", "pyrite", "amjhore", "makhana", "shahi litchi", "agro-climatic", "soil"]
+  "Polity of Bihar":
+    section: "Bihar Special"
+    subject_id: "BIHAR_SPECIAL"
+    unit_ids: ["BHR_CENSUS_DISTRICTS_ADMIN"]
+    subtopic_ids: ["BHR_ADM_STATIC_POLITY", "BHR_CEN_DISTRICTS_DIVISIONS"]
+    cues: ["bihar legislative", "patna high court", "38 districts", "9 divisions", "arwal", "panchayati raj bihar", "state animal", "state bird"]
+  "Census of Bihar":
+    section: "Bihar Special"
+    subject_id: "BIHAR_SPECIAL"
+    unit_ids: ["BHR_CENSUS_DISTRICTS_ADMIN"]
+    subtopic_ids: ["BHR_CEN_DEMOGRAPHICS_2011"]
+    cues: ["census 2011 bihar", "literacy rate of bihar", "sex ratio in bihar", "population density of bihar", "rohtas literacy", "sheohar", "gopalganj"]
+  "Bihar Current Affairs":
+    section: "Bihar Special"
+    subject_id: "CURRENT_AFFAIRS"
+    unit_ids: ["CA_BIHAR_STATE"]
+    subtopic_ids: ["CA_BHR_SCHEMES_GOVERNANCE", "CA_BHR_INFRA_CORRIDORS", "CA_BHR_NEWS_EVENTS_SPORTS"]
+    cues: ["patna metro", "saat nischay", "jeevika", "bihta", "rajgir", "kosi-mechi", "har ghar gangajal"]
+  "Bihar Economic Survey and Budget":
+    section: "Bihar Special"
+    subject_id: "CURRENT_AFFAIRS"
+    unit_ids: ["CA_BUDGET_SURVEY"]
+    subtopic_ids: ["CA_BUD_BIHAR_BUDGET_SURVEY"]
+    cues: ["bihar budget", "bihar economic survey", "gsdp", "per capita income bihar"]
+
+  # --- Indian Economy (10) ---
+  "Planning in India - Five Year Plans, Planning Commission, Niti Aayog":
+    section: "Indian Economy"
+    subject_id: "ECONOMY"
+    unit_ids: ["ECO_FISCAL_PLANNING"]
+    subtopic_ids: ["ECO_FIS_FIVE_YEAR_PLANS"]
+    cues: ["five-year plan", "five year plan", "planning commission", "niti aayog", "mahalanobis", "harrod domar", "bombay plan", "gandhian plan", "rolling plan", "plan holiday", "ndc"]
+  "Money and Banking":
+    section: "Indian Economy"
+    subject_id: "ECONOMY"
+    unit_ids: ["ECO_MACRO_MONETARY"]
+    subtopic_ids: ["ECO_MAC_RBI_MONETARY_TOOLS", "ECO_MAC_BANKING_REGULATORS", "ECO_MAC_INFLATION_INDICES"]
+    cues: ["rbi", "reserve bank", "repo rate", "reverse repo", "crr", "slr", "mpc", "monetary policy", "inflation", "cpi", "wpi", "sebi", "nabard", "sidbi", "npa", "basel", "sarfaesi", "money supply", "m1", "m3"]
+  "National income":
+    section: "Indian Economy"
+    subject_id: "ECONOMY"
+    unit_ids: ["ECO_MACRO_MONETARY"]
+    subtopic_ids: ["ECO_MAC_NATIONAL_INCOME"]
+    cues: ["gdp", "gnp", "nnp", "ndp", "national income", "factor cost", "market price", "deflator", "per capita income", "nso", "cso", "base year"]
+  "Indian Agriculture and Industry":
+    section: "Indian Economy"
+    subject_id: "ECONOMY"
+    unit_ids: ["ECO_EXTERNAL_AGRI_SCHEMES"]
+    subtopic_ids: ["ECO_EXT_AGRI_IND_INFRA"]
+    cues: ["msp", "minimum support price", "cacp", "fci", "green revolution", "white revolution", "iip", "eight core", "msme", "micro-enterprise", "plant and machinery", "annual turnover", "industrial"]
+  "Public Finance":
+    section: "Indian Economy"
+    subject_id: "ECONOMY"
+    unit_ids: ["ECO_FISCAL_PLANNING"]
+    subtopic_ids: ["ECO_FIS_PUBLIC_FINANCE_BUDGET", "ECO_FIS_TAXATION_GST"]
+    cues: ["fiscal policy", "fiscal deficit", "revenue deficit", "primary deficit", "gst", "direct tax", "indirect tax", "laffer", "frbm", "nk singh", "disinvestment", "subsidy", "mat"]
+  "Poverty and unemployment":
+    section: "Indian Economy"
+    subject_id: "ECONOMY"
+    unit_ids: ["ECO_FISCAL_PLANNING"]
+    subtopic_ids: ["ECO_FIS_POVERTY_UNEMPLOYMENT"]
+    cues: ["poverty", "tendulkar", "rangarajan", "lakdawala", "alagh", "lorenz", "gini", "multidimensional poverty", "unemployment", "disguised", "structural", "frictional", "phillips curve"]
+  "Government schemes and programmes":
+    section: "Indian Economy"
+    subject_id: "ECONOMY"
+    unit_ids: ["ECO_EXTERNAL_AGRI_SCHEMES"]
+    subtopic_ids: ["ECO_EXT_AGRI_IND_INFRA"]
+    cues: ["pds", "kisan credit card", "e-nam", "jan dhan", "mudra", "scheme", "yojana", "programme", "pat scheme"]
+  "Economic Survey and Budget":
+    section: "Indian Economy"
+    subject_id: "CURRENT_AFFAIRS"
+    unit_ids: ["CA_BUDGET_SURVEY"]
+    subtopic_ids: ["CA_BUD_UNION_BUDGET", "CA_BUD_ECO_SURVEY_MACRO"]
+    cues: ["union budget", "economic survey", "plfs", "nfhs", "capex", "standard deduction", "tax slab"]
+  "Foreign Sector - Global Organisation, Trade, Balance of Payments":
+    section: "Indian Economy"
+    subject_id: "ECONOMY"
+    unit_ids: ["ECO_EXTERNAL_AGRI_SCHEMES"]
+    subtopic_ids: ["ECO_EXT_BOP_FOREX_LPG", "ECO_EXT_INTL_INSTITUTIONS"]
+    cues: ["balance of payments", "bop", "current account", "capital account", "exchange rate", "devaluation", "convertibility", "tarapore", "fema", "fdi", "fpi", "wto", "imf", "world bank", "sdr", "lpg reforms", "1991"]
+  "Miscellaneous (Economy)":
+    section: "Indian Economy"
+    subject_id: "ECONOMY"
+    unit_ids: ["ECO_MACRO_MONETARY", "ECO_FISCAL_PLANNING"]
+    subtopic_ids: ["ECO_MAC_BANKING_REGULATORS"]
+    cues: ["economy", "human development", "service sector"]
+
+  # --- Geography of India and the World (16) ---
+  "Climate and Soil":
+    section: "Geography of India and the World"
+    subject_id: "GEOGRAPHY"
+    unit_ids: ["GEO_INDIAN", "GEO_PHYSICAL"]
+    subtopic_ids: ["GEO_IND_MONSOON_SOILS_CROPS", "GEO_PHYS_CLIMATOLOGY"]
+    cues: ["monsoon", "western disturbance", "el nino", "la nina", "itcz", "cyclone", "wind", "jet stream", "alluvial", "black soil", "regur", "laterite", "red soil", "karewa", "khadar", "bhangar", "climate", "soil"]
+  "Plateaus, Mountains, Plain & Passes":
+    section: "Geography of India and the World"
+    subject_id: "GEOGRAPHY"
+    unit_ids: ["GEO_INDIAN", "GEO_WORLD_MAPPING"]
+    subtopic_ids: ["GEO_IND_PHYSIOGRAPHY_PASSES", "GEO_WLD_MOUNTAINS_DESERTS"]
+    cues: ["himalaya", "karakoram", "western ghats", "eastern ghats", "satpura", "vindhya", "aravalli", "deccan", "chotanagpur", "pass", "zoji la", "nathu la", "shipki la", "andes", "alps", "rockies", "plateau", "mountain", "peak"]
+  "Rivers, Towns, Dams and lakes":
+    section: "Geography of India and the World"
+    subject_id: "GEOGRAPHY"
+    unit_ids: ["GEO_INDIAN", "GEO_WORLD_MAPPING"]
+    subtopic_ids: ["GEO_IND_DRAINAGE_ISLANDS", "GEO_WLD_RIVERS_LAKES_BORDERS"]
+    cues: ["river", "ganga", "indus", "brahmaputra", "godavari", "krishna", "kaveri", "narmada", "tapi", "mahanadi", "damodar", "nile", "amazon", "danube", "baikal", "caspian", "lake", "dam", "tributary", "confluence", "delta"]
+  "Agriculture":
+    section: "Geography of India and the World"
+    subject_id: "GEOGRAPHY"
+    unit_ids: ["GEO_INDIAN"]
+    subtopic_ids: ["GEO_IND_MONSOON_SOILS_CROPS"]
+    cues: ["kharif", "rabi", "zaid", "crop", "wheat", "rice", "cotton", "jute", "sugarcane", "tea", "coffee", "shifting agriculture", "ladang", "plantation", "irrigation"]
+  "Mineral Resources":
+    section: "Geography of India and the World"
+    subject_id: "GEOGRAPHY"
+    unit_ids: ["GEO_MINERALS_ENV"]
+    subtopic_ids: ["GEO_MIN_COAL_METAL_ENERGY"]
+    cues: ["coal", "gondwana", "jharia", "raniganj", "iron ore", "hematite", "magnetite", "bauxite", "copper", "khetri", "mica", "koderma", "uranium", "jaduguda", "gold", "kolar", "mineral", "ore", "singhbhum", "bailadila"]
+  "Forest Resources / Wildlife":
+    section: "Geography of India and the World"
+    subject_id: "GEOGRAPHY"
+    unit_ids: ["GEO_MINERALS_ENV", "GEO_INDIAN"]
+    subtopic_ids: ["GEO_ENV_ECOLOGY_BIODIVERSITY", "GEO_IND_MONSOON_SOILS_CROPS"]
+    cues: ["forest", "mangrove", "sundarbans", "national park", "wildlife sanctuary", "tiger reserve", "biosphere reserve", "ramsar", "wetland", "biodiversity", "hotspot", "kaziranga", "gir", "nilgiri", "natural vegetation"]
+  "Islands/ Continents/ Oceans/ Deserts/straits and Isthmus":
+    section: "Geography of India and the World"
+    subject_id: "GEOGRAPHY"
+    unit_ids: ["GEO_WORLD_MAPPING", "GEO_PHYSICAL", "GEO_INDIAN"]
+    subtopic_ids: ["GEO_WLD_STRAITS_CANALS", "GEO_WLD_MOUNTAINS_DESERTS", "GEO_PHYS_OCEANOGRAPHY", "GEO_IND_DRAINAGE_ISLANDS"]
+    cues: ["strait", "canal", "suez", "panama", "malacca", "hormuz", "gibraltar", "bering", "desert", "sahara", "atacama", "gobi", "kalahari", "island", "andaman", "nicobar", "lakshadweep", "ten degree channel", "ocean current", "kuroshio", "gulf stream", "humboldt", "continent", "coral"]
+  "Census":
+    section: "Geography of India and the World"
+    subject_id: "GEOGRAPHY"
+    unit_ids: ["GEO_INDIAN"]
+    subtopic_ids: ["GEO_IND_DEMOGRAPHICS_CENSUS"]
+    cues: ["census", "population", "literacy", "sex ratio", "urbanisation", "migration", "density", "1872", "2011 census india"]
+  "Tribes":
+    section: "Geography of India and the World"
+    subject_id: "GEOGRAPHY"
+    unit_ids: ["GEO_INDIAN", "GEO_WORLD_MAPPING"]
+    subtopic_ids: ["GEO_IND_DEMOGRAPHICS_CENSUS"]
+    cues: ["tribe", "tribal", "scheduled tribe", "bhil", "gond", "toda", "jarawa", "sentinelese", "masai", "pygmy", "eskimo", "bushman"]
+  "Country/ Capital":
+    section: "Geography of India and the World"
+    subject_id: "GEOGRAPHY"
+    unit_ids: ["GEO_WORLD_MAPPING"]
+    subtopic_ids: ["GEO_WLD_RIVERS_LAKES_BORDERS"]
+    cues: ["capital", "bordering", "landlocked", "mediterranean", "black sea", "red sea", "baltic", "caspian", "country", "myanmar", "boundary", "tropic of cancer", "equator", "prime meridian", "latitude", "longitude"]
+  "Geomorphology / Geographic Structure":
+    section: "Geography of India and the World"
+    subject_id: "GEOGRAPHY"
+    unit_ids: ["GEO_PHYSICAL"]
+    subtopic_ids: ["GEO_PHYS_GEOMORPH"]
+    cues: ["plate tectonics", "continental drift", "wegener", "earthquake", "p-wave", "s-wave", "richter", "volcano", "igneous", "metamorphic", "sedimentary", "granite", "basalt", "fold mountain", "rift valley", "earth interior", "crust", "mantle", "core"]
+  "Infrastructure/Energy Resources":
+    section: "Geography of India and the World"
+    subject_id: "GEOGRAPHY"
+    unit_ids: ["GEO_MINERALS_ENV"]
+    subtopic_ids: ["GEO_MIN_COAL_METAL_ENERGY"]
+    cues: ["petroleum", "digboi", "bombay high", "ankleshwar", "nuclear power", "kudankulam", "tarapur", "thermal", "hydroelectric", "solar energy", "wind energy", "geothermal", "natural gas", "energy"]
+  "Industry":
+    section: "Geography of India and the World"
+    subject_id: "GEOGRAPHY"
+    unit_ids: ["GEO_MINERALS_ENV", "GEO_INDIAN"]
+    subtopic_ids: ["GEO_MIN_COAL_METAL_ENERGY"]
+    cues: ["steel plant", "bhilai", "rourkela", "durgapur", "bokaro", "tisco", "textile", "cotton mill", "sugar industry", "cement", "industrial region", "manufacturing"]
+  "Ports/Transport":
+    section: "Geography of India and the World"
+    subject_id: "GEOGRAPHY"
+    unit_ids: ["GEO_INDIAN"]
+    subtopic_ids: ["GEO_IND_PHYSIOGRAPHY_PASSES"]
+    cues: ["port", "kandla", "marmugao", "paradip", "tuticorin", "nh-", "national highway", "golden quadrilateral", "railway", "waterway", "tunnel", "atal tunnel"]
+  "Solar System":
+    section: "Geography of India and the World"
+    subject_id: "GEOGRAPHY"
+    unit_ids: ["GEO_PHYSICAL"]
+    subtopic_ids: ["GEO_PHYS_GEOMORPH"]
+    cues: ["solar system", "planet", "sun", "moon", "mars", "jupiter", "saturn", "venus", "mercury", "asteroid", "comet", "meteor", "equinox", "solstice", "eclipse", "pulsar", "galaxy"]
+  "Environment":
+    section: "Geography of India and the World"
+    subject_id: "GEOGRAPHY"
+    unit_ids: ["GEO_MINERALS_ENV"]
+    subtopic_ids: ["GEO_ENV_ECOLOGY_BIODIVERSITY", "GEO_ENV_POLLUTION_TREATIES"]
+    cues: ["ecosystem", "food chain", "trophic", "eutrophication", "bod", "greenhouse", "ozone", "montreal protocol", "kyoto", "paris agreement", "acid rain", "smog", "iucn", "red data"]
+
+  # --- Physics (7) ---
+  "Units and Dimensions":
+    section: "Physics"
+    subject_id: "SCIENCE"
+    unit_ids: ["SCI_PHY_ELEC_MAG_UNITS"]
+    subtopic_ids: ["SCI_PHY_SI_UNITS_INSTRUMENTS"]
+    cues: ["si unit", "s.i. unit", "unit of", "dimension", "scalar", "vector", "light year", "parsec", "astronomical unit", "angstrom", "joule", "watt", "pascal", "hertz", "newton", "coulomb", "tesla", "weber"]
+  "Motion":
+    section: "Physics"
+    subject_id: "SCIENCE"
+    unit_ids: ["SCI_PHY_MECHANICS_HEAT_SOUND"]
+    subtopic_ids: ["SCI_PHY_MECHANICS_GRAVITY", "SCI_PHY_FLUIDS_PROPERTIES"]
+    cues: ["newton", "inertia", "momentum", "impulse", "velocity", "acceleration", "gravitation", "escape velocity", "orbital", "kepler", "pendulum", "friction", "centripetal", "centrifugal", "buoyancy", "archimedes", "surface tension", "viscosity", "bernoulli", "pressure"]
+  "Sound":
+    section: "Physics"
+    subject_id: "SCIENCE"
+    unit_ids: ["SCI_PHY_MECHANICS_HEAT_SOUND"]
+    subtopic_ids: ["SCI_PHY_SOUND_WAVES"]
+    cues: ["sound", "longitudinal", "ultrasonic", "infrasonic", "decibel", "pitch", "frequency", "doppler", "echo", "reverberation", "sonar", "mach"]
+  "Heat and Energy":
+    section: "Physics"
+    subject_id: "SCIENCE"
+    unit_ids: ["SCI_PHY_MECHANICS_HEAT_SOUND"]
+    subtopic_ids: ["SCI_PHY_HEAT_THERMODYNAMICS"]
+    cues: ["heat", "temperature", "celsius", "fahrenheit", "kelvin", "specific heat", "latent heat", "conduction", "convection", "radiation", "thermodynamics", "kinetic energy", "potential energy", "work", "power"]
+  "Light":
+    section: "Physics"
+    subject_id: "SCIENCE"
+    unit_ids: ["SCI_PHY_OPTICS_MODERN"]
+    subtopic_ids: ["SCI_PHY_OPTICS_MIRRORS_LENSES", "SCI_PHY_EYE_WAVE_OPTICS"]
+    cues: ["light", "reflection", "refraction", "mirror", "concave", "convex", "lens", "focal", "dioptre", "total internal reflection", "mirage", "optical fibre", "dispersion", "prism", "rainbow", "scattering", "myopia", "hypermetropia", "retina", "microscope", "telescope"]
+  "Electricity and Radioactivity":
+    section: "Physics"
+    subject_id: "SCIENCE"
+    unit_ids: ["SCI_PHY_ELEC_MAG_UNITS", "SCI_PHY_OPTICS_MODERN"]
+    subtopic_ids: ["SCI_PHY_ELECTRICITY_CIRCUITS", "SCI_PHY_MAGNETISM_EM_DEVICES", "SCI_PHY_MODERN_SEMI"]
+    cues: ["electric", "current", "voltage", "ohm", "resistance", "resistor", "circuit", "fuse", "transformer", "rectifier", "dynamo", "motor", "magnet", "electromagnetic", "faraday", "radioactivity", "nuclear fission", "nuclear fusion", "semiconductor", "diode", "photoelectric", "x-ray", "laser"]
+  "Important Principles, Important instruments and their functions":
+    section: "Physics"
+    subject_id: "SCIENCE"
+    unit_ids: ["SCI_PHY_ELEC_MAG_UNITS"]
+    subtopic_ids: ["SCI_PHY_SI_UNITS_INSTRUMENTS"]
+    cues: ["barometer", "hygrometer", "anemometer", "ammeter", "voltmeter", "galvanometer", "lactometer", "sphygmomanometer", "pyrometer", "seismograph", "fathometer", "odometer", "speedometer", "instrument", "measures", "used to measure"]
+
+  # --- Chemistry (10) ---
+  "Atomic structure":
+    section: "Chemistry"
+    subject_id: "SCIENCE"
+    unit_ids: ["SCI_CHEM_ATOMIC_PHYSICAL"]
+    subtopic_ids: ["SCI_CHEM_ATOMIC_STRUCTURE", "SCI_CHEM_BONDING_PERIODIC"]
+    cues: ["atom", "proton", "neutron", "electron", "nucleus", "nuclide", "atomic number", "mass number", "isotope", "isobar", "isotone", "valency", "bond", "periodic table", "rutherford", "bohr", "dalton", "mendeleev", "noble gas", "halogen"]
+  "States of matter":
+    section: "Chemistry"
+    subject_id: "SCIENCE"
+    unit_ids: ["SCI_CHEM_ATOMIC_PHYSICAL"]
+    subtopic_ids: ["SCI_CHEM_PHYSICAL_STATES_SOLUTIONS"]
+    cues: ["solid", "liquid", "gas", "sublimation", "distillation", "chromatography", "osmosis", "colloid", "emulsion", "suspension", "boyle", "charles", "solution", "molarity", "molality", "camphor", "naphthalene"]
+  "Carbon and its allotropes":
+    section: "Chemistry"
+    subject_id: "SCIENCE"
+    unit_ids: ["SCI_CHEM_ORGANIC_EVERYDAY"]
+    subtopic_ids: ["SCI_CHEM_CARBON_ORGANIC"]
+    cues: ["carbon", "diamond", "graphite", "fullerene", "graphene", "allotrope", "hydrocarbon", "methane", "ethane", "ethylene", "acetylene", "benzene", "alcohol", "ethanol", "methanol"]
+  "Metal":
+    section: "Chemistry"
+    subject_id: "SCIENCE"
+    unit_ids: ["SCI_CHEM_ACIDS_METALS_ALLOYS"]
+    subtopic_ids: ["SCI_CHEM_METALS_METALLURGY"]
+    cues: ["metal", "sodium", "potassium", "iron", "copper", "aluminium", "zinc", "mercury", "silver", "gold", "platinum", "ore", "bauxite", "hematite", "galena", "cinnabar", "metallurgy", "galvanisation", "rusting"]
+  "Non-metal":
+    section: "Chemistry"
+    subject_id: "SCIENCE"
+    unit_ids: ["SCI_CHEM_ACIDS_METALS_ALLOYS", "SCI_CHEM_ATOMIC_PHYSICAL"]
+    subtopic_ids: ["SCI_CHEM_METALS_METALLURGY"]
+    cues: ["non-metal", "hydrogen", "nitrogen", "oxygen", "chlorine", "bromine", "iodine", "sulphur", "phosphorus", "silicon", "helium", "argon", "neon"]
+  "Alloys":
+    section: "Chemistry"
+    subject_id: "SCIENCE"
+    unit_ids: ["SCI_CHEM_ACIDS_METALS_ALLOYS"]
+    subtopic_ids: ["SCI_CHEM_ALLOYS_CORROSION"]
+    cues: ["alloy", "brass", "bronze", "solder", "stainless steel", "nichrome", "german silver", "duralumin", "amalgam", "gun metal", "bell metal"]
+  "Acids, Bases, Salts":
+    section: "Chemistry"
+    subject_id: "SCIENCE"
+    unit_ids: ["SCI_CHEM_ACIDS_METALS_ALLOYS"]
+    subtopic_ids: ["SCI_CHEM_ACIDS_BASES_SALTS"]
+    cues: ["acid", "base", "alkali", "salt", "ph ", "litmus", "phenolphthalein", "acetic", "vinegar", "citric", "tartaric", "oxalic", "formic", "lactic", "hydrochloric", "sulphuric", "nitric", "aqua regia", "baking soda", "washing soda", "bleaching powder", "plaster of paris", "gypsum"]
+  "Important chemical compounds and their uses":
+    section: "Chemistry"
+    subject_id: "SCIENCE"
+    unit_ids: ["SCI_CHEM_ORGANIC_EVERYDAY"]
+    subtopic_ids: ["SCI_CHEM_FUELS_POLYMERS", "SCI_CHEM_FERTILIZERS_EVERYDAY"]
+    cues: ["polymer", "plastic", "polythene", "pvc", "teflon", "bakelite", "nylon", "rayon", "rubber", "vulcanisation", "fertilizer", "urea", "cement", "glass", "soap", "detergent", "lpg", "cng", "biogas", "explosive", "tnt", "rdx", "chloroform", "pigment"]
+  "Environmental Pollution":
+    section: "Chemistry"
+    subject_id: "SCIENCE"
+    unit_ids: ["SCI_BIO_DISEASES_APPLIED", "GEO_MINERALS_ENV"]
+    subtopic_ids: ["SCI_BIO_GENETIC_DEFICIENCY_ENV", "GEO_ENV_POLLUTION_TREATIES"]
+    cues: ["pollution", "cfc", "freon", "acid rain", "photochemical smog", "minamata", "itai itai", "blue baby", "arsenic", "mercury", "cadmium", "lead poisoning", "carbon monoxide"]
+  "Chemical Reaction":
+    section: "Chemistry"
+    subject_id: "SCIENCE"
+    unit_ids: ["SCI_CHEM_ATOMIC_PHYSICAL"]
+    subtopic_ids: ["SCI_CHEM_PHYSICAL_STATES_SOLUTIONS"]
+    cues: ["reaction", "catalyst", "oxidation", "reduction", "redox", "exothermic", "endothermic", "electrolysis", "neutralisation", "displacement", "fermentation", "saponification"]
+
+  # --- Biology (10) ---
+  "Classification of Animals and Plants":
+    section: "Biology"
+    subject_id: "SCIENCE"
+    unit_ids: ["SCI_BIO_CELL_BOTANY_GENETICS"]
+    subtopic_ids: ["SCI_BIO_PLANT_BOTANY"]
+    cues: ["classification", "taxonomy", "algae", "fungi", "bryophyte", "pteridophyte", "gymnosperm", "angiosperm", "mammal", "amphibian", "reptile", "arthropod", "plant", "stem", "root", "flower", "photosynthesis", "xylem", "phloem", "transpiration"]
+  "Cell":
+    section: "Biology"
+    subject_id: "SCIENCE"
+    unit_ids: ["SCI_BIO_CELL_BOTANY_GENETICS"]
+    subtopic_ids: ["SCI_BIO_CELL_GENETICS_BIOTECH"]
+    cues: ["cell", "prokaryotic", "eukaryotic", "mitochondria", "ribosome", "lysosome", "golgi", "chloroplast", "nucleus", "chromosome", "mitosis", "meiosis", "organelle", "cell wall", "plasma membrane"]
+  "Blood circulation system":
+    section: "Biology"
+    subject_id: "SCIENCE"
+    unit_ids: ["SCI_BIO_HUMAN_PHYS_NUTRITION"]
+    subtopic_ids: ["SCI_BIO_BLOOD_CIRC_EXCRETION"]
+    cues: ["blood", "plasma", "rbc", "wbc", "platelet", "hemoglobin", "blood group", "landsteiner", "heart", "pacemaker", "artery", "vein", "blood pressure", "clotting"]
+  "Digestive System":
+    section: "Biology"
+    subject_id: "SCIENCE"
+    unit_ids: ["SCI_BIO_HUMAN_PHYS_NUTRITION"]
+    subtopic_ids: ["SCI_BIO_HUMAN_DIGESTION_NUTRITION"]
+    cues: ["digestion", "digestive", "stomach", "small intestine", "large intestine", "liver", "bile", "pancreas", "amylase", "pepsin", "trypsin", "lipase", "saliva", "villi"]
+  "Nervous System":
+    section: "Biology"
+    subject_id: "SCIENCE"
+    unit_ids: ["SCI_BIO_HUMAN_PHYS_NUTRITION"]
+    subtopic_ids: ["SCI_BIO_NERVOUS_ENDOCRINE"]
+    cues: ["nervous", "brain", "cerebrum", "cerebellum", "medulla", "hypothalamus", "neuron", "synapse", "spinal cord", "reflex"]
+  "Genetics":
+    section: "Biology"
+    subject_id: "SCIENCE"
+    unit_ids: ["SCI_BIO_CELL_BOTANY_GENETICS", "SCI_BIO_DISEASES_APPLIED"]
+    subtopic_ids: ["SCI_BIO_CELL_GENETICS_BIOTECH", "SCI_BIO_GENETIC_DEFICIENCY_ENV"]
+    cues: ["gene", "genetics", "mendel", "dna", "rna", "double helix", "crispr", "pcr", "cloning", "mutation", "haemophilia", "colour blindness", "thalassemia", "down syndrome"]
+  "Nutrition - Vitamins, Minerals, Carbohydrates, Fats, Proteins etc":
+    section: "Biology"
+    subject_id: "SCIENCE"
+    unit_ids: ["SCI_BIO_HUMAN_PHYS_NUTRITION"]
+    subtopic_ids: ["SCI_BIO_HUMAN_DIGESTION_NUTRITION"]
+    cues: ["vitamin", "carbohydrate", "glucose", "fructose", "sucrose", "protein", "amino acid", "lipid", "fat", "mineral", "nutrition", "retinol", "ascorbic", "calciferol", "cobalamin"]
+  "Diseases and their causes":
+    section: "Biology"
+    subject_id: "SCIENCE"
+    unit_ids: ["SCI_BIO_DISEASES_APPLIED"]
+    subtopic_ids: ["SCI_BIO_MICROBIAL_DISEASES", "SCI_BIO_IMMUNITY_VACCINES_BIOAPP"]
+    cues: ["disease", "bacteria", "virus", "protozoa", "malaria", "tuberculosis", "bcg", "typhoid", "cholera", "hiv", "aids", "dengue", "covid", "vaccine", "antibiotic", "penicillin", "immunity", "antibody", "kala azar", "deficiency", "scurvy", "rickets", "goitre"]
+  "Hormones and Enzymes":
+    section: "Biology"
+    subject_id: "SCIENCE"
+    unit_ids: ["SCI_BIO_HUMAN_PHYS_NUTRITION", "SCI_BIO_CELL_BOTANY_GENETICS"]
+    subtopic_ids: ["SCI_BIO_NERVOUS_ENDOCRINE"]
+    cues: ["hormone", "enzyme", "endocrine", "pituitary", "thyroid", "thyroxine", "insulin", "adrenaline", "estrogen", "testosterone", "auxin", "gibberellin", "cytokinin"]
+  "Miscellaneous (Biology)":
+    section: "Biology"
+    subject_id: "SCIENCE"
+    unit_ids: ["SCI_BIO_HUMAN_PHYS_NUTRITION", "SCI_BIO_DISEASES_APPLIED"]
+    subtopic_ids: ["SCI_BIO_BLOOD_CIRC_EXCRETION"]
+    cues: ["kidney", "nephron", "dialysis", "respiration", "alveoli", "diaphragm", "skeleton", "bone"]
+
+  # --- Current Affairs (13) ---
+  "Important national and international events - social, economic, political":
+    section: "Current Affairs"
+    subject_id: "CURRENT_AFFAIRS"
+    unit_ids: ["CA_SUMMITS_INTL", "CA_BUDGET_SURVEY", "CA_ENV_CONSERVATION"]
+    subtopic_ids: ["CA_SUM_GEOPOLITICS_OPS", "CA_SUM_DIPLOMACY_CORRIDORS"]
+    cues: ["operation", "election", "treaty", "corridor", "unesco", "gi tag", "world's first", "india's first", "parliament bill", "act"]
+  "Key Appointments - National & International":
+    section: "Current Affairs"
+    subject_id: "CURRENT_AFFAIRS"
+    unit_ids: ["CA_APPOINTMENTS_PERSONS"]
+    subtopic_ids: ["CA_APT_INDIA_CONSTITUTIONAL", "CA_APT_DEFENCE_INTL_PERSONS", "CA_APT_FIRSTS_OBITUARIES"]
+    cues: ["appointed", "took charge", "sworn in", "chairperson", "chairman", "ceo", "director general", "governor", "chief justice", "president of", "prime minister of", "obituary", "passed away"]
+  "National and International Awards and Honours":
+    section: "Current Affairs"
+    subject_id: "CURRENT_AFFAIRS"
+    unit_ids: ["CA_AWARDS_SPORTS"]
+    subtopic_ids: ["CA_AWD_NATIONAL_CIV_LIT_FILM", "CA_AWD_INTL_NOBEL_BOOKER"]
+    cues: ["award", "prize", "padma", "bharat ratna", "nobel", "booker", "sahitya akademi", "jnanpith", "dadasaheb", "oscar", "academy award", "grammy", "magsaysay", "pulitzer", "time magazine"]
+  "Index/Report":
+    section: "Current Affairs"
+    subject_id: "CURRENT_AFFAIRS"
+    unit_ids: ["CA_INDICES_REPORTS"]
+    subtopic_ids: ["CA_IND_GLOBAL_RANKINGS", "CA_IND_NATIONAL_RANKINGS"]
+    cues: ["index", "rank", "ranking", "report", "swachh survekshan", "hunger index", "happiness", "human development", "hdi", "gender gap", "innovation index", "henley", "sipri", "isfr", "sdg"]
+  "Schemes, Programmes and Policies":
+    section: "Current Affairs"
+    subject_id: "CURRENT_AFFAIRS"
+    unit_ids: ["CA_NATIONAL_SCHEMES", "CA_BIHAR_STATE"]
+    subtopic_ids: ["CA_NAT_WELFARE_SCHEMES", "CA_NAT_BILLS_ACTS_COMMS"]
+    cues: ["scheme", "yojana", "mission", "abhiyan", "programme", "policy", "pradhan mantri", "pm-", "vishwakarma", "surya ghar", "lakshpati", "gati shakti", "ayushman", "nep 2020"]
+  "Military exercises":
+    section: "Current Affairs"
+    subject_id: "CURRENT_AFFAIRS"
+    unit_ids: ["CA_SCI_SPACE_DEFENCE"]
+    subtopic_ids: ["CA_SCI_DEFENCE_EXERCISES"]
+    cues: ["military exercise", "naval exercise", "air exercise", "joint exercise", "yudh abhyas", "malabar", "varuna", "garuda", "shakti", "dharma guardian", "surya kiran", "tarang shakti", "milan"]
+  "Sports Events":
+    section: "Current Affairs"
+    subject_id: "CURRENT_AFFAIRS"
+    unit_ids: ["CA_AWARDS_SPORTS"]
+    subtopic_ids: ["CA_SPT_GAMES_CRICKET_CHESS"]
+    cues: ["olympic", "paralympic", "asian games", "commonwealth", "world cup", "cricket", "ipl", "chess", "fide", "gukesh", "tennis", "wimbledon", "us open", "grand slam", "marathon", "badminton", "khel ratna", "arjuna", "medal", "khelo india"]
+  "App/Portal":
+    section: "Current Affairs"
+    subject_id: "CURRENT_AFFAIRS"
+    unit_ids: ["CA_NATIONAL_SCHEMES"]
+    subtopic_ids: ["CA_NAT_DIGITAL_INFRA"]
+    cues: ["app", "portal", "platform", "digilocker", "umang", "bhashini", "ondc", "upi", "kisan rin"]
+  "Important days and their themes":
+    section: "Current Affairs"
+    subject_id: "CURRENT_AFFAIRS"
+    unit_ids: ["CA_BOOKS_DAYS_MISC"]
+    subtopic_ids: ["CA_MISC_DAYS_THEMES"]
+    cues: ["day", "diwas", "theme", "celebrated on", "observed on", "international year"]
+  "Important books and their authors":
+    section: "Current Affairs"
+    subject_id: "CURRENT_AFFAIRS"
+    unit_ids: ["CA_BOOKS_DAYS_MISC"]
+    subtopic_ids: ["CA_MISC_BOOKS_AUTHORS"]
+    cues: ["book", "authored", "author", "autobiography", "memoir"]
+  "Important National and International Meetings and Conferences":
+    section: "Current Affairs"
+    subject_id: "CURRENT_AFFAIRS"
+    unit_ids: ["CA_SUMMITS_INTL"]
+    subtopic_ids: ["CA_SUM_MULTILATERAL"]
+    cues: ["summit", "conference", "g20", "g-20", "g7", "brics", "sco", "quad", "bimstec", "asean", "cop28", "cop29", "cop30", "united nations", "hosted by"]
+  "Important Space Missions, Defence System development Program":
+    section: "Current Affairs"
+    subject_id: "CURRENT_AFFAIRS"
+    unit_ids: ["CA_SCI_SPACE_DEFENCE"]
+    subtopic_ids: ["CA_SCI_SPACE_MISSIONS", "CA_SCI_DEFENCE_EXERCISES", "CA_SCI_EMERGING_TECH"]
+    cues: ["isro", "nasa", "chandrayaan", "aditya", "gaganyaan", "spadex", "nisar", "pslv", "gslv", "lvm3", "satellite", "drdo", "missile", "agni", "brahmos", "akashteer", "ins ", "submarine", "supercomputer", "quantum"]
+  "Miscellaneous (CA)":
+    section: "Current Affairs"
+    subject_id: "CURRENT_AFFAIRS"
+    unit_ids: ["CA_BOOKS_DAYS_MISC", "CA_ENV_CONSERVATION", "CA_BUDGET_SURVEY"]
+    subtopic_ids: ["CA_MISC_UNESCO_GI_FIRSTS", "CA_ENV_RAMSAR_RESERVES_SPECIES"]
+    cues: ["current affairs"]

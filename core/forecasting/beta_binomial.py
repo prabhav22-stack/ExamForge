@@ -40,7 +40,11 @@ def fit_beta_binomial_binary(
     tau_e = N_e / float(total_questions)
     E_eff = float(np.sum(w_tilde * tau_e))
 
-    k_eff = np.sum(w_tilde[:, None] * Y, axis=0)
+    # WP28.2 (F14): Weight binary presence indicator by exposure tau_e so 0 <= k_eff <= E_eff strictly
+    k_eff = np.sum((w_tilde * tau_e)[:, None] * Y, axis=0)
+    assert np.all(k_eff >= -1e-12) and np.all(k_eff <= E_eff + 1e-12), (
+        f"Beta-Binomial exposure invariant violated: max(k_eff)={np.max(k_eff)} > E_eff={E_eff}"
+    )
     rates = np.clip(k_eff / max(1e-9, E_eff), 0.0, 1.0)
 
     subj_groups: Dict[str, List[int]] = {}

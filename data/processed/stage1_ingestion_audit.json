@@ -1,0 +1,532 @@
+{
+  "schema_contracts": {
+    "bpsc_raw_corpus": {
+      "contract": "bpsc_raw_corpus",
+      "status": "PASS",
+      "rows": 1200,
+      "columns": 15
+    },
+    "booklet_index": {
+      "contract": "booklet_index",
+      "status": "PASS",
+      "rows": 863,
+      "columns": 13
+    },
+    "booklet_pyq_anchors": {
+      "contract": "booklet_pyq_anchors",
+      "status": "PASS",
+      "rows": 1490,
+      "columns": 10
+    }
+  },
+  "pyq_corpus_audit": {
+    "status": "PASS",
+    "total_papers": 8,
+    "failed_papers": [],
+    "cross_paper_stem_duplicates_count": 0,
+    "cross_paper_stem_duplicates": [],
+    "papers": {
+      "66th": {
+        "total_slots": 150,
+        "sequential_1_to_150": true,
+        "slot_sum_eq_150": true,
+        "active_slots": 150,
+        "deleted_slots": 0,
+        "official_deleted_slots": 0,
+        "quarantined_slots": 0,
+        "empty_unrecoverable_slots": 0,
+        "expected_options": 5,
+        "option_count_violations": 17,
+        "option_bleed_count": 0,
+        "within_paper_stem_duplicates": 0,
+        "non_empty_active": 150,
+        "completeness": 1.0,
+        "passed_gate": true
+      },
+      "67th_cancelled": {
+        "total_slots": 150,
+        "sequential_1_to_150": true,
+        "slot_sum_eq_150": true,
+        "active_slots": 150,
+        "deleted_slots": 0,
+        "official_deleted_slots": 0,
+        "quarantined_slots": 0,
+        "empty_unrecoverable_slots": 0,
+        "expected_options": 5,
+        "option_count_violations": 15,
+        "option_bleed_count": 0,
+        "within_paper_stem_duplicates": 0,
+        "non_empty_active": 150,
+        "completeness": 1.0,
+        "passed_gate": true
+      },
+      "67th_reexam": {
+        "total_slots": 150,
+        "sequential_1_to_150": true,
+        "slot_sum_eq_150": true,
+        "active_slots": 150,
+        "deleted_slots": 0,
+        "official_deleted_slots": 0,
+        "quarantined_slots": 0,
+        "empty_unrecoverable_slots": 0,
+        "expected_options": 5,
+        "option_count_violations": 13,
+        "option_bleed_count": 0,
+        "within_paper_stem_duplicates": 0,
+        "non_empty_active": 150,
+        "completeness": 1.0,
+        "passed_gate": true
+      },
+      "68th": {
+        "total_slots": 150,
+        "sequential_1_to_150": true,
+        "slot_sum_eq_150": true,
+        "active_slots": 150,
+        "deleted_slots": 0,
+        "official_deleted_slots": 0,
+        "quarantined_slots": 0,
+        "empty_unrecoverable_slots": 0,
+        "expected_options": 5,
+        "option_count_violations": 23,
+        "option_bleed_count": 0,
+        "within_paper_stem_duplicates": 0,
+        "non_empty_active": 150,
+        "completeness": 1.0,
+        "passed_gate": true
+      },
+      "69th": {
+        "total_slots": 150,
+        "sequential_1_to_150": true,
+        "slot_sum_eq_150": true,
+        "active_slots": 148,
+        "deleted_slots": 2,
+        "official_deleted_slots": 2,
+        "quarantined_slots": 0,
+        "empty_unrecoverable_slots": 0,
+        "expected_options": 4,
+        "option_count_violations": 2,
+        "option_bleed_count": 0,
+        "within_paper_stem_duplicates": 0,
+        "non_empty_active": 148,
+        "completeness": 1.0,
+        "passed_gate": true
+      },
+      "70th": {
+        "total_slots": 150,
+        "sequential_1_to_150": true,
+        "slot_sum_eq_150": true,
+        "active_slots": 146,
+        "deleted_slots": 4,
+        "official_deleted_slots": 4,
+        "quarantined_slots": 0,
+        "empty_unrecoverable_slots": 0,
+        "expected_options": 4,
+        "option_count_violations": 19,
+        "option_bleed_count": 0,
+        "within_paper_stem_duplicates": 0,
+        "non_empty_active": 146,
+        "completeness": 1.0,
+        "passed_gate": true
+      },
+      "70th_reexam": {
+        "total_slots": 150,
+        "sequential_1_to_150": true,
+        "slot_sum_eq_150": true,
+        "active_slots": 146,
+        "deleted_slots": 4,
+        "official_deleted_slots": 4,
+        "quarantined_slots": 0,
+        "empty_unrecoverable_slots": 0,
+        "expected_options": 4,
+        "option_count_violations": 16,
+        "option_bleed_count": 0,
+        "within_paper_stem_duplicates": 0,
+        "non_empty_active": 146,
+        "completeness": 1.0,
+        "passed_gate": true
+      },
+      "71st": {
+        "total_slots": 150,
+        "sequential_1_to_150": true,
+        "slot_sum_eq_150": true,
+        "active_slots": 144,
+        "deleted_slots": 6,
+        "official_deleted_slots": 5,
+        "quarantined_slots": 1,
+        "empty_unrecoverable_slots": 1,
+        "expected_options": 4,
+        "option_count_violations": 77,
+        "option_bleed_count": 0,
+        "within_paper_stem_duplicates": 0,
+        "non_empty_active": 144,
+        "completeness": 1.0,
+        "passed_gate": true
+      }
+    },
+    "official_deleted_ledger_mismatches": []
+  },
+  "hindi_sanity_summary": {
+    "total_rows": 1200,
+    "hindi_text_valid_count": 0,
+    "hindi_text_suppressed_count": 1200
+  },
+  "pyq_font_audits": [
+    {
+      "pdf_name": "66th.pdf",
+      "total_unique_fonts_sampled": 0,
+      "has_corrupted_hindi_fonts": false,
+      "flagged_fonts": []
+    },
+    {
+      "pdf_name": "67th_cancelled.pdf",
+      "total_unique_fonts_sampled": 0,
+      "has_corrupted_hindi_fonts": false,
+      "flagged_fonts": []
+    },
+    {
+      "pdf_name": "67th_reexam.pdf",
+      "total_unique_fonts_sampled": 0,
+      "has_corrupted_hindi_fonts": false,
+      "flagged_fonts": []
+    },
+    {
+      "pdf_name": "68th.pdf",
+      "total_unique_fonts_sampled": 0,
+      "has_corrupted_hindi_fonts": false,
+      "flagged_fonts": []
+    },
+    {
+      "pdf_name": "69th.pdf",
+      "total_unique_fonts_sampled": 11,
+      "has_corrupted_hindi_fonts": true,
+      "flagged_fonts": [
+        {
+          "font_name": "MYFCQC+SHREE-DEV-0708-Bold",
+          "encoding": "MacRomanEncoding",
+          "reason": "LEGACY_NON_UNICODE_HINDI_FONT"
+        },
+        {
+          "font_name": "UVTDXH+SHREE-DEV-0708",
+          "encoding": "MacRomanEncoding",
+          "reason": "LEGACY_NON_UNICODE_HINDI_FONT"
+        },
+        {
+          "font_name": "BKCUDS+SHREE-DEV-0708-Italic",
+          "encoding": "MacRomanEncoding",
+          "reason": "LEGACY_NON_UNICODE_HINDI_FONT"
+        }
+      ]
+    },
+    {
+      "pdf_name": "70th.pdf",
+      "total_unique_fonts_sampled": 0,
+      "has_corrupted_hindi_fonts": false,
+      "flagged_fonts": []
+    },
+    {
+      "pdf_name": "70th_reexam.pdf",
+      "total_unique_fonts_sampled": 0,
+      "has_corrupted_hindi_fonts": false,
+      "flagged_fonts": []
+    },
+    {
+      "pdf_name": "71st.pdf",
+      "total_unique_fonts_sampled": 0,
+      "has_corrupted_hindi_fonts": false,
+      "flagged_fonts": []
+    }
+  ],
+  "ocr_repairs_applied_count": 27,
+  "ocr_repairs_applied": [
+    {
+      "question_id": "66th_Q002",
+      "cycle": "66th",
+      "original": "circuiC",
+      "repaired": "circuit"
+    },
+    {
+      "question_id": "66th_Q013",
+      "cycle": "66th",
+      "original": "en4,rme",
+      "repaired": "enzyme"
+    },
+    {
+      "question_id": "66th_Q093",
+      "cycle": "66th",
+      "original": "solar energr",
+      "repaired": "solar energy"
+    },
+    {
+      "question_id": "70th_reexam_Q018",
+      "cycle": "70th_reexam",
+      "original": "andese mountain",
+      "repaired": "Andes Mountain"
+    },
+    {
+      "question_id": "70th_reexam_Q072",
+      "cycle": "70th_reexam",
+      "original": "arunachal prades",
+      "repaired": "Arunachal Pradesh"
+    },
+    {
+      "question_id": "70th_reexam_Q123",
+      "cycle": "70th_reexam",
+      "original": "arnbedkar",
+      "repaired": "Ambedkar"
+    },
+    {
+      "question_id": "71st_Q018",
+      "cycle": "71st",
+      "original": "oflndia",
+      "repaired": "of India"
+    },
+    {
+      "question_id": "71st_Q018",
+      "cycle": "71st",
+      "original": "agrasenki baoli",
+      "repaired": "Agrasen ki Baoli"
+    },
+    {
+      "question_id": "71st_Q037",
+      "cycle": "71st",
+      "original": "oflndia",
+      "repaired": "of India"
+    },
+    {
+      "question_id": "71st_Q043",
+      "cycle": "71st",
+      "original": "oflndia",
+      "repaired": "of India"
+    },
+    {
+      "question_id": "71st_Q046",
+      "cycle": "71st",
+      "original": "intoduced",
+      "repaired": "introduced"
+    },
+    {
+      "question_id": "71st_Q048",
+      "cycle": "71st",
+      "original": "technoloy",
+      "repaired": "technology"
+    },
+    {
+      "question_id": "71st_Q048",
+      "cycle": "71st",
+      "original": "innova\u00fcon",
+      "repaired": "innovation"
+    },
+    {
+      "question_id": "71st_Q050",
+      "cycle": "71st",
+      "original": "oflndia",
+      "repaired": "of India"
+    },
+    {
+      "question_id": "71st_Q051",
+      "cycle": "71st",
+      "original": "mssion daksh",
+      "repaired": "Mission Daksh"
+    },
+    {
+      "question_id": "71st_Q057",
+      "cycle": "71st",
+      "original": "oflndia",
+      "repaired": "of India"
+    },
+    {
+      "question_id": "71st_Q058",
+      "cycle": "71st",
+      "original": "conculT",
+      "repaired": "concurrent"
+    },
+    {
+      "question_id": "71st_Q058",
+      "cycle": "71st",
+      "original": "oflndia",
+      "repaired": "of India"
+    },
+    {
+      "question_id": "71st_Q064",
+      "cycle": "71st",
+      "original": "oflndia",
+      "repaired": "of India"
+    },
+    {
+      "question_id": "71st_Q080",
+      "cycle": "71st",
+      "original": "oflndia",
+      "repaired": "of India"
+    },
+    {
+      "question_id": "71st_Q080",
+      "cycle": "71st",
+      "original": "oflndia",
+      "repaired": "of India"
+    },
+    {
+      "question_id": "71st_Q080",
+      "cycle": "71st",
+      "original": "oflndia",
+      "repaired": "of India"
+    },
+    {
+      "question_id": "71st_Q096",
+      "cycle": "71st",
+      "original": "oflndia",
+      "repaired": "of India"
+    },
+    {
+      "question_id": "71st_Q106",
+      "cycle": "71st",
+      "original": "agattilsland",
+      "repaired": "Agatti Island"
+    },
+    {
+      "question_id": "71st_Q107",
+      "cycle": "71st",
+      "original": "oflndia",
+      "repaired": "of India"
+    },
+    {
+      "question_id": "71st_Q127",
+      "cycle": "71st",
+      "original": "thefocaldistance",
+      "repaired": "the focal distance"
+    },
+    {
+      "question_id": "71st_Q127",
+      "cycle": "71st",
+      "original": "planemirroris",
+      "repaired": "plane mirror is"
+    }
+  ],
+  "booklet_page_accounting": [
+    {
+      "booklet_id": "GEOGRAPHY_QRB",
+      "total_pdf_pages": 165,
+      "accounted_pages": 165,
+      "exact_100pct": true,
+      "breakdown": {
+        "INDEXED": 156,
+        "FRONT_MATTER": 4,
+        "TOC": 2,
+        "PROMO": 1,
+        "PYQ_SECTION": 0,
+        "EMPTY": 2
+      },
+      "has_corrupted_hindi_fonts": false
+    },
+    {
+      "booklet_id": "BIHAR_SPECIAL_QRB",
+      "total_pdf_pages": 155,
+      "accounted_pages": 155,
+      "exact_100pct": true,
+      "breakdown": {
+        "INDEXED": 128,
+        "FRONT_MATTER": 4,
+        "TOC": 2,
+        "PROMO": 1,
+        "PYQ_SECTION": 18,
+        "EMPTY": 2
+      },
+      "has_corrupted_hindi_fonts": false
+    },
+    {
+      "booklet_id": "ANCIENT_UDAAN",
+      "total_pdf_pages": 116,
+      "accounted_pages": 116,
+      "exact_100pct": true,
+      "breakdown": {
+        "INDEXED": 107,
+        "FRONT_MATTER": 5,
+        "TOC": 2,
+        "PROMO": 1,
+        "PYQ_SECTION": 0,
+        "EMPTY": 1
+      },
+      "has_corrupted_hindi_fonts": false
+    },
+    {
+      "booklet_id": "GENERAL_SCIENCE_UDAAN",
+      "total_pdf_pages": 138,
+      "accounted_pages": 138,
+      "exact_100pct": true,
+      "breakdown": {
+        "INDEXED": 127,
+        "FRONT_MATTER": 5,
+        "TOC": 4,
+        "PROMO": 1,
+        "PYQ_SECTION": 0,
+        "EMPTY": 1
+      },
+      "has_corrupted_hindi_fonts": false
+    },
+    {
+      "booklet_id": "MEDIEVAL_UDAAN",
+      "total_pdf_pages": 73,
+      "accounted_pages": 73,
+      "exact_100pct": true,
+      "breakdown": {
+        "INDEXED": 64,
+        "FRONT_MATTER": 6,
+        "TOC": 1,
+        "PROMO": 1,
+        "PYQ_SECTION": 0,
+        "EMPTY": 1
+      },
+      "has_corrupted_hindi_fonts": false
+    },
+    {
+      "booklet_id": "POLITY_UDAAN",
+      "total_pdf_pages": 161,
+      "accounted_pages": 161,
+      "exact_100pct": true,
+      "breakdown": {
+        "INDEXED": 150,
+        "FRONT_MATTER": 5,
+        "TOC": 4,
+        "PROMO": 1,
+        "PYQ_SECTION": 0,
+        "EMPTY": 1
+      },
+      "has_corrupted_hindi_fonts": false
+    },
+    {
+      "booklet_id": "MODERN_UDAAN",
+      "total_pdf_pages": 150,
+      "accounted_pages": 150,
+      "exact_100pct": true,
+      "breakdown": {
+        "INDEXED": 141,
+        "FRONT_MATTER": 5,
+        "TOC": 2,
+        "PROMO": 1,
+        "PYQ_SECTION": 0,
+        "EMPTY": 1
+      },
+      "has_corrupted_hindi_fonts": false
+    },
+    {
+      "booklet_id": "ECONOMY_QRB",
+      "total_pdf_pages": 171,
+      "accounted_pages": 171,
+      "exact_100pct": true,
+      "breakdown": {
+        "INDEXED": 162,
+        "FRONT_MATTER": 4,
+        "TOC": 2,
+        "PROMO": 1,
+        "PYQ_SECTION": 0,
+        "EMPTY": 2
+      },
+      "has_corrupted_hindi_fonts": false
+    }
+  ],
+  "zero_leakage_gate": {
+    "status": "PASS",
+    "residual_watermark_hits": 0,
+    "residual_inline_pyq_hits": 0,
+    "bihar_ch10_stream_a_rows": 0
+  }
+}

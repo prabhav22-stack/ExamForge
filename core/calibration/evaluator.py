@@ -152,6 +152,7 @@ class CalibrationEvaluator:
         post_68_regime_multiplier: float = 1.5,
         cycle_groups: Optional[List[str]] = None,
         b0_bounds: tuple = (0.5, 4.0),
+        stacking_l2_lambda: float = 0.05,
     ) -> Dict[str, Any]:
         """
         Strict chronological rolling-origin walk-forward ablation across M01-M09
@@ -209,15 +210,18 @@ class CalibrationEvaluator:
             fold_ndcg25: List[float] = []
             fold_cap: Dict[int, List[float]] = {10: [], 15: [], 20: [], 25: []}
             folds_evaluated = 0
+            evaluated_fold_indices: List[int] = []
+            fold_pred_vectors: List[np.ndarray] = []
 
             for t in range(min_training_folds, E):
-                # WP12: Exclude any prior paper sharing the same cycle_group as test fold t
+                # WP12/WP25.1: Exclude any prior paper sharing the same cycle_group as test fold t
                 tr_idx = np.array([i for i in range(t) if groups[i] != groups[t]], dtype=int)
-                if len(tr_idx) < 2:
+                assert all(groups[i] != groups[t] for i in tr_idx), "Within-cycle re-exam leakage detected!"
+                if len(set(groups[i] for i in tr_idx)) < min_training_folds:
                     continue
                 if spec["post68"]:
                     p68_idx = tr_idx[is_post_68_mask[tr_idx]]
-                    if len(p68_idx) < 2:
+                    if len(set(groups[i] for i in p68_idx)) < 2:
                         continue
                     tr_idx = p68_idx
 
@@ -226,6 +230,7 @@ class CalibrationEvaluator:
                 Q_te = Q[t]
                 tau_te = float(N_e[t]) / 150.0
                 folds_evaluated += 1
+                evaluated_fold_indices.append(t)
 
                 cw_tr = cycle_weights[tr_idx] if cycle_weights is not None else None
                 ed_tr = [exam_dates[i] for i in tr_idx] if exam_dates is not None else None
@@ -292,6 +297,7 @@ class CalibrationEvaluator:
                         all_p_bb.append(float(bb_map[uid]))
 
                 # WP12 per-fold ranking & regret diagnostics
+                fold_pred_vectors.append(pred_fold.copy())
                 sp_res = stats.spearmanr(pred_fold, Q_te)
                 fold_rhos.append(0.0 if np.isnan(sp_res.statistic) else float(sp_res.statistic))
                 fold_ndcg15.append(cls._ndcg_at_k(Q_te, pred_fold, 15))
@@ -330,6 +336,11 @@ class CalibrationEvaluator:
                 "binary_nb_metrics": bin_nb,
                 "binary_bb_metrics": bin_bb,
                 "ranking_metrics": ranking_m,
+                "_oof_y": np.array(all_y, dtype=int),
+                "_oof_pmf": np.vstack(all_pmf),
+                "_oof_mean": np.array(all_mean, dtype=float),
+                "_oof_folds": evaluated_fold_indices,
+                "_oof_fold_preds": fold_pred_vectors,
             }
 
         for sp in specs:
@@ -353,6 +364,177 @@ class CalibrationEvaluator:
         }
         results_by_spec["M09"] = eval_spec(m09_spec)
 
+        # WP25.2: Convex Bayesian Stacking over M01..M08 (all full-coverage models)
+        from core.forecasting.stacking import fit_bayesian_stacking
+
+        base_ids = [f"M0{i}" for i in range(1, 9)]
+        ref_folds = results_by_spec["M02"].get("_oof_folds", []) if results_by_spec["M02"].get("evaluated") else []
+        stack_models = [
+            mid for mid in base_ids
+            if results_by_spec[mid].get("evaluated") and results_by_spec[mid].get("_oof_folds") == ref_folds
+        ]
+        if not stack_models:
+            stack_models = [mid for mid in base_ids if results_by_spec[mid].get("evaluated")]
+
+        stack_fit: Dict[str, Any] = {
+            "weights": {mid: 0.0 for mid in base_ids},
+            "full_sample_weights": {mid: 0.0 for mid in base_ids},
+            "nested_fold_weights": [],
+            "objective": 0.0,
+            "converged": False,
+            "l2_lambda": stacking_l2_lambda,
+            "n_cycle_groups_evaluated": 0,
+            "t_papers_evaluated": 0,
+        }
+        m_stack_entry: Dict[str, Any] = {"id": "M_STACK", "name": "Nested Bayesian Stacking (M01-M08)", "evaluated": False}
+        if stack_models and ref_folds:
+            y_oof = results_by_spec[stack_models[0]]["_oof_y"]
+            lp_cols = []
+            for mid in stack_models:
+                pmf_m = results_by_spec[mid]["_oof_pmf"]
+                p_obs = np.array([max(1e-12, float(pmf_m[i, min(pmf_m.shape[1] - 1, max(0, int(y_oof[i])))])) for i in range(len(y_oof))], dtype=float)
+                lp_cols.append(np.log(p_obs))
+            lp_mat = np.column_stack(lp_cols)
+
+            # Full-sample stacking weights (used prospectively for 72nd forecast)
+            st_res = fit_bayesian_stacking(lp_mat, stack_models, l2_lambda=stacking_l2_lambda)
+            w_full_raw = np.array([float(st_res["weights"].get(mid, 0.0)) for mid in stack_models], dtype=float)
+            w_arr = w_full_raw / max(1e-12, float(np.sum(w_full_raw)))
+            w_full_dict = {mid: (round(float(w_arr[stack_models.index(mid)]), 6) if mid in stack_models else 0.0) for mid in base_ids}
+
+            # In-sample OOF reference metrics
+            pmf_ins = np.zeros_like(results_by_spec[stack_models[0]]["_oof_pmf"])
+            mean_ins = np.zeros_like(results_by_spec[stack_models[0]]["_oof_mean"])
+            for mid, wm in zip(stack_models, w_arr):
+                pmf_ins += float(wm) * results_by_spec[mid]["_oof_pmf"]
+                mean_ins += float(wm) * results_by_spec[mid]["_oof_mean"]
+            pmf_ins = pmf_ins / np.maximum(1e-12, np.sum(pmf_ins, axis=1, keepdims=True))
+            cdfs_ins = np.cumsum(pmf_ins, axis=1)
+            q10_ins = np.array([float(np.searchsorted(cdfs_ins[i], 0.10, side="left")) for i in range(len(y_oof))], dtype=float)
+            q90_ins = np.array([float(np.searchsorted(cdfs_ins[i], 0.90, side="left")) for i in range(len(y_oof))], dtype=float)
+            in_sample_oof_metrics = cls.count_pmf_metrics(y_oof, pmf_ins, mean_ins, q10_ins, q90_ins)
+
+            # WP28.2 (F05): Strictly nested OOF stacking weights per fold (fit only on strictly earlier cycle groups)
+            pmf_stack = np.zeros_like(results_by_spec[stack_models[0]]["_oof_pmf"])
+            mean_stack = np.zeros_like(results_by_spec[stack_models[0]]["_oof_mean"])
+            nested_fold_weights_rec: List[Dict[str, Any]] = []
+            st_rhos, st_ndcg15, st_ndcg25 = [], [], []
+            st_cap: Dict[int, List[float]] = {10: [], 15: [], 20: [], 25: []}
+            fold_w_bb_brier, fold_w_bb_ece = [], []
+            grp_mae_diffs: Dict[str, List[float]] = {}
+
+            for f_idx, t_fold in enumerate(ref_folds):
+                t_grp = groups[t_fold]
+                prior_fold_indices = [j for j in range(f_idx) if groups[ref_folds[j]] != t_grp]
+                prior_grps = {groups[ref_folds[j]] for j in prior_fold_indices}
+                if len(prior_grps) >= 2:
+                    row_slices = []
+                    for j in prior_fold_indices:
+                        row_slices.append(lp_mat[j * U : (j + 1) * U, :])
+                    sub_lp = np.vstack(row_slices)
+                    f_fit = fit_bayesian_stacking(sub_lp, stack_models, l2_lambda=stacking_l2_lambda)
+                    w_f = np.array([float(f_fit["weights"].get(mid, 0.0)) for mid in stack_models], dtype=float)
+                    w_f = w_f / max(1e-12, float(np.sum(w_f)))
+                else:
+                    w_f = np.full(len(stack_models), 1.0 / len(stack_models), dtype=float)
+
+                nested_fold_weights_rec.append({
+                    "test_cycle": str(exam_cycles[t_fold]),
+                    "test_cycle_group": t_grp,
+                    "prior_cycle_groups_used": sorted(prior_grps),
+                    "weights": {mid: round(float(wm), 6) for mid, wm in zip(stack_models, w_f)},
+                })
+
+                s_lo, s_hi = f_idx * U, (f_idx + 1) * U
+                Q_te = Q[t_fold]
+                pred_f = np.zeros(U, dtype=float)
+                for mid, wm in zip(stack_models, w_f):
+                    pmf_stack[s_lo:s_hi] += float(wm) * results_by_spec[mid]["_oof_pmf"][s_lo:s_hi]
+                    mean_stack[s_lo:s_hi] += float(wm) * results_by_spec[mid]["_oof_mean"][s_lo:s_hi]
+                    pred_f += float(wm) * results_by_spec[mid]["_oof_fold_preds"][f_idx]
+
+                m02_pred_f = results_by_spec["M02"]["_oof_fold_preds"][f_idx]
+                mae_diff_f = float(np.mean(np.abs(pred_f - Q_te)) - np.mean(np.abs(m02_pred_f - Q_te)))
+                grp_mae_diffs.setdefault(t_grp, []).append(mae_diff_f)
+
+                sp_r = stats.spearmanr(pred_f, Q_te)
+                st_rhos.append(0.0 if np.isnan(sp_r.statistic) else float(sp_r.statistic))
+                st_ndcg15.append(cls._ndcg_at_k(Q_te, pred_f, 15))
+                st_ndcg25.append(cls._ndcg_at_k(Q_te, pred_f, 25))
+                for kk in [10, 15, 20, 25]:
+                    kk_eff = min(kk, U)
+                    top_p = np.argsort(-pred_f, kind="mergesort")[:kk_eff]
+                    top_o = np.argsort(-Q_te, kind="mergesort")[:kk_eff]
+                    oracle_s = float(np.sum(Q_te[top_o]))
+                    st_cap[kk].append(float(np.sum(Q_te[top_p])) / oracle_s if oracle_s > 0 else 1.0)
+                fold_w_bb_brier.append(sum(float(wm) * float(results_by_spec[mid]["binary_bb_metrics"]["brier_score"]) for mid, wm in zip(stack_models, w_f)))
+                fold_w_bb_ece.append(sum(float(wm) * float(results_by_spec[mid]["binary_bb_metrics"]["ece"]) for mid, wm in zip(stack_models, w_f)))
+
+            pmf_stack = pmf_stack / np.maximum(1e-12, np.sum(pmf_stack, axis=1, keepdims=True))
+            cdfs = np.cumsum(pmf_stack, axis=1)
+            q10_stack = np.array([float(np.searchsorted(cdfs[i], 0.10, side="left")) for i in range(len(y_oof))], dtype=float)
+            q90_stack = np.array([float(np.searchsorted(cdfs[i], 0.90, side="left")) for i in range(len(y_oof))], dtype=float)
+            stack_cnt_m = cls.count_pmf_metrics(y_oof, pmf_stack, mean_stack, q10_stack, q90_stack)
+
+            # Cluster-robust paired MAE diff vs M02 across independent cycle groups
+            grp_means = np.array([float(np.mean(v)) for v in grp_mae_diffs.values()], dtype=float)
+            n_grp_eval = len(grp_means)
+            cl_mean = float(np.mean(grp_means)) if n_grp_eval > 0 else 0.0
+            cl_se = float(np.std(grp_means, ddof=1) / np.sqrt(n_grp_eval)) if n_grp_eval > 1 else 0.0
+            cl_p = float(stats.ttest_1samp(grp_means, 0.0).pvalue) if (n_grp_eval > 1 and cl_se > 1e-12) else 1.0
+
+            stack_fit = {
+                "weights": w_full_dict,
+                "full_sample_weights": w_full_dict,
+                "nested_fold_weights": nested_fold_weights_rec,
+                "in_sample_oof_metrics": in_sample_oof_metrics,
+                "nested_oof_metrics": stack_cnt_m,
+                "objective": st_res["objective"],
+                "converged": st_res["converged"],
+                "l2_lambda": float(stacking_l2_lambda),
+                "n_observations": st_res.get("n_observations", len(y_oof)),
+                "n_cycle_groups_evaluated": int(n_grp_eval),
+                "t_papers_evaluated": int(len(ref_folds)),
+                "cluster_robust_paired_mae_diff_vs_m02": {
+                    "mean_diff": round(cl_mean, 5),
+                    "cluster_se": round(cl_se, 5),
+                    "p_value": round(cl_p, 4),
+                    "n_clusters": int(n_grp_eval),
+                },
+            }
+
+            p_ge1_stack = np.clip(1.0 - pmf_stack[:, 0], 1e-6, 1.0 - 1e-6)
+            y_bin_oof = (y_oof >= 1).astype(float)
+            stack_bin_m = cls.calculate_binary_metrics(y_bin_oof, p_ge1_stack)
+
+            m_stack_entry = {
+                "id": "M_STACK",
+                "name": "Nested Bayesian Stacking (M01-M08)",
+                "type": "stack",
+                "evaluated": True,
+                "folds_evaluated": len(ref_folds),
+                "n_cycle_groups_evaluated": int(n_grp_eval),
+                "count_metrics": stack_cnt_m,
+                "binary_nb_metrics": stack_bin_m,
+                "binary_bb_metrics": {
+                    **stack_bin_m,
+                    "brier_score": round(float(np.mean(fold_w_bb_brier)), 5),
+                    "ece": round(float(np.mean(fold_w_bb_ece)), 5),
+                },
+                "ranking_metrics": {
+                    "spearman_rho": round(float(np.mean(st_rhos)), 4),
+                    "ndcg_at_15": round(float(np.mean(st_ndcg15)), 4),
+                    "ndcg_at_25": round(float(np.mean(st_ndcg25)), 4),
+                    "capture_ratio_k": {str(kk): round(float(np.mean(st_cap[kk])), 4) for kk in [10, 15, 20, 25]},
+                    "oracle_regret_k": {str(kk): round(1.0 - float(np.mean(st_cap[kk])), 4) for kk in [10, 15, 20, 25]},
+                },
+            }
+
+        # Strip private OOF arrays before returning JSON-serializable ablation table
+        for mid, rec in results_by_spec.items():
+            for priv_k in ["_oof_y", "_oof_pmf", "_oof_mean", "_oof_folds", "_oof_fold_preds"]:
+                rec.pop(priv_k, None)
+
         evaluated_models = [v for v in results_by_spec.values() if v.get("evaluated")]
         # Automated selection strictly by lowest Unit RPS (tie-breaker: NLL, then MAE)
         comparable_models = [v for v in evaluated_models if v["id"] != "M08"]
@@ -362,15 +544,24 @@ class CalibrationEvaluator:
         )
 
         ablation_table = [results_by_spec[mid] for mid in ["M01", "M02", "M03", "M04", "M05", "M06", "M07", "M08", "M09"]]
+        if m_stack_entry.get("evaluated"):
+            ablation_table.append(m_stack_entry)
+
+        n_eff_cycles = round(float(np.sum(cycle_weights)) if cycle_weights is not None else float(len(set(groups))), 4)
         return {
             "min_training_folds": min_training_folds,
             "total_exams": E,
+            "t_papers": E,
+            "n_eff_cycles": n_eff_cycles,
             "winner_id": winner["id"],
             "winner_name": winner["name"],
             "winner_decay": float(winner["decay"]),
             "winner_half_life_years": winner.get("half_life"),
             "winner_post68_multiplier": float(winner.get("regime_mult", 1.0)),
             "winner_use_hurdle": bool(winner["hurdle"]),
+            "stacking_weights": stack_fit["weights"],
+            "stacking_meta": stack_fit,
+            "m_stack": m_stack_entry,
             "ablation_table": ablation_table,
             "m07_post68_diagnostic": results_by_spec["M08"],
         }
@@ -389,6 +580,7 @@ class CalibrationEvaluator:
         cycle_groups: Optional[List[str]] = None,
         min_training_folds: int = 2,
         b0_bounds: tuple = (0.5, 4.0),
+        stacking_l2_lambda: float = 0.05,
     ) -> Dict[str, Any]:
         """
         WP20: Strictly out-of-sample cycle_group-grouped benchmark comparing WP7-13 baseline vs
@@ -426,6 +618,7 @@ class CalibrationEvaluator:
         dlm_preds, dlm_trues = [], []
         cmp_rps_list, cmp_nll_list, cmp_mae_list = [], [], []
         conf_cov_hits = []
+        conf_widths = []
         subj_idx_map = {sid: [j for j, s in enumerate(unit_subjects) if s == sid] for sid in subject_ids}
         S_mat = np.column_stack([np.sum(Q[:, subj_idx_map[sid]], axis=1) if subj_idx_map[sid] else np.zeros(E) for sid in subject_ids])
 
@@ -480,6 +673,7 @@ class CalibrationEvaluator:
                 for ui, ci in enumerate(conf):
                     lo, hi = ci["conformal_pi80"]
                     conf_cov_hits.append(1.0 if (lo <= Q[t, ui] <= hi) else 0.0)
+                    conf_widths.append(float(hi - lo))
 
         dlm_mae = float(np.mean(np.abs(np.vstack(dlm_trues) - np.vstack(dlm_preds)))) if dlm_preds else base_cm["mae"]
         dlm_rho_list = [float(stats.spearmanr(yt, yp).statistic) for yt, yp in zip(dlm_trues, dlm_preds)] if dlm_preds else [0.0]
@@ -518,6 +712,7 @@ class CalibrationEvaluator:
         return {
             "comparison_table": [base_entry, dlm_entry, cmp_entry],
             "conformal_pi80_empirical_coverage": round(float(np.mean(conf_cov_hits)), 4) if conf_cov_hits else None,
+            "conformal_pi80_mean_width": round(float(np.mean(conf_widths)), 4) if conf_widths else None,
             "active_promoted_stack": promoted,
             "promotion_gate_passed": bool(cmp_beats or dlm_beats),
         }
@@ -542,6 +737,7 @@ class CalibrationEvaluator:
         winner_post68_multiplier: float = 1.0,
         cycle_groups: Optional[List[str]] = None,
         b0_bounds: tuple = (0.5, 4.0),
+        stacking_l2_lambda: float = 0.05,
     ) -> Dict[str, Any]:
         """
         Zero-leakage chronological walk-forward calibration of the PORTFOLIO SUM M(S_k) = sum_{u in S_k} Q_u

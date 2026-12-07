@@ -33,6 +33,7 @@ from sklearn.svm import LinearSVC
 from core.classification.archetype_detector import compute_qci_score, detect_mcq_archetype
 from core.classification.bihar_tagger import BiharContextTagger
 from core.classification.ca_detector import CurrentAffairsDetector, write_ca_audit_report
+from core.classification.eduteria_tagger import EduTeriaChapterTagger
 from core.classification.entity_prior import EntityPriorMatcher
 from core.classification.text_cleaner import (
     DOMAIN_STOPWORDS,
@@ -71,8 +72,10 @@ QUANT_ROUTER_RE = re.compile(
 )
 
 QUANT_STATIC_GK_VETO_RE = re.compile(
-    r"\b(?:blood group|blood pressure|cell division|north pole|south pole|time zone|longitude|latitude|saka era|vikram samvat|calendar era|"
-    r"focal distance|focal length|plane mirror|concave mirror|convex mirror|electric current|short circuit|speed of light|speed of sound|acceleration due to gravity)\b",
+    r"\b(?:blood group|blood pressure|cell division|north pole|south pole|time zone|longitude|latitude|latitudes|saka era|vikram samvat|calendar era|"
+    r"focal distance|focal length|plane mirror|concave mirror|convex mirror|electric current|short circuit|speed of light|speed of sound|acceleration due to gravity|"
+    r"kosi|mean sea level|reserve bank|commercial banks?|total deposits|nfhs|national family|indian national congress|match list|rivers?|soils?|constitution|"
+    r"supreme court|high court|article\s+\d+|amendment|census|gdp|gsdp|fiscal deficit|revenue deficit|population)\b",
     re.I,
 )
 
@@ -82,7 +85,8 @@ STATIC_NUMERIC_OPTION_VETO_RE = re.compile(
     r"neutrons?|protons?|electrons?|nucleus|nuclide|isotope|"
     r"dandi march|satyagraha|tinkathia|indigo|revolt|movement|"
     r"velocity of light|speed of light|acceleration due to gravity|gravity|literacy|sex ratio|"
-    r"population density|latitude|longitude|elevation|melting point|boiling point|freezing point|"
+    r"population density|latitude|latitudes|longitude|elevation|melting point|boiling point|freezing point|"
+    r"kosi|mean sea level|reserve bank|commercial banks?|total deposits|national family|indian national congress|match list|rivers?|soils?|constitution|"
     r"medals?|olympics?|paralympics?|asian games|championship|ministry|family\s+(?:health\s+)?survey|nfhs|survey of india|workforce|"
     r"states?\b|countries\b|districts?\b|payloads?|mission|aditya|chandrayaan|satellites?|"
     r"seats?\b|constituenc|yojana|scheme|departments?|iron begin|pre-monsoon|showers|"
@@ -182,14 +186,32 @@ class ZeroLLMTaxonomyClassifier:
         self.label_prop_alpha = float(cls_cfg.get("label_prop_alpha", 0.20))
         self.loeo_min_labeled = int(cls_cfg.get("loeo_min_labeled", 250))
         self.loeo_min_exams = int(cls_cfg.get("loeo_min_exams", 3))
+        self.w_booklet = float(cls_cfg.get("booklet_weight", 0.0))
+        self.w_svc = float(cls_cfg.get("svc_weight", 0.25))
+        self.use_rrf = bool(cls_cfg.get("use_rrf", True))
+        self.rrf_k = float(cls_cfg.get("rrf_k", 10.0))
 
         self.aliases = self.registry.get_aliases()
         self.ca_detector = CurrentAffairsDetector(self.registry.ca_lexicons)
         self.bihar_tagger = BiharContextTagger(self.registry.bihar_gazetteer)
+        self.eduteria_tagger = EduTeriaChapterTagger(self.registry)
 
         root = Path(__file__).resolve().parent.parent.parent
         self.entity_prior = EntityPriorMatcher(root / "data" / "overrides" / "entity_subtopic_priors.yaml")
         self.hindi_lex_path = root / "data" / "overrides" / "hindi_domain_lexicon.yaml"
+
+        booklet_idx_path = root / "data" / "processed" / "booklet_index.parquet"
+        self.booklet_scorer = None
+        if self.w_booklet > 0 and booklet_idx_path.exists():
+            from core.booklets.booklet_indexer import BookletScorer
+            self.booklet_scorer = BookletScorer(booklet_idx_path, self.registry)
+
+        self.pre66_svc = None
+        self.pre66_vec = None
+        self.pre66_svc_train_cycles: List[str] = []
+        eduteria_pq_path = root / "data" / "processed" / "eduteria_pyq_reference.parquet"
+        if self.w_svc > 0 and eduteria_pq_path.exists():
+            self._build_pre66_eduteria_svc(eduteria_pq_path)
 
         if overrides_path is None:
             overrides_path = root / "data" / "overrides" / "verified_labels.csv"
@@ -197,6 +219,58 @@ class ZeroLLMTaxonomyClassifier:
         self.overrides_map = self._load_overrides()
 
         self._build_unit_and_subtopic_indices()
+
+    def _build_pre66_eduteria_svc(self, eduteria_pq_path: Path) -> None:
+        """
+        WP24.5: Trains Calibrated LinearSVC strictly on pre-66th EduTeria questions
+        (47th-65th + CDPO) excluding CURRENT_AFFAIRS/MENTAL_ABILITY/MIXED.
+        Zero 66th-71st leakage.
+        """
+        df_edu = pd.read_parquet(eduteria_pq_path)
+        pre66 = df_edu[
+            df_edu["is_pre_66th"].astype(bool)
+            & (~df_edu["canonical_subject_hint"].isin(["CURRENT_AFFAIRS", "MENTAL_ABILITY", "MIXED"]))
+        ].copy()
+        if len(pre66) < 40:
+            return
+        self.pre66_svc_train_cycles = sorted(pre66["cycle_label"].astype(str).unique().tolist())
+        texts = (
+            pre66["stem_en"].fillna("").astype(str)
+            + " "
+            + pre66["option_a"].fillna("").astype(str)
+            + " "
+            + pre66["option_b"].fillna("").astype(str)
+        ).tolist()
+        y = pre66["canonical_subject_hint"].astype(str).tolist()
+        self.pre66_vec = FeatureUnion([
+            ("word", TfidfVectorizer(ngram_range=(1, 2), sublinear_tf=True, min_df=2, max_features=20000, stop_words="english")),
+            ("char", TfidfVectorizer(analyzer="char_wb", ngram_range=(3, 5), sublinear_tf=True, min_df=3, max_features=20000)),
+        ])
+        X = self.pre66_vec.fit_transform(texts)
+        svc = CalibratedClassifierCV(
+            LinearSVC(class_weight="balanced", random_state=42, max_iter=3000),
+            cv=3,
+            method="sigmoid",
+        )
+        svc.fit(X, y)
+        self.pre66_svc = svc
+
+    def _score_pre66_svc_units(self, query_text: str, allowed_unit_mask: np.ndarray) -> np.ndarray:
+        n_u = len(self.unit_ids)
+        if self.pre66_svc is None or self.pre66_vec is None or not query_text.strip():
+            return np.zeros(n_u, dtype=float)
+        X_q = self.pre66_vec.transform([query_text])
+        probs = self.pre66_svc.predict_proba(X_q)[0]
+        subj_prob = {str(c): float(p) for c, p in zip(self.pre66_svc.classes_, probs)}
+        out = np.zeros(n_u, dtype=float)
+        for idx, u in enumerate(self.units):
+            if not allowed_unit_mask[idx]:
+                continue
+            sid = u["subject_id"]
+            if sid in {"CURRENT_AFFAIRS", "MENTAL_ABILITY"}:
+                continue
+            out[idx] = subj_prob.get(sid, 0.0)
+        return out
 
     def _load_overrides(self) -> Dict[Tuple[str, int], Dict[str, str]]:
         if not self.overrides_path.exists():
@@ -381,13 +455,51 @@ class ZeroLLMTaxonomyClassifier:
 
         ep_scores = self.entity_prior.score_units(full_text, self.unit_ids, max_boost=self.entity_prior_boost)
 
-        score_en = (
-            self.w_bm25 * bm25_norm
-            + self.w_tfidf * cos_rel
-            + (self.w_ent + self.diff_kw_w) * ent_scores
-            + ep_scores
-            - self.w_neg * neg_penalties
-        )
+        bk_scores = np.zeros(len(self.units), dtype=float)
+        if self.booklet_scorer is not None and self.booklet_scorer.ready and self.w_booklet > 0:
+            bk_scores = self.booklet_scorer.score_units(weighted_text, allowed_unit_mask=allowed_unit_mask)
+
+        svc_scores = np.zeros(len(self.units), dtype=float)
+        if self.pre66_svc is not None and self.w_svc > 0:
+            svc_scores = self._score_pre66_svc_units(full_text, allowed_unit_mask)
+
+        ent_total = ent_scores + ep_scores
+        lexical_base = self.w_bm25 * bm25_norm + self.w_tfidf * cos_rel + (self.w_ent + self.diff_kw_w) * ent_scores + ep_scores
+        lex_masked = np.where(allowed_unit_mask, lexical_base, -1e9)
+        lex_sorted = np.sort(lex_masked[allowed_unit_mask]) if np.any(allowed_unit_mask) else np.array([0.0])
+        lex_margin = float(lex_sorted[-1] - lex_sorted[-2]) if len(lex_sorted) >= 2 else 1.0
+        # Adaptive booklet tie-break boost when lexical margin < 0.15
+        eff_w_booklet = self.w_booklet * (1.5 if lex_margin < 0.15 else 1.0)
+
+        if self.use_rrf:
+            k_rrf = self.rrf_k
+
+            def _rrf_term(scores_arr: np.ndarray, weight: float) -> np.ndarray:
+                if weight <= 0 or np.max(np.where(allowed_unit_mask, scores_arr, 0.0)) <= 0:
+                    return np.zeros(len(self.units), dtype=float)
+                valid_idxs = np.where(allowed_unit_mask)[0]
+                order = valid_idxs[np.argsort(-scores_arr[valid_idxs])]
+                out_r = np.zeros(len(self.units), dtype=float)
+                for rank_0, ui in enumerate(order):
+                    if scores_arr[ui] > 0:
+                        out_r[ui] = weight / (k_rrf + rank_0 + 1.0)
+                return out_r
+
+            rrf_sum = (
+                _rrf_term(bm25_norm, self.w_bm25)
+                + _rrf_term(cos_rel, self.w_tfidf)
+                + _rrf_term(ent_total, self.w_ent + self.diff_kw_w)
+                + _rrf_term(bk_scores, eff_w_booklet)
+                + _rrf_term(svc_scores, self.w_svc)
+            )
+            max_rrf = float(np.max(rrf_sum)) if np.max(rrf_sum) > 0 else 1.0
+            rrf_norm = rrf_sum / max_rrf
+            # Blend RRF rank consensus (0.55) with calibrated linear magnitude (0.45) minus negative penalties
+            lin_raw = lexical_base + eff_w_booklet * bk_scores + self.w_svc * svc_scores
+            max_lin = float(np.max(np.where(allowed_unit_mask, lin_raw, 0.0))) or 1.0
+            score_en = (0.55 * rrf_norm + 0.45 * (lin_raw / max_lin)) - self.w_neg * neg_penalties
+        else:
+            score_en = lexical_base + eff_w_booklet * bk_scores + self.w_svc * svc_scores - self.w_neg * neg_penalties
 
         hi_chars = len(re.findall(r"[\u0900-\u097F]", str(raw_hi or "")))
         if hi_chars >= self.bilingual_min_chars and self.bilingual_hi_beta > 0:
@@ -718,7 +830,12 @@ class ZeroLLMTaxonomyClassifier:
                 aliases=self.aliases,
             )
             opt_or_corr = stem_opt["correct_option_clean"] or stem_opt["options_clean"]
-            raw_hi_val = str(row.get("raw_hi") or "") or extract_devanagari(f"{qtext} {oa} {ob} {oc} {od}")
+            hindi_valid_flag = bool(row.get("hindi_text_valid", True))
+            raw_hi_val = (
+                (str(row.get("raw_hi") or "") or extract_devanagari(f"{qtext} {oa} {ob} {oc} {od}"))
+                if hindi_valid_flag
+                else ""
+            )
 
             # CA Detection anchored strictly to exam_date
             ca_res = self.ca_detector.detect(qtext, oa, ob, oc, od, exam_date=edate)
@@ -861,6 +978,7 @@ class ZeroLLMTaxonomyClassifier:
 
         df_out = pd.DataFrame(records)
         df_out, stage4_summary = self._maybe_run_stage4_loeo(df_out, outputs_dir)
+        df_out = self.eduteria_tagger.tag_dataframe(df_out)
         write_ca_audit_report(df_out, outputs_dir / "ca_audit_report.md")
         gap_summary = self._write_taxonomy_gap_audit(
             df_out, outputs_dir,

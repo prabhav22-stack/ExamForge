@@ -1,0 +1,105 @@
+# Audit-Only External Macro Subject Benchmarks (WP24.7)
+# NEVER used as forecasting inputs. Tracked by SHA-256 in registry_manifest.json.
+
+version: "1.0"
+active_vs_total_note: true
+note: "EduTeria p. II and Online Consensus counts sum to 150 total slots per cycle; engine active counts exclude officially deleted/quarantined slots (69th: -2, 70th: -4, 70th_reexam: -4, 71st: -5 deleted -1 quarantined)."
+
+deleted_slots_by_cycle:
+  66th: 0
+  67th_cancelled: 0
+  67th_reexam: 0
+  68th: 0
+  69th: 2
+  70th: 4
+  70th_reexam: 4
+  71st: 6
+
+eduteria_p_ii:
+  66th:
+    HISTORY: 25
+    GEOGRAPHY: 10
+    POLITY: 6
+    ECONOMY: 7
+    SCIENCE: 30
+    BIHAR_SPECIAL: 25
+    CURRENT_AFFAIRS: 37
+    MENTAL_ABILITY: 10
+  67th_reexam:
+    HISTORY: 27
+    GEOGRAPHY: 13
+    POLITY: 11
+    ECONOMY: 7
+    SCIENCE: 30
+    BIHAR_SPECIAL: 25
+    CURRENT_AFFAIRS: 27
+    MENTAL_ABILITY: 10
+  68th:
+    HISTORY: 25
+    GEOGRAPHY: 13
+    POLITY: 10
+    ECONOMY: 15
+    SCIENCE: 30
+    BIHAR_SPECIAL: 17
+    CURRENT_AFFAIRS: 30
+    MENTAL_ABILITY: 10
+  69th:
+    HISTORY: 29
+    GEOGRAPHY: 18
+    POLITY: 13
+    ECONOMY: 13
+    SCIENCE: 22
+    BIHAR_SPECIAL: 15
+    CURRENT_AFFAIRS: 30
+    MENTAL_ABILITY: 10
+  70th:
+    HISTORY: 29
+    GEOGRAPHY: 20
+    POLITY: 12
+    ECONOMY: 5
+    SCIENCE: 25
+    BIHAR_SPECIAL: 14
+    CURRENT_AFFAIRS: 35
+    MENTAL_ABILITY: 10
+  70th_reexam:
+    HISTORY: 33
+    GEOGRAPHY: 21
+    POLITY: 16
+    ECONOMY: 8
+    SCIENCE: 29
+    BIHAR_SPECIAL: 15
+    CURRENT_AFFAIRS: 19
+    MENTAL_ABILITY: 9
+  71st:
+    HISTORY: 24
+    GEOGRAPHY: 17
+    POLITY: 14
+    ECONOMY: 4
+    SCIENCE: 28
+    BIHAR_SPECIAL: 20
+    CURRENT_AFFAIRS: 33
+    MENTAL_ABILITY: 10
+
+online_consensus:
+  69th:
+    source: "69th_pw"
+    counts:
+      HISTORY: 28
+      GEOGRAPHY: 19
+      POLITY: 13
+      ECONOMY: 15
+      SCIENCE: 23
+      BIHAR_SPECIAL: 16
+      CURRENT_AFFAIRS: 26
+      MENTAL_ABILITY: 10
+  71st:
+    source: "71st_testbook"
+    counts:
+      HISTORY: 26
+      GEOGRAPHY: 20
+      POLITY: 15
+      ECONOMY: 4
+      SCIENCE: 29
+      BIHAR_SPECIAL: 18
+      CURRENT_AFFAIRS: 29
+      MENTAL_ABILITY: 9

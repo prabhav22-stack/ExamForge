@@ -10,8 +10,8 @@
       "bytes": 1266
     },
     "unit_registry.csv": {
-      "sha256": "6eb57c9a16b721a7d3dbe1c01d628d142b62df4f3e985970ad5b0d160476133a",
-      "bytes": 45419
+      "sha256": "b460bfc63a3c42a34a3cf6564f7987f74c24203194381b07094a8da0a5f34c76",
+      "bytes": 46153
     },
     "subtopic_registry.csv": {
       "sha256": "1eb53095052f3403a7eff8563c8063aff76291a1b4d7728e23a198e9074bc992",
@@ -22,16 +22,40 @@
       "bytes": 8738
     },
     "ca_lexicons.yaml": {
-      "sha256": "5a424efbc8859202fa226c6c5295f9f95285c6bfabbf072b2fc42a51bc27d743",
-      "bytes": 10515
+      "sha256": "6633056a9aad2df0114dc0054e7df683e4b619f150bdbcaf52c4aaf52827f2b2",
+      "bytes": 10698
     },
     "bihar_gazetteer.yaml": {
-      "sha256": "b55beca459e1c7dd0329b54a269b94ced250619d6f00123e29ab68cb6b9baeda",
-      "bytes": 3633
+      "sha256": "c1625be564a1527512879bf18dacfdfa7c21c51e915627a05285ffae960bebc5",
+      "bytes": 3909
     },
     "official_cutoffs.csv": {
       "sha256": "9ef189cde4ebae7a7ace8f61e712ff939ec26210eec772519f3258018aef05f9",
       "bytes": 1364
+    },
+    "booklet_chapter_map.yaml": {
+      "sha256": "30f61c86cdc596f76e5b31f0d60de226ac466a2a5f62f14504332fa4b51f3682",
+      "bytes": 30899
+    },
+    "ocr_repair_rules.yaml": {
+      "sha256": "00fbc69233772c0aad55567132d5a2ed6a5c9d4326c5c35cdf3aa0de283d9b01",
+      "bytes": 1529
+    },
+    "official_deleted_questions.yaml": {
+      "sha256": "9db35b4f35469760bf26427568ab8d1b7334a7f2dc28da006903b1c335af3e89",
+      "bytes": 1200
+    },
+    "external_macro_benchmarks.yaml": {
+      "sha256": "18423416cb011d240a2d4c280964c1d2d397788be0ca4033f0110e4e62286d89",
+      "bytes": 2101
+    },
+    "eduteria_chapter_analysis.yaml": {
+      "sha256": "a7c37b3571992221edfc970002eda743325e7d9243b189c79c1ff7a1399bafbc",
+      "bytes": 35126
+    },
+    "eduteria_tag_map.yaml": {
+      "sha256": "92a95aaeb6b16de46a11b8cf898ab612505c0faf507ce7a238543c35f3d09af0",
+      "bytes": 48361
     }
   }
 }

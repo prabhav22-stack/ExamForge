@@ -140,6 +140,18 @@ def permutation_regime_shift_test(
         p_jsd = round((ge_jsd + 1) / (n_perm + 1), 6)
         p_g = round((ge_g + 1) / (n_perm + 1), 6)
 
+    # Block-bootstrap 80% CI for JSD across cycle blocks (seed-deterministic)
+    jsd_boot = []
+    pre_idx_b = np.where(pre_mask)[0]
+    post_idx_b = np.where(post_mask)[0]
+    for _ in range(500):
+        b_pre = rng.choice(pre_idx_b, size=len(pre_idx_b), replace=True)
+        b_post = rng.choice(post_idx_b, size=len(post_idx_b), replace=True)
+        sp_b = np.sum(block_counts[b_pre][:, keep], axis=0)
+        sq_b = np.sum(block_counts[b_post][:, keep], axis=0)
+        jsd_boot.append(_js_divergence(sp_b, sq_b))
+    jsd_ci80 = [round(float(np.quantile(jsd_boot, 0.10)), 6), round(float(np.quantile(jsd_boot, 0.90)), 6)]
+
     return {
         "applicable": True,
         "pre_exams_count": int(np.sum(~post_raw)),
@@ -151,11 +163,14 @@ def permutation_regime_shift_test(
         "exact_permutation_space_size": exact_space,
         "min_achievable_p_value": min_achievable_p,
         "is_statistically_underpowered": is_underpowered,
+        "underpowered_at_n6": bool(n_blocks <= 6),
+        "status": "UNDERPOWERED_REPORT_EFFECT_SIZE" if is_underpowered else "POWERED",
         "jsd": round(obs_jsd, 6),
+        "jsd_bootstrap_80pct_ci": jsd_ci80,
         "g_stat": round(obs_g, 4),
         "p_value_jsd_perm": p_jsd,
         "p_value_g_perm": p_g,
-        "significant_shift_05": bool(p_jsd < 0.05),
+        "significant_shift_05": bool(p_jsd < 0.05) if not is_underpowered else False,
     }
 
 
@@ -176,13 +191,15 @@ def _benjamini_hochberg(p_values: List[float]) -> List[float]:
 
 def compute_fdr_trends(
     series_dict: Dict[str, np.ndarray],
-    fdr_q_threshold: float = 0.10,
+    fdr_q_threshold: float = 0.15,
     cycle_groups: Optional[List[str]] = None,
     cycle_weights: Optional[np.ndarray] = None,
+    min_delta_mean: float = 0.75,
 ) -> Dict[str, Dict[str, Any]]:
     """
     Computes Mann-Kendall tau and Spearman rho across ordered cycle groups
-    (aggregating paired re-exams so exchangeability is preserved), then applies BH-FDR.
+    (aggregating paired re-exams so exchangeability is preserved), then applies BH-FDR
+    with a practical minimum effect size gate (|delta_mean_questions| >= min_delta_mean).
     """
     names = list(series_dict.keys())
     raw_p: List[float] = []
@@ -203,6 +220,11 @@ def compute_fdr_trends(
             rho = 0.0 if np.isnan(res_sp.statistic) else float(res_sp.statistic)
             p_rho = 1.0 if np.isnan(res_sp.pvalue) else float(res_sp.pvalue)
 
+        mid = max(1, n // 2)
+        raw_delta = float(np.mean(y[mid:]) - np.mean(y[:mid])) if n >= 2 else 0.0
+        scale_to_q = 150.0 if (n > 0 and float(np.max(np.abs(y))) <= 1.0 + 1e-9) else 1.0
+        delta_q = raw_delta * scale_to_q
+
         raw_p.append(p_tau)
         stats_list.append({
             "name": name,
@@ -210,19 +232,48 @@ def compute_fdr_trends(
             "mann_kendall_p": round(p_tau, 5),
             "spearman_rho": round(rho, 4),
             "spearman_p": round(p_rho, 5),
+            "delta_mean_questions": round(delta_q, 4),
         })
 
     q_vals = _benjamini_hochberg(raw_p)
+    rng_tr = np.random.default_rng(42)
+    n_blocks_eff = max(1, len(stats_list))
     out: Dict[str, Dict[str, Any]] = {}
     for rec, qv in zip(stats_list, q_vals):
+        y_raw = np.asarray(series_dict[rec["name"]], dtype=float)
+        y_blk, _, _ = _aggregate_by_cycle_group(y_raw, cycle_groups, cycle_weights)
+        n_b = len(y_blk)
+        scale_q = 150.0 if (n_b > 0 and float(np.max(np.abs(y_blk))) <= 1.0 + 1e-9) else 1.0
+        min_mk_p = 2.0 / math.factorial(max(1, n_b)) if n_b <= 8 else 0.0
+        min_bh_q = round(min(1.0, min_mk_p * n_blocks_eff), 6)
+
+        mid_b = max(1, n_b // 2)
+        if n_b >= 2:
+            boot_d = []
+            for _ in range(300):
+                b1 = rng_tr.choice(y_blk[:mid_b], size=mid_b, replace=True)
+                b2 = rng_tr.choice(y_blk[mid_b:], size=max(1, n_b - mid_b), replace=True)
+                boot_d.append((float(np.mean(b2)) - float(np.mean(b1))) * scale_q)
+            delta_ci80 = [round(float(np.quantile(boot_d, 0.10)), 4), round(float(np.quantile(boot_d, 0.90)), 4)]
+        else:
+            delta_ci80 = [0.0, 0.0]
+
         tau = rec["mann_kendall_tau"]
-        if qv < fdr_q_threshold and tau > 0:
+        delta_q = float(rec["delta_mean_questions"])
+        fdr_pass = bool(qv < fdr_q_threshold and tau != 0.0)
+        effect_pass = bool(abs(delta_q) >= float(min_delta_mean))
+        if fdr_pass and effect_pass and tau > 0:
             label = "RISING"
-        elif qv < fdr_q_threshold and tau < 0:
+        elif fdr_pass and effect_pass and tau < 0:
             label = "DECLINING"
         else:
             label = "STABLE / NO SIGNIFICANT TREND"
         rec["fdr_q_value"] = qv
+        rec["min_attainable_bh_q"] = min_bh_q
+        rec["underpowered_at_n6"] = bool(n_b <= 6)
+        rec["delta_bootstrap_80pct_ci"] = delta_ci80
+        rec["fdr_only_significant"] = fdr_pass
+        rec["effect_size_pass"] = effect_pass
         rec["trend_label"] = label
         out[rec["name"]] = rec
     return out

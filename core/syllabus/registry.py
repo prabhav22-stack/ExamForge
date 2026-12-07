@@ -43,6 +43,12 @@ class CanonicalBPSCRegistry:
         "ca_lexicons.yaml",
         "bihar_gazetteer.yaml",
         "official_cutoffs.csv",
+        "booklet_chapter_map.yaml",
+        "ocr_repair_rules.yaml",
+        "official_deleted_questions.yaml",
+        "external_macro_benchmarks.yaml",
+        "eduteria_chapter_analysis.yaml",
+        "eduteria_tag_map.yaml",
     ]
 
     def __init__(self, registry_dir: Optional[str] = None, verify_manifest: bool = True):
@@ -80,6 +86,24 @@ class CanonicalBPSCRegistry:
 
         with open(self.registry_dir / "bihar_gazetteer.yaml", "r", encoding="utf-8") as f:
             self.bihar_gazetteer: Dict[str, Any] = yaml.safe_load(f) or {}
+
+        with open(self.registry_dir / "booklet_chapter_map.yaml", "r", encoding="utf-8") as f:
+            self.booklet_chapter_map: Dict[str, Any] = yaml.safe_load(f) or {}
+
+        with open(self.registry_dir / "ocr_repair_rules.yaml", "r", encoding="utf-8") as f:
+            self.ocr_repair_rules: List[Dict[str, Any]] = (yaml.safe_load(f) or {}).get("repairs", []) or []
+
+        with open(self.registry_dir / "official_deleted_questions.yaml", "r", encoding="utf-8") as f:
+            self.official_deleted_questions: Dict[str, Any] = (yaml.safe_load(f) or {}).get("cycles", {}) or {}
+
+        with open(self.registry_dir / "external_macro_benchmarks.yaml", "r", encoding="utf-8") as f:
+            self.external_macro_benchmarks: Dict[str, Any] = yaml.safe_load(f) or {}
+
+        with open(self.registry_dir / "eduteria_chapter_analysis.yaml", "r", encoding="utf-8") as f:
+            self.eduteria_chapter_analysis: Dict[str, Any] = yaml.safe_load(f) or {}
+
+        with open(self.registry_dir / "eduteria_tag_map.yaml", "r", encoding="utf-8") as f:
+            self.eduteria_tag_map: Dict[str, Any] = yaml.safe_load(f) or {}
 
         self._validate_referential_integrity()
 
@@ -167,6 +191,47 @@ class CanonicalBPSCRegistry:
             if bad_alias_u:
                 raise SyllabusRegistryError(f"Orphan target_unit_id in known_aliases.csv: {sorted(bad_alias_u)}")
 
+        valid_subtopics = set(self.df_subtopics["subtopic_id"].str.strip())
+        booklets_cfg = (self.booklet_chapter_map or {}).get("booklets", {})
+        for bid, binfo in booklets_cfg.items():
+            for csid in binfo.get("covered_subjects", []):
+                if str(csid).strip() not in valid_subjects:
+                    raise SyllabusRegistryError(f"Unknown covered_subject '{csid}' in booklet_chapter_map.yaml ({bid})")
+            for ch_num, cinfo in (binfo.get("chapters", {}) or {}).items():
+                sid = str(cinfo.get("subject_id", "")).strip()
+                uid = str(cinfo.get("unit_id", "")).strip()
+                if sid not in valid_subjects:
+                    raise SyllabusRegistryError(f"Unknown subject_id '{sid}' in booklet_chapter_map.yaml ({bid} ch {ch_num})")
+                if uid not in valid_units:
+                    raise SyllabusRegistryError(f"Unknown unit_id '{uid}' in booklet_chapter_map.yaml ({bid} ch {ch_num})")
+                for stid in cinfo.get("subtopic_ids", []) or []:
+                    if str(stid).strip() not in valid_subtopics:
+                        raise SyllabusRegistryError(f"Unknown subtopic_id '{stid}' in booklet_chapter_map.yaml ({bid} ch {ch_num})")
+
+        # Validate external_macro_benchmarks.yaml subject keys
+        bm = self.external_macro_benchmarks or {}
+        for cyc, counts in (bm.get("eduteria_p_ii", {}) or {}).items():
+            for sid in (counts or {}).keys():
+                if str(sid).strip() not in valid_subjects:
+                    raise SyllabusRegistryError(f"Unknown subject_id '{sid}' in external_macro_benchmarks.yaml (eduteria_p_ii.{cyc})")
+        for cyc, entry in (bm.get("online_consensus", {}) or {}).items():
+            for sid in ((entry or {}).get("counts", {}) or {}).keys():
+                if str(sid).strip() not in valid_subjects:
+                    raise SyllabusRegistryError(f"Unknown subject_id '{sid}' in external_macro_benchmarks.yaml (online_consensus.{cyc})")
+
+        # Validate eduteria_tag_map.yaml canonical IDs
+        etm = self.eduteria_tag_map or {}
+        for tag_name, tinfo in (etm.get("chapters", {}) or {}).items():
+            sid = str(tinfo.get("subject_id", "")).strip()
+            if sid not in valid_subjects:
+                raise SyllabusRegistryError(f"Unknown subject_id '{sid}' in eduteria_tag_map.yaml ({tag_name})")
+            for uid in tinfo.get("unit_ids", []) or []:
+                if str(uid).strip() not in valid_units:
+                    raise SyllabusRegistryError(f"Unknown unit_id '{uid}' in eduteria_tag_map.yaml ({tag_name})")
+            for stid in tinfo.get("subtopic_ids", []) or []:
+                if str(stid).strip() not in valid_subtopics:
+                    raise SyllabusRegistryError(f"Unknown subtopic_id '{stid}' in eduteria_tag_map.yaml ({tag_name})")
+
     @classmethod
     def write_manifest(cls, registry_dir: Optional[str] = None, version: str = "v1.0") -> Path:
         """Generates/updates registry_manifest.json with SHA-256 hashes of all registry files."""
@@ -242,6 +307,18 @@ class CanonicalBPSCRegistry:
 
     def get_ca_subject_ids(self) -> List[str]:
         return [s["subject_id"] for s in self.get_subjects(include_ca=True) if s["is_ca_bucket"]]
+
+    def get_booklet_chapter_map(self) -> Dict[str, Any]:
+        return dict(self.booklet_chapter_map or {})
+
+    def get_booklet_covered_units(self) -> set[str]:
+        covered: set[str] = set()
+        for _, binfo in (self.booklet_chapter_map or {}).get("booklets", {}).items():
+            for _, cinfo in (binfo.get("chapters", {}) or {}).items():
+                uid = str(cinfo.get("unit_id", "")).strip()
+                if uid:
+                    covered.add(uid)
+        return covered
 
     def validate_classification_ids(self, subject_id: str, unit_id: str, subtopic_id: Optional[str] = None) -> None:
         subj = self.get_subject(subject_id)

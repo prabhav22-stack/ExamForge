@@ -25,10 +25,14 @@ forecasting:
   half_life_grid: [2.0, 3.0, 4.5, 6.0]
   half_life_years: 4.5
   post_68_regime_multiplier: 1.0
+  paired_reexam_weight: 0.5
+  stacking_l2_lambda: 0.05
+  conformal_recency_rho: 0.92
+  regime_min_delta_mean: 0.75
   min_training_folds: 2
   hurdle_zero_excess_threshold: 0.15
   prob_divergence_flag_threshold: 0.12
-  fdr_q_threshold: 0.10
+  fdr_q_threshold: 0.15
   permutation_iterations: 10000
 
 gamma_poisson:
@@ -64,6 +68,10 @@ classification:
   taxonomy_residual_alert_pct: 0.03
   loeo_min_labeled: 250
   loeo_min_exams: 3
+  booklet_weight: 0.15
+  svc_weight: 0.0
+  use_rrf: false
+  rrf_k: 3.0
 
 scoring_model:
   # Assumption-free exact-coverage scoring: M(S) = sum_{u in S} Q_u
@@ -132,8 +140,18 @@ realistic_prep_mode:
     half_life_rote_days: 8.0
     half_life_conceptual_days: 20.0
     half_life_procedural_days: 35.0
+    daily_hours_cap: 8.5
   subtopic_priority_weights:
     expected_q: 0.40
     post68_mean: 0.25
     prob_bb: 0.20
     repeatability: 0.15
+
+booklets:
+  directory: "Prelims revision booklets"
+  reconcile_min_sim: 0.28
+  reconcile_min_margin: 0.04
+  booklet_weight: 0.15
+
+preparation:
+  use_booklet_effort_priors: false

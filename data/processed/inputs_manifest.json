@@ -1,0 +1,28 @@
+{
+  "files": {
+    "Prelims revision booklets/6.72nd BPSC Geography Prelims QRB (English).pdf": "8a6455553813e602fd01e514a8f5ce28f205050ecb400fef27b9a290cb248d9c",
+    "Prelims revision booklets/7.72nd BPSC Bihar Special Prelims QRB (English).pdf": "2025d35bc86dae9a5c6c2941aa34241361541ea9fc96e806b34c7dd19f66a10b",
+    "Prelims revision booklets/72nd BPSC UDAAN - Ancient (English).pdf": "359a928e094c272987055c0ae9604f6efe90369209707777fe771f42f073e9f2",
+    "Prelims revision booklets/72nd BPSC UDAAN - General Science (English).pdf": "c616dfabb78888460a8222c0ebb27869d5c49289a45048bac0680dba4be02506",
+    "Prelims revision booklets/72nd BPSC UDAAN - Medieval (English).pdf": "1bd58402c62ce04e9049c79ec94c71282360ac25e93f0b11ebd9a0d16d15f32f",
+    "Prelims revision booklets/72nd BPSC UDAAN - Polity (English).pdf": "e58eef43ea34a9b838a174368405fe30a0e9d44ac874404d864e0e92f773d63b",
+    "Prelims revision booklets/72nd BPSC UDAAN- Modern (English).pdf": "1330fa25aaf01227ae8afa79339af0b8d5d498a8683b76c9c4f627b7ec26fd88",
+    "Prelims revision booklets/8.72nd BPSC Economy Prelims QRB (English).pdf": "58ead998460887f8fea9d40e61bb60898f9dc419abc0130f12c8eba022098121",
+    "Prelims revision booklets/EduTeria BPSC PYQ (Prelims) English.pdf": "e588f832e2fbf856f088fb75e8069a34bcebe5b6c5c148c29826e2fef1995d17",
+    "Prelims revision booklets/EduTeria BPSC PYQ analysis.pdf": "ee5ac3c47b19593620113b49eb3305fc20e3cdfbbe62f620f9e39f072ad31987",
+    "config/bpsc_cycle_rules.yaml": "bb14800e451f78d0ba285b299971e50ea073c20c502137712ea9f29a8d5c4e90",
+    "config/engine_config.yaml": "70516ffa2165fae67aa5f01e913d523c58907e9b85b252abeafcc6e7ea0be5db",
+    "data/overrides/verified_labels.csv": "9f570aa315178ff96600110548c14a4306aec597972d5107d81fdf8fd97e3d22",
+    "data/raw/pyqs/66th.pdf": "afd570a72c03a83d242646e1ec352e4b6290eaf8b8cee58aeea8594d09bc5fa1",
+    "data/raw/pyqs/67th_cancelled.pdf": "6129a9b78742235c7084fca64bd94fff3989402f1bf2205845feb8b70bdecf41",
+    "data/raw/pyqs/67th_reexam.pdf": "ea59df9ca70af710225e1a959309eef75a2550b6b2e27a9c3f30939f11a1a8cc",
+    "data/raw/pyqs/68th.pdf": "e29f50cf509371a8614d5e4fdeb05c19524f2d0e029405a3367770444bf0fbb0",
+    "data/raw/pyqs/69th.pdf": "bccf870fe0e436925c50aa5749edb5979a24dcd8ed8537bf9db579ba498a3418",
+    "data/raw/pyqs/70th.pdf": "3e99ef2f1ef495bdfb28266334054fe9d32bf2d54db69bc5ba574c91b0b8621e",
+    "data/raw/pyqs/70th_key.pdf": "e7cfbfd4c8b5322f68ef2db93b9c9668eb0e7da34604bee6268b6a5b64bb877f",
+    "data/raw/pyqs/70th_reexam.pdf": "c76faf661c0c304ad5ca8a6dd1f7e0846122cb30f4985eb845b8ee4c65a720bb",
+    "data/raw/pyqs/70th_reexam_key.pdf": "9799b0a083f46900916e98663962123afff890cd60b6b9d1bd8fbaa2accf1e17",
+    "data/raw/pyqs/71st.pdf": "958421972df264d094b1eebf199bfd759eaf7bbea7310b2b8011a708bfcbd4e9",
+    "data/raw/pyqs/71st_key.pdf": "a2b89af80941daaef09e0c47e7000e3e992e90025a2d6398b214f401578faa80"
+  }
+}

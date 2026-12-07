@@ -68,7 +68,7 @@ def main() -> int:
         print(f"  - {k:28s}: {v}")
 
     print("\nSubject Distribution Per Paper (Conservation Sum = N_e):")
-    ct = __import__("pandas").crosstab(active["exam_cycle"], active["subject_id"], margins=True)
+    ct = pd.crosstab(active["exam_cycle"], active["subject_id"], margins=True)
     print(ct.to_string())
 
     # Fix 1.3 Diagnostic Audit: Mental Ability counts per paper

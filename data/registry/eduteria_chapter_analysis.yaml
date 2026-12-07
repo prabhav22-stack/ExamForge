@@ -1,0 +1,1778 @@
+version: '1.0'
+source_pdf: EduTeria BPSC PYQ analysis.pdf
+total_chapter_tags: 120
+cutoff_parity_ur_male:
+- cycle: 64th
+  csv_ur_male: 97.0
+  pdf_unreserved: 97.0
+  exact_match: true
+- cycle: 65th
+  csv_ur_male: 97.0
+  pdf_unreserved: 97.0
+  exact_match: true
+- cycle: 66th
+  csv_ur_male: 108.0
+  pdf_unreserved: 108.0
+  exact_match: true
+- cycle: 67th_reexam
+  csv_ur_male: 113.0
+  pdf_unreserved: 113.0
+  exact_match: true
+- cycle: 68th
+  csv_ur_male: 91.0
+  pdf_unreserved: 91.0
+  exact_match: true
+- cycle: 69th
+  csv_ur_male: 91.67
+  pdf_unreserved: 91.67
+  exact_match: true
+- cycle: 70th
+  csv_ur_male: 91.0
+  pdf_unreserved: 91.0
+  exact_match: true
+- cycle: 71st
+  csv_ur_male: 88.0
+  pdf_unreserved: 88.0
+  exact_match: true
+subject_totals_p_ii:
+  History (Ancient India, Medieval India and Modern India):
+    63rd: 30
+    64th: 30
+    65th: 26
+    66th: 25
+    67th_reexam: 27
+    68th: 25
+    69th: 29
+    70th: 29
+    70th_reexam: 33
+    71st: 24
+  Geography (Indian Geography, Environment and World Geography) Indian constitution and polity:
+    63rd: 12
+    64th: 12
+    65th: 8
+    66th: 6
+    67th_reexam: 11
+    68th: 10
+    69th: 13
+    70th: 12
+    70th_reexam: 16
+    71st: 14
+  Indian Economy:
+    63rd: 12
+    64th: 18
+    65th: 11
+    66th: 7
+    67th_reexam: 7
+    68th: 15
+    69th: 13
+    70th: 5
+    70th_reexam: 8
+    71st: 4
+  General Science (Physics, Chemistry, Biology):
+    63rd: 20
+    64th: 20
+    65th: 30
+    66th: 30
+    67th_reexam: 30
+    68th: 30
+    69th: 22
+    70th: 25
+    70th_reexam: 29
+    71st: 28
+  Bihar State Special:
+    63rd: 24
+    64th: 21
+    65th: 26
+    66th: 25
+    67th_reexam: 25
+    68th: 17
+    69th: 15
+    70th: 14
+    70th_reexam: 15
+    71st: 20
+  Current Affairs (Bihar, National and International):
+    63rd: 28
+    64th: 29
+    65th: 27
+    66th: 37
+    67th_reexam: 27
+    68th: 30
+    69th: 30
+    70th: 35
+    70th_reexam: 19
+    71st: 33
+  Mathematics and Reasoning:
+    63rd: 10
+    64th: 10
+    65th: 10
+    66th: 10
+    67th_reexam: 10
+    68th: 10
+    69th: 10
+    70th: 10
+    70th_reexam: 9
+    71st: 10
+column_sum_sanity_checks:
+  66th:
+    history_chapter_sum: 25
+    science_chapter_sum: 28
+    polity_chapter_sum: 6
+    economy_chapter_sum: 7
+    geography_chapter_sum: 10
+    bihar_special_chapter_sum: 25
+    ca_chapter_sum: 37
+  67th_reexam:
+    history_chapter_sum: 27
+    science_chapter_sum: 24
+    polity_chapter_sum: 10
+    economy_chapter_sum: 6
+    geography_chapter_sum: 11
+    bihar_special_chapter_sum: 25
+    ca_chapter_sum: 17
+  68th:
+    history_chapter_sum: 25
+    science_chapter_sum: 30
+    polity_chapter_sum: 10
+    economy_chapter_sum: 15
+    geography_chapter_sum: 13
+    bihar_special_chapter_sum: 24
+    ca_chapter_sum: 30
+  69th:
+    history_chapter_sum: 29
+    science_chapter_sum: 22
+    polity_chapter_sum: 13
+    economy_chapter_sum: 13
+    geography_chapter_sum: 18
+    bihar_special_chapter_sum: 15
+    ca_chapter_sum: 30
+  70th:
+    history_chapter_sum: 29
+    science_chapter_sum: 25
+    polity_chapter_sum: 11
+    economy_chapter_sum: 5
+    geography_chapter_sum: 20
+    bihar_special_chapter_sum: 14
+    ca_chapter_sum: 36
+  70th_reexam:
+    history_chapter_sum: 33
+    science_chapter_sum: 29
+    polity_chapter_sum: 15
+    economy_chapter_sum: 8
+    geography_chapter_sum: 21
+    bihar_special_chapter_sum: 16
+    ca_chapter_sum: 19
+  71st:
+    history_chapter_sum: 24
+    science_chapter_sum: 28
+    polity_chapter_sum: 14
+    economy_chapter_sum: 4
+    geography_chapter_sum: 17
+    bihar_special_chapter_sum: 20
+    ca_chapter_sum: 33
+sections:
+  Modern India:
+    parent_subject: HISTORY
+    tag_count: 13
+    column_sums:
+      63rd: 17
+      64th: 18
+      65th: 25
+      66th: 17
+      67th_reexam: 18
+      68th: 16
+      69th: 15
+      70th: 19
+      70th_reexam: 22
+      71st: 14
+    chapters:
+    - tag: Arrival of European trading companies in India
+      counts:
+        63rd: 1
+        64th: 2
+        65th: 0
+        66th: 1
+        67th_reexam: 0
+        68th: 0
+        69th: 1
+        70th: 0
+        70th_reexam: 0
+        71st: 0
+    - tag: Acts, British colonial policies political, economic, administrative)
+      counts:
+        63rd: 3
+        64th: 1
+        65th: 1
+        66th: 3
+        67th_reexam: 0
+        68th: 2
+        69th: 3
+        70th: 3
+        70th_reexam: 0
+        71st: 1
+    - tag: Tribal/Peasant Movements
+      counts:
+        63rd: 1
+        64th: 3
+        65th: 1
+        66th: 2
+        67th_reexam: 1
+        68th: 0
+        69th: 1
+        70th: 0
+        70th_reexam: 2
+        71st: 0
+    - tag: Socio-religious reform movements
+      counts:
+        63rd: 1
+        64th: 1
+        65th: 0
+        66th: 1
+        67th_reexam: 0
+        68th: 0
+        69th: 0
+        70th: 2
+        70th_reexam: 1
+        71st: 0
+    - tag: Revolt of 1857
+      counts:
+        63rd: 0
+        64th: 2
+        65th: 1
+        66th: 1
+        67th_reexam: 1
+        68th: 0
+        69th: 1
+        70th: 0
+        70th_reexam: 2
+        71st: 0
+    - tag: Revolutionary activities
+      counts:
+        63rd: 1
+        64th: 2
+        65th: 1
+        66th: 2
+        67th_reexam: 3
+        68th: 4
+        69th: 0
+        70th: 0
+        70th_reexam: 1
+        71st: 2
+    - tag: Indian National Movement
+      counts:
+        63rd: 6
+        64th: 1
+        65th: 8
+        66th: 6
+        67th_reexam: 8
+        68th: 6
+        69th: 3
+        70th: 5
+        70th_reexam: 0
+        71st: 1
+    - tag: Governor General and their works
+      counts:
+        63rd: 0
+        64th: 0
+        65th: 2
+        66th: 0
+        67th_reexam: 3
+        68th: 1
+        69th: 4
+        70th: 1
+        70th_reexam: 4
+        71st: 0
+    - tag: Congress Session
+      counts:
+        63rd: 1
+        64th: 1
+        65th: 2
+        66th: 0
+        67th_reexam: 1
+        68th: 1
+        69th: 1
+        70th: 1
+        70th_reexam: 3
+        71st: 0
+    - tag: Various Institutions/ Organisations
+      counts:
+        63rd: 2
+        64th: 2
+        65th: 6
+        66th: 1
+        67th_reexam: 1
+        68th: 1
+        69th: 1
+        70th: 2
+        70th_reexam: 4
+        71st: 1
+    - tag: Magazines, Newspapers, Books
+      counts:
+        63rd: 1
+        64th: 3
+        65th: 3
+        66th: 0
+        67th_reexam: 0
+        68th: 1
+        69th: 0
+        70th: 4
+        70th_reexam: 5
+        71st: 1
+    - tag: Important personalities and related facts
+      counts:
+        63rd: 0
+        64th: 0
+        65th: 0
+        66th: 0
+        67th_reexam: 0
+        68th: 0
+        69th: 0
+        70th: 0
+        70th_reexam: 0
+        71st: 4
+    - tag: Miscellaneous
+      counts:
+        63rd: 0
+        64th: 0
+        65th: 0
+        66th: 0
+        67th_reexam: 0
+        68th: 0
+        69th: 0
+        70th: 1
+        70th_reexam: 0
+        71st: 4
+  Medieval India:
+    parent_subject: HISTORY
+    tag_count: 11
+    column_sums:
+      63rd: 4
+      64th: 6
+      65th: 4
+      66th: 4
+      67th_reexam: 4
+      68th: 4
+      69th: 6
+      70th: 4
+      70th_reexam: 3
+      71st: 4
+    chapters:
+    - tag: Slave Dynasty
+      counts:
+        63rd: 1
+        64th: 0
+        65th: 0
+        66th: 1
+        67th_reexam: 3
+        68th: 0
+        69th: 1
+        70th: 0
+        70th_reexam: 2
+        71st: 0
+    - tag: Khilji dynasty
+      counts:
+        63rd: 0
+        64th: 2
+        65th: 0
+        66th: 0
+        67th_reexam: 0
+        68th: 0
+        69th: 0
+        70th: 1
+        70th_reexam: 0
+        71st: 0
+    - tag: Tughlaq Dynasty
+      counts:
+        63rd: 0
+        64th: 0
+        65th: 1
+        66th: 0
+        67th_reexam: 0
+        68th: 1
+        69th: 0
+        70th: 0
+        70th_reexam: 0
+        71st: 0
+    - tag: Sayyid dynasty
+      counts:
+        63rd: 0
+        64th: 0
+        65th: 0
+        66th: 0
+        67th_reexam: 0
+        68th: 0
+        69th: 0
+        70th: 0
+        70th_reexam: 0
+        71st: 0
+    - tag: Lodhi dynasty
+      counts:
+        63rd: 0
+        64th: 1
+        65th: 0
+        66th: 0
+        67th_reexam: 0
+        68th: 0
+        69th: 0
+        70th: 0
+        70th_reexam: 0
+        71st: 1
+    - tag: Mughal Era
+      counts:
+        63rd: 1
+        64th: 1
+        65th: 2
+        66th: 2
+        67th_reexam: 1
+        68th: 2
+        69th: 2
+        70th: 0
+        70th_reexam: 0
+        71st: 1
+    - tag: Maratha Empire
+      counts:
+        63rd: 0
+        64th: 0
+        65th: 0
+        66th: 0
+        67th_reexam: 0
+        68th: 0
+        69th: 1
+        70th: 1
+        70th_reexam: 0
+        71st: 0
+    - tag: History of South India
+      counts:
+        63rd: 1
+        64th: 0
+        65th: 0
+        66th: 1
+        67th_reexam: 0
+        68th: 1
+        69th: 0
+        70th: 0
+        70th_reexam: 0
+        71st: 0
+    - tag: Bhakti movement / Sufi movement
+      counts:
+        63rd: 0
+        64th: 1
+        65th: 0
+        66th: 0
+        67th_reexam: 0
+        68th: 0
+        69th: 1
+        70th: 0
+        70th_reexam: 0
+        71st: 0
+    - tag: Medieval writers and their books/works
+      counts:
+        63rd: 1
+        64th: 1
+        65th: 1
+        66th: 0
+        67th_reexam: 0
+        68th: 0
+        69th: 1
+        70th: 2
+        70th_reexam: 1
+        71st: 1
+    - tag: Medieval Architecture and related Personalities
+      counts:
+        63rd: 0
+        64th: 0
+        65th: 0
+        66th: 0
+        67th_reexam: 0
+        68th: 0
+        69th: 0
+        70th: 0
+        70th_reexam: 0
+        71st: 1
+  Ancient India:
+    parent_subject: HISTORY
+    tag_count: 9
+    column_sums:
+      63rd: 7
+      64th: 3
+      65th: 4
+      66th: 4
+      67th_reexam: 5
+      68th: 5
+      69th: 8
+      70th: 6
+      70th_reexam: 8
+      71st: 6
+    chapters:
+    - tag: Indus Valley Civilization / Harappan Civilization
+      counts:
+        63rd: 1
+        64th: 0
+        65th: 0
+        66th: 1
+        67th_reexam: 0
+        68th: 0
+        69th: 1
+        70th: 0
+        70th_reexam: 2
+        71st: 0
+    - tag: Vedic Period
+      counts:
+        63rd: 0
+        64th: 0
+        65th: 0
+        66th: 1
+        67th_reexam: 0
+        68th: 1
+        69th: 1
+        70th: 0
+        70th_reexam: 0
+        71st: 2
+    - tag: Mahajanapada Period
+      counts:
+        63rd: 0
+        64th: 0
+        65th: 0
+        66th: 0
+        67th_reexam: 1
+        68th: 1
+        69th: 0
+        70th: 1
+        70th_reexam: 0
+        71st: 1
+    - tag: Buddhism and Jainism
+      counts:
+        63rd: 1
+        64th: 1
+        65th: 0
+        66th: 2
+        67th_reexam: 1
+        68th: 0
+        69th: 2
+        70th: 1
+        70th_reexam: 1
+        71st: 0
+    - tag: Mauryan Period
+      counts:
+        63rd: 4
+        64th: 1
+        65th: 2
+        66th: 0
+        67th_reexam: 0
+        68th: 1
+        69th: 1
+        70th: 1
+        70th_reexam: 3
+        71st: 1
+    - tag: Post-Mauryan period
+      counts:
+        63rd: 0
+        64th: 0
+        65th: 0
+        66th: 0
+        67th_reexam: 0
+        68th: 0
+        69th: 0
+        70th: 2
+        70th_reexam: 0
+        71st: 0
+    - tag: Gupta period
+      counts:
+        63rd: 1
+        64th: 0
+        65th: 2
+        66th: 0
+        67th_reexam: 1
+        68th: 1
+        69th: 2
+        70th: 0
+        70th_reexam: 1
+        71st: 1
+    - tag: Post-Gupta period
+      counts:
+        63rd: 0
+        64th: 1
+        65th: 0
+        66th: 0
+        67th_reexam: 2
+        68th: 1
+        69th: 1
+        70th: 1
+        70th_reexam: 0
+        71st: 0
+    - tag: Miscellaneous
+      counts:
+        63rd: 0
+        64th: 0
+        65th: 0
+        66th: 0
+        67th_reexam: 0
+        68th: 0
+        69th: 0
+        70th: 0
+        70th_reexam: 1
+        71st: 1
+  Indian Constitution and Polity:
+    parent_subject: POLITY
+    tag_count: 15
+    column_sums:
+      63rd: 12
+      64th: 12
+      65th: 10
+      66th: 6
+      67th_reexam: 10
+      68th: 10
+      69th: 13
+      70th: 11
+      70th_reexam: 15
+      71st: 14
+    chapters:
+    - tag: Preamble
+      counts:
+        63rd: 0
+        64th: 0
+        65th: 0
+        66th: 0
+        67th_reexam: 1
+        68th: 0
+        69th: 0
+        70th: 0
+        70th_reexam: 0
+        71st: 0
+    - tag: Main features and sources of the Indian Constitution
+      counts:
+        63rd: 1
+        64th: 0
+        65th: 0
+        66th: 2
+        67th_reexam: 0
+        68th: 2
+        69th: 0
+        70th: 2
+        70th_reexam: 1
+        71st: 0
+    - tag: Union and Its Territory
+      counts:
+        63rd: 0
+        64th: 0
+        65th: 0
+        66th: 0
+        67th_reexam: 0
+        68th: 0
+        69th: 1
+        70th: 0
+        70th_reexam: 0
+        71st: 0
+    - tag: Fundamental Rights
+      counts:
+        63rd: 0
+        64th: 0
+        65th: 1
+        66th: 0
+        67th_reexam: 0
+        68th: 1
+        69th: 1
+        70th: 0
+        70th_reexam: 1
+        71st: 1
+    - tag: Fundamental Duties
+      counts:
+        63rd: 0
+        64th: 0
+        65th: 0
+        66th: 0
+        67th_reexam: 0
+        68th: 0
+        69th: 0
+        70th: 0
+        70th_reexam: 0
+        71st: 0
+    - tag: Directive Principles of State Policy
+      counts:
+        63rd: 0
+        64th: 0
+        65th: 0
+        66th: 0
+        67th_reexam: 0
+        68th: 0
+        69th: 1
+        70th: 0
+        70th_reexam: 0
+        71st: 1
+    - tag: Executive
+      counts:
+        63rd: 2
+        64th: 3
+        65th: 1
+        66th: 0
+        67th_reexam: 2
+        68th: 0
+        69th: 0
+        70th: 0
+        70th_reexam: 3
+        71st: 2
+    - tag: Legislature
+      counts:
+        63rd: 3
+        64th: 1
+        65th: 2
+        66th: 0
+        67th_reexam: 2
+        68th: 3
+        69th: 0
+        70th: 2
+        70th_reexam: 2
+        71st: 4
+    - tag: Judiciary
+      counts:
+        63rd: 2
+        64th: 1
+        65th: 0
+        66th: 1
+        67th_reexam: 1
+        68th: 1
+        69th: 3
+        70th: 0
+        70th_reexam: 1
+        71st: 1
+    - tag: Centre-State Relations
+      counts:
+        63rd: 0
+        64th: 0
+        65th: 1
+        66th: 0
+        67th_reexam: 1
+        68th: 0
+        69th: 1
+        70th: 0
+        70th_reexam: 0
+        71st: 0
+    - tag: Panchayati Raj
+      counts:
+        63rd: 3
+        64th: 0
+        65th: 2
+        66th: 2
+        67th_reexam: 2
+        68th: 2
+        69th: 0
+        70th: 0
+        70th_reexam: 1
+        71st: 2
+    - tag: Constitutional Bodies
+      counts:
+        63rd: 0
+        64th: 4
+        65th: 1
+        66th: 0
+        67th_reexam: 0
+        68th: 0
+        69th: 1
+        70th: 0
+        70th_reexam: 0
+        71st: 1
+    - tag: Extra-constitutional bodies
+      counts:
+        63rd: 1
+        64th: 0
+        65th: 0
+        66th: 0
+        67th_reexam: 0
+        68th: 1
+        69th: 0
+        70th: 0
+        70th_reexam: 0
+        71st: 0
+    - tag: Important Articles, Schedules and Constitutional Amendments of the Indian
+        Constitution
+      counts:
+        63rd: 0
+        64th: 3
+        65th: 0
+        66th: 1
+        67th_reexam: 0
+        68th: 0
+        69th: 4
+        70th: 7
+        70th_reexam: 6
+        71st: 2
+    - tag: Elections and political parties
+      counts:
+        63rd: 0
+        64th: 0
+        65th: 2
+        66th: 0
+        67th_reexam: 1
+        68th: 0
+        69th: 1
+        70th: 0
+        70th_reexam: 0
+        71st: 0
+  Bihar Special:
+    parent_subject: BIHAR_SPECIAL
+    tag_count: 6
+    column_sums:
+      63rd: 22
+      64th: 35
+      65th: 27
+      66th: 25
+      67th_reexam: 25
+      68th: 24
+      69th: 15
+      70th: 14
+      70th_reexam: 16
+      71st: 20
+    chapters:
+    - tag: History of Bihar
+      counts:
+        63rd: 11
+        64th: 13
+        65th: 9
+        66th: 12
+        67th_reexam: 6
+        68th: 7
+        69th: 8
+        70th: 3
+        70th_reexam: 5
+        71st: 8
+    - tag: Geography of Bihar
+      counts:
+        63rd: 9
+        64th: 5
+        65th: 5
+        66th: 5
+        67th_reexam: 6
+        68th: 5
+        69th: 5
+        70th: 5
+        70th_reexam: 7
+        71st: 8
+    - tag: Polity of Bihar
+      counts:
+        63rd: 0
+        64th: 0
+        65th: 0
+        66th: 0
+        67th_reexam: 0
+        68th: 0
+        69th: 0
+        70th: 1
+        70th_reexam: 1
+        71st: 0
+    - tag: Census of Bihar
+      counts:
+        63rd: 0
+        64th: 4
+        65th: 3
+        66th: 0
+        67th_reexam: 3
+        68th: 1
+        69th: 1
+        70th: 0
+        70th_reexam: 0
+        71st: 0
+    - tag: Bihar Current Affairs
+      counts:
+        63rd: 2
+        64th: 9
+        65th: 8
+        66th: 6
+        67th_reexam: 7
+        68th: 8
+        69th: 1
+        70th: 3
+        70th_reexam: 2
+        71st: 2
+    - tag: Bihar Economic Survey and Budget
+      counts:
+        63rd: 0
+        64th: 4
+        65th: 2
+        66th: 2
+        67th_reexam: 3
+        68th: 3
+        69th: 0
+        70th: 2
+        70th_reexam: 1
+        71st: 2
+  Indian Economy:
+    parent_subject: ECONOMY
+    tag_count: 10
+    column_sums:
+      63rd: 14
+      64th: 11
+      65th: 8
+      66th: 7
+      67th_reexam: 6
+      68th: 15
+      69th: 13
+      70th: 5
+      70th_reexam: 8
+      71st: 4
+    chapters:
+    - tag: Planning in India - Five Year Plans, Planning Commission, Niti Aayog
+      counts:
+        63rd: 1
+        64th: 3
+        65th: 2
+        66th: 0
+        67th_reexam: 1
+        68th: 2
+        69th: 1
+        70th: 1
+        70th_reexam: 1
+        71st: 1
+    - tag: Money and Banking
+      counts:
+        63rd: 2
+        64th: 1
+        65th: 1
+        66th: 0
+        67th_reexam: 1
+        68th: 0
+        69th: 2
+        70th: 1
+        70th_reexam: 2
+        71st: 0
+    - tag: National income
+      counts:
+        63rd: 2
+        64th: 0
+        65th: 1
+        66th: 0
+        67th_reexam: 1
+        68th: 1
+        69th: 1
+        70th: 0
+        70th_reexam: 2
+        71st: 0
+    - tag: Indian Agriculture and Industry
+      counts:
+        63rd: 2
+        64th: 2
+        65th: 1
+        66th: 0
+        67th_reexam: 0
+        68th: 3
+        69th: 0
+        70th: 0
+        70th_reexam: 0
+        71st: 0
+    - tag: Public Finance
+      counts:
+        63rd: 3
+        64th: 0
+        65th: 0
+        66th: 0
+        67th_reexam: 0
+        68th: 1
+        69th: 1
+        70th: 0
+        70th_reexam: 0
+        71st: 0
+    - tag: Poverty and unemployment
+      counts:
+        63rd: 1
+        64th: 1
+        65th: 1
+        66th: 0
+        67th_reexam: 1
+        68th: 2
+        69th: 0
+        70th: 0
+        70th_reexam: 0
+        71st: 0
+    - tag: Government schemes and programmes
+      counts:
+        63rd: 0
+        64th: 3
+        65th: 1
+        66th: 2
+        67th_reexam: 0
+        68th: 1
+        69th: 2
+        70th: 0
+        70th_reexam: 0
+        71st: 1
+    - tag: Economic Survey and Budget
+      counts:
+        63rd: 1
+        64th: 1
+        65th: 1
+        66th: 3
+        67th_reexam: 2
+        68th: 4
+        69th: 3
+        70th: 2
+        70th_reexam: 0
+        71st: 0
+    - tag: Foreign Sector - Global Organisation, Trade, Balance of Payments
+      counts:
+        63rd: 2
+        64th: 0
+        65th: 0
+        66th: 2
+        67th_reexam: 0
+        68th: 1
+        69th: 3
+        70th: 0
+        70th_reexam: 2
+        71st: 0
+    - tag: Miscellaneous
+      counts:
+        63rd: 0
+        64th: 0
+        65th: 0
+        66th: 0
+        67th_reexam: 0
+        68th: 0
+        69th: 0
+        70th: 1
+        70th_reexam: 1
+        71st: 2
+  Geography of India and the World:
+    parent_subject: GEOGRAPHY
+    tag_count: 16
+    column_sums:
+      63rd: 12
+      64th: 17
+      65th: 20
+      66th: 10
+      67th_reexam: 11
+      68th: 13
+      69th: 18
+      70th: 20
+      70th_reexam: 21
+      71st: 17
+    chapters:
+    - tag: Climate and Soil
+      counts:
+        63rd: 1
+        64th: 3
+        65th: 1
+        66th: 0
+        67th_reexam: 3
+        68th: 3
+        69th: 1
+        70th: 0
+        70th_reexam: 0
+        71st: 0
+    - tag: Plateaus, Mountains, Plain & Passes
+      counts:
+        63rd: 0
+        64th: 3
+        65th: 2
+        66th: 1
+        67th_reexam: 0
+        68th: 0
+        69th: 0
+        70th: 4
+        70th_reexam: 5
+        71st: 1
+    - tag: Rivers, Towns, Dams and lakes
+      counts:
+        63rd: 0
+        64th: 1
+        65th: 3
+        66th: 1
+        67th_reexam: 0
+        68th: 1
+        69th: 3
+        70th: 3
+        70th_reexam: 1
+        71st: 2
+    - tag: Agriculture
+      counts:
+        63rd: 2
+        64th: 3
+        65th: 1
+        66th: 1
+        67th_reexam: 0
+        68th: 0
+        69th: 0
+        70th: 1
+        70th_reexam: 1
+        71st: 2
+    - tag: Mineral Resources
+      counts:
+        63rd: 2
+        64th: 2
+        65th: 1
+        66th: 2
+        67th_reexam: 2
+        68th: 1
+        69th: 0
+        70th: 3
+        70th_reexam: 2
+        71st: 1
+    - tag: Forest Resources / Wildlife
+      counts:
+        63rd: 0
+        64th: 0
+        65th: 3
+        66th: 1
+        67th_reexam: 0
+        68th: 2
+        69th: 1
+        70th: 0
+        70th_reexam: 0
+        71st: 2
+    - tag: Islands/ Continents/ Oceans/ Deserts/straits and Isthmus
+      counts:
+        63rd: 0
+        64th: 1
+        65th: 3
+        66th: 2
+        67th_reexam: 1
+        68th: 2
+        69th: 5
+        70th: 0
+        70th_reexam: 6
+        71st: 3
+    - tag: Census
+      counts:
+        63rd: 3
+        64th: 2
+        65th: 3
+        66th: 1
+        67th_reexam: 1
+        68th: 0
+        69th: 0
+        70th: 2
+        70th_reexam: 2
+        71st: 0
+    - tag: Tribes
+      counts:
+        63rd: 0
+        64th: 0
+        65th: 1
+        66th: 1
+        67th_reexam: 0
+        68th: 0
+        69th: 0
+        70th: 1
+        70th_reexam: 0
+        71st: 0
+    - tag: Country/ Capital
+      counts:
+        63rd: 0
+        64th: 1
+        65th: 1
+        66th: 0
+        67th_reexam: 0
+        68th: 1
+        69th: 3
+        70th: 0
+        70th_reexam: 1
+        71st: 0
+    - tag: Geomorphology / Geographic Structure
+      counts:
+        63rd: 1
+        64th: 0
+        65th: 0
+        66th: 0
+        67th_reexam: 2
+        68th: 1
+        69th: 2
+        70th: 2
+        70th_reexam: 2
+        71st: 4
+    - tag: Infrastructure/Energy Resources
+      counts:
+        63rd: 0
+        64th: 0
+        65th: 0
+        66th: 0
+        67th_reexam: 0
+        68th: 1
+        69th: 1
+        70th: 0
+        70th_reexam: 0
+        71st: 0
+    - tag: Industry
+      counts:
+        63rd: 1
+        64th: 1
+        65th: 1
+        66th: 0
+        67th_reexam: 1
+        68th: 1
+        69th: 0
+        70th: 1
+        70th_reexam: 0
+        71st: 1
+    - tag: Ports/Transport
+      counts:
+        63rd: 2
+        64th: 0
+        65th: 0
+        66th: 0
+        67th_reexam: 0
+        68th: 0
+        69th: 0
+        70th: 1
+        70th_reexam: 0
+        71st: 0
+    - tag: Solar System
+      counts:
+        63rd: 0
+        64th: 0
+        65th: 0
+        66th: 0
+        67th_reexam: 1
+        68th: 0
+        69th: 2
+        70th: 1
+        70th_reexam: 1
+        71st: 0
+    - tag: Environment
+      counts:
+        63rd: 0
+        64th: 0
+        65th: 0
+        66th: 0
+        67th_reexam: 0
+        68th: 0
+        69th: 0
+        70th: 1
+        70th_reexam: 0
+        71st: 1
+  Physics:
+    parent_subject: SCIENCE
+    tag_count: 7
+    column_sums:
+      63rd: 2
+      64th: 10
+      65th: 10
+      66th: 7
+      67th_reexam: 10
+      68th: 11
+      69th: 6
+      70th: 8
+      70th_reexam: 7
+      71st: 10
+    chapters:
+    - tag: Units and Dimensions
+      counts:
+        63rd: 0
+        64th: 3
+        65th: 5
+        66th: 2
+        67th_reexam: 1
+        68th: 1
+        69th: 1
+        70th: 2
+        70th_reexam: 1
+        71st: 0
+    - tag: Motion
+      counts:
+        63rd: 0
+        64th: 0
+        65th: 0
+        66th: 0
+        67th_reexam: 3
+        68th: 4
+        69th: 1
+        70th: 1
+        70th_reexam: 0
+        71st: 3
+    - tag: Sound
+      counts:
+        63rd: 0
+        64th: 0
+        65th: 1
+        66th: 0
+        67th_reexam: 0
+        68th: 2
+        69th: 0
+        70th: 0
+        70th_reexam: 0
+        71st: 1
+    - tag: Heat and Energy
+      counts:
+        63rd: 0
+        64th: 1
+        65th: 2
+        66th: 1
+        67th_reexam: 1
+        68th: 1
+        69th: 0
+        70th: 2
+        70th_reexam: 2
+        71st: 2
+    - tag: Light
+      counts:
+        63rd: 1
+        64th: 2
+        65th: 1
+        66th: 1
+        67th_reexam: 3
+        68th: 1
+        69th: 2
+        70th: 1
+        70th_reexam: 3
+        71st: 1
+    - tag: Electricity and Radioactivity
+      counts:
+        63rd: 0
+        64th: 3
+        65th: 1
+        66th: 3
+        67th_reexam: 2
+        68th: 2
+        69th: 2
+        70th: 1
+        70th_reexam: 1
+        71st: 3
+    - tag: Important Principles, Important instruments and their functions
+      counts:
+        63rd: 1
+        64th: 1
+        65th: 0
+        66th: 0
+        67th_reexam: 0
+        68th: 0
+        69th: 0
+        70th: 1
+        70th_reexam: 0
+        71st: 0
+  Chemistry:
+    parent_subject: SCIENCE
+    tag_count: 10
+    column_sums:
+      63rd: 16
+      64th: 3
+      65th: 11
+      66th: 8
+      67th_reexam: 7
+      68th: 9
+      69th: 7
+      70th: 9
+      70th_reexam: 11
+      71st: 7
+    chapters:
+    - tag: Atomic structure
+      counts:
+        63rd: 1
+        64th: 1
+        65th: 2
+        66th: 0
+        67th_reexam: 2
+        68th: 0
+        69th: 0
+        70th: 1
+        70th_reexam: 1
+        71st: 0
+    - tag: States of matter
+      counts:
+        63rd: 3
+        64th: 0
+        65th: 3
+        66th: 1
+        67th_reexam: 0
+        68th: 0
+        69th: 0
+        70th: 1
+        70th_reexam: 0
+        71st: 0
+    - tag: Carbon and its allotropes
+      counts:
+        63rd: 1
+        64th: 0
+        65th: 1
+        66th: 1
+        67th_reexam: 0
+        68th: 1
+        69th: 2
+        70th: 0
+        70th_reexam: 1
+        71st: 0
+    - tag: Metal
+      counts:
+        63rd: 4
+        64th: 0
+        65th: 1
+        66th: 1
+        67th_reexam: 2
+        68th: 0
+        69th: 0
+        70th: 1
+        70th_reexam: 0
+        71st: 1
+    - tag: Non-metal
+      counts:
+        63rd: 0
+        64th: 0
+        65th: 1
+        66th: 0
+        67th_reexam: 0
+        68th: 0
+        69th: 0
+        70th: 0
+        70th_reexam: 1
+        71st: 0
+    - tag: Alloys
+      counts:
+        63rd: 0
+        64th: 1
+        65th: 1
+        66th: 0
+        67th_reexam: 1
+        68th: 0
+        69th: 2
+        70th: 0
+        70th_reexam: 2
+        71st: 0
+    - tag: Acids, Bases, Salts
+      counts:
+        63rd: 3
+        64th: 0
+        65th: 0
+        66th: 1
+        67th_reexam: 1
+        68th: 6
+        69th: 1
+        70th: 0
+        70th_reexam: 1
+        71st: 1
+    - tag: Important chemical compounds and their uses
+      counts:
+        63rd: 4
+        64th: 0
+        65th: 1
+        66th: 3
+        67th_reexam: 1
+        68th: 1
+        69th: 2
+        70th: 3
+        70th_reexam: 3
+        71st: 4
+    - tag: Environmental Pollution
+      counts:
+        63rd: 0
+        64th: 1
+        65th: 1
+        66th: 1
+        67th_reexam: 0
+        68th: 1
+        69th: 0
+        70th: 1
+        70th_reexam: 0
+        71st: 0
+    - tag: Chemical Reaction
+      counts:
+        63rd: 0
+        64th: 0
+        65th: 0
+        66th: 0
+        67th_reexam: 0
+        68th: 0
+        69th: 0
+        70th: 2
+        70th_reexam: 2
+        71st: 1
+  Biology:
+    parent_subject: SCIENCE
+    tag_count: 10
+    column_sums:
+      63rd: 2
+      64th: 7
+      65th: 10
+      66th: 13
+      67th_reexam: 7
+      68th: 10
+      69th: 9
+      70th: 8
+      70th_reexam: 11
+      71st: 11
+    chapters:
+    - tag: Classification of Animals and Plants
+      counts:
+        63rd: 0
+        64th: 0
+        65th: 2
+        66th: 3
+        67th_reexam: 2
+        68th: 3
+        69th: 1
+        70th: 2
+        70th_reexam: 3
+        71st: 1
+    - tag: Cell
+      counts:
+        63rd: 0
+        64th: 3
+        65th: 3
+        66th: 0
+        67th_reexam: 0
+        68th: 3
+        69th: 0
+        70th: 1
+        70th_reexam: 1
+        71st: 0
+    - tag: Blood circulation system
+      counts:
+        63rd: 0
+        64th: 0
+        65th: 1
+        66th: 0
+        67th_reexam: 1
+        68th: 1
+        69th: 0
+        70th: 1
+        70th_reexam: 1
+        71st: 0
+    - tag: Digestive System
+      counts:
+        63rd: 0
+        64th: 0
+        65th: 0
+        66th: 1
+        67th_reexam: 0
+        68th: 0
+        69th: 1
+        70th: 2
+        70th_reexam: 1
+        71st: 0
+    - tag: Nervous System
+      counts:
+        63rd: 0
+        64th: 1
+        65th: 1
+        66th: 0
+        67th_reexam: 0
+        68th: 1
+        69th: 1
+        70th: 0
+        70th_reexam: 0
+        71st: 0
+    - tag: Genetics
+      counts:
+        63rd: 0
+        64th: 0
+        65th: 0
+        66th: 0
+        67th_reexam: 0
+        68th: 0
+        69th: 1
+        70th: 0
+        70th_reexam: 0
+        71st: 0
+    - tag: Nutrition - Vitamins, Minerals, Carbohydrates, Fats, Proteins etc
+      counts:
+        63rd: 1
+        64th: 1
+        65th: 0
+        66th: 5
+        67th_reexam: 1
+        68th: 0
+        69th: 0
+        70th: 1
+        70th_reexam: 1
+        71st: 1
+    - tag: Diseases and their causes
+      counts:
+        63rd: 0
+        64th: 2
+        65th: 2
+        66th: 2
+        67th_reexam: 2
+        68th: 2
+        69th: 5
+        70th: 1
+        70th_reexam: 3
+        71st: 2
+    - tag: Hormones and Enzymes
+      counts:
+        63rd: 1
+        64th: 0
+        65th: 1
+        66th: 2
+        67th_reexam: 1
+        68th: 0
+        69th: 0
+        70th: 0
+        70th_reexam: 1
+        71st: 1
+    - tag: Miscellaneous
+      counts:
+        63rd: 0
+        64th: 0
+        65th: 0
+        66th: 0
+        67th_reexam: 0
+        68th: 0
+        69th: 0
+        70th: 0
+        70th_reexam: 0
+        71st: 6
+  Current Affairs:
+    parent_subject: CURRENT_AFFAIRS
+    tag_count: 13
+    column_sums:
+      63rd: 26
+      64th: 31
+      65th: 29
+      66th: 37
+      67th_reexam: 17
+      68th: 30
+      69th: 30
+      70th: 36
+      70th_reexam: 19
+      71st: 33
+    chapters:
+    - tag: Important national and international events - social, economic, political
+      counts:
+        63rd: 2
+        64th: 4
+        65th: 6
+        66th: 15
+        67th_reexam: 0
+        68th: 10
+        69th: 17
+        70th: 10
+        70th_reexam: 1
+        71st: 2
+    - tag: Key Appointments - National & International
+      counts:
+        63rd: 1
+        64th: 1
+        65th: 5
+        66th: 5
+        67th_reexam: 2
+        68th: 0
+        69th: 0
+        70th: 6
+        70th_reexam: 3
+        71st: 0
+    - tag: National and International Awards and Honours
+      counts:
+        63rd: 3
+        64th: 1
+        65th: 1
+        66th: 3
+        67th_reexam: 3
+        68th: 1
+        69th: 0
+        70th: 4
+        70th_reexam: 3
+        71st: 4
+    - tag: Index/Report
+      counts:
+        63rd: 3
+        64th: 3
+        65th: 0
+        66th: 2
+        67th_reexam: 1
+        68th: 3
+        69th: 1
+        70th: 2
+        70th_reexam: 1
+        71st: 5
+    - tag: Schemes, Programmes and Policies
+      counts:
+        63rd: 4
+        64th: 8
+        65th: 2
+        66th: 5
+        67th_reexam: 3
+        68th: 7
+        69th: 4
+        70th: 0
+        70th_reexam: 0
+        71st: 4
+    - tag: Military exercises
+      counts:
+        63rd: 1
+        64th: 1
+        65th: 0
+        66th: 0
+        67th_reexam: 0
+        68th: 1
+        69th: 1
+        70th: 1
+        70th_reexam: 0
+        71st: 0
+    - tag: Sports Events
+      counts:
+        63rd: 1
+        64th: 3
+        65th: 3
+        66th: 3
+        67th_reexam: 1
+        68th: 2
+        69th: 1
+        70th: 4
+        70th_reexam: 4
+        71st: 1
+    - tag: App/Portal
+      counts:
+        63rd: 0
+        64th: 0
+        65th: 0
+        66th: 1
+        67th_reexam: 0
+        68th: 0
+        69th: 0
+        70th: 0
+        70th_reexam: 1
+        71st: 1
+    - tag: Important days and their themes
+      counts:
+        63rd: 1
+        64th: 0
+        65th: 2
+        66th: 0
+        67th_reexam: 1
+        68th: 1
+        69th: 1
+        70th: 0
+        70th_reexam: 0
+        71st: 1
+    - tag: Important books and their authors
+      counts:
+        63rd: 0
+        64th: 1
+        65th: 2
+        66th: 0
+        67th_reexam: 0
+        68th: 1
+        69th: 0
+        70th: 1
+        70th_reexam: 0
+        71st: 1
+    - tag: Important National and International Meetings and Conferences
+      counts:
+        63rd: 7
+        64th: 3
+        65th: 5
+        66th: 3
+        67th_reexam: 2
+        68th: 0
+        69th: 0
+        70th: 2
+        70th_reexam: 4
+        71st: 3
+    - tag: Important Space Missions, Defence System development Program
+      counts:
+        63rd: 0
+        64th: 0
+        65th: 0
+        66th: 0
+        67th_reexam: 0
+        68th: 0
+        69th: 0
+        70th: 0
+        70th_reexam: 0
+        71st: 4
+    - tag: Miscellaneous
+      counts:
+        63rd: 3
+        64th: 6
+        65th: 3
+        66th: 0
+        67th_reexam: 4
+        68th: 4
+        69th: 5
+        70th: 6
+        70th_reexam: 2
+        71st: 7

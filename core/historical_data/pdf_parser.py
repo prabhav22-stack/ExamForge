@@ -23,6 +23,15 @@ import pandas as pd
 import pymupdf
 from PIL import Image, ImageEnhance
 
+from core.ingestion.layout_extractor import column_boxes
+from core.ingestion.text_hygiene import (
+    apply_ocr_repair_rules,
+    audit_pdf_fonts,
+    evaluate_hindi_sanity,
+    load_ocr_repair_rules,
+    normalize_english_text,
+)
+
 
 DEVANAGARI_RE = re.compile(r"[\u0900-\u097F]+")
 OPTION_LINE_RE = re.compile(r"^\s*\(([A-Ea-e])\)\s*(.*)$")
@@ -194,10 +203,20 @@ $out | ConvertTo-Json -Depth 4 -Compress
 class BilingualBPSCParser:
     """Parses BPSC Prelims booklets (PDF, structured JSON, or structured CSV) into 150-slot records."""
 
-    def __init__(self, cache_dir: Optional[Path] = None, enable_ocr: bool = True):
+    def __init__(
+        self,
+        cache_dir: Optional[Path] = None,
+        enable_ocr: bool = True,
+        ocr_rules_path: Optional[Path] = None,
+    ):
         self.cache_dir = Path(cache_dir) if cache_dir else Path(".ocr_cache")
         self.cache_dir.mkdir(parents=True, exist_ok=True)
         self.enable_ocr = enable_ocr
+        if ocr_rules_path is None:
+            ocr_rules_path = Path(__file__).resolve().parent.parent.parent / "data" / "registry" / "ocr_repair_rules.yaml"
+        self.ocr_rules = load_ocr_repair_rules(Path(ocr_rules_path))
+        self.font_audits: Dict[str, Any] = {}
+        self.ocr_repairs_log: List[Dict[str, str]] = []
 
     def parse_source(
         self,
@@ -289,6 +308,7 @@ class BilingualBPSCParser:
         return rows, self._build_parse_stats(rows, "structured_csv")
 
     def _extract_pdf_column_streams(self, pdf_path: Path, cycle: str) -> Tuple[List[str], str]:
+        self.font_audits[cycle] = audit_pdf_fonts(pdf_path)
         doc = pymupdf.open(pdf_path)
         native_chars = sum(len(doc[i].get_text("text").strip()) for i in range(min(5, len(doc))))
 
@@ -296,12 +316,12 @@ class BilingualBPSCParser:
             streams: List[str] = []
             for pno in range(len(doc)):
                 page = doc[pno]
-                mid_x = page.rect.width * 0.5
-                blocks = page.get_text("blocks")
-                left_blocks = sorted([b for b in blocks if b[0] < mid_x and b[6] == 0], key=lambda b: (round(b[1], 1), b[0]))
-                right_blocks = sorted([b for b in blocks if b[0] >= mid_x and b[6] == 0], key=lambda b: (round(b[1], 1), b[0]))
-                for col_blocks in (left_blocks, right_blocks):
-                    col_text = "\n".join(str(b[4]).strip() for b in col_blocks if str(b[4]).strip())
+                ordered_cols = column_boxes(page, header_margin=0.0, footer_margin=0.925, no_image_text=True)
+                by_col: Dict[int, List[str]] = {}
+                for blk in ordered_cols:
+                    by_col.setdefault(int(blk["col_idx"]), []).extend(blk["lines"])
+                for col_idx in sorted(by_col.keys()):
+                    col_text = "\n".join(l.strip() for l in by_col[col_idx] if l.strip())
                     if col_text and devanagari_ratio(col_text) < 0.45 and is_english_column(col_text):
                         streams.append(strip_devanagari(col_text))
             return streams, "pymupdf_text_blocks"
@@ -606,14 +626,29 @@ class BilingualBPSCParser:
         streams, mode = self._extract_pdf_column_streams(pdf_path, cycle)
         parsed = self._parse_question_stream(streams)
         self._align_answer_key(parsed, key_path, booklet_series=booklet_series, deleted_questions=deleted_questions)
-        rows = self._finalize_150_slots(cycle, exam_date, parsed, mode)
+        rows = self._finalize_150_slots(
+            cycle,
+            exam_date,
+            parsed,
+            mode,
+            ocr_rules=self.ocr_rules,
+            ocr_log=self.ocr_repairs_log,
+            has_corrupted_hindi_fonts=bool(self.font_audits.get(cycle, {}).get("has_corrupted_hindi_fonts", False)),
+        )
         return rows, self._build_parse_stats(rows, mode)
 
     @staticmethod
     def _finalize_150_slots(
-        cycle: str, exam_date: str, rows_by_q: Dict[int, Dict[str, Any]], mode: str
+        cycle: str,
+        exam_date: str,
+        rows_by_q: Dict[int, Dict[str, Any]],
+        mode: str,
+        ocr_rules: Optional[List[Dict[str, str]]] = None,
+        ocr_log: Optional[List[Dict[str, str]]] = None,
+        has_corrupted_hindi_fonts: bool = False,
     ) -> List[Dict[str, Any]]:
         rows: List[Dict[str, Any]] = []
+        rules = ocr_rules or []
         for q_num in range(1, 151):
             base = rows_by_q.get(
                 q_num,
@@ -630,7 +665,33 @@ class BilingualBPSCParser:
                     "parse_status": "EMPTY_UNRECOVERABLE",
                 },
             )
-            q_text = str(base.get("question_text", "")).strip()
+            qid = f"{cycle}_Q{q_num:03d}"
+            q_text = normalize_english_text(str(base.get("question_text", "")))
+            q_text, rep_q = apply_ocr_repair_rules(q_text, rules, question_id=qid, cycle=cycle)
+            if ocr_log is not None and rep_q:
+                ocr_log.extend(rep_q)
+
+            opts_clean: Dict[str, Optional[str]] = {}
+            for ok in ("option_a", "option_b", "option_c", "option_d", "option_e"):
+                ov = base.get(ok)
+                if ov is None and ok == "option_e":
+                    opts_clean[ok] = None
+                    continue
+                ov_norm = normalize_english_text(str(ov or ""))
+                ov_norm, rep_o = apply_ocr_repair_rules(ov_norm, rules, question_id=qid, cycle=cycle)
+                if ocr_log is not None and rep_o:
+                    ocr_log.extend(rep_o)
+                opts_clean[ok] = (ov_norm or None) if ok == "option_e" else ov_norm
+
+            raw_hi_str = str(base.get("raw_hi", "") or "")
+            hi_eval = evaluate_hindi_sanity(raw_hi_str)
+            if has_corrupted_hindi_fonts:
+                hi_valid = False
+                hi_score = 0.0
+            else:
+                hi_valid = bool(hi_eval["hindi_text_valid"])
+                hi_score = float(hi_eval["hindi_quality_score"])
+
             is_del = bool(base.get("is_deleted", False))
             if is_del:
                 parse_status = str(base.get("parse_status") or "OFFICIAL_DELETED")
@@ -645,15 +706,17 @@ class BilingualBPSCParser:
                     "exam_date": exam_date,
                     "q_num": q_num,
                     "question_text": q_text,
-                    "option_a": base.get("option_a", ""),
-                    "option_b": base.get("option_b", ""),
-                    "option_c": base.get("option_c", ""),
-                    "option_d": base.get("option_d", ""),
-                    "option_e": base.get("option_e"),
+                    "option_a": opts_clean["option_a"] or "",
+                    "option_b": opts_clean["option_b"] or "",
+                    "option_c": opts_clean["option_c"] or "",
+                    "option_d": opts_clean["option_d"] or "",
+                    "option_e": opts_clean["option_e"],
                     "correct_answer": None if is_del else base.get("correct_answer"),
                     "is_deleted": is_del,
                     "parse_status": parse_status,
                     "source_mode": mode,
+                    "hindi_quality_score": hi_score,
+                    "hindi_text_valid": hi_valid,
                 }
             )
         return rows

@@ -29,6 +29,12 @@ def solve_fixed_charge_subtopic_knapsack(
     if M == 0 or budget_hours <= 0:
         return {"selected_subtopics": [], "unit_strategy_summary": [], "hours_used": 0.0, "expected_gain_net": 0.0}
 
+    # WP26.1: Strict canonical ordering before constructing MILP matrices
+    subtopic_rows = sorted(
+        subtopic_rows,
+        key=lambda r: (str(r.get("subject_id", "")), str(r.get("unit_id", "")), str(r.get("subtopic_id", ""))),
+    )
+
     units = sorted({str(r["unit_id"]) for r in subtopic_rows})
     U = len(units)
     u_to_idx = {u: i for i, u in enumerate(units)}
@@ -51,6 +57,8 @@ def solve_fixed_charge_subtopic_knapsack(
     n_vars = M + U
     c = np.zeros(n_vars, dtype=float)
     c[:M] = -gains
+    # WP26.1 / WP28.3 (F07): Perturbation 1e-6*(i+1)/n strictly dominates mip_rel_gap=1e-12
+    c = c + 1e-6 * (np.arange(1, n_vars + 1, dtype=float) / float(max(1, n_vars)))
 
     rows_A = []
     lb = []
@@ -79,7 +87,7 @@ def solve_fixed_charge_subtopic_knapsack(
         integrality=np.ones(n_vars, dtype=int),
         bounds=Bounds(np.zeros(n_vars), np.ones(n_vars)),
         constraints=LinearConstraint(A, lb=np.asarray(lb, dtype=float), ub=np.asarray(ub, dtype=float)),
-        options={"mip_rel_gap": 0.005, "time_limit": 5.0, "presolve": True},
+        options={"mip_rel_gap": 1e-12, "node_limit": 200000, "presolve": True},
     )
 
     if res.x is not None:
@@ -118,6 +126,9 @@ def solve_fixed_charge_subtopic_knapsack(
             "subtopic_hours": round(float(st_hours[m]), 2),
             "expected_net_gain": round(float(gains[m]), 4),
         })
+    selected_rows.sort(
+        key=lambda x: (-float(x["expected_net_gain"]), str(x["subject_id"]), str(x["unit_id"]), str(x["subtopic_id"]))
+    )
 
     unit_summary = []
     for uid in units:

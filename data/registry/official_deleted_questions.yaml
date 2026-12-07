@@ -1,0 +1,30 @@
+# Declarative Official Deleted / Dropped Question Ledger (WP23.3)
+# Tracked by SHA-256 in registry_manifest.json and enforced against bpsc_raw_corpus.parquet.
+
+version: "1.0"
+
+cycles:
+  66th:
+    deleted_questions: []
+    provenance: "BPSC 66th CCE Prelims Final Answer Key"
+  67th_cancelled:
+    deleted_questions: []
+    provenance: "BPSC 67th CCE Cancelled Prelims (2022-05-08)"
+  67th_reexam:
+    deleted_questions: []
+    provenance: "BPSC 67th CCE Re-Exam Final Answer Key (2022-09-30)"
+  68th:
+    deleted_questions: []
+    provenance: "BPSC 68th CCE Prelims Final Answer Key (2023-02-12)"
+  69th:
+    deleted_questions: [33, 122]
+    provenance: "BPSC 69th CCE Final Answer Key Series-A (Q33 Wagner Group, Q122 Gaya population)"
+  70th:
+    deleted_questions: [58, 101, 114, 117]
+    provenance: "data/raw/pyqs/70th_key.pdf (Integrated 70th CCE Prelims Final Answer Key Set-E)"
+  70th_reexam:
+    deleted_questions: [5, 13, 79, 91]
+    provenance: "data/raw/pyqs/70th_reexam_key.pdf (Integrated 70th CCE Pre Re-Exam Final Answer Key Set-I)"
+  71st:
+    deleted_questions: [11, 69, 75, 96, 118]
+    provenance: "data/raw/pyqs/71st_key.pdf (Integrated 71st CCE Prelims Final Answer Key SET-E)"

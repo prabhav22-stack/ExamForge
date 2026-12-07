@@ -1,0 +1,1191 @@
+note: PROPOSE-ONLY WP24.3 Monroe Fightin' Words candidates (Stream A + Pre-66th EduTeria).
+units_mined: 32
+candidate_negative_collisions:
+- chief
+- chief justice
+- patna
+unit_positive_candidates:
+  BHR_CENSUS_DISTRICTS_ADMIN:
+  - term: acting
+    z_score: 13.7507
+    freq: 20
+  - term: high court
+    z_score: 12.8391
+    freq: 25
+  - term: kumar
+    z_score: 12.5231
+    freq: 22
+  - term: president rule
+    z_score: 12.3577
+    freq: 16
+  - term: elected
+    z_score: 11.5386
+    freq: 25
+  - term: chief
+    z_score: 11.0865
+    freq: 29
+  - term: legislative council
+    z_score: 10.9248
+    freq: 15
+  - term: jagannath
+    z_score: 10.8584
+    freq: 12
+  - term: singh
+    z_score: 10.8452
+    freq: 30
+  - term: sinha
+    z_score: 10.6337
+    freq: 15
+  - term: municipal
+    z_score: 10.5931
+    freq: 15
+  - term: prasad
+    z_score: 10.4713
+    freq: 19
+  BHR_GEO_AGRO_MINERALS:
+  - term: districts
+    z_score: 27.4595
+    freq: 112
+  - term: gaya
+    z_score: 22.6943
+    freq: 76
+  - term: plain
+    z_score: 22.3834
+    freq: 73
+  - term: champaran
+    z_score: 20.608
+    freq: 63
+  - term: bhagalpur
+    z_score: 19.2522
+    freq: 54
+  - term: ganga
+    z_score: 18.9715
+    freq: 63
+  - term: kaimur
+    z_score: 18.5932
+    freq: 53
+  - term: district
+    z_score: 18.3024
+    freq: 85
+  - term: sanctuary
+    z_score: 18.1388
+    freq: 52
+  - term: jamui
+    z_score: 17.8888
+    freq: 51
+  - term: west
+    z_score: 17.4841
+    freq: 73
+  - term: river
+    z_score: 15.745
+    freq: 88
+  BHR_HISTORY_CULTURE:
+  - term: patna
+    z_score: 16.4026
+    freq: 43
+  - term: singh
+    z_score: 13.7705
+    freq: 35
+  - term: prasad
+    z_score: 13.2447
+    freq: 23
+  - term: sinha
+    z_score: 12.9922
+    freq: 18
+  - term: diwas
+    z_score: 12.6675
+    freq: 24
+  - term: swami
+    z_score: 10.9453
+    freq: 13
+  - term: celebrated
+    z_score: 10.8572
+    freq: 13
+  - term: kunwar
+    z_score: 9.5949
+    freq: 9
+  - term: kunwar singh
+    z_score: 9.5949
+    freq: 9
+  - term: awareness
+    z_score: 9.3721
+    freq: 10
+  - term: sahajanand
+    z_score: 9.3021
+    freq: 8
+  - term: week
+    z_score: 9.1405
+    freq: 8
+  CA_BIHAR_STATE:
+  - term: kumar
+    z_score: 19.7836
+    freq: 44
+  - term: patna
+    z_score: 16.5456
+    freq: 51
+  - term: approved
+    z_score: 11.4278
+    freq: 20
+  - term: crore
+    z_score: 10.9943
+    freq: 40
+  - term: makhana
+    z_score: 10.5129
+    freq: 12
+  - term: september
+    z_score: 10.1818
+    freq: 16
+  - term: february
+    z_score: 9.5414
+    freq: 15
+  - term: chief
+    z_score: 9.2577
+    freq: 26
+  - term: nitish
+    z_score: 9.047
+    freq: 9
+  - term: airport
+    z_score: 8.916
+    freq: 9
+  - term: march
+    z_score: 8.6964
+    freq: 17
+  - term: madhubani
+    z_score: 8.6297
+    freq: 10
+  CA_BUDGET_SURVEY:
+  - term: crore
+    z_score: 39.8743
+    freq: 299
+  - term: lakh
+    z_score: 29.3437
+    freq: 163
+  - term: total
+    z_score: 20.9808
+    freq: 137
+  - term: expenditure
+    z_score: 19.2491
+    freq: 83
+  - term: increased
+    z_score: 16.8138
+    freq: 68
+  - term: yojana
+    z_score: 16.7497
+    freq: 53
+  - term: share
+    z_score: 16.2085
+    freq: 62
+  - term: average
+    z_score: 15.0872
+    freq: 52
+  - term: crore crore
+    z_score: 14.9994
+    freq: 47
+  - term: urban
+    z_score: 14.3028
+    freq: 58
+  - term: rural
+    z_score: 13.1495
+    freq: 67
+  - term: scheme
+    z_score: 12.9214
+    freq: 53
+  ECO_EXTERNAL_AGRI_SCHEMES:
+  - term: currency
+    z_score: 21.2532
+    freq: 101
+  - term: sector
+    z_score: 20.3429
+    freq: 125
+  - term: foreign
+    z_score: 20.1955
+    freq: 120
+  - term: exchange
+    z_score: 19.9687
+    freq: 94
+  - term: countries
+    z_score: 19.8117
+    freq: 96
+  - term: manufacturing
+    z_score: 19.2793
+    freq: 84
+  - term: global
+    z_score: 18.5793
+    freq: 92
+  - term: investment
+    z_score: 16.5302
+    freq: 80
+  - term: trade
+    z_score: 16.4924
+    freq: 123
+  - term: international
+    z_score: 16.39
+    freq: 75
+  - term: domestic
+    z_score: 16.1996
+    freq: 70
+  - term: exports
+    z_score: 16.1228
+    freq: 58
+  ECO_FISCAL_PLANNING:
+  - term: fiscal
+    z_score: 20.1042
+    freq: 97
+  - term: poverty
+    z_score: 20.0216
+    freq: 102
+  - term: government
+    z_score: 17.5978
+    freq: 226
+  - term: plan
+    z_score: 17.4217
+    freq: 81
+  - term: rural
+    z_score: 17.2876
+    freq: 107
+  - term: development
+    z_score: 16.3427
+    freq: 133
+  - term: deficit
+    z_score: 15.1354
+    freq: 55
+  - term: debt
+    z_score: 14.908
+    freq: 64
+  - term: goods
+    z_score: 14.7014
+    freq: 90
+  - term: income
+    z_score: 14.2951
+    freq: 79
+  - term: economic
+    z_score: 13.9082
+    freq: 113
+  - term: budget
+    z_score: 13.5346
+    freq: 68
+  ECO_MACRO_MONETARY:
+  - term: banks
+    z_score: 29.9898
+    freq: 204
+  - term: bank
+    z_score: 29.7645
+    freq: 204
+  - term: market
+    z_score: 27.0407
+    freq: 169
+  - term: price
+    z_score: 25.3647
+    freq: 149
+  - term: prices
+    z_score: 24.6638
+    freq: 138
+  - term: money
+    z_score: 24.5358
+    freq: 140
+  - term: rate
+    z_score: 21.2509
+    freq: 142
+  - term: income
+    z_score: 20.9054
+    freq: 114
+  - term: demand
+    z_score: 19.1327
+    freq: 89
+  - term: goods
+    z_score: 18.7931
+    freq: 110
+  - term: value
+    z_score: 18.7415
+    freq: 97
+  - term: capital
+    z_score: 18.3719
+    freq: 122
+  GEO_INDIAN:
+  - term: pradesh
+    z_score: 24.4829
+    freq: 211
+  - term: river
+    z_score: 24.0293
+    freq: 201
+  - term: valley
+    z_score: 22.6457
+    freq: 128
+  - term: hills
+    z_score: 19.5711
+    freq: 95
+  - term: population
+    z_score: 18.6572
+    freq: 113
+  - term: pass
+    z_score: 17.768
+    freq: 72
+  - term: plateau
+    z_score: 17.4682
+    freq: 71
+  - term: port
+    z_score: 16.308
+    freq: 61
+  - term: range
+    z_score: 15.9187
+    freq: 68
+  - term: located
+    z_score: 15.8474
+    freq: 89
+  - term: kashmir
+    z_score: 15.8245
+    freq: 68
+  - term: drainage
+    z_score: 15.7803
+    freq: 59
+  GEO_MINERALS_ENV:
+  - term: pradesh
+    z_score: 26.1258
+    freq: 202
+  - term: karnataka
+    z_score: 20.0463
+    freq: 93
+  - term: sanctuary
+    z_score: 19.844
+    freq: 79
+  - term: bird
+    z_score: 19.5007
+    freq: 76
+  - term: rajasthan
+    z_score: 19.3403
+    freq: 89
+  - term: gujarat
+    z_score: 18.5724
+    freq: 93
+  - term: bird sanctuary
+    z_score: 17.287
+    freq: 62
+  - term: tamil nadu
+    z_score: 17.2475
+    freq: 78
+  - term: nadu
+    z_score: 17.1476
+    freq: 79
+  - term: madhya
+    z_score: 17.0827
+    freq: 68
+  - term: madhya pradesh
+    z_score: 16.7604
+    freq: 66
+  - term: maharashtra
+    z_score: 16.0608
+    freq: 83
+  GEO_PHYSICAL:
+  - term: earth
+    z_score: 27.6998
+    freq: 185
+  - term: ocean
+    z_score: 25.1901
+    freq: 179
+  - term: north
+    z_score: 20.9477
+    freq: 143
+  - term: lake
+    z_score: 19.5852
+    freq: 98
+  - term: africa
+    z_score: 19.443
+    freq: 91
+  - term: south
+    z_score: 18.801
+    freq: 134
+  - term: america
+    z_score: 18.4643
+    freq: 84
+  - term: surface
+    z_score: 18.1921
+    freq: 93
+  - term: russia
+    z_score: 18.1475
+    freq: 84
+  - term: winds
+    z_score: 17.8827
+    freq: 77
+  - term: moon
+    z_score: 17.8098
+    freq: 77
+  - term: river
+    z_score: 17.7473
+    freq: 159
+  GEO_WORLD_MAPPING:
+  - term: climate
+    z_score: 19.2913
+    freq: 41
+  - term: australia
+    z_score: 17.3095
+    freq: 34
+  - term: world
+    z_score: 17.2376
+    freq: 60
+  - term: rainfall
+    z_score: 15.0971
+    freq: 32
+  - term: summer
+    z_score: 14.6184
+    freq: 23
+  - term: largest
+    z_score: 14.0736
+    freq: 42
+  - term: temperature
+    z_score: 13.5911
+    freq: 34
+  - term: america
+    z_score: 13.1953
+    freq: 24
+  - term: cold
+    z_score: 12.8887
+    freq: 24
+  - term: vegetation
+    z_score: 12.2192
+    freq: 16
+  - term: africa
+    z_score: 11.9918
+    freq: 23
+  - term: deserts
+    z_score: 11.6876
+    freq: 14
+  HIS_ANCIENT:
+  - term: century
+    z_score: 24.2262
+    freq: 250
+  - term: king
+    z_score: 23.0032
+    freq: 202
+  - term: empire
+    z_score: 20.7719
+    freq: 185
+  - term: buddhist
+    z_score: 20.3921
+    freq: 206
+  - term: dynasty
+    z_score: 19.731
+    freq: 174
+  - term: culture
+    z_score: 17.7293
+    freq: 120
+  - term: coins
+    z_score: 17.3029
+    freq: 118
+  - term: sites
+    z_score: 15.83
+    freq: 99
+  - term: sanskrit
+    z_score: 15.1909
+    freq: 93
+  - term: stone
+    z_score: 15.0613
+    freq: 100
+  - term: evidence
+    z_score: 14.8452
+    freq: 94
+  - term: tools
+    z_score: 14.5481
+    freq: 81
+  HIS_COLONIAL_EXPANSION_1857:
+  - term: british
+    z_score: 34.1173
+    freq: 286
+  - term: lord
+    z_score: 25.6007
+    freq: 129
+  - term: company
+    z_score: 20.3648
+    freq: 85
+  - term: chairman
+    z_score: 18.8497
+    freq: 82
+  - term: treaty
+    z_score: 17.5154
+    freq: 54
+  - term: east india
+    z_score: 16.6823
+    freq: 49
+  - term: india company
+    z_score: 15.8871
+    freq: 44
+  - term: french
+    z_score: 13.5641
+    freq: 32
+  - term: commission
+    z_score: 13.1911
+    freq: 76
+  - term: famine
+    z_score: 12.2276
+    freq: 27
+  - term: portuguese
+    z_score: 12.2152
+    freq: 26
+  - term: crown
+    z_score: 12.0574
+    freq: 26
+  HIS_CONSTITUTIONAL_SUBHAS_INDEP:
+  - term: congress
+    z_score: 22.3139
+    freq: 93
+  - term: league
+    z_score: 20.0758
+    freq: 54
+  - term: muslim
+    z_score: 17.2735
+    freq: 50
+  - term: muslim league
+    z_score: 15.365
+    freq: 31
+  - term: communal
+    z_score: 13.0337
+    freq: 24
+  - term: nehru
+    z_score: 12.1376
+    freq: 29
+  - term: muslims
+    z_score: 12.098
+    freq: 24
+  - term: movement
+    z_score: 12.0672
+    freq: 66
+  - term: independence
+    z_score: 12.0241
+    freq: 32
+  - term: bose
+    z_score: 11.944
+    freq: 24
+  - term: partition
+    z_score: 11.6806
+    freq: 22
+  - term: conspiracy
+    z_score: 11.3652
+    freq: 17
+  HIS_GANDHIAN_MASS_MOVEMENTS:
+  - term: gandhi
+    z_score: 34.4651
+    freq: 176
+  - term: congress
+    z_score: 31.2201
+    freq: 158
+  - term: disobedience
+    z_score: 18.5201
+    freq: 51
+  - term: movement
+    z_score: 18.1652
+    freq: 109
+  - term: satyagraha
+    z_score: 17.6026
+    freq: 48
+  - term: non-cooperation
+    z_score: 14.2182
+    freq: 30
+  - term: civil
+    z_score: 14.0969
+    freq: 55
+  - term: nehru
+    z_score: 13.6308
+    freq: 37
+  - term: bose
+    z_score: 13.4432
+    freq: 31
+  - term: khilafat
+    z_score: 13.2108
+    freq: 26
+  - term: disobedience movement
+    z_score: 12.9807
+    freq: 25
+  - term: march
+    z_score: 12.2209
+    freq: 33
+  HIS_INC_SWADESHI_REV:
+  - term: swadeshi
+    z_score: 18.3381
+    freq: 42
+  - term: british
+    z_score: 16.0562
+    freq: 98
+  - term: session
+    z_score: 15.5227
+    freq: 35
+  - term: tilak
+    z_score: 14.6559
+    freq: 27
+  - term: calcutta
+    z_score: 14.2382
+    freq: 38
+  - term: association
+    z_score: 13.9529
+    freq: 28
+  - term: revolutionary
+    z_score: 13.7966
+    freq: 27
+  - term: naoroji
+    z_score: 13.5339
+    freq: 23
+  - term: congress
+    z_score: 13.3823
+    freq: 51
+  - term: lala
+    z_score: 12.7843
+    freq: 21
+  - term: political
+    z_score: 12.6493
+    freq: 45
+  - term: nationalism
+    z_score: 12.6411
+    freq: 20
+  HIS_MEDIEVAL:
+  - term: shah
+    z_score: 25.2626
+    freq: 178
+  - term: dynasty
+    z_score: 23.0224
+    freq: 164
+  - term: khan
+    z_score: 21.4902
+    freq: 131
+  - term: delhi
+    z_score: 21.0068
+    freq: 138
+  - term: empire
+    z_score: 19.5573
+    freq: 137
+  - term: century
+    z_score: 19.2527
+    freq: 156
+  - term: ruler
+    z_score: 18.6261
+    freq: 104
+  - term: reign
+    z_score: 16.7748
+    freq: 82
+  - term: temple
+    z_score: 16.6756
+    freq: 85
+  - term: battle
+    z_score: 16.2098
+    freq: 79
+  - term: built
+    z_score: 14.7899
+    freq: 74
+  - term: kingdom
+    z_score: 14.7368
+    freq: 67
+  HIS_PEASANT_TRIBAL_BIHAR:
+  - term: british
+    z_score: 37.6651
+    freq: 311
+  - term: leaders
+    z_score: 25.9036
+    freq: 115
+  - term: peasants
+    z_score: 23.4793
+    freq: 93
+  - term: movement
+    z_score: 23.1662
+    freq: 156
+  - term: revolt
+    z_score: 22.6163
+    freq: 86
+  - term: cause
+    z_score: 21.113
+    freq: 76
+  - term: resistance
+    z_score: 20.9102
+    freq: 78
+  - term: leader
+    z_score: 19.6128
+    freq: 70
+  - term: tribal
+    z_score: 19.3418
+    freq: 73
+  - term: response
+    z_score: 18.0026
+    freq: 58
+  - term: outcome
+    z_score: 17.8957
+    freq: 62
+  - term: rebellion
+    z_score: 17.5377
+    freq: 52
+  HIS_REFORMS_PRESS_EDUCATION:
+  - term: education
+    z_score: 31.8737
+    freq: 238
+  - term: movement
+    z_score: 24.9456
+    freq: 215
+  - term: place
+    z_score: 24.4647
+    freq: 144
+  - term: women
+    z_score: 23.8678
+    freq: 157
+  - term: social
+    z_score: 23.6054
+    freq: 163
+  - term: reforms
+    z_score: 21.8468
+    freq: 138
+  - term: calcutta
+    z_score: 21.3835
+    freq: 104
+  - term: advocated
+    z_score: 20.6158
+    freq: 95
+  - term: spread
+    z_score: 20.217
+    freq: 95
+  - term: promoted
+    z_score: 17.8138
+    freq: 77
+  - term: caste
+    z_score: 17.6483
+    freq: 75
+  - term: events
+    z_score: 17.5893
+    freq: 71
+  POL_CONSTITUTION_RIGHTS:
+  - term: article
+    z_score: 40.0156
+    freq: 380
+  - term: constitution
+    z_score: 34.0361
+    freq: 258
+  - term: right
+    z_score: 33.3308
+    freq: 244
+  - term: rights
+    z_score: 25.4432
+    freq: 183
+  - term: fundamental
+    z_score: 24.999
+    freq: 142
+  - term: amendment
+    z_score: 23.8198
+    freq: 134
+  - term: court
+    z_score: 22.1567
+    freq: 177
+  - term: supreme court
+    z_score: 20.6982
+    freq: 104
+  - term: supreme
+    z_score: 20.5166
+    freq: 109
+  - term: articles
+    z_score: 19.0493
+    freq: 86
+  - term: parliament
+    z_score: 18.8899
+    freq: 122
+  - term: union
+    z_score: 18.1281
+    freq: 110
+  POL_FED_JUDICIARY_EMERG:
+  - term: court
+    z_score: 33.2718
+    freq: 212
+  - term: judicial
+    z_score: 26.9612
+    freq: 118
+  - term: article
+    z_score: 26.0299
+    freq: 177
+  - term: judges
+    z_score: 23.7153
+    freq: 91
+  - term: jurisdiction
+    z_score: 22.8029
+    freq: 83
+  - term: courts
+    z_score: 22.7967
+    freq: 87
+  - term: president
+    z_score: 21.7915
+    freq: 138
+  - term: centre
+    z_score: 21.2626
+    freq: 86
+  - term: supreme
+    z_score: 20.9622
+    freq: 86
+  - term: parliament
+    z_score: 18.0247
+    freq: 88
+  - term: high
+    z_score: 17.8811
+    freq: 104
+  - term: disputes
+    z_score: 17.7019
+    freq: 53
+  POL_LOCAL_BODIES_COMMISSIONS:
+  - term: commission
+    z_score: 24.8622
+    freq: 139
+  - term: election
+    z_score: 23.7055
+    freq: 95
+  - term: elections
+    z_score: 22.4136
+    freq: 88
+  - term: members
+    z_score: 21.2471
+    freq: 130
+  - term: president
+    z_score: 17.0793
+    freq: 114
+  - term: electoral
+    z_score: 17.035
+    freq: 49
+  - term: powers
+    z_score: 16.8357
+    freq: 77
+  - term: chairperson
+    z_score: 16.4032
+    freq: 45
+  - term: panchayats
+    z_score: 15.5264
+    freq: 42
+  - term: allowed
+    z_score: 15.3804
+    freq: 47
+  - term: applicable
+    z_score: 15.2626
+    freq: 39
+  - term: specified
+    z_score: 14.0739
+    freq: 34
+  POL_PARLIAMENT_EXEC:
+  - term: sabha
+    z_score: 37.6678
+    freq: 274
+  - term: president
+    z_score: 35.3164
+    freq: 277
+  - term: members
+    z_score: 28.5808
+    freq: 202
+  - term: house
+    z_score: 26.0986
+    freq: 132
+  - term: ministers
+    z_score: 22.9046
+    freq: 102
+  - term: rajya
+    z_score: 22.7168
+    freq: 104
+  - term: minister
+    z_score: 21.0585
+    freq: 108
+  - term: bills
+    z_score: 20.4058
+    freq: 83
+  - term: elected
+    z_score: 20.3002
+    freq: 86
+  - term: vote
+    z_score: 20.089
+    freq: 83
+  - term: cabinet
+    z_score: 19.3287
+    freq: 75
+  - term: office
+    z_score: 19.2565
+    freq: 76
+  SCI_BIO_CELL_BOTANY_GENETICS:
+  - term: plants
+    z_score: 32.3509
+    freq: 117
+  - term: cells
+    z_score: 31.9993
+    freq: 114
+  - term: plant
+    z_score: 26.3655
+    freq: 78
+  - term: tissue
+    z_score: 21.0741
+    freq: 64
+  - term: leaves
+    z_score: 19.1686
+    freq: 41
+  - term: parts
+    z_score: 15.6077
+    freq: 42
+  - term: organisms
+    z_score: 15.1126
+    freq: 32
+  - term: seeds
+    z_score: 14.9295
+    freq: 25
+  - term: tissues
+    z_score: 14.8492
+    freq: 27
+  - term: stem
+    z_score: 14.8085
+    freq: 25
+  - term: roots
+    z_score: 13.6216
+    freq: 21
+  - term: food
+    z_score: 13.5968
+    freq: 38
+  SCI_BIO_HUMAN_PHYS_NUTRITION:
+  - term: body
+    z_score: 31.1559
+    freq: 167
+  - term: cells
+    z_score: 23.2867
+    freq: 98
+  - term: organisms
+    z_score: 20.7453
+    freq: 72
+  - term: food
+    z_score: 17.5758
+    freq: 73
+  - term: animals
+    z_score: 16.3906
+    freq: 51
+  - term: reproduction
+    z_score: 15.8939
+    freq: 43
+  - term: bacteria
+    z_score: 15.5122
+    freq: 44
+  - term: human
+    z_score: 15.3546
+    freq: 61
+  - term: oxygen
+    z_score: 15.1854
+    freq: 52
+  - term: cell
+    z_score: 13.973
+    freq: 47
+  - term: bones
+    z_score: 13.1334
+    freq: 29
+  - term: waste
+    z_score: 12.6278
+    freq: 30
+  SCI_CHEM_ACIDS_METALS_ALLOYS:
+  - term: metals
+    z_score: 25.1516
+    freq: 83
+  - term: reaction
+    z_score: 24.9403
+    freq: 85
+  - term: solution
+    z_score: 20.7387
+    freq: 55
+  - term: water
+    z_score: 20.2984
+    freq: 116
+  - term: carbon
+    z_score: 20.2172
+    freq: 66
+  - term: chemical
+    z_score: 19.88
+    freq: 59
+  - term: sodium
+    z_score: 19.7622
+    freq: 50
+  - term: hydrogen
+    z_score: 19.1943
+    freq: 48
+  - term: acids
+    z_score: 17.4086
+    freq: 47
+  - term: oxide
+    z_score: 17.2828
+    freq: 39
+  - term: substances
+    z_score: 17.0252
+    freq: 42
+  - term: properties
+    z_score: 16.8411
+    freq: 38
+  SCI_CHEM_ATOMIC_PHYSICAL:
+  - term: mass
+    z_score: 25.2664
+    freq: 84
+  - term: elements
+    z_score: 24.8196
+    freq: 77
+  - term: particles
+    z_score: 24.5431
+    freq: 75
+  - term: atoms
+    z_score: 22.2559
+    freq: 70
+  - term: liquid
+    z_score: 22.0158
+    freq: 61
+  - term: element
+    z_score: 19.6586
+    freq: 52
+  - term: chemical
+    z_score: 18.6065
+    freq: 53
+  - term: atomic
+    z_score: 18.4796
+    freq: 48
+  - term: oxygen
+    z_score: 18.3651
+    freq: 51
+  - term: carbon
+    z_score: 17.9925
+    freq: 56
+  - term: mixture
+    z_score: 17.9001
+    freq: 44
+  - term: substance
+    z_score: 17.6603
+    freq: 39
+  SCI_CHEM_ORGANIC_EVERYDAY:
+  - term: heat
+    z_score: 18.5758
+    freq: 35
+  - term: petroleum
+    z_score: 17.9791
+    freq: 27
+  - term: combustion
+    z_score: 17.2825
+    freq: 25
+  - term: natural
+    z_score: 15.7655
+    freq: 31
+  - term: coal
+    z_score: 14.4852
+    freq: 26
+  - term: natural gas
+    z_score: 13.8847
+    freq: 17
+  - term: fuels
+    z_score: 11.4563
+    freq: 11
+  - term: flame
+    z_score: 10.3901
+    freq: 9
+  - term: burning
+    z_score: 10.0378
+    freq: 10
+  - term: temperature
+    z_score: 9.7101
+    freq: 19
+  - term: polymers
+    z_score: 9.1726
+    freq: 7
+  - term: wood
+    z_score: 9.1339
+    freq: 8
+  SCI_PHY_ELEC_MAG_UNITS:
+  - term: electric
+    z_score: 30.4401
+    freq: 78
+  - term: current
+    z_score: 27.7227
+    freq: 74
+  - term: field
+    z_score: 21.9661
+    freq: 40
+  - term: magnetic
+    z_score: 19.1373
+    freq: 35
+  - term: conductor
+    z_score: 18.1835
+    freq: 34
+  - term: circuit
+    z_score: 16.4835
+    freq: 23
+  - term: magnetic field
+    z_score: 14.0882
+    freq: 23
+  - term: electricity
+    z_score: 13.5574
+    freq: 20
+  - term: lines
+    z_score: 13.4513
+    freq: 16
+  - term: difference
+    z_score: 13.0461
+    freq: 15
+  - term: electrical
+    z_score: 12.6945
+    freq: 17
+  - term: charge
+    z_score: 12.0072
+    freq: 15
+  SCI_PHY_MECHANICS_HEAT_SOUND:
+  - term: object
+    z_score: 28.4943
+    freq: 115
+  - term: energy
+    z_score: 25.8136
+    freq: 118
+  - term: unit
+    z_score: 25.6109
+    freq: 88
+  - term: motion
+    z_score: 24.8951
+    freq: 83
+  - term: objects
+    z_score: 21.367
+    freq: 61
+  - term: waves
+    z_score: 21.027
+    freq: 60
+  - term: speed
+    z_score: 20.1643
+    freq: 62
+  - term: wave
+    z_score: 19.2171
+    freq: 51
+  - term: time
+    z_score: 18.0705
+    freq: 74
+  - term: direction
+    z_score: 17.2787
+    freq: 42
+  - term: electric
+    z_score: 17.2121
+    freq: 46
+  - term: distance
+    z_score: 17.1783
+    freq: 40
+  SCI_PHY_OPTICS_MODERN:
+  - term: image
+    z_score: 23.6491
+    freq: 71
+  - term: lens
+    z_score: 22.637
+    freq: 61
+  - term: object
+    z_score: 20.7577
+    freq: 44
+  - term: mirror
+    z_score: 20.5085
+    freq: 51
+  - term: real
+    z_score: 16.6594
+    freq: 27
+  - term: convex
+    z_score: 15.0551
+    freq: 25
+  - term: concave
+    z_score: 14.2501
+    freq: 24
+  - term: medium
+    z_score: 14.2461
+    freq: 23
+  - term: size
+    z_score: 14.1544
+    freq: 23
+  - term: position
+    z_score: 13.6561
+    freq: 23
+  - term: diminished
+    z_score: 13.5247
+    freq: 17
+  - term: mirrors
+    z_score: 13.0118
+    freq: 18

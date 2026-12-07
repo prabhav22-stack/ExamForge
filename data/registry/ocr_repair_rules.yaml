@@ -1,0 +1,54 @@
+# Declarative, Auditable Stage 1 OCR Repair Registry (WP23.2)
+# Tracked by SHA-256 in registry_manifest.json. Every applied repair is logged in stage1_ingestion_audit.json.
+
+version: "1.0"
+
+repairs:
+  - pattern: "arnbedkar"
+    replacement: "Ambedkar"
+    word_boundary: true
+  - pattern: "andese mountain"
+    replacement: "Andes Mountain"
+    word_boundary: true
+  - pattern: "arunachal prades"
+    replacement: "Arunachal Pradesh"
+    word_boundary: true
+  - pattern: "agattilsland"
+    replacement: "Agatti Island"
+    word_boundary: true
+  - pattern: "agrasenki baoli"
+    replacement: "Agrasen ki Baoli"
+    word_boundary: true
+  - pattern: "circuiC"
+    replacement: "circuit"
+    word_boundary: false
+  - pattern: "en4,rme"
+    replacement: "enzyme"
+    word_boundary: false
+  - pattern: "solar energr"
+    replacement: "solar energy"
+    word_boundary: true
+  - pattern: "technoloy"
+    replacement: "technology"
+    word_boundary: true
+  - pattern: "innovaüon"
+    replacement: "innovation"
+    word_boundary: false
+  - pattern: "intoduced"
+    replacement: "introduced"
+    word_boundary: true
+  - pattern: "mssion daksh"
+    replacement: "Mission Daksh"
+    word_boundary: true
+  - pattern: "conculT"
+    replacement: "concurrent"
+    word_boundary: false
+  - pattern: "oflndia"
+    replacement: "of India"
+    word_boundary: false
+  - pattern: "thefocaldistance"
+    replacement: "the focal distance"
+    word_boundary: false
+  - pattern: "planemirroris"
+    replacement: "plane mirror is"
+    word_boundary: false

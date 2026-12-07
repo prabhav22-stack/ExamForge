@@ -1,0 +1,807 @@
+# Declarative Booklet-to-Canonical Taxonomy Mapping (WP22.2)
+# Every subject_id, unit_id, and subtopic_id is validated against CanonicalBPSCRegistry.
+# Uncovered subjects: MENTAL_ABILITY, National/Intl CURRENT_AFFAIRS (except CA_BIHAR_STATE), Applied Sci-Tech.
+
+version: "1.0"
+
+precedence_rules:
+  polity_ch1_vs_modern_ch9:
+    description: "Constitutional Acts 1773-1947: Polity Ch. 1 maps to POL_CONSTITUTION_RIGHTS (POL_CON_MAKING_PREAMBLE_SCHED); Modern Ch. 9 maps to HIS_COLONIAL_EXPANSION_1857 / HIS_CONSTITUTIONAL_SUBHAS_INDEP."
+    prefer_subject_by_cues:
+      POLITY: ["charter act", "regulating act", "pitt", "portfolio system", "diarchy", "constituent assembly", "federal court"]
+      HISTORY: ["east india company", "viceroy", "governor general", "indian national congress", "simon commission", "cabinet mission"]
+  geography_ch19_25_vs_economy_ch8_9:
+    description: "Agriculture, Minerals & Transport: Geography Ch. 18/19/25 map to GEO_INDIAN / GEO_MINERALS_ENV; Economy Ch. 8/9 map to ECO_EXTERNAL_AGRI_SCHEMES."
+    prefer_subject_by_cues:
+      ECONOMY: ["msp", "cacp", "fci", "pds", "iip", "msme", "green revolution", "buffer stock", "subsidy", "gdp"]
+      GEOGRAPHY: ["soil", "kharif", "rabi", "coal", "iron ore", "bauxite", "highway", "railway", "port"]
+  geography_ch23_26_vs_science_ch15:
+    description: "Ecology & Pollution: Geography Ch. 23-26 map to GEO_MINERALS_ENV; Science Ch. 15 maps to GEO_MINERALS_ENV except biological toxicity/pathogen items."
+    default_unit_id: "GEO_MINERALS_ENV"
+  bihar_special_vs_national:
+    description: "Bihar Special Ch. 2-8 map to orthogonal primary domains (HISTORY, GEOGRAPHY, POLITY, ECONOMY, CURRENT_AFFAIRS) with implies_bihar_context=true; Ch. 1 & 9 map to BIHAR_SPECIAL static units."
+
+booklets:
+  ANCIENT_UDAAN:
+    pdf_name: "72nd BPSC UDAAN - Ancient (English).pdf"
+    covered_subjects: ["HISTORY"]
+    chapters:
+      1:
+        chapter_title: "EARLY HISTORY"
+        subject_id: "HISTORY"
+        unit_id: "HIS_ANCIENT"
+        subtopic_ids: ["HIS_ANC_IVC", "HIS_ANC_VEDIC"]
+        implies_bihar_context: false
+      2:
+        chapter_title: "INDUS VALLEY CIVILIZATION"
+        subject_id: "HISTORY"
+        unit_id: "HIS_ANCIENT"
+        subtopic_ids: ["HIS_ANC_IVC"]
+        implies_bihar_context: false
+      3:
+        chapter_title: "VEDIC AGE"
+        subject_id: "HISTORY"
+        unit_id: "HIS_ANCIENT"
+        subtopic_ids: ["HIS_ANC_VEDIC"]
+        implies_bihar_context: false
+      4:
+        chapter_title: "BUDDHISM AND JAINISM"
+        subject_id: "HISTORY"
+        unit_id: "HIS_ANCIENT"
+        subtopic_ids: ["HIS_ANC_BUDDHISM_JAINISM"]
+        implies_bihar_context: false
+      5:
+        chapter_title: "MAGADHA EMPIRE"
+        subject_id: "HISTORY"
+        unit_id: "HIS_ANCIENT"
+        subtopic_ids: ["HIS_ANC_MAURYA_GUPTA"]
+        implies_bihar_context: false
+      6:
+        chapter_title: "MAURYAN EMPIRE"
+        subject_id: "HISTORY"
+        unit_id: "HIS_ANCIENT"
+        subtopic_ids: ["HIS_ANC_MAURYA_GUPTA"]
+        implies_bihar_context: false
+      7:
+        chapter_title: "CENTRAL ASIAN CONTACT"
+        subject_id: "HISTORY"
+        unit_id: "HIS_ANCIENT"
+        subtopic_ids: ["HIS_ANC_POST_GUPTA_SOUTH"]
+        implies_bihar_context: false
+      8:
+        chapter_title: "THE SATAVAHANAS"
+        subject_id: "HISTORY"
+        unit_id: "HIS_ANCIENT"
+        subtopic_ids: ["HIS_ANC_POST_GUPTA_SOUTH"]
+        implies_bihar_context: false
+      9:
+        chapter_title: "THE GUPTA EMPIRE"
+        subject_id: "HISTORY"
+        unit_id: "HIS_ANCIENT"
+        subtopic_ids: ["HIS_ANC_MAURYA_GUPTA"]
+        implies_bihar_context: false
+      10:
+        chapter_title: "HARSHAVARDHANA"
+        subject_id: "HISTORY"
+        unit_id: "HIS_ANCIENT"
+        subtopic_ids: ["HIS_ANC_POST_GUPTA_SOUTH"]
+        implies_bihar_context: false
+      11:
+        chapter_title: "KINGDOMS OF SOUTH"
+        subject_id: "HISTORY"
+        unit_id: "HIS_ANCIENT"
+        subtopic_ids: ["HIS_ANC_POST_GUPTA_SOUTH"]
+        implies_bihar_context: false
+      12:
+        chapter_title: "SANGAM AGE"
+        subject_id: "HISTORY"
+        unit_id: "HIS_ANCIENT"
+        subtopic_ids: ["HIS_ANC_POST_GUPTA_SOUTH"]
+        implies_bihar_context: false
+      13:
+        chapter_title: "DEVELOPMENTS IN PHILOSOPHY"
+        subject_id: "HISTORY"
+        unit_id: "HIS_ANCIENT"
+        subtopic_ids: ["HIS_ANC_VEDIC", "HIS_ANC_BUDDHISM_JAINISM"]
+        implies_bihar_context: false
+      14:
+        chapter_title: "APPENDIX"
+        subject_id: "HISTORY"
+        unit_id: "HIS_ANCIENT"
+        subtopic_ids: ["HIS_ANC_MAURYA_GUPTA", "HIS_ANC_BUDDHISM_JAINISM", "HIS_ANC_POST_GUPTA_SOUTH"]
+        implies_bihar_context: false
+
+  MEDIEVAL_UDAAN:
+    pdf_name: "72nd BPSC UDAAN - Medieval (English).pdf"
+    covered_subjects: ["HISTORY"]
+    chapters:
+      1:
+        chapter_title: "EARLY MEDIEVAL PERIOD"
+        subject_id: "HISTORY"
+        unit_id: "HIS_MEDIEVAL"
+        subtopic_ids: ["HIS_MED_SULTANATE"]
+        implies_bihar_context: false
+      2:
+        chapter_title: "DELHI SULTANATE"
+        subject_id: "HISTORY"
+        unit_id: "HIS_MEDIEVAL"
+        subtopic_ids: ["HIS_MED_SULTANATE"]
+        implies_bihar_context: false
+      3:
+        chapter_title: "BAHAMANI AND VIJAYANAGARA EMPIRE"
+        subject_id: "HISTORY"
+        unit_id: "HIS_MEDIEVAL"
+        subtopic_ids: ["HIS_MED_VIJAYANAGARA_MARATHA"]
+        implies_bihar_context: false
+      4:
+        chapter_title: "MUGHAL EMPIRE"
+        subject_id: "HISTORY"
+        unit_id: "HIS_MEDIEVAL"
+        subtopic_ids: ["HIS_MED_MUGHAL_SHER"]
+        implies_bihar_context: false
+      5:
+        chapter_title: "THE MARATHAS"
+        subject_id: "HISTORY"
+        unit_id: "HIS_MEDIEVAL"
+        subtopic_ids: ["HIS_MED_VIJAYANAGARA_MARATHA"]
+        implies_bihar_context: false
+      6:
+        chapter_title: "BHAKTI AND SUFI TRADITIONS"
+        subject_id: "HISTORY"
+        unit_id: "HIS_MEDIEVAL"
+        subtopic_ids: ["HIS_MED_BHAKTI_SUFI"]
+        implies_bihar_context: false
+      7:
+        chapter_title: "THROUGH THE EYES OF TRAVELLERS"
+        subject_id: "HISTORY"
+        unit_id: "HIS_MEDIEVAL"
+        subtopic_ids: ["HIS_MED_SULTANATE", "HIS_MED_MUGHAL_SHER"]
+        implies_bihar_context: false
+      8:
+        chapter_title: "APPENDIX"
+        subject_id: "HISTORY"
+        unit_id: "HIS_MEDIEVAL"
+        subtopic_ids: ["HIS_MED_SULTANATE", "HIS_MED_MUGHAL_SHER", "HIS_MED_BHAKTI_SUFI"]
+        implies_bihar_context: false
+
+  MODERN_UDAAN:
+    pdf_name: "72nd BPSC UDAAN- Modern (English).pdf"
+    covered_subjects: ["HISTORY"]
+    chapters:
+      1:
+        chapter_title: "ADVENT OF EUROPEANS AND CONSOLIDATION OF BRITISH POWER"
+        subject_id: "HISTORY"
+        unit_id: "HIS_COLONIAL_EXPANSION_1857"
+        subtopic_ids: ["HIS_COL_CONQUEST_ACTS"]
+        implies_bihar_context: false
+      2:
+        chapter_title: "THE REVOLT OF 1857"
+        subject_id: "HISTORY"
+        unit_id: "HIS_COLONIAL_EXPANSION_1857"
+        subtopic_ids: ["HIS_COL_REVOLT_1857"]
+        implies_bihar_context: false
+      3:
+        chapter_title: "RISE OF NATIONALISM IN INDIA 1858-1905"
+        subject_id: "HISTORY"
+        unit_id: "HIS_INC_SWADESHI_REV"
+        subtopic_ids: ["HIS_INC_FOUNDING_MODERATES"]
+        implies_bihar_context: false
+      4:
+        chapter_title: "INDIAN NATIONAL MOVEMENT: 1905-18"
+        subject_id: "HISTORY"
+        unit_id: "HIS_INC_SWADESHI_REV"
+        subtopic_ids: ["HIS_INC_SWADESHI_SPLITS", "HIS_INC_EARLY_REVOLUTIONARIES"]
+        implies_bihar_context: false
+      5:
+        chapter_title: "INDIAN NATIONAL MOVEMENT: 1918-22 - GANDHIAN PHASE"
+        subject_id: "HISTORY"
+        unit_id: "HIS_GANDHIAN_MASS_MOVEMENTS"
+        subtopic_ids: ["HIS_GAN_EARLY_KHILAFAT_NCM"]
+        implies_bihar_context: false
+      6:
+        chapter_title: "INDIAN NATIONAL MOVEMENT: 1922-1929"
+        subject_id: "HISTORY"
+        unit_id: "HIS_CONSTITUTIONAL_SUBHAS_INDEP"
+        subtopic_ids: ["HIS_CON_SIMON_NEHRU_RTC_1935", "HIS_CON_HSRA_REVOLUTIONARIES"]
+        implies_bihar_context: false
+      7:
+        chapter_title: "INDIAN NATIONAL MOVEMENT: 1929-1942"
+        subject_id: "HISTORY"
+        unit_id: "HIS_GANDHIAN_MASS_MOVEMENTS"
+        subtopic_ids: ["HIS_GAN_CDM_DANDI_SALT"]
+        implies_bihar_context: false
+      8:
+        chapter_title: "INDIAN NATIONAL MOVEMENT: 1942-1947"
+        subject_id: "HISTORY"
+        unit_id: "HIS_CONSTITUTIONAL_SUBHAS_INDEP"
+        subtopic_ids: ["HIS_CON_SUBHAS_INA_PARTITION", "HIS_GAN_QUIT_INDIA_42"]
+        implies_bihar_context: false
+      9:
+        chapter_title: "CONSTITUTIONAL, ADMINISTRATIVE, AND JUDICIAL DEVELOPMENTS IN BRITISH INDIA"
+        subject_id: "HISTORY"
+        unit_id: "HIS_COLONIAL_EXPANSION_1857"
+        subtopic_ids: ["HIS_COL_CONQUEST_ACTS"]
+        implies_bihar_context: false
+      10:
+        chapter_title: "SOCIO RELIGIOUS REFORM MOVEMENT, ORGANISATIONS AND PERSONALITIES"
+        subject_id: "HISTORY"
+        unit_id: "HIS_REFORMS_PRESS_EDUCATION"
+        subtopic_ids: ["HIS_REF_SOCIO_RELIGIOUS"]
+        implies_bihar_context: false
+      11:
+        chapter_title: "PEOPLE’S RESISTANCE AGAINST THE BRITISH"
+        subject_id: "HISTORY"
+        unit_id: "HIS_PEASANT_TRIBAL_BIHAR"
+        subtopic_ids: ["HIS_BHR_1857_TRIBAL", "HIS_BHR_CHAMPARAN_KISAN"]
+        implies_bihar_context: false
+      12:
+        chapter_title: "BRITISH POLICIES AND THEIR ECONOMIC IMPACTS"
+        subject_id: "HISTORY"
+        unit_id: "HIS_COLONIAL_EXPANSION_1857"
+        subtopic_ids: ["HIS_COL_LAND_REVENUE_DRAIN"]
+        implies_bihar_context: false
+      13:
+        chapter_title: "EVOLUTION OF EDUCATION AND PRESS"
+        subject_id: "HISTORY"
+        unit_id: "HIS_REFORMS_PRESS_EDUCATION"
+        subtopic_ids: ["HIS_REF_COLONIAL_EDUCATION", "HIS_REF_PRESS_VICEROYS"]
+        implies_bihar_context: false
+      14:
+        chapter_title: "INDIAN PERSONALITIES"
+        subject_id: "HISTORY"
+        unit_id: "HIS_REFORMS_PRESS_EDUCATION"
+        subtopic_ids: ["HIS_REF_SOCIO_RELIGIOUS", "HIS_INC_SWADESHI_SPLITS"]
+        implies_bihar_context: false
+      15:
+        chapter_title: "FOREIGN PERSONALITIES: GOVERNOR GENERAL AND VICEROY"
+        subject_id: "HISTORY"
+        unit_id: "HIS_REFORMS_PRESS_EDUCATION"
+        subtopic_ids: ["HIS_REF_PRESS_VICEROYS", "HIS_COL_CONQUEST_ACTS"]
+        implies_bihar_context: false
+
+  GEOGRAPHY_QRB:
+    pdf_name: "6.72nd BPSC Geography Prelims QRB (English).pdf"
+    covered_subjects: ["GEOGRAPHY"]
+    chapters:
+      1:
+        chapter_title: "THE ORIGIN AND EVOLUTION OF THE EARTH"
+        subject_id: "GEOGRAPHY"
+        unit_id: "GEO_PHYSICAL"
+        subtopic_ids: ["GEO_PHYS_GEOMORPH"]
+        implies_bihar_context: false
+      2:
+        chapter_title: "INTERIOR OF THE EARTH"
+        subject_id: "GEOGRAPHY"
+        unit_id: "GEO_PHYSICAL"
+        subtopic_ids: ["GEO_PHYS_GEOMORPH"]
+        implies_bihar_context: false
+      3:
+        chapter_title: "DISTRIBUTION OF OCEANS AND CONTINENTS"
+        subject_id: "GEOGRAPHY"
+        unit_id: "GEO_PHYSICAL"
+        subtopic_ids: ["GEO_PHYS_GEOMORPH"]
+        implies_bihar_context: false
+      4:
+        chapter_title: "GEOMORPHIC PROCESS"
+        subject_id: "GEOGRAPHY"
+        unit_id: "GEO_PHYSICAL"
+        subtopic_ids: ["GEO_PHYS_GEOMORPH"]
+        implies_bihar_context: false
+      5:
+        chapter_title: "LANDFORMS AND THEIR EVOLUTION"
+        subject_id: "GEOGRAPHY"
+        unit_id: "GEO_PHYSICAL"
+        subtopic_ids: ["GEO_PHYS_GEOMORPH"]
+        implies_bihar_context: false
+      6:
+        chapter_title: "COMPOSITION AND STRUCTURE OF ATMOSPHERE"
+        subject_id: "GEOGRAPHY"
+        unit_id: "GEO_PHYSICAL"
+        subtopic_ids: ["GEO_PHYS_CLIMATOLOGY"]
+        implies_bihar_context: false
+      7:
+        chapter_title: "SOLAR RADIATION, HEAT BALANCE AND TEMPERATURE"
+        subject_id: "GEOGRAPHY"
+        unit_id: "GEO_PHYSICAL"
+        subtopic_ids: ["GEO_PHYS_CLIMATOLOGY"]
+        implies_bihar_context: false
+      8:
+        chapter_title: "ATMOSPHERIC CIRCULATION AND WEATHER SYSTEMS"
+        subject_id: "GEOGRAPHY"
+        unit_id: "GEO_PHYSICAL"
+        subtopic_ids: ["GEO_PHYS_CLIMATOLOGY"]
+        implies_bihar_context: false
+      9:
+        chapter_title: "WATER IN THE ATMOSPHERE"
+        subject_id: "GEOGRAPHY"
+        unit_id: "GEO_PHYSICAL"
+        subtopic_ids: ["GEO_PHYS_CLIMATOLOGY"]
+        implies_bihar_context: false
+      10:
+        chapter_title: "WORLD CLIMATE AND CLIMATE CHANGE"
+        subject_id: "GEOGRAPHY"
+        unit_id: "GEO_WORLD_MAPPING"
+        subtopic_ids: ["GEO_WLD_MOUNTAINS_DESERTS", "GEO_PHYS_CLIMATOLOGY"]
+        implies_bihar_context: false
+      11:
+        chapter_title: "OCEAN AND ITS MOVEMENT"
+        subject_id: "GEOGRAPHY"
+        unit_id: "GEO_PHYSICAL"
+        subtopic_ids: ["GEO_PHYS_OCEANOGRAPHY", "GEO_WLD_STRAITS_CANALS", "GEO_WLD_RIVERS_LAKES_BORDERS"]
+        implies_bihar_context: false
+      12:
+        chapter_title: "INDIA - LOCATION"
+        subject_id: "GEOGRAPHY"
+        unit_id: "GEO_INDIAN"
+        subtopic_ids: ["GEO_IND_PHYSIOGRAPHY_PASSES"]
+        implies_bihar_context: false
+      13:
+        chapter_title: "STRUCTURE AND PHYSIOGRAPHY"
+        subject_id: "GEOGRAPHY"
+        unit_id: "GEO_INDIAN"
+        subtopic_ids: ["GEO_IND_PHYSIOGRAPHY_PASSES"]
+        implies_bihar_context: false
+      14:
+        chapter_title: "DRAINAGE SYSTEM"
+        subject_id: "GEOGRAPHY"
+        unit_id: "GEO_INDIAN"
+        subtopic_ids: ["GEO_IND_DRAINAGE_ISLANDS"]
+        implies_bihar_context: false
+      15:
+        chapter_title: "CLIMATE"
+        subject_id: "GEOGRAPHY"
+        unit_id: "GEO_INDIAN"
+        subtopic_ids: ["GEO_IND_MONSOON_SOILS_CROPS"]
+        implies_bihar_context: false
+      16:
+        chapter_title: "SOILS"
+        subject_id: "GEOGRAPHY"
+        unit_id: "GEO_INDIAN"
+        subtopic_ids: ["GEO_IND_MONSOON_SOILS_CROPS"]
+        implies_bihar_context: false
+      17:
+        chapter_title: "NATURAL VEGETATION"
+        subject_id: "GEOGRAPHY"
+        unit_id: "GEO_INDIAN"
+        subtopic_ids: ["GEO_IND_MONSOON_SOILS_CROPS"]
+        implies_bihar_context: false
+      18:
+        chapter_title: "TRADE, TRANSPORT AND COMMUNICATION"
+        subject_id: "GEOGRAPHY"
+        unit_id: "GEO_INDIAN"
+        subtopic_ids: ["GEO_IND_PHYSIOGRAPHY_PASSES"]
+        implies_bihar_context: false
+      19:
+        chapter_title: "RESOURCES"
+        subject_id: "GEOGRAPHY"
+        unit_id: "GEO_MINERALS_ENV"
+        subtopic_ids: ["GEO_MIN_COAL_METAL_ENERGY", "GEO_IND_MONSOON_SOILS_CROPS"]
+        implies_bihar_context: false
+      20:
+        chapter_title: "POPULATION AND SETTLEMENTS"
+        subject_id: "GEOGRAPHY"
+        unit_id: "GEO_INDIAN"
+        subtopic_ids: ["GEO_IND_DEMOGRAPHICS_CENSUS"]
+        implies_bihar_context: false
+      21:
+        chapter_title: "MANUFACTURING INDUSTRIES AND SERVICE SECTOR"
+        subject_id: "GEOGRAPHY"
+        unit_id: "GEO_MINERALS_ENV"
+        subtopic_ids: ["GEO_MIN_COAL_METAL_ENERGY"]
+        implies_bihar_context: false
+      22:
+        chapter_title: "POPULATION AND SETTLEMENTS (WORLD)"
+        subject_id: "GEOGRAPHY"
+        unit_id: "GEO_WORLD_MAPPING"
+        subtopic_ids: ["GEO_WLD_RIVERS_LAKES_BORDERS"]
+        implies_bihar_context: false
+      23:
+        chapter_title: "TYPES OF ECOSYSTEMS"
+        subject_id: "GEOGRAPHY"
+        unit_id: "GEO_MINERALS_ENV"
+        subtopic_ids: ["GEO_ENV_ECOLOGY_BIODIVERSITY"]
+        implies_bihar_context: false
+      24:
+        chapter_title: "POLLUTION AND CONSERVATION MEASURES"
+        subject_id: "GEOGRAPHY"
+        unit_id: "GEO_MINERALS_ENV"
+        subtopic_ids: ["GEO_ENV_POLLUTION_TREATIES"]
+        implies_bihar_context: false
+      25:
+        chapter_title: "AGRICULTURE"
+        subject_id: "GEOGRAPHY"
+        unit_id: "GEO_INDIAN"
+        subtopic_ids: ["GEO_IND_MONSOON_SOILS_CROPS"]
+        implies_bihar_context: false
+      26:
+        chapter_title: "PROTECTED AREA NETWORK OF INDIA"
+        subject_id: "GEOGRAPHY"
+        unit_id: "GEO_MINERALS_ENV"
+        subtopic_ids: ["GEO_ENV_ECOLOGY_BIODIVERSITY"]
+        implies_bihar_context: false
+
+  POLITY_UDAAN:
+    pdf_name: "72nd BPSC UDAAN - Polity (English).pdf"
+    covered_subjects: ["POLITY"]
+    chapters:
+      1:
+        chapter_title: "HISTORICAL BACKGROUND"
+        subject_id: "POLITY"
+        unit_id: "POL_CONSTITUTION_RIGHTS"
+        subtopic_ids: ["POL_CON_MAKING_PREAMBLE_SCHED"]
+        implies_bihar_context: false
+      2:
+        chapter_title: "MAKING OF THE INDIAN CONSTITUTION"
+        subject_id: "POLITY"
+        unit_id: "POL_CONSTITUTION_RIGHTS"
+        subtopic_ids: ["POL_CON_MAKING_PREAMBLE_SCHED"]
+        implies_bihar_context: false
+      3:
+        chapter_title: "SALIENT FEATURES OF THE INDIAN CONSTITUTION"
+        subject_id: "POLITY"
+        unit_id: "POL_CONSTITUTION_RIGHTS"
+        subtopic_ids: ["POL_CON_MAKING_PREAMBLE_SCHED", "POL_CON_DPSP_DUTIES_AMEND"]
+        implies_bihar_context: false
+      4:
+        chapter_title: "SYSTEM OF GOVERNMENT"
+        subject_id: "POLITY"
+        unit_id: "POL_PARLIAMENT_EXEC"
+        subtopic_ids: ["POL_PARL_STRUCTURE_BILLS"]
+        implies_bihar_context: false
+      5:
+        chapter_title: "PREAMBLE OF THE CONSTITUTION"
+        subject_id: "POLITY"
+        unit_id: "POL_CONSTITUTION_RIGHTS"
+        subtopic_ids: ["POL_CON_MAKING_PREAMBLE_SCHED"]
+        implies_bihar_context: false
+      6:
+        chapter_title: "STATES AND UNION TERRITORIES"
+        subject_id: "POLITY"
+        unit_id: "POL_CONSTITUTION_RIGHTS"
+        subtopic_ids: ["POL_CON_MAKING_PREAMBLE_SCHED"]
+        implies_bihar_context: false
+      7:
+        chapter_title: "CITIZENSHIP"
+        subject_id: "POLITY"
+        unit_id: "POL_CONSTITUTION_RIGHTS"
+        subtopic_ids: ["POL_CON_MAKING_PREAMBLE_SCHED"]
+        implies_bihar_context: false
+      8:
+        chapter_title: "FUNDAMENTAL RIGHTS"
+        subject_id: "POLITY"
+        unit_id: "POL_CONSTITUTION_RIGHTS"
+        subtopic_ids: ["POL_CON_FUNDAMENTAL_RIGHTS"]
+        implies_bihar_context: false
+      9:
+        chapter_title: "DIRECTIVE PRINCIPLES OF STATE POLICY"
+        subject_id: "POLITY"
+        unit_id: "POL_CONSTITUTION_RIGHTS"
+        subtopic_ids: ["POL_CON_DPSP_DUTIES_AMEND"]
+        implies_bihar_context: false
+      10:
+        chapter_title: "FEDERAL DYNAMICS IN INDIA"
+        subject_id: "POLITY"
+        unit_id: "POL_FED_JUDICIARY_EMERG"
+        subtopic_ids: ["POL_FED_CENTRE_STATE_REL"]
+        implies_bihar_context: false
+      11:
+        chapter_title: "EMERGENCY PROVISIONS"
+        subject_id: "POLITY"
+        unit_id: "POL_FED_JUDICIARY_EMERG"
+        subtopic_ids: ["POL_FED_EMERGENCY_PROVISIONS"]
+        implies_bihar_context: false
+      12:
+        chapter_title: "PRESIDENT, VICE PRESIDENT AND GOVERNOR"
+        subject_id: "POLITY"
+        unit_id: "POL_PARLIAMENT_EXEC"
+        subtopic_ids: ["POL_EXEC_UNION_STATE"]
+        implies_bihar_context: false
+      13:
+        chapter_title: "THE EXECUTIVE IN INDIA"
+        subject_id: "POLITY"
+        unit_id: "POL_PARLIAMENT_EXEC"
+        subtopic_ids: ["POL_EXEC_UNION_STATE"]
+        implies_bihar_context: false
+      14:
+        chapter_title: "PARLIAMENT"
+        subject_id: "POLITY"
+        unit_id: "POL_PARLIAMENT_EXEC"
+        subtopic_ids: ["POL_PARL_STRUCTURE_BILLS", "POL_PARL_MOTIONS_COMMITTEES"]
+        implies_bihar_context: false
+      15:
+        chapter_title: "STATE LEGISLATURES"
+        subject_id: "POLITY"
+        unit_id: "POL_PARLIAMENT_EXEC"
+        subtopic_ids: ["POL_PARL_STRUCTURE_BILLS"]
+        implies_bihar_context: false
+      16:
+        chapter_title: "THE INDIAN JUDICIAL SYSTEM"
+        subject_id: "POLITY"
+        unit_id: "POL_FED_JUDICIARY_EMERG"
+        subtopic_ids: ["POL_JUD_SUPREME_HIGH_COURTS"]
+        implies_bihar_context: false
+      17:
+        chapter_title: "PANCHAYATS, MUNICIPALITIES AND COOPERATIVE SOCIETIES"
+        subject_id: "POLITY"
+        unit_id: "POL_LOCAL_BODIES_COMMISSIONS"
+        subtopic_ids: ["POL_LOC_PANCHAYAT_MUNI"]
+        implies_bihar_context: false
+      18:
+        chapter_title: "SPECIAL PROVISIONS IN CONSTITUTION"
+        subject_id: "POLITY"
+        unit_id: "POL_FED_JUDICIARY_EMERG"
+        subtopic_ids: ["POL_FED_CENTRE_STATE_REL"]
+        implies_bihar_context: false
+      19:
+        chapter_title: "CONSTITUTIONAL BODIES"
+        subject_id: "POLITY"
+        unit_id: "POL_LOCAL_BODIES_COMMISSIONS"
+        subtopic_ids: ["POL_BODIES_CONSTITUTIONAL"]
+        implies_bihar_context: false
+      20:
+        chapter_title: "EXTRA-CONSTITUTIONAL BODIES"
+        subject_id: "POLITY"
+        unit_id: "POL_LOCAL_BODIES_COMMISSIONS"
+        subtopic_ids: ["POL_BODIES_STATUTORY_REFORMS"]
+        implies_bihar_context: false
+      21:
+        chapter_title: "THE ELECTIONS IN INDIA"
+        subject_id: "POLITY"
+        unit_id: "POL_LOCAL_BODIES_COMMISSIONS"
+        subtopic_ids: ["POL_BODIES_CONSTITUTIONAL", "POL_BODIES_STATUTORY_REFORMS"]
+        implies_bihar_context: false
+
+  ECONOMY_QRB:
+    pdf_name: "8.72nd BPSC Economy Prelims QRB (English).pdf"
+    covered_subjects: ["ECONOMY"]
+    chapters:
+      1:
+        chapter_title: "BASICS OF MICROECONOMICS"
+        subject_id: "ECONOMY"
+        unit_id: "ECO_MACRO_MONETARY"
+        subtopic_ids: ["ECO_MAC_NATIONAL_INCOME"]
+        implies_bihar_context: false
+      2:
+        chapter_title: "BASICS OF MACROECONOMICS"
+        subject_id: "ECONOMY"
+        unit_id: "ECO_MACRO_MONETARY"
+        subtopic_ids: ["ECO_MAC_NATIONAL_INCOME"]
+        implies_bihar_context: false
+      3:
+        chapter_title: "MONEY AND BANKING"
+        subject_id: "ECONOMY"
+        unit_id: "ECO_MACRO_MONETARY"
+        subtopic_ids: ["ECO_MAC_BANKING_REGULATORS", "ECO_MAC_RBI_MONETARY_TOOLS"]
+        implies_bihar_context: false
+      4:
+        chapter_title: "MONETARY POLICY"
+        subject_id: "ECONOMY"
+        unit_id: "ECO_MACRO_MONETARY"
+        subtopic_ids: ["ECO_MAC_RBI_MONETARY_TOOLS"]
+        implies_bihar_context: false
+      5:
+        chapter_title: "INFLATION"
+        subject_id: "ECONOMY"
+        unit_id: "ECO_MACRO_MONETARY"
+        subtopic_ids: ["ECO_MAC_INFLATION_INDICES"]
+        implies_bihar_context: false
+      6:
+        chapter_title: "FINANCIAL MARKET"
+        subject_id: "ECONOMY"
+        unit_id: "ECO_MACRO_MONETARY"
+        subtopic_ids: ["ECO_MAC_BANKING_REGULATORS"]
+        implies_bihar_context: false
+      7:
+        chapter_title: "FISCAL POLICY"
+        subject_id: "ECONOMY"
+        unit_id: "ECO_FISCAL_PLANNING"
+        subtopic_ids: ["ECO_FIS_PUBLIC_FINANCE_BUDGET", "ECO_FIS_TAXATION_GST"]
+        implies_bihar_context: false
+      8:
+        chapter_title: "AGRICULTURE"
+        subject_id: "ECONOMY"
+        unit_id: "ECO_EXTERNAL_AGRI_SCHEMES"
+        subtopic_ids: ["ECO_EXT_AGRI_IND_INFRA"]
+        implies_bihar_context: false
+      9:
+        chapter_title: "INDUSTRY AND INFRASTRUCTURE"
+        subject_id: "ECONOMY"
+        unit_id: "ECO_EXTERNAL_AGRI_SCHEMES"
+        subtopic_ids: ["ECO_EXT_AGRI_IND_INFRA"]
+        implies_bihar_context: false
+      10:
+        chapter_title: "SERVICE SECTOR IN INDIA"
+        subject_id: "ECONOMY"
+        unit_id: "ECO_EXTERNAL_AGRI_SCHEMES"
+        subtopic_ids: ["ECO_EXT_AGRI_IND_INFRA"]
+        implies_bihar_context: false
+      11:
+        chapter_title: "EXTERNAL SECTOR OF INDIA"
+        subject_id: "ECONOMY"
+        unit_id: "ECO_EXTERNAL_AGRI_SCHEMES"
+        subtopic_ids: ["ECO_EXT_BOP_FOREX_LPG"]
+        implies_bihar_context: false
+      12:
+        chapter_title: "INDIAN ECONOMY (1947-1991)"
+        subject_id: "ECONOMY"
+        unit_id: "ECO_FISCAL_PLANNING"
+        subtopic_ids: ["ECO_FIS_FIVE_YEAR_PLANS"]
+        implies_bihar_context: false
+      13:
+        chapter_title: "INDIAN ECONOMY: LPG ERA"
+        subject_id: "ECONOMY"
+        unit_id: "ECO_EXTERNAL_AGRI_SCHEMES"
+        subtopic_ids: ["ECO_EXT_BOP_FOREX_LPG"]
+        implies_bihar_context: false
+      14:
+        chapter_title: "INTERNATIONAL FINANCIAL INSTITUTIONS"
+        subject_id: "ECONOMY"
+        unit_id: "ECO_EXTERNAL_AGRI_SCHEMES"
+        subtopic_ids: ["ECO_EXT_INTL_INSTITUTIONS"]
+        implies_bihar_context: false
+      15:
+        chapter_title: "HUMAN DEVELOPMENT AND SUSTAINABLE DEVELOPMENT"
+        subject_id: "ECONOMY"
+        unit_id: "ECO_FISCAL_PLANNING"
+        subtopic_ids: ["ECO_FIS_POVERTY_UNEMPLOYMENT"]
+        implies_bihar_context: false
+      16:
+        chapter_title: "POVERTY AND UNEMPLOYMENT"
+        subject_id: "ECONOMY"
+        unit_id: "ECO_FISCAL_PLANNING"
+        subtopic_ids: ["ECO_FIS_POVERTY_UNEMPLOYMENT"]
+        implies_bihar_context: false
+
+  GENERAL_SCIENCE_UDAAN:
+    pdf_name: "72nd BPSC UDAAN - General Science (English).pdf"
+    covered_subjects: ["SCIENCE"]
+    chapters:
+      1:
+        chapter_title: "MOTION AND MEASUREMENTS"
+        subject_id: "SCIENCE"
+        unit_id: "SCI_PHY_MECHANICS_HEAT_SOUND"
+        subtopic_ids: ["SCI_PHY_MECHANICS_GRAVITY", "SCI_PHY_SI_UNITS_INSTRUMENTS"]
+        implies_bihar_context: false
+      2:
+        chapter_title: "LIGHT"
+        subject_id: "SCIENCE"
+        unit_id: "SCI_PHY_OPTICS_MODERN"
+        subtopic_ids: ["SCI_PHY_OPTICS_MIRRORS_LENSES", "SCI_PHY_EYE_WAVE_OPTICS"]
+        implies_bihar_context: false
+      3:
+        chapter_title: "ELECTRICITY"
+        subject_id: "SCIENCE"
+        unit_id: "SCI_PHY_ELEC_MAG_UNITS"
+        subtopic_ids: ["SCI_PHY_ELECTRICITY_CIRCUITS"]
+        implies_bihar_context: false
+      4:
+        chapter_title: "MAGNETISM"
+        subject_id: "SCIENCE"
+        unit_id: "SCI_PHY_ELEC_MAG_UNITS"
+        subtopic_ids: ["SCI_PHY_MAGNETISM_EM_DEVICES"]
+        implies_bihar_context: false
+      5:
+        chapter_title: "SOUND"
+        subject_id: "SCIENCE"
+        unit_id: "SCI_PHY_MECHANICS_HEAT_SOUND"
+        subtopic_ids: ["SCI_PHY_SOUND_WAVES"]
+        implies_bihar_context: false
+      6:
+        chapter_title: "MATTER"
+        subject_id: "SCIENCE"
+        unit_id: "SCI_CHEM_ATOMIC_PHYSICAL"
+        subtopic_ids: ["SCI_CHEM_PHYSICAL_STATES_SOLUTIONS"]
+        implies_bihar_context: false
+      7:
+        chapter_title: "ATOMS AND MOLECULES"
+        subject_id: "SCIENCE"
+        unit_id: "SCI_CHEM_ATOMIC_PHYSICAL"
+        subtopic_ids: ["SCI_CHEM_ATOMIC_STRUCTURE", "SCI_CHEM_BONDING_PERIODIC"]
+        implies_bihar_context: false
+      8:
+        chapter_title: "CHEMICAL REACTIONS AND EQUATIONS"
+        subject_id: "SCIENCE"
+        unit_id: "SCI_CHEM_ACIDS_METALS_ALLOYS"
+        subtopic_ids: ["SCI_CHEM_ACIDS_BASES_SALTS"]
+        implies_bihar_context: false
+      9:
+        chapter_title: "METALS AND NON-METALS"
+        subject_id: "SCIENCE"
+        unit_id: "SCI_CHEM_ACIDS_METALS_ALLOYS"
+        subtopic_ids: ["SCI_CHEM_METALS_METALLURGY", "SCI_CHEM_ALLOYS_CORROSION", "SCI_CHEM_CARBON_ORGANIC"]
+        implies_bihar_context: false
+      10:
+        chapter_title: "ENERGY"
+        subject_id: "SCIENCE"
+        unit_id: "SCI_CHEM_ORGANIC_EVERYDAY"
+        subtopic_ids: ["SCI_CHEM_FUELS_POLYMERS"]
+        implies_bihar_context: false
+      11:
+        chapter_title: "CELLS AND TISSUES"
+        subject_id: "SCIENCE"
+        unit_id: "SCI_BIO_CELL_BOTANY_GENETICS"
+        subtopic_ids: ["SCI_BIO_CELL_GENETICS_BIOTECH"]
+        implies_bihar_context: false
+      12:
+        chapter_title: "PLANT ORGANISMS"
+        subject_id: "SCIENCE"
+        unit_id: "SCI_BIO_CELL_BOTANY_GENETICS"
+        subtopic_ids: ["SCI_BIO_PLANT_BOTANY"]
+        implies_bihar_context: false
+      13:
+        chapter_title: "ANIMALS ORGANISMS"
+        subject_id: "SCIENCE"
+        unit_id: "SCI_BIO_HUMAN_PHYS_NUTRITION"
+        subtopic_ids: ["SCI_BIO_BLOOD_CIRC_EXCRETION"]
+        implies_bihar_context: false
+      14:
+        chapter_title: "LIFE PROCESSES"
+        subject_id: "SCIENCE"
+        unit_id: "SCI_BIO_HUMAN_PHYS_NUTRITION"
+        subtopic_ids: ["SCI_BIO_HUMAN_DIGESTION_NUTRITION", "SCI_BIO_NERVOUS_ENDOCRINE", "SCI_BIO_MICROBIAL_DISEASES"]
+        implies_bihar_context: false
+      15:
+        chapter_title: "OUR ENVIRONMENT"
+        subject_id: "GEOGRAPHY"
+        unit_id: "GEO_MINERALS_ENV"
+        subtopic_ids: ["GEO_ENV_ECOLOGY_BIODIVERSITY", "GEO_ENV_POLLUTION_TREATIES"]
+        implies_bihar_context: false
+
+  BIHAR_SPECIAL_QRB:
+    pdf_name: "7.72nd BPSC Bihar Special Prelims QRB (English).pdf"
+    covered_subjects: ["BIHAR_SPECIAL"]
+    chapters:
+      1:
+        chapter_title: "BIHAR AT A GLANCE"
+        subject_id: "BIHAR_SPECIAL"
+        unit_id: "BHR_CENSUS_DISTRICTS_ADMIN"
+        subtopic_ids: ["BHR_CEN_DISTRICTS_DIVISIONS", "BHR_CEN_DEMOGRAPHICS_2011", "BHR_ADM_STATIC_POLITY"]
+        implies_bihar_context: true
+      2:
+        chapter_title: "ANCIENT HISTORY OF BIHAR"
+        subject_id: "HISTORY"
+        unit_id: "HIS_ANCIENT"
+        subtopic_ids: ["HIS_ANC_MAURYA_GUPTA", "HIS_ANC_BUDDHISM_JAINISM"]
+        implies_bihar_context: true
+      3:
+        chapter_title: "MEDIEVAL HISTORY OF BIHAR"
+        subject_id: "HISTORY"
+        unit_id: "HIS_MEDIEVAL"
+        subtopic_ids: ["HIS_MED_SULTANATE", "HIS_MED_MUGHAL_SHER"]
+        implies_bihar_context: true
+      4:
+        chapter_title: "MODERN HISTORY OF BIHAR"
+        subject_id: "HISTORY"
+        unit_id: "HIS_PEASANT_TRIBAL_BIHAR"
+        subtopic_ids: ["HIS_BHR_1857_TRIBAL", "HIS_BHR_CHAMPARAN_KISAN", "HIS_BHR_CONGRESS_SOCIALIST_1942"]
+        implies_bihar_context: true
+      5:
+        chapter_title: "PHYSICAL AND HUMAN GEOGRAPHY OF BIHAR"
+        subject_id: "BIHAR_SPECIAL"
+        unit_id: "BHR_GEO_AGRO_MINERALS"
+        subtopic_ids: ["BHR_GEO_PHYSIO_SOILS", "BHR_GEO_RIVERS_LAKES_RESERVES", "BHR_GEO_AGRO_GI_MINERALS", "BHR_CEN_DEMOGRAPHICS_2011"]
+        implies_bihar_context: true
+      6:
+        chapter_title: "BIHAR POLITY BIHAR EXECUTIVE"
+        subject_id: "BIHAR_SPECIAL"
+        unit_id: "BHR_CENSUS_DISTRICTS_ADMIN"
+        subtopic_ids: ["BHR_ADM_STATIC_POLITY"]
+        implies_bihar_context: true
+      7:
+        chapter_title: "BIHAR ECONOMY"
+        subject_id: "CURRENT_AFFAIRS"
+        unit_id: "CA_BUDGET_SURVEY"
+        subtopic_ids: ["CA_BUD_BIHAR_BUDGET_SURVEY"]
+        implies_bihar_context: true
+      8:
+        chapter_title: "BIHAR SPECIFIC CURRENT AFFAIRS (MARCH 2025–MAY 2026)"
+        subject_id: "CURRENT_AFFAIRS"
+        unit_id: "CA_BIHAR_STATE"
+        subtopic_ids: ["CA_BHR_SCHEMES_GOVERNANCE", "CA_BHR_INFRA_CORRIDORS", "CA_BHR_NEWS_EVENTS_SPORTS"]
+        implies_bihar_context: true
+      9:
+        chapter_title: "MISCELLANEOUS"
+        subject_id: "BIHAR_SPECIAL"
+        unit_id: "BHR_HISTORY_CULTURE"
+        subtopic_ids: ["BHR_HC_ART_ARCH", "BHR_HC_FAIRS_LANG_LIT", "BHR_HC_PERSONALITIES_INST"]
+        implies_bihar_context: true

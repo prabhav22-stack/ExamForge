@@ -33,7 +33,7 @@ def run_adversarial_stress_tests(
         out = np.zeros_like(mc_draws, dtype=float)
         row_sums = np.sum(mc_draws, axis=1)
         # Scale per subject across draws while strictly conserving sum == 150 per draw
-        for sid in set(unit_subjects):
+        for sid in sorted(set(unit_subjects)):
             idxs = [i for i, s in enumerate(unit_subjects) if s == sid]
             s_cur = np.sum(mc_draws[:, idxs], axis=1)
             mean_cur = max(1e-6, float(np.mean(s_cur)))
@@ -44,7 +44,7 @@ def run_adversarial_stress_tests(
 
     subj_means = {
         sid: float(np.mean(np.sum(mc_draws[:, [i for i, s in enumerate(unit_subjects) if s == sid]], axis=1)))
-        for sid in set(unit_subjects)
+        for sid in sorted(set(unit_subjects))
     }
 
     # 1. 69th Conceptual Shock

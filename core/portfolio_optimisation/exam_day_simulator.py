@@ -16,6 +16,7 @@ def simulate_exam_day_policies(
     target_net_marks: float = 100.0,
     neg_penalty: float = 1.0 / 3.0,
     seed: int = 42,
+    omr_option_e_blank_miss_rate: float = 0.0,
 ) -> Dict[str, Any]:
     """
     Simulates 4 attempt policies across confidence tiers over 25,000 MC draws (4-option, -1/3):
@@ -23,6 +24,7 @@ def simulate_exam_day_policies(
       - ev_optimal: Sure-Shot + 50/50 + 1-Eliminated (p=0.35 > 0.25 break-even)
       - cutoff_seeking_state_dependent: EV-optimal, adding blind guesses (p=0.25) ONLY if projected < target
       - aggressive_all: attempt all 150
+    WP28.3 (F13): Models official BPSC OMR Option-E ("Unattempted") blank-row penalty (-1/3 if neither A-D nor E bubbled).
     """
     rng = np.random.default_rng(seed)
     B, U = mc_draws.shape
@@ -42,8 +44,13 @@ def simulate_exam_day_policies(
 
     # Small aleatoric outcome noise around each policy's expected net
     noise = rng.normal(0.0, 2.2, size=B)
-    ev_cons = total_q * (sh_sure * _ev_tier(p_sure) + sh_5050 * _ev_tier(p_5050))
-    ev_opt = ev_cons + total_q * (sh_1elim * _ev_tier(p_1elim))
+    miss_rate = float(np.clip(omr_option_e_blank_miss_rate, 0.0, 1.0))
+    # Skipped shares for each policy (1 - attempted_share) incur -neg_penalty if candidate forgets Option E
+    skip_cons = max(0.0, 1.0 - (sh_sure + sh_5050))
+    skip_opt = max(0.0, 1.0 - (sh_sure + sh_5050 + sh_1elim))
+
+    ev_cons = total_q * (sh_sure * _ev_tier(p_sure) + sh_5050 * _ev_tier(p_5050) - skip_cons * miss_rate * neg_penalty)
+    ev_opt = total_q * (sh_sure * _ev_tier(p_sure) + sh_5050 * _ev_tier(p_5050) + sh_1elim * _ev_tier(p_1elim) - skip_opt * miss_rate * neg_penalty)
     # State-dependent adds blind guesses (zero EV, higher variance) when behind target
     need_gamble = ev_opt < float(target_net_marks)
     gamble_noise = rng.normal(0.0, 4.5, size=B)
@@ -66,8 +73,19 @@ def simulate_exam_day_policies(
             "prob_clear_cutoff": round(float(np.mean(arr >= float(target_net_marks))), 4),
         }
 
+    # Sensitivity sweep over unbubbled-Option-E miss rates [0%, 2%, 5%]
+    mean_q = float(np.mean(total_q))
+    omr_sweep = {}
+    for mr in [0.0, 0.02, 0.05]:
+        omr_sweep[f"{int(mr*100)}pct"] = {
+            "ev_optimal_drag_marks": round(mean_q * skip_opt * mr * neg_penalty, 3),
+            "conservative_drag_marks": round(mean_q * skip_cons * mr * neg_penalty, 3),
+        }
+
     return {
         "target_net_marks": float(target_net_marks),
+        "omr_option_e_blank_miss_rate": miss_rate,
+        "omr_blank_penalty_sweep": omr_sweep,
         "tier_shares": {
             "sure_shot": round(sh_sure, 3),
             "fifty_fifty": round(sh_5050, 3),

@@ -16,6 +16,9 @@ def export_manual_review_queue(
     classified_df: pd.DataFrame,
     out_path: Path,
     margin_threshold: float = 0.08,
+    reconciliation_audit_path: Path | None = None,
+    multisource_audit_path: Path | None = None,
+    chapter_parity_path: Path | None = None,
 ) -> Dict[str, Any]:
     out_path.parent.mkdir(parents=True, exist_ok=True)
     active = classified_df[
@@ -23,8 +26,52 @@ def export_manual_review_queue(
         & (classified_df["classification_source"] != "VERIFIED_OVERRIDE")
     ].copy()
 
-    flag_mask = (active["confidence_margin"] < margin_threshold) | (active["ca_rule_conflict"].astype(bool))
+    rec_map: Dict[str, Dict[str, Any]] = {}
+    if reconciliation_audit_path is not None and Path(reconciliation_audit_path).exists():
+        rec_df = pd.read_csv(reconciliation_audit_path)
+        for _, rr in rec_df.iterrows():
+            rec_map[f"{rr['cycle']}_{int(rr['q_num'])}"] = rr.to_dict()
+
+    ms_map: Dict[str, Dict[str, Any]] = {}
+    if multisource_audit_path is not None and Path(multisource_audit_path).exists():
+        ms_df = pd.read_csv(multisource_audit_path)
+        for _, mr in ms_df.iterrows():
+            ms_map[f"{mr['exam_cycle']}_{int(mr['q_num'])}"] = mr.to_dict()
+
+    active["_rec_key"] = active["exam_cycle"].astype(str) + "_" + active["q_num"].astype(int).astype(str)
+    active["agreement_level"] = active["_rec_key"].map(lambda k: rec_map.get(k, {}).get("agreement_level", ""))
+    active["booklet_pdf"] = active["_rec_key"].map(lambda k: rec_map.get(k, {}).get("booklet_pdf", ""))
+    active["booklet_page"] = active["_rec_key"].map(lambda k: rec_map.get(k, {}).get("booklet_page", ""))
+    active["booklet_unit"] = active["_rec_key"].map(lambda k: rec_map.get(k, {}).get("booklet_unit", ""))
+    active["booklet_corroborated"] = active["agreement_level"].isin(["EXACT_SUBTOPIC", "UNIT_MATCH"])
+
+    active["agreement_type_3src"] = active["_rec_key"].map(lambda k: ms_map.get(k, {}).get("agreement_type", ""))
+    active["label_quality_score"] = active["_rec_key"].map(lambda k: float(ms_map.get(k, {}).get("label_quality_score", 1.0)))
+    active["is_confident_label_error"] = active["_rec_key"].map(lambda k: bool(ms_map.get(k, {}).get("is_confident_label_error", False)))
+    active["consensus_verified"] = active["_rec_key"].map(lambda k: bool(ms_map.get(k, {}).get("consensus_verified", False)))
+
+    drift_cells: set[tuple] = set()
+    if chapter_parity_path is not None and Path(chapter_parity_path).exists():
+        cp_df = pd.read_csv(chapter_parity_path)
+        for _, cr in cp_df[(cp_df["status"] == "DRIFT_GE_2") & (cp_df["delta"] >= 2)].iterrows():
+            drift_cells.add((str(cr["exam_cycle"]), str(cr["eduteria_chapter_tag"])))
+
+    active["in_drift_ge_2_chapter"] = [
+        (str(r["exam_cycle"]), str(r.get("eduteria_chapter_tag", ""))) in drift_cells
+        for _, r in active.iterrows()
+    ]
+
+    conflict_mask = (active["agreement_level"] == "CONFLICT") | (active["agreement_type_3src"] == "3-WAY SPLIT") | active["is_confident_label_error"]
+    flag_mask = (active["confidence_margin"] < margin_threshold) | (active["ca_rule_conflict"].astype(bool)) | conflict_mask | active["in_drift_ge_2_chapter"]
     queued = active[flag_mask].copy()
+    # Rank Confident Learning errors & 3-WAY SPLIT / CONFLICT at the very top, then DRIFT_GE_2 chapter cells
+    queued["_is_cl_err"] = queued["is_confident_label_error"].astype(int)
+    queued["_is_conflict_prio"] = ((queued["agreement_level"] == "CONFLICT") | (queued["agreement_type_3src"] == "3-WAY SPLIT")).astype(int)
+    queued["_is_ch_drift"] = queued["in_drift_ge_2_chapter"].astype(int)
+    queued = queued.sort_values(
+        by=["_is_cl_err", "_is_conflict_prio", "_is_ch_drift", "label_quality_score", "booklet_corroborated", "confidence_margin", "exam_cycle", "q_num"],
+        ascending=[False, False, False, True, True, True, True, True],
+    )
 
     export_df = pd.DataFrame({
         "exam_cycle": queued["exam_cycle"],
@@ -37,6 +84,15 @@ def export_manual_review_queue(
         "predicted_subtopic_id": queued["subtopic_id"],
         "confidence_margin": queued["confidence_margin"],
         "ca_rule_conflict": queued["ca_rule_conflict"],
+        "agreement_level": queued["agreement_level"],
+        "agreement_type_3src": queued["agreement_type_3src"],
+        "label_quality_score": queued["label_quality_score"],
+        "is_confident_label_error": queued["is_confident_label_error"],
+        "consensus_verified": queued["consensus_verified"],
+        "booklet_corroborated": queued["booklet_corroborated"],
+        "booklet_pdf": queued["booklet_pdf"],
+        "booklet_page": queued["booklet_page"],
+        "booklet_unit": queued["booklet_unit"],
         "verified_subject_id": "",
         "verified_unit_id": "",
         "verified_subtopic_id": "",
@@ -139,7 +195,12 @@ def export_recent_papers_review_queue(
         r"operation\s+\w+|yojana|mission\s+\w+|championship|brand ambassador|chief justice|appointed)\b",
         re.I,
     )
-    hist_veto_re = re.compile(r"\b(?:1[5-9]\d{2}|harappa|ashoka|akbar|mughal|gandhi|champaran|1857|1947|article\s+\d+)\b", re.I)
+    hist_veto_re = re.compile(
+        r"\b(?:1[5-9]\d{2}|harappa|ashoka|akbar|mughal|gandhi|champaran|1857|1947|article\s+\d+|"
+        r"ramkrishna\s+mission|ramakrishna\s+mission|cripps\s+mission|cabinet\s+mission|"
+        r"strachey\s+commission|hunter\s+commission|simon\s+commission|sadler\s+commission|raleigh\s+commission)\b",
+        re.I,
+    )
 
     low_conf_mask = active["confidence_margin"] < margin_threshold
     is_static = ~active["is_current_affairs"].astype(bool)

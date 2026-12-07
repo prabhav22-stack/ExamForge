@@ -1,0 +1,78 @@
+{
+  "decision_regret_by_paper": {
+    "70th_reexam": {
+      "oracle_net_marks": 88.16,
+      "models": {
+        "Engine_NestedStack": {
+          "realized_net_marks": 83.5,
+          "oracle_regret_marks": 4.66,
+          "top15_captured_qs": 65.0
+        },
+        "CumMean": {
+          "realized_net_marks": 81.8,
+          "oracle_regret_marks": 6.35,
+          "top15_captured_qs": 59.0
+        },
+        "EWMA_0.75": {
+          "realized_net_marks": 82.12,
+          "oracle_regret_marks": 6.04,
+          "top15_captured_qs": 63.0
+        },
+        "SubjectBalanced_Uniform": {
+          "realized_net_marks": 83.03,
+          "oracle_regret_marks": 5.13,
+          "top15_captured_qs": 66.0
+        },
+        "EduTeria_Only": {
+          "realized_net_marks": 79.09,
+          "oracle_regret_marks": 9.06,
+          "top15_captured_qs": 59.0
+        }
+      }
+    },
+    "71st": {
+      "oracle_net_marks": 84.93,
+      "models": {
+        "Engine_NestedStack": {
+          "realized_net_marks": 80.0,
+          "oracle_regret_marks": 4.93,
+          "top15_captured_qs": 69.0
+        },
+        "CumMean": {
+          "realized_net_marks": 81.15,
+          "oracle_regret_marks": 3.78,
+          "top15_captured_qs": 64.0
+        },
+        "EWMA_0.75": {
+          "realized_net_marks": 81.25,
+          "oracle_regret_marks": 3.67,
+          "top15_captured_qs": 70.0
+        },
+        "SubjectBalanced_Uniform": {
+          "realized_net_marks": 78.16,
+          "oracle_regret_marks": 6.77,
+          "top15_captured_qs": 61.0
+        },
+        "EduTeria_Only": {
+          "realized_net_marks": 79.1,
+          "oracle_regret_marks": 5.83,
+          "top15_captured_qs": 61.0
+        }
+      }
+    }
+  },
+  "label_perturbation_stress": {
+    "flip_5pct": {
+      "n_flipped_questions": 54,
+      "unit_l1_forecast_shift": 5.312,
+      "realized_71st_net_marks": 80.38,
+      "net_regret_vs_unperturbed": -0.38
+    },
+    "flip_15pct": {
+      "n_flipped_questions": 148,
+      "unit_l1_forecast_shift": 6.75,
+      "realized_71st_net_marks": 80.06,
+      "net_regret_vs_unperturbed": -0.06
+    }
+  }
+}

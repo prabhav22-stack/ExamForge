@@ -61,6 +61,17 @@ class BiharContextTagger:
         district_hits = self._matches(full_low, self.districts)
         matched_terms.extend(district_hits)
 
+        # WP24.2: Trans-boundary river guard for national Geography questions without Bihar scope
+        transboundary_rivers = {"son river", "sone river", "damodar", "ghaghara", "gandak", "karmanasa"}
+        if (
+            primary_subject_id == "GEOGRAPHY"
+            and not district_hits
+            and "bihar" not in full_low
+            and set(matched_terms).issubset(transboundary_rivers)
+        ):
+            matched_terms = []
+            dim_scores = {}
+
         is_bihar = bool(dim_scores or district_hits or primary_subject_id == "BIHAR_SPECIAL")
 
         if not is_bihar:

@@ -2,16 +2,16 @@
 
 **Target Examination:** 72nd BPSC Combined Competitive Examination (CCE) Prelims  
 **Tentative Exam Date:** `2027-01-17`  
-**Architecture:** 100% Deterministic, Zero-LLM, Assumption-Free Cleanroom Engine (`seed=42`)
+**Architecture:** Zero-LLM Deterministic Runtime Core (`seed=42`; 127 historical PYQ overrides promoted via offline Groq-assisted / human audit in `verified_labels.csv`)
 
 ---
 
 ## 1. Non-Negotiable Architectural Invariants
 
-1. **Strictly Zero LLMs:** Zero external inference SDKs, prompts, or API keys. All bilingual PDF parsing, exam-date-anchored Current Affairs detection, BM25 + TF-IDF classification, Bihar gazetteer tagging, structural archetype detection, and LSA concept clustering run 100% locally and deterministically.
-2. **Dynamic Schema (No Fixed Subject/Unit Counts):** All subjects, units, and subtopics are loaded dynamically from SHA-256-verified CSVs in `data/registry/` (`registry_manifest.json`).
-3. **Assumption-Free Score Maximization Objective:** Optimizes total achievable marks toward 150 under $M(S) = \sum_{u \in S} Q_u$ across the unconstrained trajectory $k = 1 \dots |\mathcal{U}|$ (expected-yield, worst-case historical MILP, and tail-risk CVaR-10% MILP). Verified official cutoffs in `data/registry/official_cutoffs.csv` serve strictly as milestone goalposts, never as a stopping ceiling.
-4. **Zero Data Leakage & JSON-to-PDF Parity:** Chronological rolling-origin walk-forward validation (`M01–M08`) selects the production model strictly out of sample. All Streamlit tables, Markdown exports, and ReportLab PDFs render exclusively from `data/processed/72ND_BPSC_FORECAST_MASTER.json`.
+1. **Zero-LLM Runtime Core & Offline Audit:** Zero external inference SDKs, prompts, or API keys in `core/`, `scripts/`, or `app.py`. Classification runs 3 active tiers (verified overrides + regex routers + BM25/TF-IDF/Entity/Booklet; Tier 4 `LinearSVC` dormant below `loeo_min_labeled=250`). `127` historical PYQ overrides were curated via offline Groq-assisted / human-promoted audit (`tools/groq_label_auditor.py`).
+2. **Dynamic Schema & Dual SHA-256 Locks:** All subjects, units, and subtopics load dynamically from SHA-256-verified CSVs/YAMLs in `data/registry/` (`registry_manifest.json`), with secondary input locking in `data/processed/inputs_manifest.json`.
+3. **Nested Bayesian Stacking & Exploratory Subtopics:** Cycle-grouped rolling-origin CV (`N_eff_unweighted=6.0`, `4` evaluation cycle groups) fits strictly nested out-of-sample `M_STACK` weights; 134-subtopic ranking is exploratory (`OOS Top-10 ~18%`) and cold-start net marks are prior-conditional until `>=2` mock logs are added.
+4. **Exhaustive 5-Stage Parity Gate:** All Streamlit tabs, Markdown dossiers, CSVs, and byte-identical ReportLab PDFs render exclusively from `data/processed/72ND_BPSC_FORECAST_MASTER.json`.
 
 ---
 
@@ -36,7 +36,7 @@ python scripts/verify_parity.py
 # Run full pytest cleanroom suite
 python -m pytest tests/ -v
 
-# Launch interactive 4-tab portal
+# Launch interactive 6-tab portal
 streamlit run app.py
 ```
 
@@ -55,5 +55,5 @@ streamlit run app.py
 - `core/preparation/` — Empirical CA lookback window (`2027-01-17`-anchored) & data-derived unit briefs
 - `core/reporting/pdf_builder.py` — ReportLab `NumberedCanvas` PDF report generator
 - `outputs/` — Generated PDF, Markdown summary, `ca_audit_report.md`, `taxonomy_gap_report.md`, and `manual_review_queue.csv`
-- `app.py` — Lean 4-tab Streamlit portal
-- `tests/` — 12 automated cleanroom verification tests
+- `app.py` — 6-tab Streamlit intelligence portal (`core/reporting/portal_loaders.py`)
+- `tests/` — Automated cleanroom, statistical, and WP22–WP28 audit verification tests

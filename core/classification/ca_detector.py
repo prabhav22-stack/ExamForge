@@ -275,13 +275,26 @@ class CurrentAffairsDetector:
         anniv_hits = self._match_cues(full_low, self.anniv_cues)
         contemp_anchor_hits = self._match_cues(full_low, self.contemp_anchors)
 
+        # WP24.2: Timeless Definition Veto (static definitional framing without recent year or budget/recency anchor)
+        timeless_def_re = re.compile(
+            r"\b(?:implies\s+that|is\s+defined\s+as|refers\s+to|means\b|is\s+known\s+as|seen\s+in\s+the\s+news\s+in\s+the\s+context\s+of)\b",
+            re.I,
+        )
+        explicit_temporal_re = re.compile(
+            r"\b(?:recently|union\s+budget\s+202\d|bihar\s+budget\s+202\d|economic\s+survey\s+202\d)\b",
+            re.I,
+        )
+        is_timeless_def = bool(timeless_def_re.search(stem_low)) and not sig1["signal_recent_year"] and not explicit_temporal_re.search(full_low)
+
         veto_reasons: List[str] = []
         if is_quant:
             veto_reasons.append("QUANT_REASONING")
         if sci_hits and not sig1["signal_recent_year"] and not any(k in full_low for k in ["isro", "nasa", "mission", "nobel", "launched", "rafale", "akashteer", "trailblazer"]):
             veto_reasons.append("SCIENCE_TEXTBOOK")
-        if eco_hits and not sig1["signal_recent_year"] and not sig3_budget and not yearless_hits and not wp21_dateless_hit:
+        if (eco_hits or is_timeless_def) and not sig1["signal_recent_year"] and not sig3_budget and not yearless_hits and not wp21_dateless_hit:
             veto_reasons.append("ECONOMY_STATIC_THEORY")
+        if is_timeless_def and "ECONOMY_STATIC_THEORY" not in veto_reasons:
+            veto_reasons.append("TIMELESS_DEFINITION")
         if hist_hits and not (sig1["signal_recent_year"] and anniv_hits) and not wp21_dateless_hit:
             veto_reasons.append("HISTORICAL_ENTITY")
         if sig1["all_old_years"] and not sig2 and not sig3_budget:
@@ -311,7 +324,7 @@ class CurrentAffairsDetector:
         hard_veto_conflict = bool({"SCIENCE_TEXTBOOK", "HISTORICAL_ENTITY"} & set(veto_reasons))
         conflict_flag = bool((sig1["signal_recent_year"] or bool(news_hits)) and hard_veto_conflict)
 
-        if sig3_budget and not is_quant and "HISTORICAL_ENTITY" not in veto_reasons and "ECONOMY_STATIC_THEORY" not in veto_reasons:
+        if sig3_budget and not is_quant and "HISTORICAL_ENTITY" not in veto_reasons and "ECONOMY_STATIC_THEORY" not in veto_reasons and "TIMELESS_DEFINITION" not in veto_reasons:
             is_ca = True
             temporality_class = "BUDGET_SURVEY_DATA"
         elif veto_static:

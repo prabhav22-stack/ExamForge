@@ -1,0 +1,176 @@
+{
+  "booklets_dir": "D:\\Stuff\\ExamForge\\Prelims revision booklets",
+  "total_booklets": 8,
+  "total_chunks": 863,
+  "total_pyq_anchors": 1490,
+  "booklets": [
+    {
+      "booklet_id": "GEOGRAPHY_QRB",
+      "pdf_name": "6.72nd BPSC Geography Prelims QRB (English).pdf",
+      "total_pdf_pages": 165,
+      "bytes": 53148267,
+      "sha256": "8a6455553813e602fd01e514a8f5ce28f205050ecb400fef27b9a290cb248d9c",
+      "page_accounting": {
+        "INDEXED": 156,
+        "FRONT_MATTER": 4,
+        "TOC": 2,
+        "PROMO": 1,
+        "PYQ_SECTION": 0,
+        "EMPTY": 2
+      },
+      "font_audit": {
+        "pdf_name": "6.72nd BPSC Geography Prelims QRB (English).pdf",
+        "total_unique_fonts_sampled": 25,
+        "has_corrupted_hindi_fonts": false,
+        "flagged_fonts": []
+      }
+    },
+    {
+      "booklet_id": "BIHAR_SPECIAL_QRB",
+      "pdf_name": "7.72nd BPSC Bihar Special Prelims QRB (English).pdf",
+      "total_pdf_pages": 155,
+      "bytes": 57557438,
+      "sha256": "2025d35bc86dae9a5c6c2941aa34241361541ea9fc96e806b34c7dd19f66a10b",
+      "page_accounting": {
+        "INDEXED": 128,
+        "FRONT_MATTER": 4,
+        "TOC": 2,
+        "PROMO": 1,
+        "PYQ_SECTION": 18,
+        "EMPTY": 2
+      },
+      "font_audit": {
+        "pdf_name": "7.72nd BPSC Bihar Special Prelims QRB (English).pdf",
+        "total_unique_fonts_sampled": 24,
+        "has_corrupted_hindi_fonts": false,
+        "flagged_fonts": []
+      }
+    },
+    {
+      "booklet_id": "ANCIENT_UDAAN",
+      "pdf_name": "72nd BPSC UDAAN - Ancient (English).pdf",
+      "total_pdf_pages": 116,
+      "bytes": 11223535,
+      "sha256": "359a928e094c272987055c0ae9604f6efe90369209707777fe771f42f073e9f2",
+      "page_accounting": {
+        "INDEXED": 107,
+        "FRONT_MATTER": 5,
+        "TOC": 2,
+        "PROMO": 1,
+        "PYQ_SECTION": 0,
+        "EMPTY": 1
+      },
+      "font_audit": {
+        "pdf_name": "72nd BPSC UDAAN - Ancient (English).pdf",
+        "total_unique_fonts_sampled": 25,
+        "has_corrupted_hindi_fonts": false,
+        "flagged_fonts": []
+      }
+    },
+    {
+      "booklet_id": "GENERAL_SCIENCE_UDAAN",
+      "pdf_name": "72nd BPSC UDAAN - General Science (English).pdf",
+      "total_pdf_pages": 138,
+      "bytes": 11484802,
+      "sha256": "c616dfabb78888460a8222c0ebb27869d5c49289a45048bac0680dba4be02506",
+      "page_accounting": {
+        "INDEXED": 127,
+        "FRONT_MATTER": 5,
+        "TOC": 4,
+        "PROMO": 1,
+        "PYQ_SECTION": 0,
+        "EMPTY": 1
+      },
+      "font_audit": {
+        "pdf_name": "72nd BPSC UDAAN - General Science (English).pdf",
+        "total_unique_fonts_sampled": 27,
+        "has_corrupted_hindi_fonts": false,
+        "flagged_fonts": []
+      }
+    },
+    {
+      "booklet_id": "MEDIEVAL_UDAAN",
+      "pdf_name": "72nd BPSC UDAAN - Medieval (English).pdf",
+      "total_pdf_pages": 73,
+      "bytes": 9129836,
+      "sha256": "1bd58402c62ce04e9049c79ec94c71282360ac25e93f0b11ebd9a0d16d15f32f",
+      "page_accounting": {
+        "INDEXED": 64,
+        "FRONT_MATTER": 6,
+        "TOC": 1,
+        "PROMO": 1,
+        "PYQ_SECTION": 0,
+        "EMPTY": 1
+      },
+      "font_audit": {
+        "pdf_name": "72nd BPSC UDAAN - Medieval (English).pdf",
+        "total_unique_fonts_sampled": 27,
+        "has_corrupted_hindi_fonts": false,
+        "flagged_fonts": []
+      }
+    },
+    {
+      "booklet_id": "POLITY_UDAAN",
+      "pdf_name": "72nd BPSC UDAAN - Polity (English).pdf",
+      "total_pdf_pages": 161,
+      "bytes": 10188636,
+      "sha256": "e58eef43ea34a9b838a174368405fe30a0e9d44ac874404d864e0e92f773d63b",
+      "page_accounting": {
+        "INDEXED": 150,
+        "FRONT_MATTER": 5,
+        "TOC": 4,
+        "PROMO": 1,
+        "PYQ_SECTION": 0,
+        "EMPTY": 1
+      },
+      "font_audit": {
+        "pdf_name": "72nd BPSC UDAAN - Polity (English).pdf",
+        "total_unique_fonts_sampled": 25,
+        "has_corrupted_hindi_fonts": false,
+        "flagged_fonts": []
+      }
+    },
+    {
+      "booklet_id": "MODERN_UDAAN",
+      "pdf_name": "72nd BPSC UDAAN- Modern (English).pdf",
+      "total_pdf_pages": 150,
+      "bytes": 10041457,
+      "sha256": "1330fa25aaf01227ae8afa79339af0b8d5d498a8683b76c9c4f627b7ec26fd88",
+      "page_accounting": {
+        "INDEXED": 141,
+        "FRONT_MATTER": 5,
+        "TOC": 2,
+        "PROMO": 1,
+        "PYQ_SECTION": 0,
+        "EMPTY": 1
+      },
+      "font_audit": {
+        "pdf_name": "72nd BPSC UDAAN- Modern (English).pdf",
+        "total_unique_fonts_sampled": 26,
+        "has_corrupted_hindi_fonts": false,
+        "flagged_fonts": []
+      }
+    },
+    {
+      "booklet_id": "ECONOMY_QRB",
+      "pdf_name": "8.72nd BPSC Economy Prelims QRB (English).pdf",
+      "total_pdf_pages": 171,
+      "bytes": 52775463,
+      "sha256": "58ead998460887f8fea9d40e61bb60898f9dc419abc0130f12c8eba022098121",
+      "page_accounting": {
+        "INDEXED": 162,
+        "FRONT_MATTER": 4,
+        "TOC": 2,
+        "PROMO": 1,
+        "PYQ_SECTION": 0,
+        "EMPTY": 2
+      },
+      "font_audit": {
+        "pdf_name": "8.72nd BPSC Economy Prelims QRB (English).pdf",
+        "total_unique_fonts_sampled": 23,
+        "has_corrupted_hindi_fonts": false,
+        "flagged_fonts": []
+      }
+    }
+  ]
+}

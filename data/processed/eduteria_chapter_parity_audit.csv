@@ -1,0 +1,841 @@
+exam_cycle,section,eduteria_chapter_tag,engine_count,eduteria_count,delta,abs_delta,status
+66th,Modern India,Arrival of European trading companies in India,1,1,0,0,EXACT
+66th,Modern India,"Acts, British colonial policies political, economic, administrative)",2,3,-1,1,WITHIN_1
+66th,Modern India,Tribal/Peasant Movements,7,2,5,5,DRIFT_GE_2
+66th,Modern India,Socio-religious reform movements,0,1,-1,1,WITHIN_1
+66th,Modern India,Revolt of 1857,2,1,1,1,WITHIN_1
+66th,Modern India,Revolutionary activities,2,2,0,0,EXACT
+66th,Modern India,Indian National Movement,4,6,-2,2,DRIFT_GE_2
+66th,Modern India,Governor General and their works,1,0,1,1,WITHIN_1
+66th,Modern India,Congress Session,1,0,1,1,WITHIN_1
+66th,Modern India,Various Institutions/ Organisations,2,1,1,1,WITHIN_1
+66th,Modern India,"Magazines, Newspapers, Books",0,0,0,0,EXACT
+66th,Modern India,Important personalities and related facts,4,0,4,4,DRIFT_GE_2
+66th,Modern India,Miscellaneous,0,0,0,0,EXACT
+66th,Medieval India,Slave Dynasty,1,1,0,0,EXACT
+66th,Medieval India,Khilji dynasty,0,0,0,0,EXACT
+66th,Medieval India,Tughlaq Dynasty,0,0,0,0,EXACT
+66th,Medieval India,Sayyid dynasty,0,0,0,0,EXACT
+66th,Medieval India,Lodhi dynasty,0,0,0,0,EXACT
+66th,Medieval India,Mughal Era,1,2,-1,1,WITHIN_1
+66th,Medieval India,Maratha Empire,0,0,0,0,EXACT
+66th,Medieval India,History of South India,1,1,0,0,EXACT
+66th,Medieval India,Bhakti movement / Sufi movement,0,0,0,0,EXACT
+66th,Medieval India,Medieval writers and their books/works,0,0,0,0,EXACT
+66th,Medieval India,Medieval Architecture and related Personalities,1,0,1,1,WITHIN_1
+66th,Ancient India,Indus Valley Civilization / Harappan Civilization,3,1,2,2,DRIFT_GE_2
+66th,Ancient India,Vedic Period,0,1,-1,1,WITHIN_1
+66th,Ancient India,Mahajanapada Period,1,0,1,1,WITHIN_1
+66th,Ancient India,Buddhism and Jainism,1,2,-1,1,WITHIN_1
+66th,Ancient India,Mauryan Period,0,0,0,0,EXACT
+66th,Ancient India,Post-Mauryan period,0,0,0,0,EXACT
+66th,Ancient India,Gupta period,0,0,0,0,EXACT
+66th,Ancient India,Post-Gupta period,0,0,0,0,EXACT
+66th,Ancient India,Miscellaneous,0,0,0,0,EXACT
+66th,Indian Constitution and Polity,Preamble,1,0,1,1,WITHIN_1
+66th,Indian Constitution and Polity,Main features and sources of the Indian Constitution,0,2,-2,2,DRIFT_GE_2
+66th,Indian Constitution and Polity,Union and Its Territory,0,0,0,0,EXACT
+66th,Indian Constitution and Polity,Fundamental Rights,0,0,0,0,EXACT
+66th,Indian Constitution and Polity,Fundamental Duties,0,0,0,0,EXACT
+66th,Indian Constitution and Polity,Directive Principles of State Policy,0,0,0,0,EXACT
+66th,Indian Constitution and Polity,Executive,1,0,1,1,WITHIN_1
+66th,Indian Constitution and Polity,Legislature,1,0,1,1,WITHIN_1
+66th,Indian Constitution and Polity,Judiciary,0,1,-1,1,WITHIN_1
+66th,Indian Constitution and Polity,Centre-State Relations,1,0,1,1,WITHIN_1
+66th,Indian Constitution and Polity,Panchayati Raj,3,2,1,1,WITHIN_1
+66th,Indian Constitution and Polity,Constitutional Bodies,1,0,1,1,WITHIN_1
+66th,Indian Constitution and Polity,Extra-constitutional bodies,0,0,0,0,EXACT
+66th,Indian Constitution and Polity,"Important Articles, Schedules and Constitutional Amendments of the Indian Constitution",0,1,-1,1,WITHIN_1
+66th,Indian Constitution and Polity,Elections and political parties,0,0,0,0,EXACT
+66th,Bihar Special,History of Bihar,16,12,4,4,DRIFT_GE_2
+66th,Bihar Special,Geography of Bihar,5,5,0,0,EXACT
+66th,Bihar Special,Polity of Bihar,1,0,1,1,WITHIN_1
+66th,Bihar Special,Census of Bihar,0,0,0,0,EXACT
+66th,Bihar Special,Bihar Current Affairs,5,6,-1,1,WITHIN_1
+66th,Bihar Special,Bihar Economic Survey and Budget,1,2,-1,1,WITHIN_1
+66th,Indian Economy,"Planning in India - Five Year Plans, Planning Commission, Niti Aayog",1,0,1,1,WITHIN_1
+66th,Indian Economy,Money and Banking,3,0,3,3,DRIFT_GE_2
+66th,Indian Economy,National income,1,0,1,1,WITHIN_1
+66th,Indian Economy,Indian Agriculture and Industry,2,0,2,2,DRIFT_GE_2
+66th,Indian Economy,Public Finance,1,0,1,1,WITHIN_1
+66th,Indian Economy,Poverty and unemployment,0,0,0,0,EXACT
+66th,Indian Economy,Government schemes and programmes,0,2,-2,2,DRIFT_GE_2
+66th,Indian Economy,Economic Survey and Budget,2,3,-1,1,WITHIN_1
+66th,Indian Economy,"Foreign Sector - Global Organisation, Trade, Balance of Payments",0,2,-2,2,DRIFT_GE_2
+66th,Indian Economy,Miscellaneous,0,0,0,0,EXACT
+66th,Geography of India and the World,Climate and Soil,0,0,0,0,EXACT
+66th,Geography of India and the World,"Plateaus, Mountains, Plain & Passes",0,1,-1,1,WITHIN_1
+66th,Geography of India and the World,"Rivers, Towns, Dams and lakes",2,1,1,1,WITHIN_1
+66th,Geography of India and the World,Agriculture,0,1,-1,1,WITHIN_1
+66th,Geography of India and the World,Mineral Resources,1,2,-1,1,WITHIN_1
+66th,Geography of India and the World,Forest Resources / Wildlife,1,1,0,0,EXACT
+66th,Geography of India and the World,Islands/ Continents/ Oceans/ Deserts/straits and Isthmus,0,2,-2,2,DRIFT_GE_2
+66th,Geography of India and the World,Census,5,1,4,4,DRIFT_GE_2
+66th,Geography of India and the World,Tribes,0,1,-1,1,WITHIN_1
+66th,Geography of India and the World,Country/ Capital,0,0,0,0,EXACT
+66th,Geography of India and the World,Geomorphology / Geographic Structure,0,0,0,0,EXACT
+66th,Geography of India and the World,Infrastructure/Energy Resources,1,0,1,1,WITHIN_1
+66th,Geography of India and the World,Industry,0,0,0,0,EXACT
+66th,Geography of India and the World,Ports/Transport,1,0,1,1,WITHIN_1
+66th,Geography of India and the World,Solar System,0,0,0,0,EXACT
+66th,Geography of India and the World,Environment,0,0,0,0,EXACT
+66th,Physics,Units and Dimensions,1,2,-1,1,WITHIN_1
+66th,Physics,Motion,3,0,3,3,DRIFT_GE_2
+66th,Physics,Sound,0,0,0,0,EXACT
+66th,Physics,Heat and Energy,1,1,0,0,EXACT
+66th,Physics,Light,2,1,1,1,WITHIN_1
+66th,Physics,Electricity and Radioactivity,4,3,1,1,WITHIN_1
+66th,Physics,"Important Principles, Important instruments and their functions",0,0,0,0,EXACT
+66th,Chemistry,Atomic structure,2,0,2,2,DRIFT_GE_2
+66th,Chemistry,States of matter,1,1,0,0,EXACT
+66th,Chemistry,Carbon and its allotropes,1,1,0,0,EXACT
+66th,Chemistry,Metal,1,1,0,0,EXACT
+66th,Chemistry,Non-metal,0,0,0,0,EXACT
+66th,Chemistry,Alloys,0,0,0,0,EXACT
+66th,Chemistry,"Acids, Bases, Salts",2,1,1,1,WITHIN_1
+66th,Chemistry,Important chemical compounds and their uses,1,3,-2,2,DRIFT_GE_2
+66th,Chemistry,Environmental Pollution,0,1,-1,1,WITHIN_1
+66th,Chemistry,Chemical Reaction,0,0,0,0,EXACT
+66th,Biology,Classification of Animals and Plants,3,3,0,0,EXACT
+66th,Biology,Cell,0,0,0,0,EXACT
+66th,Biology,Blood circulation system,0,0,0,0,EXACT
+66th,Biology,Digestive System,0,1,-1,1,WITHIN_1
+66th,Biology,Nervous System,0,0,0,0,EXACT
+66th,Biology,Genetics,0,0,0,0,EXACT
+66th,Biology,"Nutrition - Vitamins, Minerals, Carbohydrates, Fats, Proteins etc",5,5,0,0,EXACT
+66th,Biology,Diseases and their causes,0,2,-2,2,DRIFT_GE_2
+66th,Biology,Hormones and Enzymes,2,2,0,0,EXACT
+66th,Biology,Miscellaneous,0,0,0,0,EXACT
+66th,Current Affairs,"Important national and international events - social, economic, political",3,15,-12,12,DRIFT_GE_2
+66th,Current Affairs,Key Appointments - National & International,3,5,-2,2,DRIFT_GE_2
+66th,Current Affairs,National and International Awards and Honours,5,3,2,2,DRIFT_GE_2
+66th,Current Affairs,Index/Report,2,2,0,0,EXACT
+66th,Current Affairs,"Schemes, Programmes and Policies",6,5,1,1,WITHIN_1
+66th,Current Affairs,Military exercises,0,0,0,0,EXACT
+66th,Current Affairs,Sports Events,3,3,0,0,EXACT
+66th,Current Affairs,App/Portal,1,1,0,0,EXACT
+66th,Current Affairs,Important days and their themes,0,0,0,0,EXACT
+66th,Current Affairs,Important books and their authors,0,0,0,0,EXACT
+66th,Current Affairs,Important National and International Meetings and Conferences,2,3,-1,1,WITHIN_1
+66th,Current Affairs,"Important Space Missions, Defence System development Program",3,0,3,3,DRIFT_GE_2
+66th,Current Affairs,Miscellaneous,0,0,0,0,EXACT
+67th_reexam,Modern India,Arrival of European trading companies in India,1,0,1,1,WITHIN_1
+67th_reexam,Modern India,"Acts, British colonial policies political, economic, administrative)",1,0,1,1,WITHIN_1
+67th_reexam,Modern India,Tribal/Peasant Movements,3,1,2,2,DRIFT_GE_2
+67th_reexam,Modern India,Socio-religious reform movements,0,0,0,0,EXACT
+67th_reexam,Modern India,Revolt of 1857,1,1,0,0,EXACT
+67th_reexam,Modern India,Revolutionary activities,3,3,0,0,EXACT
+67th_reexam,Modern India,Indian National Movement,7,8,-1,1,WITHIN_1
+67th_reexam,Modern India,Governor General and their works,1,3,-2,2,DRIFT_GE_2
+67th_reexam,Modern India,Congress Session,0,1,-1,1,WITHIN_1
+67th_reexam,Modern India,Various Institutions/ Organisations,1,1,0,0,EXACT
+67th_reexam,Modern India,"Magazines, Newspapers, Books",0,0,0,0,EXACT
+67th_reexam,Modern India,Important personalities and related facts,4,0,4,4,DRIFT_GE_2
+67th_reexam,Modern India,Miscellaneous,0,0,0,0,EXACT
+67th_reexam,Medieval India,Slave Dynasty,2,3,-1,1,WITHIN_1
+67th_reexam,Medieval India,Khilji dynasty,2,0,2,2,DRIFT_GE_2
+67th_reexam,Medieval India,Tughlaq Dynasty,0,0,0,0,EXACT
+67th_reexam,Medieval India,Sayyid dynasty,0,0,0,0,EXACT
+67th_reexam,Medieval India,Lodhi dynasty,0,0,0,0,EXACT
+67th_reexam,Medieval India,Mughal Era,1,1,0,0,EXACT
+67th_reexam,Medieval India,Maratha Empire,0,0,0,0,EXACT
+67th_reexam,Medieval India,History of South India,1,0,1,1,WITHIN_1
+67th_reexam,Medieval India,Bhakti movement / Sufi movement,0,0,0,0,EXACT
+67th_reexam,Medieval India,Medieval writers and their books/works,0,0,0,0,EXACT
+67th_reexam,Medieval India,Medieval Architecture and related Personalities,0,0,0,0,EXACT
+67th_reexam,Ancient India,Indus Valley Civilization / Harappan Civilization,0,0,0,0,EXACT
+67th_reexam,Ancient India,Vedic Period,0,0,0,0,EXACT
+67th_reexam,Ancient India,Mahajanapada Period,1,1,0,0,EXACT
+67th_reexam,Ancient India,Buddhism and Jainism,1,1,0,0,EXACT
+67th_reexam,Ancient India,Mauryan Period,0,0,0,0,EXACT
+67th_reexam,Ancient India,Post-Mauryan period,1,0,1,1,WITHIN_1
+67th_reexam,Ancient India,Gupta period,1,1,0,0,EXACT
+67th_reexam,Ancient India,Post-Gupta period,0,2,-2,2,DRIFT_GE_2
+67th_reexam,Ancient India,Miscellaneous,0,0,0,0,EXACT
+67th_reexam,Indian Constitution and Polity,Preamble,3,1,2,2,DRIFT_GE_2
+67th_reexam,Indian Constitution and Polity,Main features and sources of the Indian Constitution,1,0,1,1,WITHIN_1
+67th_reexam,Indian Constitution and Polity,Union and Its Territory,1,0,1,1,WITHIN_1
+67th_reexam,Indian Constitution and Polity,Fundamental Rights,0,0,0,0,EXACT
+67th_reexam,Indian Constitution and Polity,Fundamental Duties,0,0,0,0,EXACT
+67th_reexam,Indian Constitution and Polity,Directive Principles of State Policy,0,0,0,0,EXACT
+67th_reexam,Indian Constitution and Polity,Executive,3,2,1,1,WITHIN_1
+67th_reexam,Indian Constitution and Polity,Legislature,2,2,0,0,EXACT
+67th_reexam,Indian Constitution and Polity,Judiciary,2,1,1,1,WITHIN_1
+67th_reexam,Indian Constitution and Polity,Centre-State Relations,2,1,1,1,WITHIN_1
+67th_reexam,Indian Constitution and Polity,Panchayati Raj,2,2,0,0,EXACT
+67th_reexam,Indian Constitution and Polity,Constitutional Bodies,1,0,1,1,WITHIN_1
+67th_reexam,Indian Constitution and Polity,Extra-constitutional bodies,0,0,0,0,EXACT
+67th_reexam,Indian Constitution and Polity,"Important Articles, Schedules and Constitutional Amendments of the Indian Constitution",0,0,0,0,EXACT
+67th_reexam,Indian Constitution and Polity,Elections and political parties,0,1,-1,1,WITHIN_1
+67th_reexam,Bihar Special,History of Bihar,13,6,7,7,DRIFT_GE_2
+67th_reexam,Bihar Special,Geography of Bihar,10,6,4,4,DRIFT_GE_2
+67th_reexam,Bihar Special,Polity of Bihar,3,0,3,3,DRIFT_GE_2
+67th_reexam,Bihar Special,Census of Bihar,1,3,-2,2,DRIFT_GE_2
+67th_reexam,Bihar Special,Bihar Current Affairs,6,7,-1,1,WITHIN_1
+67th_reexam,Bihar Special,Bihar Economic Survey and Budget,4,3,1,1,WITHIN_1
+67th_reexam,Indian Economy,"Planning in India - Five Year Plans, Planning Commission, Niti Aayog",1,1,0,0,EXACT
+67th_reexam,Indian Economy,Money and Banking,1,1,0,0,EXACT
+67th_reexam,Indian Economy,National income,0,1,-1,1,WITHIN_1
+67th_reexam,Indian Economy,Indian Agriculture and Industry,1,0,1,1,WITHIN_1
+67th_reexam,Indian Economy,Public Finance,1,0,1,1,WITHIN_1
+67th_reexam,Indian Economy,Poverty and unemployment,2,1,1,1,WITHIN_1
+67th_reexam,Indian Economy,Government schemes and programmes,0,0,0,0,EXACT
+67th_reexam,Indian Economy,Economic Survey and Budget,6,2,4,4,DRIFT_GE_2
+67th_reexam,Indian Economy,"Foreign Sector - Global Organisation, Trade, Balance of Payments",1,0,1,1,WITHIN_1
+67th_reexam,Indian Economy,Miscellaneous,0,0,0,0,EXACT
+67th_reexam,Geography of India and the World,Climate and Soil,0,3,-3,3,DRIFT_GE_2
+67th_reexam,Geography of India and the World,"Plateaus, Mountains, Plain & Passes",3,0,3,3,DRIFT_GE_2
+67th_reexam,Geography of India and the World,"Rivers, Towns, Dams and lakes",0,0,0,0,EXACT
+67th_reexam,Geography of India and the World,Agriculture,0,0,0,0,EXACT
+67th_reexam,Geography of India and the World,Mineral Resources,2,2,0,0,EXACT
+67th_reexam,Geography of India and the World,Forest Resources / Wildlife,0,0,0,0,EXACT
+67th_reexam,Geography of India and the World,Islands/ Continents/ Oceans/ Deserts/straits and Isthmus,1,1,0,0,EXACT
+67th_reexam,Geography of India and the World,Census,1,1,0,0,EXACT
+67th_reexam,Geography of India and the World,Tribes,1,0,1,1,WITHIN_1
+67th_reexam,Geography of India and the World,Country/ Capital,1,0,1,1,WITHIN_1
+67th_reexam,Geography of India and the World,Geomorphology / Geographic Structure,3,2,1,1,WITHIN_1
+67th_reexam,Geography of India and the World,Infrastructure/Energy Resources,0,0,0,0,EXACT
+67th_reexam,Geography of India and the World,Industry,0,1,-1,1,WITHIN_1
+67th_reexam,Geography of India and the World,Ports/Transport,0,0,0,0,EXACT
+67th_reexam,Geography of India and the World,Solar System,1,1,0,0,EXACT
+67th_reexam,Geography of India and the World,Environment,2,0,2,2,DRIFT_GE_2
+67th_reexam,Physics,Units and Dimensions,1,1,0,0,EXACT
+67th_reexam,Physics,Motion,4,3,1,1,WITHIN_1
+67th_reexam,Physics,Sound,0,0,0,0,EXACT
+67th_reexam,Physics,Heat and Energy,0,1,-1,1,WITHIN_1
+67th_reexam,Physics,Light,3,3,0,0,EXACT
+67th_reexam,Physics,Electricity and Radioactivity,2,2,0,0,EXACT
+67th_reexam,Physics,"Important Principles, Important instruments and their functions",0,0,0,0,EXACT
+67th_reexam,Chemistry,Atomic structure,1,2,-1,1,WITHIN_1
+67th_reexam,Chemistry,States of matter,1,0,1,1,WITHIN_1
+67th_reexam,Chemistry,Carbon and its allotropes,0,0,0,0,EXACT
+67th_reexam,Chemistry,Metal,4,2,2,2,DRIFT_GE_2
+67th_reexam,Chemistry,Non-metal,0,0,0,0,EXACT
+67th_reexam,Chemistry,Alloys,2,1,1,1,WITHIN_1
+67th_reexam,Chemistry,"Acids, Bases, Salts",2,1,1,1,WITHIN_1
+67th_reexam,Chemistry,Important chemical compounds and their uses,1,1,0,0,EXACT
+67th_reexam,Chemistry,Environmental Pollution,1,0,1,1,WITHIN_1
+67th_reexam,Chemistry,Chemical Reaction,0,0,0,0,EXACT
+67th_reexam,Biology,Classification of Animals and Plants,4,2,2,2,DRIFT_GE_2
+67th_reexam,Biology,Cell,0,0,0,0,EXACT
+67th_reexam,Biology,Blood circulation system,1,1,0,0,EXACT
+67th_reexam,Biology,Digestive System,0,0,0,0,EXACT
+67th_reexam,Biology,Nervous System,0,0,0,0,EXACT
+67th_reexam,Biology,Genetics,0,0,0,0,EXACT
+67th_reexam,Biology,"Nutrition - Vitamins, Minerals, Carbohydrates, Fats, Proteins etc",2,1,1,1,WITHIN_1
+67th_reexam,Biology,Diseases and their causes,2,2,0,0,EXACT
+67th_reexam,Biology,Hormones and Enzymes,0,1,-1,1,WITHIN_1
+67th_reexam,Biology,Miscellaneous,0,0,0,0,EXACT
+67th_reexam,Current Affairs,"Important national and international events - social, economic, political",2,0,2,2,DRIFT_GE_2
+67th_reexam,Current Affairs,Key Appointments - National & International,4,2,2,2,DRIFT_GE_2
+67th_reexam,Current Affairs,National and International Awards and Honours,2,3,-1,1,WITHIN_1
+67th_reexam,Current Affairs,Index/Report,0,1,-1,1,WITHIN_1
+67th_reexam,Current Affairs,"Schemes, Programmes and Policies",2,3,-1,1,WITHIN_1
+67th_reexam,Current Affairs,Military exercises,0,0,0,0,EXACT
+67th_reexam,Current Affairs,Sports Events,1,1,0,0,EXACT
+67th_reexam,Current Affairs,App/Portal,0,0,0,0,EXACT
+67th_reexam,Current Affairs,Important days and their themes,0,1,-1,1,WITHIN_1
+67th_reexam,Current Affairs,Important books and their authors,0,0,0,0,EXACT
+67th_reexam,Current Affairs,Important National and International Meetings and Conferences,2,2,0,0,EXACT
+67th_reexam,Current Affairs,"Important Space Missions, Defence System development Program",0,0,0,0,EXACT
+67th_reexam,Current Affairs,Miscellaneous,0,4,-4,4,DRIFT_GE_2
+68th,Modern India,Arrival of European trading companies in India,0,0,0,0,EXACT
+68th,Modern India,"Acts, British colonial policies political, economic, administrative)",0,2,-2,2,DRIFT_GE_2
+68th,Modern India,Tribal/Peasant Movements,2,0,2,2,DRIFT_GE_2
+68th,Modern India,Socio-religious reform movements,1,0,1,1,WITHIN_1
+68th,Modern India,Revolt of 1857,0,0,0,0,EXACT
+68th,Modern India,Revolutionary activities,0,4,-4,4,DRIFT_GE_2
+68th,Modern India,Indian National Movement,11,6,5,5,DRIFT_GE_2
+68th,Modern India,Governor General and their works,1,1,0,0,EXACT
+68th,Modern India,Congress Session,1,1,0,0,EXACT
+68th,Modern India,Various Institutions/ Organisations,2,1,1,1,WITHIN_1
+68th,Modern India,"Magazines, Newspapers, Books",0,1,-1,1,WITHIN_1
+68th,Modern India,Important personalities and related facts,1,0,1,1,WITHIN_1
+68th,Modern India,Miscellaneous,0,0,0,0,EXACT
+68th,Medieval India,Slave Dynasty,1,0,1,1,WITHIN_1
+68th,Medieval India,Khilji dynasty,0,0,0,0,EXACT
+68th,Medieval India,Tughlaq Dynasty,0,1,-1,1,WITHIN_1
+68th,Medieval India,Sayyid dynasty,0,0,0,0,EXACT
+68th,Medieval India,Lodhi dynasty,0,0,0,0,EXACT
+68th,Medieval India,Mughal Era,3,2,1,1,WITHIN_1
+68th,Medieval India,Maratha Empire,0,0,0,0,EXACT
+68th,Medieval India,History of South India,2,1,1,1,WITHIN_1
+68th,Medieval India,Bhakti movement / Sufi movement,0,0,0,0,EXACT
+68th,Medieval India,Medieval writers and their books/works,1,0,1,1,WITHIN_1
+68th,Medieval India,Medieval Architecture and related Personalities,0,0,0,0,EXACT
+68th,Ancient India,Indus Valley Civilization / Harappan Civilization,2,0,2,2,DRIFT_GE_2
+68th,Ancient India,Vedic Period,0,1,-1,1,WITHIN_1
+68th,Ancient India,Mahajanapada Period,0,1,-1,1,WITHIN_1
+68th,Ancient India,Buddhism and Jainism,0,0,0,0,EXACT
+68th,Ancient India,Mauryan Period,1,1,0,0,EXACT
+68th,Ancient India,Post-Mauryan period,1,0,1,1,WITHIN_1
+68th,Ancient India,Gupta period,0,1,-1,1,WITHIN_1
+68th,Ancient India,Post-Gupta period,0,1,-1,1,WITHIN_1
+68th,Ancient India,Miscellaneous,0,0,0,0,EXACT
+68th,Indian Constitution and Polity,Preamble,1,0,1,1,WITHIN_1
+68th,Indian Constitution and Polity,Main features and sources of the Indian Constitution,0,2,-2,2,DRIFT_GE_2
+68th,Indian Constitution and Polity,Union and Its Territory,0,0,0,0,EXACT
+68th,Indian Constitution and Polity,Fundamental Rights,3,1,2,2,DRIFT_GE_2
+68th,Indian Constitution and Polity,Fundamental Duties,1,0,1,1,WITHIN_1
+68th,Indian Constitution and Polity,Directive Principles of State Policy,0,0,0,0,EXACT
+68th,Indian Constitution and Polity,Executive,1,0,1,1,WITHIN_1
+68th,Indian Constitution and Polity,Legislature,1,3,-2,2,DRIFT_GE_2
+68th,Indian Constitution and Polity,Judiciary,2,1,1,1,WITHIN_1
+68th,Indian Constitution and Polity,Centre-State Relations,0,0,0,0,EXACT
+68th,Indian Constitution and Polity,Panchayati Raj,2,2,0,0,EXACT
+68th,Indian Constitution and Polity,Constitutional Bodies,0,0,0,0,EXACT
+68th,Indian Constitution and Polity,Extra-constitutional bodies,0,1,-1,1,WITHIN_1
+68th,Indian Constitution and Polity,"Important Articles, Schedules and Constitutional Amendments of the Indian Constitution",0,0,0,0,EXACT
+68th,Indian Constitution and Polity,Elections and political parties,0,0,0,0,EXACT
+68th,Bihar Special,History of Bihar,9,7,2,2,DRIFT_GE_2
+68th,Bihar Special,Geography of Bihar,9,5,4,4,DRIFT_GE_2
+68th,Bihar Special,Polity of Bihar,2,0,2,2,DRIFT_GE_2
+68th,Bihar Special,Census of Bihar,3,1,2,2,DRIFT_GE_2
+68th,Bihar Special,Bihar Current Affairs,6,8,-2,2,DRIFT_GE_2
+68th,Bihar Special,Bihar Economic Survey and Budget,4,3,1,1,WITHIN_1
+68th,Indian Economy,"Planning in India - Five Year Plans, Planning Commission, Niti Aayog",3,2,1,1,WITHIN_1
+68th,Indian Economy,Money and Banking,0,0,0,0,EXACT
+68th,Indian Economy,National income,0,1,-1,1,WITHIN_1
+68th,Indian Economy,Indian Agriculture and Industry,3,3,0,0,EXACT
+68th,Indian Economy,Public Finance,2,1,1,1,WITHIN_1
+68th,Indian Economy,Poverty and unemployment,2,2,0,0,EXACT
+68th,Indian Economy,Government schemes and programmes,0,1,-1,1,WITHIN_1
+68th,Indian Economy,Economic Survey and Budget,2,4,-2,2,DRIFT_GE_2
+68th,Indian Economy,"Foreign Sector - Global Organisation, Trade, Balance of Payments",1,1,0,0,EXACT
+68th,Indian Economy,Miscellaneous,0,0,0,0,EXACT
+68th,Geography of India and the World,Climate and Soil,4,3,1,1,WITHIN_1
+68th,Geography of India and the World,"Plateaus, Mountains, Plain & Passes",1,0,1,1,WITHIN_1
+68th,Geography of India and the World,"Rivers, Towns, Dams and lakes",1,1,0,0,EXACT
+68th,Geography of India and the World,Agriculture,0,0,0,0,EXACT
+68th,Geography of India and the World,Mineral Resources,1,1,0,0,EXACT
+68th,Geography of India and the World,Forest Resources / Wildlife,2,2,0,0,EXACT
+68th,Geography of India and the World,Islands/ Continents/ Oceans/ Deserts/straits and Isthmus,1,2,-1,1,WITHIN_1
+68th,Geography of India and the World,Census,2,0,2,2,DRIFT_GE_2
+68th,Geography of India and the World,Tribes,0,0,0,0,EXACT
+68th,Geography of India and the World,Country/ Capital,0,1,-1,1,WITHIN_1
+68th,Geography of India and the World,Geomorphology / Geographic Structure,2,1,1,1,WITHIN_1
+68th,Geography of India and the World,Infrastructure/Energy Resources,0,1,-1,1,WITHIN_1
+68th,Geography of India and the World,Industry,0,1,-1,1,WITHIN_1
+68th,Geography of India and the World,Ports/Transport,0,0,0,0,EXACT
+68th,Geography of India and the World,Solar System,0,0,0,0,EXACT
+68th,Geography of India and the World,Environment,0,0,0,0,EXACT
+68th,Physics,Units and Dimensions,0,1,-1,1,WITHIN_1
+68th,Physics,Motion,4,4,0,0,EXACT
+68th,Physics,Sound,2,2,0,0,EXACT
+68th,Physics,Heat and Energy,2,1,1,1,WITHIN_1
+68th,Physics,Light,1,1,0,0,EXACT
+68th,Physics,Electricity and Radioactivity,1,2,-1,1,WITHIN_1
+68th,Physics,"Important Principles, Important instruments and their functions",0,0,0,0,EXACT
+68th,Chemistry,Atomic structure,3,0,3,3,DRIFT_GE_2
+68th,Chemistry,States of matter,0,0,0,0,EXACT
+68th,Chemistry,Carbon and its allotropes,2,1,1,1,WITHIN_1
+68th,Chemistry,Metal,3,0,3,3,DRIFT_GE_2
+68th,Chemistry,Non-metal,0,0,0,0,EXACT
+68th,Chemistry,Alloys,0,0,0,0,EXACT
+68th,Chemistry,"Acids, Bases, Salts",5,6,-1,1,WITHIN_1
+68th,Chemistry,Important chemical compounds and their uses,2,1,1,1,WITHIN_1
+68th,Chemistry,Environmental Pollution,0,1,-1,1,WITHIN_1
+68th,Chemistry,Chemical Reaction,0,0,0,0,EXACT
+68th,Biology,Classification of Animals and Plants,2,3,-1,1,WITHIN_1
+68th,Biology,Cell,2,3,-1,1,WITHIN_1
+68th,Biology,Blood circulation system,0,1,-1,1,WITHIN_1
+68th,Biology,Digestive System,0,0,0,0,EXACT
+68th,Biology,Nervous System,0,1,-1,1,WITHIN_1
+68th,Biology,Genetics,1,0,1,1,WITHIN_1
+68th,Biology,"Nutrition - Vitamins, Minerals, Carbohydrates, Fats, Proteins etc",0,0,0,0,EXACT
+68th,Biology,Diseases and their causes,2,2,0,0,EXACT
+68th,Biology,Hormones and Enzymes,0,0,0,0,EXACT
+68th,Biology,Miscellaneous,0,0,0,0,EXACT
+68th,Current Affairs,"Important national and international events - social, economic, political",0,10,-10,10,DRIFT_GE_2
+68th,Current Affairs,Key Appointments - National & International,1,0,1,1,WITHIN_1
+68th,Current Affairs,National and International Awards and Honours,1,1,0,0,EXACT
+68th,Current Affairs,Index/Report,3,3,0,0,EXACT
+68th,Current Affairs,"Schemes, Programmes and Policies",6,7,-1,1,WITHIN_1
+68th,Current Affairs,Military exercises,0,1,-1,1,WITHIN_1
+68th,Current Affairs,Sports Events,1,2,-1,1,WITHIN_1
+68th,Current Affairs,App/Portal,1,0,1,1,WITHIN_1
+68th,Current Affairs,Important days and their themes,1,1,0,0,EXACT
+68th,Current Affairs,Important books and their authors,0,1,-1,1,WITHIN_1
+68th,Current Affairs,Important National and International Meetings and Conferences,0,0,0,0,EXACT
+68th,Current Affairs,"Important Space Missions, Defence System development Program",6,0,6,6,DRIFT_GE_2
+68th,Current Affairs,Miscellaneous,0,4,-4,4,DRIFT_GE_2
+69th,Modern India,Arrival of European trading companies in India,2,1,1,1,WITHIN_1
+69th,Modern India,"Acts, British colonial policies political, economic, administrative)",0,3,-3,3,DRIFT_GE_2
+69th,Modern India,Tribal/Peasant Movements,3,1,2,2,DRIFT_GE_2
+69th,Modern India,Socio-religious reform movements,1,0,1,1,WITHIN_1
+69th,Modern India,Revolt of 1857,1,1,0,0,EXACT
+69th,Modern India,Revolutionary activities,1,0,1,1,WITHIN_1
+69th,Modern India,Indian National Movement,8,3,5,5,DRIFT_GE_2
+69th,Modern India,Governor General and their works,2,4,-2,2,DRIFT_GE_2
+69th,Modern India,Congress Session,1,1,0,0,EXACT
+69th,Modern India,Various Institutions/ Organisations,2,1,1,1,WITHIN_1
+69th,Modern India,"Magazines, Newspapers, Books",0,0,0,0,EXACT
+69th,Modern India,Important personalities and related facts,1,0,1,1,WITHIN_1
+69th,Modern India,Miscellaneous,0,0,0,0,EXACT
+69th,Medieval India,Slave Dynasty,1,1,0,0,EXACT
+69th,Medieval India,Khilji dynasty,0,0,0,0,EXACT
+69th,Medieval India,Tughlaq Dynasty,0,0,0,0,EXACT
+69th,Medieval India,Sayyid dynasty,0,0,0,0,EXACT
+69th,Medieval India,Lodhi dynasty,0,0,0,0,EXACT
+69th,Medieval India,Mughal Era,2,2,0,0,EXACT
+69th,Medieval India,Maratha Empire,0,1,-1,1,WITHIN_1
+69th,Medieval India,History of South India,1,0,1,1,WITHIN_1
+69th,Medieval India,Bhakti movement / Sufi movement,0,1,-1,1,WITHIN_1
+69th,Medieval India,Medieval writers and their books/works,0,1,-1,1,WITHIN_1
+69th,Medieval India,Medieval Architecture and related Personalities,0,0,0,0,EXACT
+69th,Ancient India,Indus Valley Civilization / Harappan Civilization,2,1,1,1,WITHIN_1
+69th,Ancient India,Vedic Period,1,1,0,0,EXACT
+69th,Ancient India,Mahajanapada Period,0,0,0,0,EXACT
+69th,Ancient India,Buddhism and Jainism,2,2,0,0,EXACT
+69th,Ancient India,Mauryan Period,1,1,0,0,EXACT
+69th,Ancient India,Post-Mauryan period,0,0,0,0,EXACT
+69th,Ancient India,Gupta period,3,2,1,1,WITHIN_1
+69th,Ancient India,Post-Gupta period,0,1,-1,1,WITHIN_1
+69th,Ancient India,Miscellaneous,0,0,0,0,EXACT
+69th,Indian Constitution and Polity,Preamble,2,0,2,2,DRIFT_GE_2
+69th,Indian Constitution and Polity,Main features and sources of the Indian Constitution,0,0,0,0,EXACT
+69th,Indian Constitution and Polity,Union and Its Territory,1,1,0,0,EXACT
+69th,Indian Constitution and Polity,Fundamental Rights,2,1,1,1,WITHIN_1
+69th,Indian Constitution and Polity,Fundamental Duties,0,0,0,0,EXACT
+69th,Indian Constitution and Polity,Directive Principles of State Policy,1,1,0,0,EXACT
+69th,Indian Constitution and Polity,Executive,0,0,0,0,EXACT
+69th,Indian Constitution and Polity,Legislature,2,0,2,2,DRIFT_GE_2
+69th,Indian Constitution and Polity,Judiciary,2,3,-1,1,WITHIN_1
+69th,Indian Constitution and Polity,Centre-State Relations,1,1,0,0,EXACT
+69th,Indian Constitution and Polity,Panchayati Raj,0,0,0,0,EXACT
+69th,Indian Constitution and Polity,Constitutional Bodies,0,1,-1,1,WITHIN_1
+69th,Indian Constitution and Polity,Extra-constitutional bodies,0,0,0,0,EXACT
+69th,Indian Constitution and Polity,"Important Articles, Schedules and Constitutional Amendments of the Indian Constitution",2,4,-2,2,DRIFT_GE_2
+69th,Indian Constitution and Polity,Elections and political parties,0,1,-1,1,WITHIN_1
+69th,Bihar Special,History of Bihar,11,8,3,3,DRIFT_GE_2
+69th,Bihar Special,Geography of Bihar,7,5,2,2,DRIFT_GE_2
+69th,Bihar Special,Polity of Bihar,1,0,1,1,WITHIN_1
+69th,Bihar Special,Census of Bihar,0,1,-1,1,WITHIN_1
+69th,Bihar Special,Bihar Current Affairs,1,1,0,0,EXACT
+69th,Bihar Special,Bihar Economic Survey and Budget,0,0,0,0,EXACT
+69th,Indian Economy,"Planning in India - Five Year Plans, Planning Commission, Niti Aayog",0,1,-1,1,WITHIN_1
+69th,Indian Economy,Money and Banking,3,2,1,1,WITHIN_1
+69th,Indian Economy,National income,3,1,2,2,DRIFT_GE_2
+69th,Indian Economy,Indian Agriculture and Industry,3,0,3,3,DRIFT_GE_2
+69th,Indian Economy,Public Finance,1,1,0,0,EXACT
+69th,Indian Economy,Poverty and unemployment,1,0,1,1,WITHIN_1
+69th,Indian Economy,Government schemes and programmes,1,2,-1,1,WITHIN_1
+69th,Indian Economy,Economic Survey and Budget,2,3,-1,1,WITHIN_1
+69th,Indian Economy,"Foreign Sector - Global Organisation, Trade, Balance of Payments",3,3,0,0,EXACT
+69th,Indian Economy,Miscellaneous,0,0,0,0,EXACT
+69th,Geography of India and the World,Climate and Soil,0,1,-1,1,WITHIN_1
+69th,Geography of India and the World,"Plateaus, Mountains, Plain & Passes",0,0,0,0,EXACT
+69th,Geography of India and the World,"Rivers, Towns, Dams and lakes",6,3,3,3,DRIFT_GE_2
+69th,Geography of India and the World,Agriculture,1,0,1,1,WITHIN_1
+69th,Geography of India and the World,Mineral Resources,0,0,0,0,EXACT
+69th,Geography of India and the World,Forest Resources / Wildlife,2,1,1,1,WITHIN_1
+69th,Geography of India and the World,Islands/ Continents/ Oceans/ Deserts/straits and Isthmus,4,5,-1,1,WITHIN_1
+69th,Geography of India and the World,Census,1,0,1,1,WITHIN_1
+69th,Geography of India and the World,Tribes,0,0,0,0,EXACT
+69th,Geography of India and the World,Country/ Capital,1,3,-2,2,DRIFT_GE_2
+69th,Geography of India and the World,Geomorphology / Geographic Structure,4,2,2,2,DRIFT_GE_2
+69th,Geography of India and the World,Infrastructure/Energy Resources,1,1,0,0,EXACT
+69th,Geography of India and the World,Industry,0,0,0,0,EXACT
+69th,Geography of India and the World,Ports/Transport,0,0,0,0,EXACT
+69th,Geography of India and the World,Solar System,1,2,-1,1,WITHIN_1
+69th,Geography of India and the World,Environment,1,0,1,1,WITHIN_1
+69th,Physics,Units and Dimensions,2,1,1,1,WITHIN_1
+69th,Physics,Motion,1,1,0,0,EXACT
+69th,Physics,Sound,0,0,0,0,EXACT
+69th,Physics,Heat and Energy,0,0,0,0,EXACT
+69th,Physics,Light,2,2,0,0,EXACT
+69th,Physics,Electricity and Radioactivity,3,2,1,1,WITHIN_1
+69th,Physics,"Important Principles, Important instruments and their functions",0,0,0,0,EXACT
+69th,Chemistry,Atomic structure,2,0,2,2,DRIFT_GE_2
+69th,Chemistry,States of matter,1,0,1,1,WITHIN_1
+69th,Chemistry,Carbon and its allotropes,1,2,-1,1,WITHIN_1
+69th,Chemistry,Metal,0,0,0,0,EXACT
+69th,Chemistry,Non-metal,0,0,0,0,EXACT
+69th,Chemistry,Alloys,0,2,-2,2,DRIFT_GE_2
+69th,Chemistry,"Acids, Bases, Salts",1,1,0,0,EXACT
+69th,Chemistry,Important chemical compounds and their uses,3,2,1,1,WITHIN_1
+69th,Chemistry,Environmental Pollution,1,0,1,1,WITHIN_1
+69th,Chemistry,Chemical Reaction,1,0,1,1,WITHIN_1
+69th,Biology,Classification of Animals and Plants,1,1,0,0,EXACT
+69th,Biology,Cell,0,0,0,0,EXACT
+69th,Biology,Blood circulation system,0,0,0,0,EXACT
+69th,Biology,Digestive System,1,1,0,0,EXACT
+69th,Biology,Nervous System,2,1,1,1,WITHIN_1
+69th,Biology,Genetics,1,1,0,0,EXACT
+69th,Biology,"Nutrition - Vitamins, Minerals, Carbohydrates, Fats, Proteins etc",0,0,0,0,EXACT
+69th,Biology,Diseases and their causes,2,5,-3,3,DRIFT_GE_2
+69th,Biology,Hormones and Enzymes,0,0,0,0,EXACT
+69th,Biology,Miscellaneous,0,0,0,0,EXACT
+69th,Current Affairs,"Important national and international events - social, economic, political",1,17,-16,16,DRIFT_GE_2
+69th,Current Affairs,Key Appointments - National & International,2,0,2,2,DRIFT_GE_2
+69th,Current Affairs,National and International Awards and Honours,0,0,0,0,EXACT
+69th,Current Affairs,Index/Report,1,1,0,0,EXACT
+69th,Current Affairs,"Schemes, Programmes and Policies",3,4,-1,1,WITHIN_1
+69th,Current Affairs,Military exercises,0,1,-1,1,WITHIN_1
+69th,Current Affairs,Sports Events,2,1,1,1,WITHIN_1
+69th,Current Affairs,App/Portal,0,0,0,0,EXACT
+69th,Current Affairs,Important days and their themes,1,1,0,0,EXACT
+69th,Current Affairs,Important books and their authors,0,0,0,0,EXACT
+69th,Current Affairs,Important National and International Meetings and Conferences,1,0,1,1,WITHIN_1
+69th,Current Affairs,"Important Space Missions, Defence System development Program",1,0,1,1,WITHIN_1
+69th,Current Affairs,Miscellaneous,0,5,-5,5,DRIFT_GE_2
+70th,Modern India,Arrival of European trading companies in India,0,0,0,0,EXACT
+70th,Modern India,"Acts, British colonial policies political, economic, administrative)",3,3,0,0,EXACT
+70th,Modern India,Tribal/Peasant Movements,5,0,5,5,DRIFT_GE_2
+70th,Modern India,Socio-religious reform movements,4,2,2,2,DRIFT_GE_2
+70th,Modern India,Revolt of 1857,1,0,1,1,WITHIN_1
+70th,Modern India,Revolutionary activities,1,0,1,1,WITHIN_1
+70th,Modern India,Indian National Movement,6,5,1,1,WITHIN_1
+70th,Modern India,Governor General and their works,0,1,-1,1,WITHIN_1
+70th,Modern India,Congress Session,1,1,0,0,EXACT
+70th,Modern India,Various Institutions/ Organisations,0,2,-2,2,DRIFT_GE_2
+70th,Modern India,"Magazines, Newspapers, Books",1,4,-3,3,DRIFT_GE_2
+70th,Modern India,Important personalities and related facts,2,0,2,2,DRIFT_GE_2
+70th,Modern India,Miscellaneous,0,1,-1,1,WITHIN_1
+70th,Medieval India,Slave Dynasty,0,0,0,0,EXACT
+70th,Medieval India,Khilji dynasty,1,1,0,0,EXACT
+70th,Medieval India,Tughlaq Dynasty,0,0,0,0,EXACT
+70th,Medieval India,Sayyid dynasty,0,0,0,0,EXACT
+70th,Medieval India,Lodhi dynasty,0,0,0,0,EXACT
+70th,Medieval India,Mughal Era,0,0,0,0,EXACT
+70th,Medieval India,Maratha Empire,0,1,-1,1,WITHIN_1
+70th,Medieval India,History of South India,1,0,1,1,WITHIN_1
+70th,Medieval India,Bhakti movement / Sufi movement,0,0,0,0,EXACT
+70th,Medieval India,Medieval writers and their books/works,1,2,-1,1,WITHIN_1
+70th,Medieval India,Medieval Architecture and related Personalities,0,0,0,0,EXACT
+70th,Ancient India,Indus Valley Civilization / Harappan Civilization,0,0,0,0,EXACT
+70th,Ancient India,Vedic Period,1,0,1,1,WITHIN_1
+70th,Ancient India,Mahajanapada Period,2,1,1,1,WITHIN_1
+70th,Ancient India,Buddhism and Jainism,0,1,-1,1,WITHIN_1
+70th,Ancient India,Mauryan Period,0,1,-1,1,WITHIN_1
+70th,Ancient India,Post-Mauryan period,0,2,-2,2,DRIFT_GE_2
+70th,Ancient India,Gupta period,0,0,0,0,EXACT
+70th,Ancient India,Post-Gupta period,2,1,1,1,WITHIN_1
+70th,Ancient India,Miscellaneous,0,0,0,0,EXACT
+70th,Indian Constitution and Polity,Preamble,3,0,3,3,DRIFT_GE_2
+70th,Indian Constitution and Polity,Main features and sources of the Indian Constitution,1,2,-1,1,WITHIN_1
+70th,Indian Constitution and Polity,Union and Its Territory,0,0,0,0,EXACT
+70th,Indian Constitution and Polity,Fundamental Rights,1,0,1,1,WITHIN_1
+70th,Indian Constitution and Polity,Fundamental Duties,0,0,0,0,EXACT
+70th,Indian Constitution and Polity,Directive Principles of State Policy,0,0,0,0,EXACT
+70th,Indian Constitution and Polity,Executive,2,0,2,2,DRIFT_GE_2
+70th,Indian Constitution and Polity,Legislature,5,2,3,3,DRIFT_GE_2
+70th,Indian Constitution and Polity,Judiciary,0,0,0,0,EXACT
+70th,Indian Constitution and Polity,Centre-State Relations,0,0,0,0,EXACT
+70th,Indian Constitution and Polity,Panchayati Raj,1,0,1,1,WITHIN_1
+70th,Indian Constitution and Polity,Constitutional Bodies,0,0,0,0,EXACT
+70th,Indian Constitution and Polity,Extra-constitutional bodies,0,0,0,0,EXACT
+70th,Indian Constitution and Polity,"Important Articles, Schedules and Constitutional Amendments of the Indian Constitution",1,7,-6,6,DRIFT_GE_2
+70th,Indian Constitution and Polity,Elections and political parties,1,0,1,1,WITHIN_1
+70th,Bihar Special,History of Bihar,10,3,7,7,DRIFT_GE_2
+70th,Bihar Special,Geography of Bihar,6,5,1,1,WITHIN_1
+70th,Bihar Special,Polity of Bihar,2,1,1,1,WITHIN_1
+70th,Bihar Special,Census of Bihar,1,0,1,1,WITHIN_1
+70th,Bihar Special,Bihar Current Affairs,4,3,1,1,WITHIN_1
+70th,Bihar Special,Bihar Economic Survey and Budget,5,2,3,3,DRIFT_GE_2
+70th,Indian Economy,"Planning in India - Five Year Plans, Planning Commission, Niti Aayog",1,1,0,0,EXACT
+70th,Indian Economy,Money and Banking,1,1,0,0,EXACT
+70th,Indian Economy,National income,1,0,1,1,WITHIN_1
+70th,Indian Economy,Indian Agriculture and Industry,1,0,1,1,WITHIN_1
+70th,Indian Economy,Public Finance,1,0,1,1,WITHIN_1
+70th,Indian Economy,Poverty and unemployment,0,0,0,0,EXACT
+70th,Indian Economy,Government schemes and programmes,0,0,0,0,EXACT
+70th,Indian Economy,Economic Survey and Budget,4,2,2,2,DRIFT_GE_2
+70th,Indian Economy,"Foreign Sector - Global Organisation, Trade, Balance of Payments",0,0,0,0,EXACT
+70th,Indian Economy,Miscellaneous,0,1,-1,1,WITHIN_1
+70th,Geography of India and the World,Climate and Soil,1,0,1,1,WITHIN_1
+70th,Geography of India and the World,"Plateaus, Mountains, Plain & Passes",2,4,-2,2,DRIFT_GE_2
+70th,Geography of India and the World,"Rivers, Towns, Dams and lakes",3,3,0,0,EXACT
+70th,Geography of India and the World,Agriculture,1,1,0,0,EXACT
+70th,Geography of India and the World,Mineral Resources,3,3,0,0,EXACT
+70th,Geography of India and the World,Forest Resources / Wildlife,0,0,0,0,EXACT
+70th,Geography of India and the World,Islands/ Continents/ Oceans/ Deserts/straits and Isthmus,0,0,0,0,EXACT
+70th,Geography of India and the World,Census,2,2,0,0,EXACT
+70th,Geography of India and the World,Tribes,0,1,-1,1,WITHIN_1
+70th,Geography of India and the World,Country/ Capital,0,0,0,0,EXACT
+70th,Geography of India and the World,Geomorphology / Geographic Structure,3,2,1,1,WITHIN_1
+70th,Geography of India and the World,Infrastructure/Energy Resources,0,0,0,0,EXACT
+70th,Geography of India and the World,Industry,0,1,-1,1,WITHIN_1
+70th,Geography of India and the World,Ports/Transport,2,1,1,1,WITHIN_1
+70th,Geography of India and the World,Solar System,1,1,0,0,EXACT
+70th,Geography of India and the World,Environment,2,1,1,1,WITHIN_1
+70th,Physics,Units and Dimensions,2,2,0,0,EXACT
+70th,Physics,Motion,2,1,1,1,WITHIN_1
+70th,Physics,Sound,0,0,0,0,EXACT
+70th,Physics,Heat and Energy,2,2,0,0,EXACT
+70th,Physics,Light,0,1,-1,1,WITHIN_1
+70th,Physics,Electricity and Radioactivity,1,1,0,0,EXACT
+70th,Physics,"Important Principles, Important instruments and their functions",1,1,0,0,EXACT
+70th,Chemistry,Atomic structure,2,1,1,1,WITHIN_1
+70th,Chemistry,States of matter,2,1,1,1,WITHIN_1
+70th,Chemistry,Carbon and its allotropes,1,0,1,1,WITHIN_1
+70th,Chemistry,Metal,2,1,1,1,WITHIN_1
+70th,Chemistry,Non-metal,0,0,0,0,EXACT
+70th,Chemistry,Alloys,0,0,0,0,EXACT
+70th,Chemistry,"Acids, Bases, Salts",3,0,3,3,DRIFT_GE_2
+70th,Chemistry,Important chemical compounds and their uses,2,3,-1,1,WITHIN_1
+70th,Chemistry,Environmental Pollution,1,1,0,0,EXACT
+70th,Chemistry,Chemical Reaction,0,2,-2,2,DRIFT_GE_2
+70th,Biology,Classification of Animals and Plants,1,2,-1,1,WITHIN_1
+70th,Biology,Cell,0,1,-1,1,WITHIN_1
+70th,Biology,Blood circulation system,1,1,0,0,EXACT
+70th,Biology,Digestive System,1,2,-1,1,WITHIN_1
+70th,Biology,Nervous System,0,0,0,0,EXACT
+70th,Biology,Genetics,0,0,0,0,EXACT
+70th,Biology,"Nutrition - Vitamins, Minerals, Carbohydrates, Fats, Proteins etc",0,1,-1,1,WITHIN_1
+70th,Biology,Diseases and their causes,1,1,0,0,EXACT
+70th,Biology,Hormones and Enzymes,0,0,0,0,EXACT
+70th,Biology,Miscellaneous,0,0,0,0,EXACT
+70th,Current Affairs,"Important national and international events - social, economic, political",3,10,-7,7,DRIFT_GE_2
+70th,Current Affairs,Key Appointments - National & International,6,6,0,0,EXACT
+70th,Current Affairs,National and International Awards and Honours,1,4,-3,3,DRIFT_GE_2
+70th,Current Affairs,Index/Report,2,2,0,0,EXACT
+70th,Current Affairs,"Schemes, Programmes and Policies",0,0,0,0,EXACT
+70th,Current Affairs,Military exercises,0,1,-1,1,WITHIN_1
+70th,Current Affairs,Sports Events,3,4,-1,1,WITHIN_1
+70th,Current Affairs,App/Portal,0,0,0,0,EXACT
+70th,Current Affairs,Important days and their themes,2,0,2,2,DRIFT_GE_2
+70th,Current Affairs,Important books and their authors,0,1,-1,1,WITHIN_1
+70th,Current Affairs,Important National and International Meetings and Conferences,3,2,1,1,WITHIN_1
+70th,Current Affairs,"Important Space Missions, Defence System development Program",1,0,1,1,WITHIN_1
+70th,Current Affairs,Miscellaneous,0,6,-6,6,DRIFT_GE_2
+70th_reexam,Modern India,Arrival of European trading companies in India,0,0,0,0,EXACT
+70th_reexam,Modern India,"Acts, British colonial policies political, economic, administrative)",2,0,2,2,DRIFT_GE_2
+70th_reexam,Modern India,Tribal/Peasant Movements,3,2,1,1,WITHIN_1
+70th_reexam,Modern India,Socio-religious reform movements,1,1,0,0,EXACT
+70th_reexam,Modern India,Revolt of 1857,3,2,1,1,WITHIN_1
+70th_reexam,Modern India,Revolutionary activities,1,1,0,0,EXACT
+70th_reexam,Modern India,Indian National Movement,3,0,3,3,DRIFT_GE_2
+70th_reexam,Modern India,Governor General and their works,2,4,-2,2,DRIFT_GE_2
+70th_reexam,Modern India,Congress Session,4,3,1,1,WITHIN_1
+70th_reexam,Modern India,Various Institutions/ Organisations,3,4,-1,1,WITHIN_1
+70th_reexam,Modern India,"Magazines, Newspapers, Books",1,5,-4,4,DRIFT_GE_2
+70th_reexam,Modern India,Important personalities and related facts,3,0,3,3,DRIFT_GE_2
+70th_reexam,Modern India,Miscellaneous,0,0,0,0,EXACT
+70th_reexam,Medieval India,Slave Dynasty,2,2,0,0,EXACT
+70th_reexam,Medieval India,Khilji dynasty,0,0,0,0,EXACT
+70th_reexam,Medieval India,Tughlaq Dynasty,0,0,0,0,EXACT
+70th_reexam,Medieval India,Sayyid dynasty,0,0,0,0,EXACT
+70th_reexam,Medieval India,Lodhi dynasty,0,0,0,0,EXACT
+70th_reexam,Medieval India,Mughal Era,0,0,0,0,EXACT
+70th_reexam,Medieval India,Maratha Empire,0,0,0,0,EXACT
+70th_reexam,Medieval India,History of South India,1,0,1,1,WITHIN_1
+70th_reexam,Medieval India,Bhakti movement / Sufi movement,1,0,1,1,WITHIN_1
+70th_reexam,Medieval India,Medieval writers and their books/works,1,1,0,0,EXACT
+70th_reexam,Medieval India,Medieval Architecture and related Personalities,0,0,0,0,EXACT
+70th_reexam,Ancient India,Indus Valley Civilization / Harappan Civilization,2,2,0,0,EXACT
+70th_reexam,Ancient India,Vedic Period,0,0,0,0,EXACT
+70th_reexam,Ancient India,Mahajanapada Period,0,0,0,0,EXACT
+70th_reexam,Ancient India,Buddhism and Jainism,0,1,-1,1,WITHIN_1
+70th_reexam,Ancient India,Mauryan Period,3,3,0,0,EXACT
+70th_reexam,Ancient India,Post-Mauryan period,0,0,0,0,EXACT
+70th_reexam,Ancient India,Gupta period,1,1,0,0,EXACT
+70th_reexam,Ancient India,Post-Gupta period,0,0,0,0,EXACT
+70th_reexam,Ancient India,Miscellaneous,0,1,-1,1,WITHIN_1
+70th_reexam,Indian Constitution and Polity,Preamble,0,0,0,0,EXACT
+70th_reexam,Indian Constitution and Polity,Main features and sources of the Indian Constitution,0,1,-1,1,WITHIN_1
+70th_reexam,Indian Constitution and Polity,Union and Its Territory,0,0,0,0,EXACT
+70th_reexam,Indian Constitution and Polity,Fundamental Rights,1,1,0,0,EXACT
+70th_reexam,Indian Constitution and Polity,Fundamental Duties,0,0,0,0,EXACT
+70th_reexam,Indian Constitution and Polity,Directive Principles of State Policy,0,0,0,0,EXACT
+70th_reexam,Indian Constitution and Polity,Executive,3,3,0,0,EXACT
+70th_reexam,Indian Constitution and Polity,Legislature,5,2,3,3,DRIFT_GE_2
+70th_reexam,Indian Constitution and Polity,Judiciary,1,1,0,0,EXACT
+70th_reexam,Indian Constitution and Polity,Centre-State Relations,1,0,1,1,WITHIN_1
+70th_reexam,Indian Constitution and Polity,Panchayati Raj,1,1,0,0,EXACT
+70th_reexam,Indian Constitution and Polity,Constitutional Bodies,1,0,1,1,WITHIN_1
+70th_reexam,Indian Constitution and Polity,Extra-constitutional bodies,0,0,0,0,EXACT
+70th_reexam,Indian Constitution and Polity,"Important Articles, Schedules and Constitutional Amendments of the Indian Constitution",0,6,-6,6,DRIFT_GE_2
+70th_reexam,Indian Constitution and Polity,Elections and political parties,1,0,1,1,WITHIN_1
+70th_reexam,Bihar Special,History of Bihar,10,5,5,5,DRIFT_GE_2
+70th_reexam,Bihar Special,Geography of Bihar,11,7,4,4,DRIFT_GE_2
+70th_reexam,Bihar Special,Polity of Bihar,4,1,3,3,DRIFT_GE_2
+70th_reexam,Bihar Special,Census of Bihar,0,0,0,0,EXACT
+70th_reexam,Bihar Special,Bihar Current Affairs,1,2,-1,1,WITHIN_1
+70th_reexam,Bihar Special,Bihar Economic Survey and Budget,0,1,-1,1,WITHIN_1
+70th_reexam,Indian Economy,"Planning in India - Five Year Plans, Planning Commission, Niti Aayog",1,1,0,0,EXACT
+70th_reexam,Indian Economy,Money and Banking,3,2,1,1,WITHIN_1
+70th_reexam,Indian Economy,National income,2,2,0,0,EXACT
+70th_reexam,Indian Economy,Indian Agriculture and Industry,2,0,2,2,DRIFT_GE_2
+70th_reexam,Indian Economy,Public Finance,2,0,2,2,DRIFT_GE_2
+70th_reexam,Indian Economy,Poverty and unemployment,0,0,0,0,EXACT
+70th_reexam,Indian Economy,Government schemes and programmes,0,0,0,0,EXACT
+70th_reexam,Indian Economy,Economic Survey and Budget,0,0,0,0,EXACT
+70th_reexam,Indian Economy,"Foreign Sector - Global Organisation, Trade, Balance of Payments",1,2,-1,1,WITHIN_1
+70th_reexam,Indian Economy,Miscellaneous,0,1,-1,1,WITHIN_1
+70th_reexam,Geography of India and the World,Climate and Soil,0,0,0,0,EXACT
+70th_reexam,Geography of India and the World,"Plateaus, Mountains, Plain & Passes",1,5,-4,4,DRIFT_GE_2
+70th_reexam,Geography of India and the World,"Rivers, Towns, Dams and lakes",3,1,2,2,DRIFT_GE_2
+70th_reexam,Geography of India and the World,Agriculture,0,1,-1,1,WITHIN_1
+70th_reexam,Geography of India and the World,Mineral Resources,3,2,1,1,WITHIN_1
+70th_reexam,Geography of India and the World,Forest Resources / Wildlife,0,0,0,0,EXACT
+70th_reexam,Geography of India and the World,Islands/ Continents/ Oceans/ Deserts/straits and Isthmus,2,6,-4,4,DRIFT_GE_2
+70th_reexam,Geography of India and the World,Census,3,2,1,1,WITHIN_1
+70th_reexam,Geography of India and the World,Tribes,0,0,0,0,EXACT
+70th_reexam,Geography of India and the World,Country/ Capital,2,1,1,1,WITHIN_1
+70th_reexam,Geography of India and the World,Geomorphology / Geographic Structure,4,2,2,2,DRIFT_GE_2
+70th_reexam,Geography of India and the World,Infrastructure/Energy Resources,0,0,0,0,EXACT
+70th_reexam,Geography of India and the World,Industry,0,0,0,0,EXACT
+70th_reexam,Geography of India and the World,Ports/Transport,0,0,0,0,EXACT
+70th_reexam,Geography of India and the World,Solar System,0,1,-1,1,WITHIN_1
+70th_reexam,Geography of India and the World,Environment,0,0,0,0,EXACT
+70th_reexam,Physics,Units and Dimensions,1,1,0,0,EXACT
+70th_reexam,Physics,Motion,1,0,1,1,WITHIN_1
+70th_reexam,Physics,Sound,1,0,1,1,WITHIN_1
+70th_reexam,Physics,Heat and Energy,3,2,1,1,WITHIN_1
+70th_reexam,Physics,Light,3,3,0,0,EXACT
+70th_reexam,Physics,Electricity and Radioactivity,2,1,1,1,WITHIN_1
+70th_reexam,Physics,"Important Principles, Important instruments and their functions",0,0,0,0,EXACT
+70th_reexam,Chemistry,Atomic structure,3,1,2,2,DRIFT_GE_2
+70th_reexam,Chemistry,States of matter,1,0,1,1,WITHIN_1
+70th_reexam,Chemistry,Carbon and its allotropes,2,1,1,1,WITHIN_1
+70th_reexam,Chemistry,Metal,1,0,1,1,WITHIN_1
+70th_reexam,Chemistry,Non-metal,0,1,-1,1,WITHIN_1
+70th_reexam,Chemistry,Alloys,0,2,-2,2,DRIFT_GE_2
+70th_reexam,Chemistry,"Acids, Bases, Salts",2,1,1,1,WITHIN_1
+70th_reexam,Chemistry,Important chemical compounds and their uses,0,3,-3,3,DRIFT_GE_2
+70th_reexam,Chemistry,Environmental Pollution,0,0,0,0,EXACT
+70th_reexam,Chemistry,Chemical Reaction,1,2,-1,1,WITHIN_1
+70th_reexam,Biology,Classification of Animals and Plants,2,3,-1,1,WITHIN_1
+70th_reexam,Biology,Cell,1,1,0,0,EXACT
+70th_reexam,Biology,Blood circulation system,1,1,0,0,EXACT
+70th_reexam,Biology,Digestive System,1,1,0,0,EXACT
+70th_reexam,Biology,Nervous System,0,0,0,0,EXACT
+70th_reexam,Biology,Genetics,1,0,1,1,WITHIN_1
+70th_reexam,Biology,"Nutrition - Vitamins, Minerals, Carbohydrates, Fats, Proteins etc",1,1,0,0,EXACT
+70th_reexam,Biology,Diseases and their causes,1,3,-2,2,DRIFT_GE_2
+70th_reexam,Biology,Hormones and Enzymes,0,1,-1,1,WITHIN_1
+70th_reexam,Biology,Miscellaneous,0,0,0,0,EXACT
+70th_reexam,Current Affairs,"Important national and international events - social, economic, political",1,1,0,0,EXACT
+70th_reexam,Current Affairs,Key Appointments - National & International,2,3,-1,1,WITHIN_1
+70th_reexam,Current Affairs,National and International Awards and Honours,2,3,-1,1,WITHIN_1
+70th_reexam,Current Affairs,Index/Report,2,1,1,1,WITHIN_1
+70th_reexam,Current Affairs,"Schemes, Programmes and Policies",0,0,0,0,EXACT
+70th_reexam,Current Affairs,Military exercises,0,0,0,0,EXACT
+70th_reexam,Current Affairs,Sports Events,2,4,-2,2,DRIFT_GE_2
+70th_reexam,Current Affairs,App/Portal,0,1,-1,1,WITHIN_1
+70th_reexam,Current Affairs,Important days and their themes,0,0,0,0,EXACT
+70th_reexam,Current Affairs,Important books and their authors,0,0,0,0,EXACT
+70th_reexam,Current Affairs,Important National and International Meetings and Conferences,2,4,-2,2,DRIFT_GE_2
+70th_reexam,Current Affairs,"Important Space Missions, Defence System development Program",2,0,2,2,DRIFT_GE_2
+70th_reexam,Current Affairs,Miscellaneous,0,2,-2,2,DRIFT_GE_2
+71st,Modern India,Arrival of European trading companies in India,0,0,0,0,EXACT
+71st,Modern India,"Acts, British colonial policies political, economic, administrative)",1,1,0,0,EXACT
+71st,Modern India,Tribal/Peasant Movements,4,0,4,4,DRIFT_GE_2
+71st,Modern India,Socio-religious reform movements,3,0,3,3,DRIFT_GE_2
+71st,Modern India,Revolt of 1857,0,0,0,0,EXACT
+71st,Modern India,Revolutionary activities,1,2,-1,1,WITHIN_1
+71st,Modern India,Indian National Movement,6,1,5,5,DRIFT_GE_2
+71st,Modern India,Governor General and their works,2,0,2,2,DRIFT_GE_2
+71st,Modern India,Congress Session,1,0,1,1,WITHIN_1
+71st,Modern India,Various Institutions/ Organisations,2,1,1,1,WITHIN_1
+71st,Modern India,"Magazines, Newspapers, Books",0,1,-1,1,WITHIN_1
+71st,Modern India,Important personalities and related facts,2,4,-2,2,DRIFT_GE_2
+71st,Modern India,Miscellaneous,0,4,-4,4,DRIFT_GE_2
+71st,Medieval India,Slave Dynasty,1,0,1,1,WITHIN_1
+71st,Medieval India,Khilji dynasty,0,0,0,0,EXACT
+71st,Medieval India,Tughlaq Dynasty,0,0,0,0,EXACT
+71st,Medieval India,Sayyid dynasty,0,0,0,0,EXACT
+71st,Medieval India,Lodhi dynasty,0,1,-1,1,WITHIN_1
+71st,Medieval India,Mughal Era,2,1,1,1,WITHIN_1
+71st,Medieval India,Maratha Empire,0,0,0,0,EXACT
+71st,Medieval India,History of South India,0,0,0,0,EXACT
+71st,Medieval India,Bhakti movement / Sufi movement,0,0,0,0,EXACT
+71st,Medieval India,Medieval writers and their books/works,0,1,-1,1,WITHIN_1
+71st,Medieval India,Medieval Architecture and related Personalities,0,1,-1,1,WITHIN_1
+71st,Ancient India,Indus Valley Civilization / Harappan Civilization,1,0,1,1,WITHIN_1
+71st,Ancient India,Vedic Period,1,2,-1,1,WITHIN_1
+71st,Ancient India,Mahajanapada Period,0,1,-1,1,WITHIN_1
+71st,Ancient India,Buddhism and Jainism,2,0,2,2,DRIFT_GE_2
+71st,Ancient India,Mauryan Period,1,1,0,0,EXACT
+71st,Ancient India,Post-Mauryan period,1,0,1,1,WITHIN_1
+71st,Ancient India,Gupta period,0,1,-1,1,WITHIN_1
+71st,Ancient India,Post-Gupta period,0,0,0,0,EXACT
+71st,Ancient India,Miscellaneous,0,1,-1,1,WITHIN_1
+71st,Indian Constitution and Polity,Preamble,1,0,1,1,WITHIN_1
+71st,Indian Constitution and Polity,Main features and sources of the Indian Constitution,0,0,0,0,EXACT
+71st,Indian Constitution and Polity,Union and Its Territory,0,0,0,0,EXACT
+71st,Indian Constitution and Polity,Fundamental Rights,0,1,-1,1,WITHIN_1
+71st,Indian Constitution and Polity,Fundamental Duties,0,0,0,0,EXACT
+71st,Indian Constitution and Polity,Directive Principles of State Policy,2,1,1,1,WITHIN_1
+71st,Indian Constitution and Polity,Executive,1,2,-1,1,WITHIN_1
+71st,Indian Constitution and Polity,Legislature,3,4,-1,1,WITHIN_1
+71st,Indian Constitution and Polity,Judiciary,2,1,1,1,WITHIN_1
+71st,Indian Constitution and Polity,Centre-State Relations,0,0,0,0,EXACT
+71st,Indian Constitution and Polity,Panchayati Raj,1,2,-1,1,WITHIN_1
+71st,Indian Constitution and Polity,Constitutional Bodies,2,1,1,1,WITHIN_1
+71st,Indian Constitution and Polity,Extra-constitutional bodies,0,0,0,0,EXACT
+71st,Indian Constitution and Polity,"Important Articles, Schedules and Constitutional Amendments of the Indian Constitution",1,2,-1,1,WITHIN_1
+71st,Indian Constitution and Polity,Elections and political parties,0,0,0,0,EXACT
+71st,Bihar Special,History of Bihar,7,8,-1,1,WITHIN_1
+71st,Bihar Special,Geography of Bihar,4,8,-4,4,DRIFT_GE_2
+71st,Bihar Special,Polity of Bihar,2,0,2,2,DRIFT_GE_2
+71st,Bihar Special,Census of Bihar,0,0,0,0,EXACT
+71st,Bihar Special,Bihar Current Affairs,3,2,1,1,WITHIN_1
+71st,Bihar Special,Bihar Economic Survey and Budget,3,2,1,1,WITHIN_1
+71st,Indian Economy,"Planning in India - Five Year Plans, Planning Commission, Niti Aayog",0,1,-1,1,WITHIN_1
+71st,Indian Economy,Money and Banking,2,0,2,2,DRIFT_GE_2
+71st,Indian Economy,National income,2,0,2,2,DRIFT_GE_2
+71st,Indian Economy,Indian Agriculture and Industry,0,0,0,0,EXACT
+71st,Indian Economy,Public Finance,1,0,1,1,WITHIN_1
+71st,Indian Economy,Poverty and unemployment,2,0,2,2,DRIFT_GE_2
+71st,Indian Economy,Government schemes and programmes,2,1,1,1,WITHIN_1
+71st,Indian Economy,Economic Survey and Budget,3,0,3,3,DRIFT_GE_2
+71st,Indian Economy,"Foreign Sector - Global Organisation, Trade, Balance of Payments",2,0,2,2,DRIFT_GE_2
+71st,Indian Economy,Miscellaneous,0,2,-2,2,DRIFT_GE_2
+71st,Geography of India and the World,Climate and Soil,2,0,2,2,DRIFT_GE_2
+71st,Geography of India and the World,"Plateaus, Mountains, Plain & Passes",2,1,1,1,WITHIN_1
+71st,Geography of India and the World,"Rivers, Towns, Dams and lakes",6,2,4,4,DRIFT_GE_2
+71st,Geography of India and the World,Agriculture,1,2,-1,1,WITHIN_1
+71st,Geography of India and the World,Mineral Resources,2,1,1,1,WITHIN_1
+71st,Geography of India and the World,Forest Resources / Wildlife,2,2,0,0,EXACT
+71st,Geography of India and the World,Islands/ Continents/ Oceans/ Deserts/straits and Isthmus,1,3,-2,2,DRIFT_GE_2
+71st,Geography of India and the World,Census,2,0,2,2,DRIFT_GE_2
+71st,Geography of India and the World,Tribes,0,0,0,0,EXACT
+71st,Geography of India and the World,Country/ Capital,1,0,1,1,WITHIN_1
+71st,Geography of India and the World,Geomorphology / Geographic Structure,0,4,-4,4,DRIFT_GE_2
+71st,Geography of India and the World,Infrastructure/Energy Resources,0,0,0,0,EXACT
+71st,Geography of India and the World,Industry,0,1,-1,1,WITHIN_1
+71st,Geography of India and the World,Ports/Transport,0,0,0,0,EXACT
+71st,Geography of India and the World,Solar System,0,0,0,0,EXACT
+71st,Geography of India and the World,Environment,1,1,0,0,EXACT
+71st,Physics,Units and Dimensions,1,0,1,1,WITHIN_1
+71st,Physics,Motion,4,3,1,1,WITHIN_1
+71st,Physics,Sound,1,1,0,0,EXACT
+71st,Physics,Heat and Energy,0,2,-2,2,DRIFT_GE_2
+71st,Physics,Light,3,1,2,2,DRIFT_GE_2
+71st,Physics,Electricity and Radioactivity,2,3,-1,1,WITHIN_1
+71st,Physics,"Important Principles, Important instruments and their functions",0,0,0,0,EXACT
+71st,Chemistry,Atomic structure,0,0,0,0,EXACT
+71st,Chemistry,States of matter,0,0,0,0,EXACT
+71st,Chemistry,Carbon and its allotropes,1,0,1,1,WITHIN_1
+71st,Chemistry,Metal,2,1,1,1,WITHIN_1
+71st,Chemistry,Non-metal,0,0,0,0,EXACT
+71st,Chemistry,Alloys,0,0,0,0,EXACT
+71st,Chemistry,"Acids, Bases, Salts",1,1,0,0,EXACT
+71st,Chemistry,Important chemical compounds and their uses,1,4,-3,3,DRIFT_GE_2
+71st,Chemistry,Environmental Pollution,0,0,0,0,EXACT
+71st,Chemistry,Chemical Reaction,0,1,-1,1,WITHIN_1
+71st,Biology,Classification of Animals and Plants,3,1,2,2,DRIFT_GE_2
+71st,Biology,Cell,1,0,1,1,WITHIN_1
+71st,Biology,Blood circulation system,2,0,2,2,DRIFT_GE_2
+71st,Biology,Digestive System,0,0,0,0,EXACT
+71st,Biology,Nervous System,1,0,1,1,WITHIN_1
+71st,Biology,Genetics,0,0,0,0,EXACT
+71st,Biology,"Nutrition - Vitamins, Minerals, Carbohydrates, Fats, Proteins etc",0,1,-1,1,WITHIN_1
+71st,Biology,Diseases and their causes,1,2,-1,1,WITHIN_1
+71st,Biology,Hormones and Enzymes,1,1,0,0,EXACT
+71st,Biology,Miscellaneous,0,6,-6,6,DRIFT_GE_2
+71st,Current Affairs,"Important national and international events - social, economic, political",5,2,3,3,DRIFT_GE_2
+71st,Current Affairs,Key Appointments - National & International,1,0,1,1,WITHIN_1
+71st,Current Affairs,National and International Awards and Honours,4,4,0,0,EXACT
+71st,Current Affairs,Index/Report,2,5,-3,3,DRIFT_GE_2
+71st,Current Affairs,"Schemes, Programmes and Policies",0,4,-4,4,DRIFT_GE_2
+71st,Current Affairs,Military exercises,0,0,0,0,EXACT
+71st,Current Affairs,Sports Events,1,1,0,0,EXACT
+71st,Current Affairs,App/Portal,2,1,1,1,WITHIN_1
+71st,Current Affairs,Important days and their themes,1,1,0,0,EXACT
+71st,Current Affairs,Important books and their authors,0,1,-1,1,WITHIN_1
+71st,Current Affairs,Important National and International Meetings and Conferences,1,3,-2,2,DRIFT_GE_2
+71st,Current Affairs,"Important Space Missions, Defence System development Program",3,4,-1,1,WITHIN_1
+71st,Current Affairs,Miscellaneous,0,7,-7,7,DRIFT_GE_2

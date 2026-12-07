@@ -22,6 +22,8 @@ if str(REPO_ROOT) not in sys.path:
 from core.historical_data.acquire import BPSCPYQAcquirer, TARGET_CYCLES_ORDER
 from core.historical_data.pdf_parser import BilingualBPSCParser
 from core.historical_data.corpus import BPSCCorpus
+from core.ingestion.schemas import RAW_CORPUS_CONTRACT
+from core.ingestion.stage1_audit import build_stage1_ingestion_audit
 
 
 def _load_cycle_rules() -> dict:
@@ -105,8 +107,14 @@ def main() -> int:
     out_parquet.parent.mkdir(parents=True, exist_ok=True)
     if all_rows:
         df = pd.DataFrame(all_rows)
+        RAW_CORPUS_CONTRACT.validate(df, lazy=True)
         df.to_parquet(out_parquet, index=False)
-        audit = BPSCCorpus.validate_raw_dataframe(df)
+        audit = BPSCCorpus.validate_raw_dataframe(df, cycle_rules=cycle_rules)
+        build_stage1_ingestion_audit(
+            REPO_ROOT,
+            out_audit_path=REPO_ROOT / "data" / "processed" / "stage1_ingestion_audit.json",
+            ocr_repairs_log=parser.ocr_repairs_log,
+        )
     else:
         audit = {"status": "FAIL", "total_papers": 0, "failed_papers": TARGET_CYCLES_ORDER, "papers": {}}
 

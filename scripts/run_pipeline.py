@@ -15,20 +15,27 @@ import json
 import sys
 from pathlib import Path
 
+import pandas as pd
 import yaml
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
+from core.booklets.booklet_parser import BOOKLET_ID_MAP, compute_file_sha256, parse_all_booklets
+from core.booklets.pyq_reconciler import reconcile_pyq_anchors
 from core.classification.audit_queue import (
     export_gold_label_template_250,
     export_manual_review_queue,
     export_recent_papers_review_queue,
 )
+from core.classification.label_denoiser import run_multisource_denoiser
+from core.classification.eduteria_verifier import verify_eduteria_chapter_parity
 from core.classification.taxonomy_classifier import ZeroLLMTaxonomyClassifier
+from core.pyq_reference.eduteria_parser import EDUTERIA_PDF_NAME, cross_check_eduteria_ocr, parse_eduteria_pdf
 from core.forecasting.master_forecaster import run_master_forecast
 from core.historical_data.corpus import BPSCCorpus
+from core.ingestion.stage1_audit import build_stage1_ingestion_audit
 from core.preparation.dossier_builder import generate_study_dossier
 from core.reporting.pdf_builder import PDFReportGenerator
 from core.syllabus.registry import CanonicalBPSCRegistry
@@ -79,13 +86,31 @@ def main() -> int:
     with open(REPO_ROOT / "config" / "bpsc_cycle_rules.yaml", "r", encoding="utf-8") as f:
         cycle_rules = yaml.safe_load(f) or {}
 
+    # WP28.4 (F10): Build/verify secondary SHA-256 inputs manifest (overrides, configs, PDFs)
+    inputs_manifest_path = REPO_ROOT / "data" / "processed" / "inputs_manifest.json"
+    input_files_to_hash = [
+        REPO_ROOT / "data" / "overrides" / "verified_labels.csv",
+        REPO_ROOT / "config" / "engine_config.yaml",
+        REPO_ROOT / "config" / "bpsc_cycle_rules.yaml",
+    ]
+    for folder in [REPO_ROOT / "data" / "raw", REPO_ROOT / "Prelims revision booklets"]:
+        if folder.exists():
+            input_files_to_hash.extend(sorted(folder.rglob("*.pdf")))
+    inputs_manifest_data = {
+        str(p.relative_to(REPO_ROOT)).replace("\\", "/"): compute_file_sha256(p)
+        for p in input_files_to_hash
+        if p.exists()
+    }
+    inputs_manifest_path.parent.mkdir(parents=True, exist_ok=True)
+    inputs_manifest_path.write_text(json.dumps({"files": inputs_manifest_data}, indent=2, sort_keys=True), encoding="utf-8")
+
     raw_parquet = REPO_ROOT / "data" / "processed" / "bpsc_raw_corpus.parquet"
     if not raw_parquet.exists():
         print(f"ERROR: Raw corpus not found at {raw_parquet}. Run `python scripts/acquire_pyqs.py` first.")
         return 1
 
     corpus = BPSCCorpus(path=raw_parquet)
-    audit = BPSCCorpus.validate_raw_dataframe(corpus.df)
+    audit = BPSCCorpus.validate_raw_dataframe(corpus.df, cycle_rules=cycle_rules)
     passed_papers = [k for k, v in audit["papers"].items() if v["passed_gate"]]
     if len(passed_papers) < 8:
         print(f"ERROR: Raw audit gate failed: only {len(passed_papers)} papers pass (>=8 required). Failed: {audit['failed_papers']}")
@@ -97,22 +122,96 @@ def main() -> int:
     registry = CanonicalBPSCRegistry(registry_dir=str(REPO_ROOT / "data" / "registry"))
     outputs_dir = REPO_ROOT / "outputs"
     outputs_dir.mkdir(parents=True, exist_ok=True)
+    proc_dir = REPO_ROOT / "data" / "processed"
+
+    # WP22.1: Deterministic Booklet Ingestion with SHA-256 manifest cache
+    bk_cfg = cfg.get("booklets", {})
+    bk_dir = REPO_ROOT / str(bk_cfg.get("directory", "Prelims revision booklets"))
+    bk_idx_path = proc_dir / "booklet_index.parquet"
+    bk_anc_path = proc_dir / "booklet_pyq_anchors.parquet"
+    bk_man_path = proc_dir / "booklet_manifest.json"
+    from core.booklets.booklet_parser import BOOKLET_ID_MAP
+    if bk_dir.exists():
+        need_parse = args.no_cache or (not bk_idx_path.exists()) or (not bk_anc_path.exists()) or (not bk_man_path.exists())
+        if not need_parse:
+            old_man = json.loads(bk_man_path.read_text(encoding="utf-8"))
+            old_hashes = {b["pdf_name"]: b["sha256"] for b in old_man.get("booklets", [])}
+            has_accounting = all("page_accounting" in b for b in old_man.get("booklets", []))
+            cur_pdfs = sorted([p for p in bk_dir.glob("*.pdf") if p.name in BOOKLET_ID_MAP], key=lambda p: p.name)
+            cur_hashes = {p.name: compute_file_sha256(p) for p in cur_pdfs}
+            if cur_hashes != old_hashes or not has_accounting:
+                need_parse = True
+        if need_parse:
+            print("[WP22.1] Parsing revision booklets into Stream A (clean) & Stream B (PYQ anchors) ...", flush=True)
+            parse_all_booklets(bk_dir, bk_idx_path, bk_anc_path, bk_man_path)
+
+    # WP23: Stage 1 Ingestion Audit & Strict Schema Contracts
+    s1_audit_path = proc_dir / "stage1_ingestion_audit.json"
+    existing_ocr_repairs = []
+    if s1_audit_path.exists():
+        try:
+            existing_ocr_repairs = json.loads(s1_audit_path.read_text(encoding="utf-8")).get("ocr_repairs_applied", [])
+        except Exception:
+            existing_ocr_repairs = []
+    build_stage1_ingestion_audit(REPO_ROOT, out_audit_path=s1_audit_path, ocr_repairs_log=existing_ocr_repairs)
+
+    # WP24.1: Parse EduTeria Stream-C Reference PDF (strictly isolated from Stream A)
+    edu_pdf_path = bk_dir / EDUTERIA_PDF_NAME
+    edu_pq_path = proc_dir / "eduteria_pyq_reference.parquet"
+    if edu_pdf_path.exists() and (args.no_cache or not edu_pq_path.exists()):
+        print("[WP24.1] Parsing EduTeria Stream-C reference PYQs ...", flush=True)
+        parse_eduteria_pdf(edu_pdf_path, edu_pq_path)
+    if edu_pq_path.exists():
+        cross_check_eduteria_ocr(clean_raw_df, pd.read_parquet(edu_pq_path), proc_dir / "ocr_repair_candidates.yaml")
 
     classifier = ZeroLLMTaxonomyClassifier(registry=registry, config=cfg)
     classified_df, cls_meta = classifier.classify_dataframe(clean_raw_df, outputs_dir=outputs_dir)
 
-    out_cls_csv = REPO_ROOT / "data" / "processed" / "bpsc_classified_corpus.csv"
+    out_cls_csv = proc_dir / "bpsc_classified_corpus.csv"
     classified_df.to_csv(out_cls_csv, index=False)
 
+    rec_audit_csv = proc_dir / "booklet_reconciliation_audit.csv"
+    if bk_anc_path.exists():
+        anc_df = pd.read_parquet(bk_anc_path)
+        reconcile_pyq_anchors(
+            anc_df,
+            classified_df,
+            registry,
+            rec_audit_csv,
+            min_sim=float(bk_cfg.get("reconcile_min_sim", 0.28)),
+            min_margin=float(bk_cfg.get("reconcile_min_margin", 0.04)),
+        )
+
+    ms_audit_csv = proc_dir / "multisource_reconciliation_audit.csv"
+    run_multisource_denoiser(
+        classified_df=classified_df,
+        pw_audit_csv=rec_audit_csv,
+        eduteria_parquet=edu_pq_path,
+        subject_ids=[s["subject_id"] for s in registry.get_subjects(include_ca=True)],
+        out_audit_csv=ms_audit_csv,
+        seed=int(cfg.get("reproducibility", {}).get("rng_seed", 42)),
+    )
+
+    ch_parity_csv = proc_dir / "eduteria_chapter_parity_audit.csv"
+    verify_eduteria_chapter_parity(classified_df, registry, ch_parity_csv)
+
     margin_thresh = float(cfg.get("classification", {}).get("abstention_margin_threshold", 0.08))
-    q_info = export_manual_review_queue(classified_df, outputs_dir / "manual_review_queue.csv", margin_threshold=margin_thresh)
+    q_info = export_manual_review_queue(
+        classified_df,
+        outputs_dir / "manual_review_queue.csv",
+        margin_threshold=margin_thresh,
+        reconciliation_audit_path=rec_audit_csv if rec_audit_csv.exists() else None,
+        multisource_audit_path=ms_audit_csv if ms_audit_csv.exists() else None,
+        chapter_parity_path=ch_parity_csv if ch_parity_csv.exists() else None,
+    )
     rec_q_info = export_recent_papers_review_queue(classified_df, outputs_dir / "recent_papers_review_queue.csv", margin_threshold=margin_thresh)
     export_gold_label_template_250(classified_df, outputs_dir / "gold_label_template_250.csv", margin_threshold=margin_thresh)
 
-    master_json_path = REPO_ROOT / "data" / "processed" / "72ND_BPSC_FORECAST_MASTER.json"
+    master_json_path = proc_dir / "72ND_BPSC_FORECAST_MASTER.json"
     fp = _compute_pipeline_fingerprint([
         REPO_ROOT / "data" / "registry" / "registry_manifest.json",
         out_cls_csv,
+        bk_man_path,
         REPO_ROOT / "config" / "engine_config.yaml",
         REPO_ROOT / "config" / "bpsc_cycle_rules.yaml",
     ])

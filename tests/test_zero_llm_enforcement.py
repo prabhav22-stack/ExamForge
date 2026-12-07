@@ -1,7 +1,7 @@
 """
 tests/test_zero_llm_enforcement.py
-AST-scans every .py file in core/, scripts/, and app.py to verify strictly zero LLM imports
-and zero external LLM API endpoints anywhere in the cleanroom codebase.
+WP28.4 (F08): AST-scans every .py file in core/, scripts/, and app.py to verify strictly zero LLM imports,
+zero network API calls in runtime inference, and zero dynamic __import__/import_module bypasses.
 """
 
 import ast
@@ -20,7 +20,20 @@ BANNED_MODULES = {
     "langchain_core",
     "langchain_community",
     "litellm",
+    "httpx",
+    "aiohttp",
 }
+
+BANNED_NETWORK_SUBMODULES = {
+    "requests",
+    "urllib.request",
+    "http.client",
+    "subprocess",
+}
+
+# Only offline historical acquisition / OCR parser are allowed subprocess or requests
+ALLOWED_REQUESTS_FILES = {str((REPO_ROOT / "core" / "historical_data" / "acquire.py").resolve())}
+ALLOWED_SUBPROCESS_FILES = {str((REPO_ROOT / "core" / "historical_data" / "pdf_parser.py").resolve())}
 
 BANNED_ENDPOINTS = (
     "api.groq.com",
@@ -48,30 +61,52 @@ def _iter_source_files():
         yield app_p
 
 
+def check_source_code_clean(src: str, filename: str = "<memory>") -> None:
+    tree = ast.parse(src, filename=filename)
+    abs_f = str(Path(filename).resolve()) if filename != "<memory>" else filename
+
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            for alias in node.names:
+                name_low = alias.name.lower()
+                top = name_low.split(".")[0]
+                assert name_low not in BANNED_MODULES and top not in BANNED_MODULES, (
+                    f"Banned LLM/HTTP import '{alias.name}' found in {filename}"
+                )
+                if name_low in BANNED_NETWORK_SUBMODULES or top in {"requests", "subprocess"}:
+                    if top == "requests" and abs_f in ALLOWED_REQUESTS_FILES:
+                        continue
+                    if top == "subprocess" and abs_f in ALLOWED_SUBPROCESS_FILES:
+                        continue
+                    raise AssertionError(f"Disallowed network/subprocess import '{alias.name}' in {filename}")
+        elif isinstance(node, ast.ImportFrom):
+            mod = (node.module or "").lower()
+            top = mod.split(".")[0]
+            assert mod not in BANNED_MODULES and top not in BANNED_MODULES, (
+                f"Banned LLM/HTTP import from '{node.module}' found in {filename}"
+            )
+            if mod in BANNED_NETWORK_SUBMODULES or top in {"requests", "subprocess"}:
+                if top == "requests" and abs_f in ALLOWED_REQUESTS_FILES:
+                    continue
+                if top == "subprocess" and abs_f in ALLOWED_SUBPROCESS_FILES:
+                    continue
+                raise AssertionError(f"Disallowed network/subprocess import from '{node.module}' in {filename}")
+        elif isinstance(node, ast.Call):
+            fn = node.func
+            if isinstance(fn, ast.Name) and fn.id == "__import__":
+                raise AssertionError(f"Dynamic __import__() call disallowed in {filename}")
+            if isinstance(fn, ast.Attribute) and fn.attr == "import_module":
+                raise AssertionError(f"Dynamic importlib.import_module() call disallowed in {filename}")
+
+    low = src.lower()
+    for ep in BANNED_ENDPOINTS:
+        assert ep not in low, f"Banned LLM endpoint '{ep}' found in {filename}"
+    for tok in BANNED_LEGACY_TOKENS:
+        assert tok not in low, f"Legacy IGNOU/invalid token '{tok}' found in {filename}"
+
+
 def test_zero_llm_imports_and_endpoints():
     files = list(_iter_source_files())
     assert len(files) >= 10, "Expected cleanroom Python modules to inspect"
-
     for py_file in files:
-        src = py_file.read_text(encoding="utf-8")
-        tree = ast.parse(src, filename=str(py_file))
-
-        for node in ast.walk(tree):
-            if isinstance(node, ast.Import):
-                for alias in node.names:
-                    top = alias.name.split(".")[0].lower()
-                    assert alias.name.lower() not in BANNED_MODULES and top not in BANNED_MODULES, (
-                        f"Banned LLM import '{alias.name}' found in {py_file}"
-                    )
-            elif isinstance(node, ast.ImportFrom):
-                mod = (node.module or "").lower()
-                top = mod.split(".")[0]
-                assert mod not in BANNED_MODULES and top not in BANNED_MODULES, (
-                    f"Banned LLM import from '{node.module}' found in {py_file}"
-                )
-
-        low = src.lower()
-        for ep in BANNED_ENDPOINTS:
-            assert ep not in low, f"Banned LLM endpoint '{ep}' found in {py_file}"
-        for tok in BANNED_LEGACY_TOKENS:
-            assert tok not in low, f"Legacy IGNOU/invalid token '{tok}' found in {py_file}"
+        check_source_code_clean(py_file.read_text(encoding="utf-8"), str(py_file))

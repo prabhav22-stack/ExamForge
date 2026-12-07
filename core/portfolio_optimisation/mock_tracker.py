@@ -87,8 +87,8 @@ def update_proficiency_from_mocks(
                     if str(r["scope_type"]) == "unit":
                         bleed_by_unit[uid] += wrg * neg_penalty
 
-        a_post[ui] = float(np.clip(alpha_a / max(1e-9, alpha_a + beta_a), 0.05, 0.99))
-        p_post[ui] = float(np.clip(alpha_p / max(1e-9, alpha_p + beta_p), 0.10, 0.99))
+        a_post[ui] = float(np.clip(alpha_a / max(1e-9, alpha_a + beta_a), 0.05, 0.98))
+        p_post[ui] = float(np.clip(alpha_p / max(1e-9, alpha_p + beta_p), 0.05, 0.98))
 
     eta_updated = np.array(
         [net_yield_per_question(a_post[i], p_post[i], neg_penalty) for i in range(U)],
@@ -97,7 +97,7 @@ def update_proficiency_from_mocks(
     today_draws = mc_draws @ eta_updated
     bleed_ranked = [
         {"unit_id": uid, "negative_marking_bleed": round(val, 3)}
-        for uid, val in sorted(bleed_by_unit.items(), key=lambda kv: -kv[1])
+        for uid, val in sorted(bleed_by_unit.items(), key=lambda kv: (-kv[1], kv[0]))
         if val > 0
     ]
 

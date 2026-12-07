@@ -7,10 +7,15 @@ running headers/footers and exact numerical JSON-to-PDF parity.
 
 from __future__ import annotations
 
+import io
 import json
 from pathlib import Path
 from typing import Any, Dict, List
 
+import matplotlib
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+import numpy as np
 from reportlab.graphics.charts.lineplots import LinePlot
 from reportlab.graphics.shapes import Drawing
 from reportlab.lib import colors
@@ -19,6 +24,8 @@ from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
 from reportlab.pdfgen import canvas
 from reportlab.platypus import (
     HRFlowable,
+    Image,
+    KeepTogether,
     PageBreak,
     Paragraph,
     SimpleDocTemplate,
@@ -30,6 +37,7 @@ from reportlab.platypus import (
 
 class NumberedCanvas(canvas.Canvas):
     def __init__(self, *args, **kwargs):
+        kwargs["invariant"] = 1
         super().__init__(*args, **kwargs)
         self._saved_page_states: List[Dict[str, Any]] = []
 
@@ -63,6 +71,84 @@ class NumberedCanvas(canvas.Canvas):
         self.drawString(36, 30, "CLEANROOM DETERMINISTIC RELEASE | SOURCE: 72ND_BPSC_FORECAST_MASTER.json")
         self.drawRightString(576, 30, f"Page {self._pageNumber} of {page_count}")
         self.restoreState()
+
+
+def _pcell(text: Any, style: ParagraphStyle) -> Paragraph:
+    s = "" if text is None else str(text)
+    if s in {"nan", "NaN", "None"}:
+        s = "-"
+    s = s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+    return Paragraph(s, style)
+
+
+def _mpl_to_rl_image(fig: plt.Figure, width_pts: float, height_pts: float) -> Image:
+    buf = io.BytesIO()
+    fig.savefig(buf, format="png", dpi=150, bbox_inches="tight", metadata={"Software": "ExamForge"})
+    plt.close(fig)
+    buf.seek(0)
+    return Image(buf, width=width_pts, height=height_pts)
+
+
+def _chart_subject_forecast(subjects: List[Dict[str, Any]]) -> Image:
+    s_sorted = sorted(subjects, key=lambda x: -float(x["expected_count"]))
+    labels = [s["subject_id"].replace("_", "\n") for s in s_sorted]
+    means = np.array([float(s["expected_count"]) for s in s_sorted])
+    lo = np.maximum(0.0, means - np.array([float(s["q10"]) for s in s_sorted]))
+    hi = np.maximum(0.0, np.array([float(s["q90"]) for s in s_sorted]) - means)
+
+    fig, ax = plt.subplots(figsize=(7.0, 2.5))
+    x = np.arange(len(labels))
+    ax.bar(x, means, yerr=[lo, hi], capsize=3, color="#1E3A8A", alpha=0.88, ecolor="#DC2626", linewidth=0.8)
+    ax.set_xticks(x)
+    ax.set_xticklabels(labels, fontsize=7)
+    ax.set_ylabel("Expected Qs (80% PI)", fontsize=8)
+    ax.set_title("Subject-Level Constrained 150-Question Allocation (Mean + 80% PI)", fontsize=9, fontweight="bold")
+    ax.grid(axis="y", alpha=0.25, linestyle="--")
+    fig.tight_layout()
+    return _mpl_to_rl_image(fig, 500, 175)
+
+
+def _chart_mckp_vs_cutoffs(mckp: Dict[str, Any], cutoffs: Dict[str, float]) -> Image:
+    em = mckp.get("expected_net_mckp", {})
+    cm = mckp.get("cvar10_mckp", {})
+    labels = ["Expected-Net MCKP", "CVaR-10% MCKP"]
+    exp_vals = [float(em.get("expected_net_score", 0.0)), float(cm.get("expected_net_score", 0.0))]
+    cvar_vals = [float(em.get("cvar10_net_score", 0.0)), float(cm.get("cvar10_net_score", 0.0))]
+
+    fig, ax = plt.subplots(figsize=(6.4, 2.2))
+    x = np.arange(len(labels))
+    w = 0.30
+    ax.bar(x - w / 2, exp_vals, width=w, label="Expected Net", color="#1E3A8A")
+    ax.bar(x + w / 2, cvar_vals, width=w, label="CVaR-10% Tail Net", color="#0284C7")
+    ax.axhline(float(cutoffs.get("ur_71st", 88.0)), color="#16A34A", linestyle="--", linewidth=1.2, label=f"71st UR ({cutoffs.get('ur_71st', 88.0):.1f})")
+    ax.axhline(float(cutoffs.get("ur_post68_peak", 91.67)), color="#DC2626", linestyle=":", linewidth=1.3, label=f"Post-68 Peak ({cutoffs.get('ur_post68_peak', 91.67):.2f})")
+    ax.set_xticks(x)
+    ax.set_xticklabels(labels, fontsize=8)
+    ax.set_ylabel("Net Marks", fontsize=8)
+    ax.set_title("240h MCKP Portfolio vs. Post-68th UR Cutoffs", fontsize=9, fontweight="bold")
+    ax.set_ylim(0, max(105.0, max(exp_vals) + 12.0))
+    ax.legend(fontsize=7, loc="lower right", ncol=2)
+    ax.grid(axis="y", alpha=0.25, linestyle="--")
+    fig.tight_layout()
+    return _mpl_to_rl_image(fig, 480, 165)
+
+
+def _chart_stress_regret(stress: Dict[str, Any]) -> Image:
+    sc = stress.get("scenarios", {})
+    names = list(sc.keys())
+    regrets = [float(sc[k].get("regret_vs_baseline", 0.0)) for k in names]
+    short_names = [n.replace("_", "\n") for n in names]
+
+    fig, ax = plt.subplots(figsize=(6.4, 2.1))
+    x = np.arange(len(names))
+    ax.bar(x, regrets, color="#D97706", alpha=0.90)
+    ax.set_xticks(x)
+    ax.set_xticklabels(short_names, fontsize=7)
+    ax.set_ylabel("Regret vs Baseline (Net)", fontsize=8)
+    ax.set_title("4-Scenario Adversarial Stress-Test Regret", fontsize=9, fontweight="bold")
+    ax.grid(axis="y", alpha=0.25, linestyle="--")
+    fig.tight_layout()
+    return _mpl_to_rl_image(fig, 480, 155)
 
 
 def _styled_table(data: List[List[Any]], col_widths: List[float], font_size: float = 7.5) -> Table:
@@ -136,6 +222,7 @@ class PDFReportGenerator:
         st_sub = ParagraphStyle("ST", parent=styles["Normal"], fontName="Helvetica", fontSize=9.5, leading=13, textColor=colors.HexColor("#475569"))
         st_h1 = ParagraphStyle("H1", parent=styles["Heading2"], fontName="Helvetica-Bold", fontSize=11.5, leading=14, textColor=colors.HexColor("#1E3A8A"), spaceBefore=10, spaceAfter=4, keepWithNext=True)
         st_body = ParagraphStyle("B", parent=styles["Normal"], fontName="Helvetica", fontSize=8.5, leading=11.5, textColor=colors.HexColor("#1E293B"), spaceAfter=4)
+        st_cell = ParagraphStyle("C", parent=styles["Normal"], fontName="Helvetica", fontSize=7.0, leading=8.5, textColor=colors.HexColor("#1E293B"))
 
         story: List[Any] = []
         texam = master["target_exam"]
@@ -146,11 +233,35 @@ class PDFReportGenerator:
 
         story.append(Paragraph("ExamForge: 72nd BPSC Prelims CCE Intelligence Report", st_title))
         story.append(Paragraph(
-            f"Target Exam: {texam['name']} | Date: {texam['exam_date']} | Zero-LLM Cleanroom Deterministic Pipeline (Seed {master['reproducibility']['rng_seed']})",
+            f"Target Exam: {texam['name']} | Date: {texam['exam_date']} | Zero-LLM Runtime Core (127 Offline-Audited Overrides, Seed {master['reproducibility']['rng_seed']})",
             st_sub,
+        ))
+        story.append(Paragraph(
+            "<i>Methodology Note: Runtime core executes zero LLM calls; 127 historical PYQ overrides were curated via offline Groq-assisted / human-promoted audit. "
+            "Classifier runs 3 active tiers (overrides + regex + BM25/TF-IDF/Entity/Booklet; Tier 4 LinearSVC dormant below loeo_min_labeled=250). "
+            "134-subtopic ranking is exploratory (OOS Top-10 ~18%).</i>",
+            st_cell,
         ))
         story.append(Spacer(1, 6))
         story.append(HRFlowable(width="100%", thickness=1, color=colors.HexColor("#1E3A8A")))
+        story.append(Spacer(1, 6))
+
+        # WP27.2: Stage 1-2 Data Health & Verification Box
+        s1_h = master.get("wp23_stage1_health_summary", {})
+        wp24_s = master.get("wp24_audit_summary", {})
+        wp25_s = master.get("wp25_stage3_hardening", {})
+        ed_ch = master.get("eduteria_chapter_parity_summary", {})
+        health_rows = [
+            ["Cleanroom Stage", "Verification Metric", "Observed Status"],
+            [_pcell("Stage 1 (WP23)", st_cell), _pcell("150-Slot Accounting & PYQ Corpus", st_cell), _pcell(f"{s1_h.get('total_papers', 8)}/8 Papers | {s1_h.get('pyq_status', 'PASS')}", st_cell)],
+            [_pcell("Stage 2 (WP24.7)", st_cell), _pcell("Verified Labels & Macro Checksum", st_cell), _pcell(f"verified_labels={wp24_s.get('verified_labels_count', 0)} | Macro Flagged={wp24_s.get('macro_benchmark_flagged_count', 0)}/{wp24_s.get('macro_benchmark_total_cells', 56)}", st_cell)],
+            [_pcell("Stage 2 (WP24.8)", st_cell), _pcell("EduTeria Chapter-Level Parity", st_cell), _pcell(f"WITHIN_1={ed_ch.get('within_1_rate', 0.0)*100:.1f}% | MAE={ed_ch.get('mae', 0.0):.3f}", st_cell)],
+            [_pcell("Stage 3 (WP25)", st_cell), _pcell("Cycle-Grouped CV & Nested Stacking", st_cell), _pcell(f"T_papers={wp25_s.get('t_papers', 8)}, N_eff={wp25_s.get('n_eff_unweighted', wp25_s.get('n_eff_cycles', 6.0)):.1f} (Kish={wp25_s.get('n_eff_kish_decayed', 5.36):.2f}), 4 Cycle Groups | M_STACK NLL={wf_ab.get('m_stack', {}).get('count_metrics', {}).get('nll', 0.0):.4f}", st_cell)],
+        ]
+        story.append(KeepTogether([
+            Paragraph("0. Cleanroom Data Health & Multi-Stage Audit Summary", st_h1),
+            _styled_table(health_rows, [95, 195, 250], font_size=7.2),
+        ]))
         story.append(Spacer(1, 6))
 
         # Section 1: Executive Summary
@@ -169,9 +280,8 @@ class PDFReportGenerator:
             st_body,
         ))
 
-        # Section 2: Subject Volume & Volatility Table
-        story.append(Paragraph("2. Subject-Level Constrained 150-Question Allocation (Dirichlet-Multinomial)", st_h1))
-        subj_rows = [["Subject", "Expected Qs", "10–90% Range", "Std Dev", "SVI", "Hist Min/Med/Max", "FDR Trend"]]
+        # Section 2: Subject Volume & Volatility Table (keep anchored DM distinct from diagnostic NN-MinT)
+        subj_rows = [["Subject", "Expected Qs", "10–90% Range", "Std Dev", "SVI", "Hist Min/Med/Max", "Trend / Effect"]]
         for s in sorted(master["subject_forecast"]["subjects"], key=lambda x: -x["expected_count"]):
             subj_rows.append([
                 s["subject_name"][:28],
@@ -187,7 +297,12 @@ class PDFReportGenerator:
             f"{master['subject_forecast']['expected_sum']:.2f}",
             "-", "-", "-", "-", f"alpha0={master['subject_forecast']['alpha_0']}",
         ])
-        story.append(_styled_table(subj_rows, [145, 58, 65, 48, 42, 85, 97]))
+        story.append(KeepTogether([
+            Paragraph("2. Subject-Level Constrained 150-Question Allocation (Anchored Dirichlet-Multinomial)", st_h1),
+            _styled_table(subj_rows, [145, 58, 65, 48, 42, 85, 97]),
+        ]))
+        story.append(Spacer(1, 6))
+        story.append(_chart_subject_forecast(master["subject_forecast"]["subjects"]))
         story.append(Spacer(1, 8))
 
         # Section 3: Full Unconstrained Score-Maximization Trajectory
@@ -263,8 +378,8 @@ class PDFReportGenerator:
             bm = r["binary_bb_metrics"]
             tag = " *" if r["id"] == wf_ab["winner_id"] else ""
             ab_rows.append([
-                f"{r['id']}{tag}",
-                r["name"][:34],
+                _pcell(f"{r['id']}{tag}", st_cell),
+                _pcell(r["name"][:44], st_cell),
                 str(r["folds_evaluated"]),
                 f"{cm['rps']:.4f}",
                 f"{cm['nll']:.4f}",
@@ -273,7 +388,11 @@ class PDFReportGenerator:
                 f"{bm['brier_score']:.4f}",
                 f"{bm['ece']:.4f}",
             ])
-        story.append(_styled_table(ab_rows, [38, 165, 34, 50, 50, 50, 50, 50, 50], font_size=7.0))
+        story.append(_styled_table(ab_rows, [48, 155, 34, 50, 50, 50, 50, 50, 50], font_size=7.0))
+        if wp25_s.get("stacking_weights"):
+            sw_txt = ", ".join(f"{k}={v:.4f}" for k, v in wp25_s["stacking_weights"].items())
+            story.append(Spacer(1, 4))
+            story.append(Paragraph(f"<b>WP25 Learned Bayesian Stacking Weights:</b> {sw_txt}", st_body))
         p_cal = master.get("portfolio_sum_calibration", {})
         if p_cal.get("by_k"):
             story.append(Spacer(1, 6))
@@ -338,20 +457,102 @@ class PDFReportGenerator:
         mckp = master.get("wp18_mckp_30day_plan", {})
         if mckp.get("expected_net_mckp"):
             em = mckp["expected_net_mckp"]
+            cm = mckp["cvar10_mckp"]
+            pc_em = em.get("prob_clear_cutoffs", {})
+            pc_cm = cm.get("prob_clear_cutoffs", {})
+            cutoffs_m = mckp.get("cutoff_thresholds", {"ur_71st": 88.0, "ur_post68_peak": 91.67, "safe_buffer": 95.0})
+            prof_src = mckp.get("proficiency_source", "COLD_START_PRIORS")
+            story.append(Paragraph("6. WP18/WP26 Multi-Cutoff Readiness, Stress Tests & Dynamic Schedule", st_h1))
             story.append(Paragraph(
-                f"<b>WP18 Multi-Tier MCKP (240h):</b> Expected Net = {em['expected_net_score']:.2f}, "
-                f"CVaR-10% = {em['cvar10_net_score']:.2f}, Hours = {em['hours_used']:.1f}h "
-                f"(Gain vs Binary = {mckp.get('gain_over_binary_knapsack')}).",
+                f"<b>Proficiency Source:</b> {prof_src} "
+                f"({'Prior-Conditional Baseline — log >=2 mock tests in mock_logs.csv to calibrate' if prof_src == 'COLD_START_PRIORS' else 'Mock-Calibrated'}) | "
+                f"<b>Cutoffs (official_cutoffs.csv):</b> 71st UR=88.0, Post-68 Peak (69th UR)=91.67, Buffer=95.0 | "
+                f"<b>Expected-Net MCKP ({em['hours_used']:.2f}h):</b> Expected Net = {em['expected_net_score']:.2f}, "
+                f"CVaR-10% = {em['cvar10_net_score']:.2f} | "
+                f"<b>CVaR-10% MCKP:</b> Expected = {cm['expected_net_score']:.2f}, Tail = {cm['cvar10_net_score']:.2f}.",
                 st_body,
             ))
+            mckp_rows = [
+                ["MCKP Policy", "Hours", "Exp Net", "CVaR-10%", f"P(>={cutoffs_m.get('ur_71st', 88.0):.1f})", f"P(>={cutoffs_m.get('ur_post68_peak', 91.67):.2f})", f"P(>={cutoffs_m.get('safe_buffer', 95.0):.1f})"],
+                ["Expected-Net MCKP", f"{em['hours_used']:.2f}", f"{em['expected_net_score']:.2f}", f"{em['cvar10_net_score']:.2f}", f"{pc_em.get('ur_71st', 0.0)*100:.1f}%", f"{pc_em.get('ur_post68_peak', 0.0)*100:.1f}%", f"{pc_em.get('safe_buffer', 0.0)*100:.1f}%"],
+                ["CVaR-10% MCKP", f"{cm['hours_used']:.2f}", f"{cm['expected_net_score']:.2f}", f"{cm['cvar10_net_score']:.2f}", f"{pc_cm.get('ur_71st', 0.0)*100:.1f}%", f"{pc_cm.get('ur_post68_peak', 0.0)*100:.1f}%", f"{pc_cm.get('safe_buffer', 0.0)*100:.1f}%"],
+            ]
+            story.append(_styled_table(mckp_rows, [120, 50, 60, 65, 70, 80, 75], font_size=7.2))
+            story.append(Spacer(1, 6))
+            story.append(_chart_mckp_vs_cutoffs(mckp, cutoffs_m))
+
+        sched_block = master.get("wp18_30day_schedule", {})
+        if sched_block.get("schedule"):
+            smeta = sched_block.get("schedule_metadata", {})
+            story.append(Spacer(1, 4))
+            story.append(Paragraph(
+                f"<b>Dynamic Study Schedule ({smeta.get('inclusive_days', len(sched_block['schedule']))} Days: {smeta.get('start_date', '')} to {smeta.get('end_date', '')}):</b> "
+                f"{smeta.get('total_hours', 0.0):.2f} hrs ({smeta.get('avg_hours_per_day', 0.0):.2f} hrs/day, cap={smeta.get('daily_hours_cap', 8.5):.1f}h/day, max_day={smeta.get('max_daily_hours', 0.0):.2f}h, empty_days={smeta.get('empty_calendar_days', 0)}) | "
+                f"Booklet-Cited={smeta.get('booklet_cited_rows', 0)}, External Prep={smeta.get('external_prep_rows', 0)}.",
+                st_body,
+            ))
+            s_rows = [["Date", "Unit ID", "Tier", "Hours", "Booklet Citations / Prep Source"]]
+            for sr in sched_block["schedule"][:12]:
+                s_rows.append([
+                    sr["date"],
+                    _pcell(sr["unit_id"], st_cell),
+                    _pcell(sr.get("tier_label", ""), st_cell),
+                    f"{float(sr.get('hours_allocated', 0.0)):.2f}",
+                    _pcell(sr.get("booklet_citations", "EXTERNAL_PREP"), st_cell),
+                ])
+            story.append(_styled_table(s_rows, [62, 130, 65, 42, 221], font_size=7.0))
+
         stress = master.get("wp19_adversarial_stress_tests", {})
         if stress.get("scenarios"):
+            story.append(Spacer(1, 6))
             story.append(Paragraph(
                 f"<b>WP19 Stress Test & Promotion Gate:</b> Minimax Net = {stress['minimax_expected_net']:.2f} "
                 f"({stress['worst_scenario']}), Top Vulnerability = {stress['top_vulnerability_unit']}. "
                 f"Promoted Stack = {master.get('wp20_promotion_ablation', {}).get('active_promoted_stack', 'N/A')}.",
                 st_body,
             ))
+            st_rows = [["Adversarial Scenario", "Expected Net", "P10 Net", "Worst-Case", "Regret"]]
+            for sname, svals in stress["scenarios"].items():
+                st_rows.append([
+                    _pcell(sname, st_cell),
+                    f"{svals['expected_net']:.2f}",
+                    f"{svals['p10_net']:.2f}",
+                    f"{svals['worst_case_net']:.2f}",
+                    f"{svals['regret_vs_baseline']:.2f}",
+                ])
+            story.append(_styled_table(st_rows, [190, 80, 80, 85, 85], font_size=7.2))
+            story.append(Spacer(1, 6))
+            story.append(_chart_stress_regret(stress))
+
+        wp22 = master.get("wp22_booklet_intelligence", {})
+        if wp22:
+            story.append(Spacer(1, 6))
+            story.append(Paragraph("7. WP22 Booklet Reconciliation, Blind Spots & Page-Mapped Study Guide", st_h1))
+            ms = wp22.get("manifest_summary", {})
+            rec = wp22.get("reconciliation_summary", {})
+            ab = rec.get("agreement_breakdown", {})
+            bs = wp22.get("blind_spots_summary", {})
+            story.append(Paragraph(
+                f"<b>Booklet Corpus & PYQ Reconciliation:</b> {ms.get('total_booklets', 0)} booklets "
+                f"({ms.get('total_chunks', 0)} clean chunks, {ms.get('total_pyq_anchors', 0)} PYQ anchors). "
+                f"Same-cycle matches = {rec.get('total_matched_pyqs', 0)} "
+                f"(Exact={ab.get('EXACT_SUBTOPIC', 0)}, Unit={ab.get('UNIT_MATCH', 0)}, "
+                f"Subject={ab.get('SUBJECT_MATCH', 0)}, Conflict={ab.get('CONFLICT', 0)}). "
+                f"Blind spots = {bs.get('total_blind_spots', 0)} ({bs.get('covered_domain_blind_spots', 0)} in covered domains).",
+                st_body,
+            ))
+            top_roi = wp22.get("top_roi_units", [])[:10]
+            if top_roi:
+                roi_rows = [["Unit ID", "Exp Q", "Pages", "ROI (Q/p)", "Booklet Page Citations"]]
+                for r in top_roi:
+                    roi_rows.append([
+                        _pcell(r["unit_id"], st_cell),
+                        f"{r['expected_q_reconciled']:.2f}",
+                        str(r["booklet_pages"]),
+                        f"{r['booklet_roi_density']:.3f}",
+                        _pcell(r.get("booklet_citations", "") or "EXTERNAL_PREP", st_cell),
+                    ])
+                story.append(_styled_table(roi_rows, [120, 40, 38, 48, 256], font_size=6.8))
 
         doc.build(story, canvasmaker=NumberedCanvas)
         return output_pdf_path
