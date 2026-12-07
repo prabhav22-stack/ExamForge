@@ -1,7 +1,5 @@
-# ExamForge — 72nd BPSC Prelims CCE Forecasting & Coverage Platform
+# ExamForge — Examination Forecasting & Coverage Platform
 
-**Target Examination:** 72nd BPSC Combined Competitive Examination (CCE) Prelims  
-**Tentative Exam Date:** `2027-01-17`  
 **Architecture:** Zero-LLM Deterministic Runtime Core (`seed=42`; 127 historical PYQ overrides promoted via offline Groq-assisted / human audit in `verified_labels.csv`)
 
 ---
