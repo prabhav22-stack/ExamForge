@@ -392,6 +392,7 @@ def render_test_studio(
                 exclude_from_score_pace=(qstate["mode"] == "CA_PATTERN_LAB"),
             )
             sync_to_mock_logs(store, mock_logs_path)
+            qstate["final_elapsed_sec"] = time.time() - float(qstate["start_ts"])
             qstate["submitted"] = True
             st.rerun(scope="fragment")
 
@@ -625,31 +626,39 @@ def render_test_studio(
         # ------------------------------------------------------------------
         with col_rail:
             with st.container(border=True):
-                elapsed = time.time() - float(qstate["start_ts"])
-                timer_txt = f"{int(elapsed // 60):02d}:{int(elapsed % 60):02d}"
-                if qstate["mode"] == "FULL_150_MOCK":
-                    rem = max(0.0, 7200.0 - elapsed)
-                    timer_txt += f" / -{int(rem // 60):02d}:{int(rem % 60):02d}"
+                @st.fragment(run_every=None if qstate["submitted"] else 1)
+                def _live_timer_chip() -> None:
+                    if qstate["submitted"] and qstate.get("summary"):
+                        elapsed_s = float(qstate.get("final_elapsed_sec", 0.0))
+                    else:
+                        elapsed_s = max(0.0, time.time() - float(qstate["start_ts"]))
+                    t_str = f"{int(elapsed_s // 60):02d}:{int(elapsed_s % 60):02d}"
+                    if qstate["mode"] == "FULL_150_MOCK":
+                        rem_s = max(0.0, 7200.0 - elapsed_s)
+                        t_str += f" / -{int(rem_s // 60):02d}:{int(rem_s % 60):02d}"
+                    st.markdown(f"**Session Rail** &nbsp; `⏱ {t_str}`")
+
+                _live_timer_chip()
                 answered_cnt = len(qstate["answers"])
-                st.markdown(f"**Session Rail** &nbsp; `⏱ {timer_txt}`")
                 st.progress(answered_cnt / max(1, n_tot), text=f"Answered: {answered_cnt} / {n_tot}")
 
                 def _render_palette() -> None:
-                    p_cols = st.columns(5)
-                    for qi in range(n_tot):
-                        q_k = str(qs[qi]["question_id"])
-                        if qi == idx:
-                            lbl = f"▶{qi + 1}"
-                        elif q_k in qstate["answers"]:
-                            lbl = f"✓{qi + 1}"
-                        elif q_k in qstate["flagged"]:
-                            lbl = f"⚑{qi + 1}"
-                        else:
-                            lbl = f"{qi + 1}"
-                        if p_cols[qi % 5].button(lbl, key=f"dot_{qstate['session_id']}_{qi}", width="stretch"):
-                            _flush_time()
-                            qstate["q_idx"] = qi
-                            st.rerun(scope="fragment")
+                    with st.container(key="pal_grid"):
+                        p_cols = st.columns(4, gap="small")
+                        for qi in range(n_tot):
+                            q_k = str(qs[qi]["question_id"])
+                            if qi == idx:
+                                lbl = f"▶{qi + 1}"
+                            elif q_k in qstate["answers"]:
+                                lbl = f"✓{qi + 1}"
+                            elif q_k in qstate["flagged"]:
+                                lbl = f"⚑{qi + 1}"
+                            else:
+                                lbl = f"{qi + 1}"
+                            if p_cols[qi % 4].button(lbl, key=f"dot_{qstate['session_id']}_{qi}", width="stretch"):
+                                _flush_time()
+                                qstate["q_idx"] = qi
+                                st.rerun(scope="fragment")
 
                 with st.expander("Question Palette", expanded=default_pal_exp):
                     _render_palette()

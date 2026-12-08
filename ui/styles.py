@@ -69,6 +69,19 @@ div[data-testid="stMetric"] {
     color: #F1F5F9;
     padding: 0.25rem 0.1rem 0.55rem 0.1rem;
 }
+
+/* Compact readable Question Palette buttons inside narrow Session Rail */
+.st-key-pal_grid button {
+    padding: 0.25rem 0.15rem !important;
+    min-height: 2.1rem !important;
+    font-size: 0.82rem !important;
+    font-weight: 600 !important;
+    white-space: nowrap !important;
+}
+.st-key-pal_grid button p {
+    font-size: 0.82rem !important;
+    white-space: nowrap !important;
+}
 </style>
 """
 
