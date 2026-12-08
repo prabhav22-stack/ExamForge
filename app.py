@@ -12,12 +12,14 @@ from typing import Any, Dict
 import pandas as pd
 import streamlit as st
 
+from core.practice.analytics import compute_optimal_daily_target
 from core.practice.question_bank import load_practice_bundle
 from core.reporting.portal_loaders import build_tab_payloads, load_portal_bundle  # preserved for Stage 5 parity tests
 from ui.page_ledger import render_ledger_page
 from ui.page_mistake_vault import render_mistake_vault_page
 from ui.page_syllabus_ref import render_syllabus_ref_page
 from ui.page_test_studio import render_test_studio
+from ui.styles import inject_cockpit_css
 
 
 def _in_streamlit_runtime() -> bool:
@@ -79,18 +81,32 @@ if _in_streamlit_runtime():
     if "wp31_store" not in st.session_state:
         st.session_state["wp31_store"] = AttemptStore(json_path=ROOT / "data" / "personal" / "pyq_ledger.json")
     store = st.session_state["wp31_store"]
+    inject_cockpit_css()
+
+    att_sb = store.load_attempts_df()
+    vault_sb = store.load_vault_df()
+    opt_sb = compute_optimal_daily_target(bank_df, att_sb, vault_sb)
+    rec_target = opt_sb["recommended_daily_qs"]
 
     with st.sidebar:
         st.title("ExamForge Studio")
         if store.is_github:
-            st.success(f"DB: {store.backend_label}")
+            st.success(f"GitHub: {store.github_client.branch}")
         else:
-            st.info(f"DB: {store.backend_label}")
-        st.caption(f"PYQ Bank: {len(bank_df):,} active Qs | Zero-LLM Core")
-        cur_target = int(store.get_setting("daily_q_target", "30") or "30")
-        new_target = st.number_input("Daily Q Target", min_value=10, max_value=150, value=cur_target, step=5)
+            st.warning(f"DB: {store.backend_label}")
+        st.progress(
+            min(1.0, opt_sb["unique_solved"] / max(1, opt_sb["total_bank"])),
+            text=f"Bank Cleared: {opt_sb['unique_solved']:,} / {opt_sb['total_bank']:,} ({opt_sb['pct_cleared']}%)",
+        )
+        raw_saved = store.get_setting("daily_q_target", "")
+        cur_target = int(raw_saved) if raw_saved.isdigit() else rec_target
+        new_target = st.number_input("Daily Target (Qs)", min_value=10, max_value=150, value=cur_target, step=5)
         if int(new_target) != cur_target:
             store.set_setting("daily_q_target", str(int(new_target)))
+        if cur_target != rec_target:
+            if st.button(f"Reset to Optimum ({rec_target}/day)", width="stretch"):
+                store.set_setting("daily_q_target", str(rec_target))
+                st.rerun()
 
     def _p_studio():
         render_test_studio(bank_df, store, master, MOCK_LOGS_PATH)
@@ -104,10 +120,10 @@ if _in_streamlit_runtime():
     def _p_syllabus():
         render_syllabus_ref_page(bank_df, store.load_attempts_df(), master, ROOT)
 
-    pg_studio = st.Page(_p_studio, title="Daily Test Studio", icon="🎯", default=True, url_path="studio")
-    pg_ledger = st.Page(_p_ledger, title="Attempt Ledger", icon="📈", url_path="ledger")
-    pg_vault = st.Page(_p_vault, title="Mistake Vault", icon="🗂️", url_path="vault")
-    pg_syllabus = st.Page(_p_syllabus, title="Syllabus & Pages", icon="📚", url_path="syllabus")
+    pg_studio = st.Page(_p_studio, title="Daily Test Studio", icon=":material/target:", default=True, url_path="studio")
+    pg_ledger = st.Page(_p_ledger, title="Attempt Ledger", icon=":material/analytics:", url_path="ledger")
+    pg_vault = st.Page(_p_vault, title="Mistake Vault", icon=":material/bookmark:", url_path="vault")
+    pg_syllabus = st.Page(_p_syllabus, title="Syllabus & Pages", icon=":material/menu_book:", url_path="syllabus")
 
     nav = st.navigation([pg_studio, pg_ledger, pg_vault, pg_syllabus])
     nav.run()

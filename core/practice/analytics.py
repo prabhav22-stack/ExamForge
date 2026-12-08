@@ -5,6 +5,7 @@ WP31.3: Smart Question Selector, Spaced Repetition, Streak/Coverage & Pacing Rad
 
 from __future__ import annotations
 
+import math
 from datetime import date, timedelta
 from typing import Any, Dict, List, Optional, Tuple
 
@@ -12,6 +13,60 @@ import numpy as np
 import pandas as pd
 
 from core.practice.attempt_store import NEG_PENALTY
+
+SUBJECT_WEIGHTS_72ND: Dict[str, float] = {
+    "HISTORY": 0.225,
+    "SCIENCE": 0.187,
+    "CURRENT_AFFAIRS": 0.175,
+    "GEOGRAPHY": 0.121,
+    "POLITY": 0.088,
+    "BIHAR_SPECIAL": 0.072,
+    "ECONOMY": 0.068,
+    "MENTAL_ABILITY": 0.064,
+}
+
+
+def compute_optimal_daily_target(
+    bank_df: pd.DataFrame,
+    attempts_df: pd.DataFrame,
+    vault_df: Optional[pd.DataFrame] = None,
+    exam_date: date = date(2027, 1, 17),
+    today: Optional[str] = None,
+) -> Dict[str, Any]:
+    """Computes dynamic daily question target to clear unseen bank + spaced reviews by exam_date."""
+    d_today = date.fromisoformat(today[:10]) if today else date.today()
+    today_str = d_today.isoformat()
+    days_remaining = max(1, (exam_date - d_today).days)
+
+    total_bank = int(len(bank_df))
+    if attempts_df is not None and not attempts_df.empty and total_bank > 0:
+        solved_qids = set(attempts_df["question_id"].astype(str).unique().tolist())
+        unique_solved = int(bank_df["question_id"].astype(str).isin(solved_qids).sum())
+    else:
+        unique_solved = 0
+    unseen_count = max(0, total_bank - unique_solved)
+
+    due_review_count = 0
+    if vault_df is not None and not vault_df.empty:
+        due_mask = (vault_df["review_stage"].astype(int) < 3) & (
+            vault_df["next_review_date"].fillna("").astype(str) <= today_str
+        )
+        due_review_count = int(due_mask.sum())
+
+    recommended = min(
+        150,
+        max(30, math.ceil((float(unseen_count) + 1.25 * float(due_review_count)) / float(days_remaining))),
+    )
+    pct_cleared = round(100.0 * float(unique_solved) / float(max(1, total_bank)), 1)
+    return {
+        "days_remaining": days_remaining,
+        "total_bank": total_bank,
+        "unique_solved": unique_solved,
+        "unseen_count": unseen_count,
+        "due_review_count": due_review_count,
+        "recommended_daily_qs": int(recommended),
+        "pct_cleared": pct_cleared,
+    }
 
 
 def update_spaced_review(
@@ -269,6 +324,75 @@ def select_questions(
         cyc = str(flt.get("exam_cycle") or "71st")
         sub = bank_df[(bank_df["exam_cycle"].astype(str) == cyc) & (~bank_df["is_pre_66th"].astype(bool))].copy()
         return sub.sort_values("q_num").head(150).reset_index(drop=True)
+
+    if m == "DAILY_MIXED_CAPSULE":
+        chosen_qids: List[str] = []
+        # 1. Up to 25% from due spaced-repetition reviews (oldest due first)
+        due_cap = max(0, int(n_questions) // 4)
+        if due_cap > 0 and vault_df is not None and not vault_df.empty:
+            due = vault_df[
+                (vault_df["review_stage"].astype(int) < 3)
+                & (vault_df["next_review_date"].fillna("").astype(str) <= today_str)
+            ].sort_values("next_review_date", ascending=True)
+            valid_bank_qids = set(bank_df["question_id"].astype(str).tolist())
+            for q in due["question_id"].astype(str).tolist():
+                if q in valid_bank_qids and q not in chosen_qids:
+                    chosen_qids.append(q)
+                if len(chosen_qids) >= due_cap:
+                    break
+
+        # 2. Fill remaining slots proportionally to 72nd BPSC subject weights (unseen first)
+        rem_slots = max(0, int(n_questions) - len(chosen_qids))
+        if rem_slots > 0:
+            pool = bank_df[~bank_df["question_id"].astype(str).isin(chosen_qids)].copy()
+            quotas: Dict[str, int] = {sid: int(math.floor(w * rem_slots)) for sid, w in SUBJECT_WEIGHTS_72ND.items()}
+            leftover = rem_slots - sum(quotas.values())
+            for sid, _ in sorted(SUBJECT_WEIGHTS_72ND.items(), key=lambda kv: (kv[1] * rem_slots) - quotas[kv[0]], reverse=True):
+                if leftover <= 0:
+                    break
+                quotas[sid] += 1
+                leftover -= 1
+
+            for sid, q_need in quotas.items():
+                if q_need <= 0:
+                    continue
+                s_pool = pool[(pool["subject_id"].astype(str) == sid) & (~pool["question_id"].astype(str).isin(chosen_qids))]
+                if s_pool.empty:
+                    continue
+                if unseen_first and solved_qids:
+                    unseen_s = s_pool[~s_pool["question_id"].astype(str).isin(solved_qids)]
+                    seen_s = s_pool[s_pool["question_id"].astype(str).isin(solved_qids)]
+                    take_u = min(q_need, len(unseen_s))
+                    if take_u > 0:
+                        idx_u = rng.choice(len(unseen_s), size=take_u, replace=False)
+                        chosen_qids.extend(unseen_s.iloc[idx_u]["question_id"].astype(str).tolist())
+                    still = q_need - take_u
+                    if still > 0 and not seen_s.empty:
+                        idx_s = rng.choice(len(seen_s), size=min(still, len(seen_s)), replace=False)
+                        chosen_qids.extend(seen_s.iloc[idx_s]["question_id"].astype(str).tolist())
+                else:
+                    idx_a = rng.choice(len(s_pool), size=min(q_need, len(s_pool)), replace=False)
+                    chosen_qids.extend(s_pool.iloc[idx_a]["question_id"].astype(str).tolist())
+
+            # Top up any shortfall from remaining unseen then seen pool
+            short = int(n_questions) - len(chosen_qids)
+            if short > 0:
+                rem_pool = pool[~pool["question_id"].astype(str).isin(chosen_qids)]
+                if unseen_first and solved_qids:
+                    rem_u = rem_pool[~rem_pool["question_id"].astype(str).isin(solved_qids)]
+                    if not rem_u.empty:
+                        take_ru = min(short, len(rem_u))
+                        chosen_qids.extend(rem_u.iloc[rng.choice(len(rem_u), size=take_ru, replace=False)]["question_id"].astype(str).tolist())
+                        short = int(n_questions) - len(chosen_qids)
+                if short > 0:
+                    rem_pool = pool[~pool["question_id"].astype(str).isin(chosen_qids)]
+                    if not rem_pool.empty:
+                        chosen_qids.extend(rem_pool.iloc[rng.choice(len(rem_pool), size=min(short, len(rem_pool)), replace=False)]["question_id"].astype(str).tolist())
+
+        sub = bank_df[bank_df["question_id"].astype(str).isin(chosen_qids)].copy()
+        ord_map = {q: i for i, q in enumerate(chosen_qids)}
+        sub["_ord"] = sub["question_id"].astype(str).map(ord_map)
+        return sub.sort_values("_ord").drop(columns=["_ord"]).reset_index(drop=True)
 
     if m == "MISTAKE_REDRILL":
         due_qids: List[str] = []
