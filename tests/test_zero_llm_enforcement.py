@@ -32,10 +32,12 @@ BANNED_NETWORK_SUBMODULES = {
 }
 
 # Only offline historical acquisition / OCR parser are allowed subprocess or requests;
-# github_store.py is allowlisted for urllib.request strictly targeting api.github.com.
+# github_store.py is allowlisted for urllib.request strictly targeting api.github.com;
+# backend/ai_coach.py is the sole allowlisted Gemini AI Coach module (isolated from core/).
 ALLOWED_REQUESTS_FILES = {str((REPO_ROOT / "core" / "historical_data" / "acquire.py").resolve())}
 ALLOWED_SUBPROCESS_FILES = {str((REPO_ROOT / "core" / "historical_data" / "pdf_parser.py").resolve())}
 ALLOWED_URLLIB_FILES = {str((REPO_ROOT / "core" / "practice" / "github_store.py").resolve())}
+ALLOWED_GENAI_FILES = {str((REPO_ROOT / "backend" / "ai_coach.py").resolve())}
 
 BANNED_ENDPOINTS = (
     "api.groq.com",
@@ -54,7 +56,7 @@ BANNED_LEGACY_TOKENS = (
 
 
 def _iter_source_files():
-    for folder in ["core", "scripts"]:
+    for folder in ["core", "scripts", "backend"]:
         p = REPO_ROOT / folder
         if p.exists():
             yield from p.rglob("*.py")
@@ -72,9 +74,12 @@ def check_source_code_clean(src: str, filename: str = "<memory>") -> None:
             for alias in node.names:
                 name_low = alias.name.lower()
                 top = name_low.split(".")[0]
-                assert name_low not in BANNED_MODULES and top not in BANNED_MODULES, (
-                    f"Banned LLM/HTTP import '{alias.name}' found in {filename}"
-                )
+                if (name_low in BANNED_MODULES or top in BANNED_MODULES) and not (
+                    name_low.startswith("google.genai") and abs_f in ALLOWED_GENAI_FILES
+                ):
+                    raise AssertionError(f"Banned LLM/HTTP import '{alias.name}' found in {filename}")
+                if name_low.startswith("backend.ai_coach") and "core\\" in abs_f.lower() or (name_low.startswith("backend.ai_coach") and ("/core/" in abs_f.lower() or "\\scripts\\" in abs_f.lower() or "/scripts/" in abs_f.lower() or abs_f.endswith("app.py"))):
+                    raise AssertionError(f"Disallowed AI Coach import '{alias.name}' in {filename}")
                 if name_low in BANNED_NETWORK_SUBMODULES or top in {"requests", "subprocess"}:
                     if top == "requests" and abs_f in ALLOWED_REQUESTS_FILES:
                         continue
@@ -86,9 +91,12 @@ def check_source_code_clean(src: str, filename: str = "<memory>") -> None:
         elif isinstance(node, ast.ImportFrom):
             mod = (node.module or "").lower()
             top = mod.split(".")[0]
-            assert mod not in BANNED_MODULES and top not in BANNED_MODULES, (
-                f"Banned LLM/HTTP import from '{node.module}' found in {filename}"
-            )
+            if (mod in BANNED_MODULES or top in BANNED_MODULES) and not (
+                mod.startswith("google") and abs_f in ALLOWED_GENAI_FILES
+            ):
+                raise AssertionError(f"Banned LLM/HTTP import from '{node.module}' found in {filename}")
+            if mod.startswith("backend.ai_coach") and ("\\core\\" in abs_f.lower() or "/core/" in abs_f.lower() or "\\scripts\\" in abs_f.lower() or "/scripts/" in abs_f.lower() or abs_f.endswith("app.py")):
+                raise AssertionError(f"Disallowed AI Coach import from '{node.module}' in {filename}")
             if mod in BANNED_NETWORK_SUBMODULES or top in {"requests", "subprocess"}:
                 if top == "requests" and abs_f in ALLOWED_REQUESTS_FILES:
                     continue

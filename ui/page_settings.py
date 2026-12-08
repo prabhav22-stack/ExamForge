@@ -11,6 +11,7 @@ from pathlib import Path
 import pandas as pd
 import streamlit as st
 
+from backend.ai_coach import DEFAULT_DEEP_MODEL, DEFAULT_FAST_MODEL, resolve_gemini_api_key
 from core.practice.analytics import compute_optimal_daily_target
 from core.practice.attempt_store import AttemptStore, sync_to_mock_logs
 
@@ -113,3 +114,35 @@ def render_settings_page(
             eff_two = list(picked_two or [])[:2]
             if len(eff_two) == 2 and ",".join(eff_two) != store.get_setting("today_subjects", ""):
                 store.set_setting("today_subjects", ",".join(eff_two))
+
+    # 4. AI Coach Controls Card
+    with st.container(border=True):
+        st.markdown("**AI Coach Controls (Gemini)**")
+        gem_key = resolve_gemini_api_key()
+        if gem_key:
+            st.success("Gemini API Status: **Connected**")
+        else:
+            st.info("Gemini API Status: **Key Not Set** — Add `GEMINI_API_KEY` in Streamlit Secrets or environment.")
+
+        deep_opts = ["gemini-4-hydrogen", "gemini-3.8-flash", "gemini-3.5-flash-lite"]
+        fast_opts = ["gemini-3.5-flash-lite", "gemini-3.8-flash"]
+        cur_deep = store.get_setting("ai_deep_model", DEFAULT_DEEP_MODEL)
+        if cur_deep not in deep_opts:
+            cur_deep = DEFAULT_DEEP_MODEL
+        cur_fast = store.get_setting("ai_fast_model", DEFAULT_FAST_MODEL)
+        if cur_fast not in fast_opts:
+            cur_fast = DEFAULT_FAST_MODEL
+
+        m1, m2 = st.columns(2)
+        new_deep = m1.selectbox("Deep Analysis Model", deep_opts, index=deep_opts.index(cur_deep))
+        new_fast = m2.selectbox("Fast Debrief Model", fast_opts, index=fast_opts.index(cur_fast))
+        if new_deep != cur_deep:
+            store.set_setting("ai_deep_model", new_deep)
+        if new_fast != cur_fast:
+            store.set_setting("ai_fast_model", new_fast)
+
+        c_use, c_clr = st.columns([1.6, 1.4], vertical_alignment="center")
+        c_use.caption(f"Today's AI Coach calls: **{store.get_ai_usage_today()}**")
+        if c_clr.button("Clear AI Cache", width="stretch"):
+            store.clear_ai_cache()
+            st.success("Cleared cached AI Coach briefs and autopsies.")

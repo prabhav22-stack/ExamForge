@@ -17,6 +17,7 @@ import numpy as np
 import pandas as pd
 import streamlit as st
 
+from backend.ai_coach import DEFAULT_DEEP_MODEL, DEFAULT_FAST_MODEL, GeminiCoach, resolve_gemini_api_key
 from core.practice.analytics import (
     CA_ARCHETYPE_UNITS,
     _cycle_num,
@@ -380,6 +381,7 @@ def render_test_studio(
                     "confidence_tag": qstate["confidences"].get(iqid, "NONE"),
                     "error_tag": qstate["error_tags"].get(iqid, "NONE"),
                     "time_spent_sec": qstate["q_times"].get(iqid, 0.0),
+                    "struck_options": list(qstate["eliminated"].get(iqid, [])),
                 })
             qstate["summary"] = store.save_session_attempts(
                 session_id=qstate["session_id"],
@@ -567,6 +569,32 @@ def render_test_studio(
                             store.upsert_vault_item(qid, ca_update_note=new_ca, is_ca_update_hook=True)
                             st.success("Saved 2026-27 CA update hook to ledger.")
 
+                        if resolve_gemini_api_key():
+                            if st.button("Fetch 2026-27 Update (Google Search)", key=f"cag_btn_{qstate['session_id']}_{qid}"):
+                                with st.spinner("Searching verified 2026-27 updates..."):
+                                    try:
+                                        coach = GeminiCoach(
+                                            deep_model=store.get_setting("ai_deep_model", DEFAULT_DEEP_MODEL),
+                                            fast_model=store.get_setting("ai_fast_model", DEFAULT_FAST_MODEL),
+                                            store=store,
+                                        )
+                                        upd = coach.fetch_ca_2026_27_update(cur)
+                                        st.session_state[f"ca_preview_{qid}"] = upd.model_dump()
+                                    except Exception as exc:
+                                        st.error(f"AI Search error: {exc}")
+                            prev_u = st.session_state.get(f"ca_preview_{qid}")
+                            if prev_u:
+                                st.success(f"**{prev_u['archetype_label']}** ({prev_u['confidence_note']}): {prev_u['updated_2026_27_fact']}")
+                                st.caption(f"BPSC Pattern: {prev_u['what_bpsc_actually_tests']}")
+                                for src in prev_u.get("sources", [])[:4]:
+                                    st.markdown(f"- [{src.get('title', 'Source')}]({src.get('url', '')})")
+                                if st.button("Save AI Update to Hook", key=f"casave_{qstate['session_id']}_{qid}"):
+                                    qstate["ca_notes"][qid] = prev_u["updated_2026_27_fact"]
+                                    store.upsert_vault_item(qid, ca_update_note=prev_u["updated_2026_27_fact"], is_ca_update_hook=True)
+                                    st.success("Saved AI 2026-27 update to ledger.")
+                        else:
+                            st.caption("Add `GEMINI_API_KEY` in Settings / Streamlit Secrets to unlock Google Search CA updates.")
+
             # Focused Footer Navigation (no duplicate Flag, no Submit Session)
             if qstate["feedback_mode"] and not is_sub:
                 f_prev, f_chk, f_next = st.columns(3)
@@ -643,6 +671,25 @@ def render_test_studio(
                         f"(Scaled 150: **{sm['scaled_150_score']:.2f}**) | "
                         f"C={sm['correct']}, W={sm['wrong']}, Skip={sm['skipped_e']}, Blank={sm['blank_penalized']}"
                     )
+                    if resolve_gemini_api_key():
+                        if st.button("AI Micro-Debrief (Fast)", key=f"debrief_{qstate['session_id']}", width="stretch"):
+                            with st.spinner("Generating micro-debrief..."):
+                                try:
+                                    coach = GeminiCoach(
+                                        deep_model=store.get_setting("ai_deep_model", DEFAULT_DEEP_MODEL),
+                                        fast_model=store.get_setting("ai_fast_model", DEFAULT_FAST_MODEL),
+                                        store=store,
+                                    )
+                                    att_df_now = store.load_attempts_df()
+                                    s_atts = att_df_now[att_df_now["session_id"] == qstate["session_id"]].to_dict(orient="records")
+                                    blk = {str(q["question_id"]): q for q in qs}
+                                    db = coach.debrief_session(sm, s_atts, blk)
+                                    st.session_state[f"debrief_res_{qstate['session_id']}"] = db.model_dump()
+                                except Exception as exc:
+                                    st.error(f"Debrief error: {exc}")
+                        db_res = st.session_state.get(f"debrief_res_{qstate['session_id']}")
+                        if db_res:
+                            st.info(f"**{db_res['headline_verdict']}**\n\n- **Leak:** {db_res['biggest_leak']}\n- **Pacing/EV:** {db_res['pacing_and_guessing_note']}\n- **Next 15m:** {db_res['next_15min_action']}")
 
     _quiz_runner_fragment()
 

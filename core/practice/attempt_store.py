@@ -9,6 +9,7 @@ Plus closed-loop sync to data/personal/mock_logs.csv.
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import uuid
@@ -36,7 +37,7 @@ SESSION_COLS = [
 ATTEMPT_COLS = [
     "attempt_id", "session_id", "question_id", "exam_cycle", "subject_id",
     "unit_id", "subtopic_id", "selected_option", "correct_option", "outcome",
-    "confidence_tag", "error_tag", "time_spent_sec", "created_at",
+    "confidence_tag", "error_tag", "time_spent_sec", "created_at", "struck_options",
 ]
 VAULT_COLS = [
     "question_id", "bookmarked", "personal_note", "error_tag",
@@ -235,6 +236,7 @@ class AttemptStore:
                 "error_tag": str(r.get("error_tag", "NONE")),
                 "time_spent_sec": round(float(r.get("time_spent_sec", 0.0)), 2),
                 "created_at": str(r.get("created_at") or now_iso),
+                "struck_options": [str(x) for x in (r.get("struck_options") or [])],
             })
 
             if out_str in {"WRONG", "BLANK_PENALTY"} or qid in vault_map:
@@ -328,6 +330,59 @@ class AttemptStore:
         self._doc["user_settings"][str(key)] = str(value)
         self._commit(message=f"Update setting {key}")
 
+    def compute_ledger_fingerprint(self) -> str:
+        n_att = len(self._doc.get("attempts", []))
+        sessions = self._doc.get("sessions", [])
+        latest_sid = str(sessions[-1].get("session_id", "")) if sessions else ""
+        vault = self._doc.get("mistake_vault", [])
+        latest_v = max((str(v.get("updated_at", "")) for v in vault), default="")
+        raw = f"{n_att}|{latest_sid}|{latest_v}"
+        return hashlib.sha256(raw.encode("utf-8")).hexdigest()[:16]
+
+    def get_ai_cache(self, feature_name: str, fingerprint: str) -> Optional[Dict[str, Any]]:
+        cache = self._doc.get("ai_coach_cache", {})
+        entry = cache.get(str(feature_name))
+        if isinstance(entry, dict) and entry.get("fingerprint") == fingerprint:
+            return entry
+        return None
+
+    def set_ai_cache(self, feature_name: str, fingerprint: str, payload: Dict[str, Any]) -> None:
+        cache = dict(self._doc.get("ai_coach_cache", {}))
+        cache[str(feature_name)] = {
+            "fingerprint": fingerprint,
+            "cached_at": datetime.now(timezone.utc).isoformat(),
+            "payload": payload,
+        }
+        self._doc["ai_coach_cache"] = cache
+        self._commit(message=f"Cache AI Coach {feature_name}")
+
+    def clear_ai_cache(self) -> None:
+        self._doc["ai_coach_cache"] = {}
+        self._commit(message="Clear AI Coach cache")
+
+    def get_ai_usage_today(self) -> int:
+        today_str = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+        raw = self.get_setting("ai_usage_log", "")
+        if not raw:
+            return 0
+        try:
+            data = json.loads(raw)
+            return int(data.get(today_str, 0))
+        except Exception:
+            return 0
+
+    def increment_ai_usage_today(self) -> int:
+        today_str = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+        raw = self.get_setting("ai_usage_log", "")
+        try:
+            data = json.loads(raw) if raw else {}
+        except Exception:
+            data = {}
+        data[today_str] = int(data.get(today_str, 0)) + 1
+        self._doc["user_settings"]["ai_usage_log"] = json.dumps(data)
+        self._commit(message="Log AI Coach usage")
+        return int(data[today_str])
+
     def load_sessions_df(self) -> pd.DataFrame:
         rows = self._doc.get("sessions", [])
         if not rows:
@@ -346,7 +401,8 @@ class AttemptStore:
         df = pd.DataFrame(rows)
         for c in ATTEMPT_COLS:
             if c not in df.columns:
-                df[c] = None
+                df[c] = [[] for _ in range(len(df))] if c == "struck_options" else None
+        df["struck_options"] = df["struck_options"].apply(lambda x: list(x) if isinstance(x, list) else [])
         return df[ATTEMPT_COLS].sort_values("created_at", ascending=True).reset_index(drop=True)
 
     def load_vault_df(self) -> pd.DataFrame:

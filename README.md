@@ -35,9 +35,17 @@ python scripts/verify_parity.py
 # Run full pytest cleanroom suite
 python -m pytest tests/ -v
 
-# Launch interactive 6-tab portal
+# Launch interactive 5-page Daily PYQ Testing Studio
 streamlit run app.py
 ```
+
+### Running the Diagnostics API
+
+```powershell
+uvicorn backend.api:app --reload --port 8000
+```
+
+Endpoints: `/v1/health`, `/v1/diagnostics/summary`, `/v1/diagnostics/units`, `/v1/diagnostics/subtopics`, and `/v1/prescriptions/action-plan`.
 
 ---
 

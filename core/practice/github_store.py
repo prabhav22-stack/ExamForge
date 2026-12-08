@@ -25,6 +25,7 @@ def empty_ledger_doc() -> Dict[str, Any]:
         "attempts": [],
         "mistake_vault": [],
         "user_settings": {},
+        "ai_coach_cache": {},
     }
 
 
@@ -37,6 +38,8 @@ def normalize_ledger_doc(doc: Optional[Dict[str, Any]]) -> Dict[str, Any]:
             base[k] = doc[k]
     if isinstance(doc.get("user_settings"), dict):
         base["user_settings"] = {str(k): str(v) for k, v in doc["user_settings"].items()}
+    if isinstance(doc.get("ai_coach_cache"), dict):
+        base["ai_coach_cache"] = dict(doc["ai_coach_cache"])
     return base
 
 

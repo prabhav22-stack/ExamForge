@@ -11,6 +11,7 @@ from typing import List, Optional
 import pandas as pd
 import streamlit as st
 
+from backend.ai_coach import DEFAULT_DEEP_MODEL, DEFAULT_FAST_MODEL, GeminiCoach, resolve_gemini_api_key
 from core.practice.attempt_store import AttemptStore
 from ui.page_test_studio import _new_quiz_state
 
@@ -99,6 +100,48 @@ def render_mistake_vault_page(
             view = view[view["stem_en"].fillna("").astype(str).str.lower().str.contains(q_low, regex=False)]
 
         st.caption(f"Showing {len(view)} question(s)")
+
+        # Comparative Cheat Sheet Synthesizer
+        if resolve_gemini_api_key():
+            cs_subj = f_subj if f_subj != "ALL" else (
+                str(view["subject_id"].dropna().iloc[0]) if not view.empty and view["subject_id"].notna().any() else "HISTORY"
+            )
+            cs_c1, cs_c2 = st.columns([1.8, 1.0], vertical_alignment="center")
+            if cs_c1.button(f"Synthesize Comparative Cheat Sheet ({cs_subj})", width="stretch"):
+                with st.spinner(f"Synthesizing comparative table for {cs_subj}..."):
+                    try:
+                        coach = GeminiCoach(
+                            deep_model=store.get_setting("ai_deep_model", DEFAULT_DEEP_MODEL),
+                            fast_model=store.get_setting("ai_fast_model", DEFAULT_FAST_MODEL),
+                            store=store,
+                        )
+                        subj_items = merged[merged["subject_id"].astype(str) == cs_subj].to_dict(orient="records")
+                        sheet = coach.synthesize_comparative_sheet(subj_items, cs_subj)
+                        st.session_state["wp36_comp_sheet"] = sheet.model_dump()
+                    except Exception as exc:
+                        st.error(f"Cheat sheet error: {exc}")
+            sheet_d = st.session_state.get("wp36_comp_sheet")
+            if sheet_d:
+                md_lines = [f"# {sheet_d['title']}", ""]
+                cols = sheet_d.get("comparison_columns", [])
+                if cols:
+                    md_lines.append("| " + " | ".join(cols) + " |")
+                    md_lines.append("| " + " | ".join(["---"] * len(cols)) + " |")
+                    for rw in sheet_d.get("comparison_rows", []):
+                        md_lines.append("| " + " | ".join(str(x) for x in rw) + " |")
+                md_lines += ["", "## Memory Hooks"] + [f"- {h}" for h in sheet_d.get("memory_hooks", [])]
+                md_lines += ["", "## High-Risk Traps"] + [f"- {t}" for t in sheet_d.get("high_risk_traps", [])]
+                md_str = "\n".join(md_lines)
+                cs_c2.download_button(
+                    "Download Cheat Sheet (.md)",
+                    data=md_str.encode("utf-8"),
+                    file_name=f"cheat_sheet_{sheet_d['subject_id']}.md",
+                    mime="text/markdown",
+                    width="stretch",
+                )
+                with st.expander(f"Comparative Sheet: {sheet_d['title']}", expanded=True):
+                    st.markdown(md_str)
+
         for _, row in view.head(50).iterrows():
             qid = str(row["question_id"])
             stg = int(row.get("review_stage", 0) or 0)
@@ -115,6 +158,39 @@ def render_mistake_vault_page(
                 if c_btn.button("Mark Mastered", key=f"mast_{qid}"):
                     store.mark_vault_mastered(qid)
                     st.rerun()
+
+                # Inline Ephemeral Trap Twins (AI_DRILL_ONLY — never writes to attempts/mock_logs)
+                if resolve_gemini_api_key():
+                    if st.button("Practice 2 Trap Twins (AI Drill)", key=f"twin_btn_{qid}"):
+                        with st.spinner("Generating 2 Trap Twin variants..."):
+                            try:
+                                coach = GeminiCoach(
+                                    deep_model=store.get_setting("ai_deep_model", DEFAULT_DEEP_MODEL),
+                                    fast_model=store.get_setting("ai_fast_model", DEFAULT_FAST_MODEL),
+                                    store=store,
+                                )
+                                twins = coach.generate_trap_twins(row.to_dict(), str(row.get("selected_option", "")))
+                                st.session_state.setdefault("wp36_trap_twins", {})[qid] = twins.model_dump()
+                            except Exception as exc:
+                                st.error(f"Trap Twin error: {exc}")
+                    twin_data = st.session_state.get("wp36_trap_twins", {}).get(qid)
+                    if twin_data:
+                        st.caption(f"**AI_DRILL_ONLY — Concept:** {twin_data.get('tested_concept', '')}")
+                        for ti, tv in enumerate(twin_data.get("variants", [])):
+                            st.markdown(f"**Twin {ti + 1}:** {tv['stem']}")
+                            pick_t = st.radio(
+                                f"Pick Twin {ti + 1}",
+                                ["A", "B", "C", "D"],
+                                format_func=lambda k, v=tv: f"{k}. {v[f'option_{k.lower()}']}",
+                                index=None,
+                                key=f"twin_opt_{qid}_{ti}",
+                            )
+                            if pick_t:
+                                if pick_t == tv["correct_option"]:
+                                    st.success(f"Correct! {tv['explanation']}")
+                                else:
+                                    st.error(f"Answer: {tv['correct_option']} — {tv['explanation']}")
+                                st.caption(f"Trap Design: {tv['trap_design_note']}")
 
     with tab_ca:
         ca_view = merged[
