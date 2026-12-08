@@ -86,10 +86,11 @@ def test_wp32_headless_cockpit_and_quick_launch():
     at = AppTest.from_file(str(REPO_ROOT / "app.py"), default_timeout=30).run()
     assert len(at.exception) == 0, f"Initial cockpit raised: {at.exception}"
 
-    # Click 1-click Daily Mixed Capsule launcher
-    capsule_btns = [b for b in at.button if "Mixed Capsule" in (b.label or "")]
+    # Click 1-click Evening Mixed Capsule launcher
+    capsule_btns = [b for b in at.button if "Mixed Capsule" in (b.label or "") or "Evening Capsule" in (b.label or "")]
     assert len(capsule_btns) == 1
     capsule_btns[0].click().run()
     assert len(at.exception) == 0, f"Mixed Capsule launch raised: {at.exception}"
     assert "wp31_quiz" in at.session_state
-    assert len(at.session_state["wp31_quiz"]["questions"]) == 35
+    assert at.session_state["wp31_quiz"]["mode"] == "DAILY_MIXED_CAPSULE"
+    assert len(at.session_state["wp31_quiz"]["questions"]) >= 20

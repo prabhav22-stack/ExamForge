@@ -31,6 +31,7 @@ NEG_PENALTY = 1.0 / 3.0
 SESSION_COLS = [
     "session_id", "mode", "subject_filter", "started_at", "completed_at", "total_questions",
     "attempted", "correct", "wrong", "skipped_e", "blank_penalized", "net_score", "scaled_150_score", "duration_sec",
+    "exclude_from_score_pace",
 ]
 ATTEMPT_COLS = [
     "attempt_id", "session_id", "question_id", "exam_cycle", "subject_id",
@@ -40,6 +41,7 @@ ATTEMPT_COLS = [
 VAULT_COLS = [
     "question_id", "bookmarked", "personal_note", "error_tag",
     "review_stage", "next_review_date", "last_outcome", "updated_at",
+    "ca_update_note", "is_ca_update_hook",
 ]
 
 
@@ -159,12 +161,14 @@ class AttemptStore:
         subject_filter: str = "ALL",
         started_at: Optional[str] = None,
         completed_at: Optional[str] = None,
+        exclude_from_score_pace: Optional[bool] = None,
     ) -> Dict[str, Any]:
         from core.practice.analytics import update_spaced_review
 
         now_iso = completed_at or datetime.now(timezone.utc).isoformat()
         start_iso = started_at or now_iso
         today_str = now_iso[:10]
+        excl_pace = (str(mode).upper() == "CA_PATTERN_LAB") if exclude_from_score_pace is None else bool(exclude_from_score_pace)
 
         correct_c = sum(1 for r in attempt_rows if r["outcome"] == "CORRECT")
         wrong_c = sum(1 for r in attempt_rows if r["outcome"] == "WRONG")
@@ -190,6 +194,7 @@ class AttemptStore:
             "net_score": round(net_score, 4),
             "scaled_150_score": round(scaled_150, 2),
             "duration_sec": round(float(duration_sec), 2),
+            "exclude_from_score_pace": bool(excl_pace),
         }
 
         sessions = [s for s in self._doc["sessions"] if str(s.get("session_id")) != str(session_id)]
@@ -235,6 +240,8 @@ class AttemptStore:
                     "next_review_date": next_dt,
                     "last_outcome": out_str,
                     "updated_at": now_iso,
+                    "ca_update_note": str(prev_v.get("ca_update_note", "")),
+                    "is_ca_update_hook": bool(prev_v.get("is_ca_update_hook", False)),
                 }
 
         self._doc["attempts"] = attempts
@@ -262,10 +269,18 @@ class AttemptStore:
         review_stage: Optional[int] = None,
         next_review_date: Optional[str] = None,
         last_outcome: Optional[str] = None,
+        ca_update_note: Optional[str] = None,
+        is_ca_update_hook: Optional[bool] = None,
     ) -> None:
         now_iso = datetime.now(timezone.utc).isoformat()
         vault_map = {str(v["question_id"]): dict(v) for v in self._doc["mistake_vault"]}
         cur_row = vault_map.get(question_id, {})
+
+        ca_note_val = str(cur_row.get("ca_update_note", "")) if ca_update_note is None else str(ca_update_note)
+        if is_ca_update_hook is not None:
+            ca_hook_val = bool(is_ca_update_hook)
+        else:
+            ca_hook_val = bool(cur_row.get("is_ca_update_hook", False)) or bool(ca_note_val.strip())
 
         vault_map[question_id] = {
             "question_id": str(question_id),
@@ -276,6 +291,8 @@ class AttemptStore:
             "next_review_date": str(cur_row.get("next_review_date") or now_iso[:10]) if next_review_date is None else str(next_review_date),
             "last_outcome": str(cur_row.get("last_outcome") or "NONE") if last_outcome is None else str(last_outcome),
             "updated_at": now_iso,
+            "ca_update_note": ca_note_val,
+            "is_ca_update_hook": ca_hook_val,
         }
         self._doc["mistake_vault"] = list(vault_map.values())
         self._commit(message=f"Update Mistake Vault {question_id}")
@@ -306,7 +323,8 @@ class AttemptStore:
         df = pd.DataFrame(rows)
         for c in SESSION_COLS:
             if c not in df.columns:
-                df[c] = None
+                df[c] = False if c == "exclude_from_score_pace" else None
+        df["exclude_from_score_pace"] = df["exclude_from_score_pace"].fillna(False).astype(bool)
         return df[SESSION_COLS].sort_values("started_at", ascending=True).reset_index(drop=True)
 
     def load_attempts_df(self) -> pd.DataFrame:
@@ -326,8 +344,15 @@ class AttemptStore:
         df = pd.DataFrame(rows)
         for c in VAULT_COLS:
             if c not in df.columns:
-                df[c] = None
-        df["bookmarked"] = df["bookmarked"].astype(bool)
+                if c == "is_ca_update_hook":
+                    df[c] = False
+                elif c == "ca_update_note":
+                    df[c] = ""
+                else:
+                    df[c] = None
+        df["bookmarked"] = df["bookmarked"].fillna(False).astype(bool)
+        df["is_ca_update_hook"] = df["is_ca_update_hook"].fillna(False).astype(bool)
+        df["ca_update_note"] = df["ca_update_note"].fillna("").astype(str)
         return df[VAULT_COLS].sort_values("updated_at", ascending=False).reset_index(drop=True)
 
     def export_ledger_csv_bytes(self) -> bytes:
@@ -413,7 +438,10 @@ def sync_to_mock_logs(store_or_path: Union[AttemptStore, Path], mock_logs_csv_pa
         empty.to_csv(mock_logs_csv_path, index=False)
         return empty
 
-    comp_sessions = sessions_df[sessions_df["completed_at"].notna()].set_index("session_id")
+    comp_sessions = sessions_df[
+        sessions_df["completed_at"].notna()
+        & (~sessions_df["exclude_from_score_pace"].fillna(False).astype(bool))
+    ].set_index("session_id")
     att = attempts_df[
         attempts_df["session_id"].isin(comp_sessions.index)
         & (attempts_df["unit_id"].fillna("").astype(str).str.strip() != "")

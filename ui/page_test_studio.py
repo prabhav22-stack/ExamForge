@@ -1,7 +1,7 @@
 """
 ui/page_test_studio.py
-WP32.3 Page 1: Daily Exam Cockpit with 4-Card Header, 1-Click Presets,
-Subject Unseen Pills, Question-Dot Navigator, Keyboard Shortcuts, and GitHub Ledger Sync.
+WP33.3 Page 1: 60/40 Hybrid Daily Exam Cockpit, 4-Card Quick Launch,
+Special Current Affairs Pattern Lab, CA Pattern Lens, Question-Dot Navigator & Keyboard Shortcuts.
 """
 
 from __future__ import annotations
@@ -17,8 +17,12 @@ import pandas as pd
 import streamlit as st
 
 from core.practice.analytics import (
+    CA_ARCHETYPE_UNITS,
+    _cycle_num,
+    compute_daily_routine_plan,
     compute_optimal_daily_target,
     compute_streak_and_coverage,
+    compute_today_split_progress,
     compute_unit_diagnostics,
     select_questions,
 )
@@ -26,7 +30,9 @@ from core.practice.attempt_store import AttemptStore, score_response, sync_to_mo
 
 MODE_LABELS = {
     "DAILY_SUBJECT_DRILL": "Subject Sprint",
+    "SAME_DAY_TWO_SUBJECT": "2-Subject Check",
     "DAILY_MIXED_CAPSULE": "Mixed Capsule",
+    "CA_PATTERN_LAB": "CA Pattern Lab",
     "FULL_150_MOCK": "Full 150 Mock",
     "MISTAKE_REDRILL": "Mistake Re-Drill",
     "DISTRACTOR_WATCHLIST": "Watchlist",
@@ -81,17 +87,38 @@ def render_test_studio(
     opt = compute_optimal_daily_target(bank_df, attempts_df, vault_df)
     raw_target = store.get_setting("daily_q_target", "")
     daily_target = int(raw_target) if raw_target.isdigit() else opt["recommended_daily_qs"]
+    plan = compute_daily_routine_plan(optimal_daily_qs=daily_target)
+    split = compute_today_split_progress(sessions_df, attempts_df)
     sc = compute_streak_and_coverage(bank_df, attempts_df, daily_target=daily_target)
 
-    # Top 4-Card Cockpit Header
+    # Top Cockpit Routine Strip
+    r_badge, r_prog = st.columns([1.2, 2.8], vertical_alignment="center")
+    if plan["phase"] == "HYBRID_60_40":
+        r_badge.success(f"{plan['phase_label']} ({plan['days_remaining']}d left)")
+    else:
+        r_badge.warning(f"{plan['phase_label']} ({plan['days_remaining']}d left)")
+    split_text = (
+        f"Today Split — Same-Day: {split['same_day_done']}/{plan['same_day_target']} | "
+        f"Mixed: {split['mixed_done']}/{plan['mixed_target']} | CA Lab: {split['ca_lab_done']}"
+    )
+    r_prog.progress(min(1.0, split["total_done"] / max(1, daily_target)), text=split_text)
+
+    # Top 4-Card Cockpit Header (excluding CA_PATTERN_LAB from Scaled-150 Net Pace)
     rem_today = max(0, daily_target - sc["today_qs"])
-    comp_sess = sessions_df[sessions_df["completed_at"].notna()] if not sessions_df.empty else pd.DataFrame()
+    comp_sess = (
+        sessions_df[
+            sessions_df["completed_at"].notna()
+            & (~sessions_df["exclude_from_score_pace"].fillna(False).astype(bool))
+        ]
+        if not sessions_df.empty
+        else pd.DataFrame()
+    )
     if not comp_sess.empty:
         avg_last5 = float(comp_sess.tail(5)["scaled_150_score"].astype(float).mean())
         pace_delta = f"{avg_last5 - 88.0:+.2f} vs 88.0 UR"
     else:
         avg_last5 = 0.0
-        pace_delta = "0 sessions yet"
+        pace_delta = "0 scored sessions"
 
     k1, k2, k3, k4 = st.columns(4)
     k1.metric(
@@ -131,13 +158,26 @@ def render_test_studio(
         pill_to_subj[f"{sid} ({u_cnt})"] = sid
     pill_opts = list(pill_to_subj.keys())
 
-    def _launch_session(mode: str, subjects: List[str], units: List[str], n_q: int, cyc: str, unseen: bool, fb: bool, blk: bool) -> None:
+    def _launch_session(
+        mode: str,
+        subjects: List[str],
+        units: List[str],
+        n_q: int,
+        cyc: str,
+        unseen: bool,
+        fb: bool,
+        blk: bool,
+        extra_flt: Optional[Dict[str, Any]] = None,
+    ) -> None:
+        flt = {"subjects": subjects, "units": units, "exam_cycle": cyc}
+        if extra_flt:
+            flt.update(extra_flt)
         q_df = select_questions(
             bank_df=bank_df,
             attempts_df=attempts_df,
             vault_df=vault_df,
             mode=mode,
-            filters={"subjects": subjects, "units": units, "exam_cycle": cyc},
+            filters=flt,
             n_questions=n_q,
             unseen_first=unseen,
             seed=int(time.time()) % 100000,
@@ -149,32 +189,76 @@ def render_test_studio(
         st.session_state["wp31_quiz"] = _new_quiz_state(mode, subj_lbl, q_df, feedback=fb, blank_pen=blk)
         st.rerun()
 
-    # 1-Click Quick-Launch Row (Visible when idle)
+    # 4-Card Quick-Launch Row (Visible when idle)
     if not quiz_active:
-        st.markdown("##### Quick-launch drills")
-        q1, q2, q3 = st.columns(3)
-        with q1:
-            with st.container(border=True, key="launcher_capsule"):
-                st.markdown("**Daily Mixed Capsule (35 Qs)**")
-                st.caption("Subject-weighted 72nd BPSC mix + up to 25% due spaced reviews.")
-                if st.button("Start Mixed Capsule ->", key="btn_launch_capsule", type="primary", width="stretch"):
-                    _launch_session("DAILY_MIXED_CAPSULE", [], [], 35, "ALL", True, True, False)
+        st.markdown("##### 60/40 Hybrid & CA Pattern Quick-Launch")
+        c1, c2, c3, c4 = st.columns(4)
 
-        # Determine active subject for Focus Sprint card
-        cur_pills = st.session_state.get("wp32_subj_pills", [pill_opts[0]])
-        eff_preview_subjs = [pill_to_subj[p] for p in cur_pills if p in pill_to_subj and pill_to_subj[p] != "ALL"]
-        sprint_subj = eff_preview_subjs[0] if eff_preview_subjs else "HISTORY"
-        with q2:
+        # Card 1: Same-Day 2-Subject Check (20 Qs, Instant Feedback)
+        with c1:
             with st.container(border=True, key="launcher_sprint"):
-                st.markdown(f"**Subject Focus Sprint (20 Qs)**")
-                st.caption(f"Unseen-first targeted sprint for `{sprint_subj}`.")
-                if st.button(f"Start {sprint_subj} Sprint ->", key="btn_launch_sprint", width="stretch"):
-                    _launch_session("DAILY_SUBJECT_DRILL", [sprint_subj], [], 20, "ALL", True, True, False)
+                sd_n = plan["same_day_target"] if plan["same_day_target"] > 0 else 20
+                st.markdown(f"**Same-Day 2-Subject ({sd_n} Qs)**")
+                saved_two = [s for s in store.get_setting("today_subjects", "HISTORY,POLITY").split(",") if s in subj_list]
+                if len(saved_two) < 2:
+                    saved_two = ["HISTORY", "POLITY"] if {"HISTORY", "POLITY"}.issubset(subj_list) else subj_list[:2]
+                picked_two = st.pills(
+                    "Pick 2 subjects",
+                    subj_list,
+                    selection_mode="multi",
+                    default=saved_two[:2],
+                    key="wp33_two_subjs",
+                )
+                eff_two = list(picked_two or [])[:2]
+                if len(eff_two) == 2 and ",".join(eff_two) != store.get_setting("today_subjects", ""):
+                    store.set_setting("today_subjects", ",".join(eff_two))
+                half_a = sd_n // 2
+                st.caption(f"Instant Feedback | {half_a} + {sd_n - half_a} split")
+                if st.button("Start 2-Subject Check ->", key="btn_launch_two_subj", width="stretch"):
+                    use_two = eff_two if len(eff_two) == 2 else saved_two[:2]
+                    _launch_session("SAME_DAY_TWO_SUBJECT", use_two, [], sd_n, "ALL", True, True, False)
 
-        with q3:
+        # Card 2: Evening Mixed Capsule (30 Qs or 50 Qs in Taper, Timed -1/3 + Option E)
+        with c2:
+            with st.container(border=True, key="launcher_capsule"):
+                mix_n = plan["mixed_target"] if plan["mixed_target"] > 0 else 30
+                st.markdown(f"**Evening Mixed Capsule ({mix_n} Qs)**")
+                st.caption("Timed Exam Mode (-1/3 + Option E) | 25% due vault + 8-subject mix.")
+                if st.button("Start Evening Capsule ->", key="btn_launch_capsule", type="primary", width="stretch"):
+                    _launch_session("DAILY_MIXED_CAPSULE", [], [], mix_n, "ALL", True, False, True)
+
+        # Card 3: Special CA Pattern Lab (15 Qs, Recent-First)
+        with c3:
+            with st.container(border=True, key="launcher_ca_lab"):
+                st.markdown("**Special CA Pattern Lab (15 Qs)**")
+                ca_scope = st.segmented_control(
+                    "CA scope",
+                    ["All CA", "Bihar CA", "69th-71st"],
+                    default="69th-71st",
+                    key="wp33_ca_scope",
+                ) or "69th-71st"
+                ca_u_sel = st.multiselect("CA unit (optional)", CA_ARCHETYPE_UNITS, key="wp33_ca_units")
+                st.caption("Newest-first; excluded from Scaled-150 pace.")
+                if st.button("Launch CA Pattern Lab ->", key="btn_launch_ca_lab", width="stretch"):
+                    rec = "Recent Era (69th-71st)" if ca_scope == "69th-71st" else "All Cycles (47th-71st)"
+                    scp = "Bihar-Context CA Only" if ca_scope == "Bihar CA" else "All CA"
+                    _launch_session(
+                        "CA_PATTERN_LAB",
+                        ["CURRENT_AFFAIRS"],
+                        ca_u_sel,
+                        15,
+                        "ALL",
+                        True,
+                        True,
+                        False,
+                        extra_flt={"ca_recency": rec, "ca_scope": scp, "ca_units": ca_u_sel},
+                    )
+
+        # Card 4: Weak-Unit / Mistake Sniper (20 Qs)
+        with c4:
             with st.container(border=True, key="launcher_sniper"):
                 st.markdown("**Weak-Unit / Mistake Sniper (20 Qs)**")
-                st.caption("Targets highest -1/3 bleed unit or untested high-weight unit.")
+                st.caption("Targets highest -1/3 bleed unit or due Mistake Vault items.")
                 if st.button("Launch Sniper ->", key="btn_launch_sniper", width="stretch"):
                     udiag = compute_unit_diagnostics(attempts_df, master)
                     tested = udiag[udiag["attempted"] > 0]
@@ -192,7 +276,7 @@ def render_test_studio(
             )
             eff_subjs = [pill_to_subj[p] for p in (sel_pills or []) if p in pill_to_subj and pill_to_subj[p] != "ALL"]
 
-            c_mode, c_cnt = st.columns([1.6, 1.0])
+            c_mode, c_cnt = st.columns([1.8, 1.0])
             mode_lbl = c_mode.segmented_control(
                 "Mode",
                 list(MODE_LABELS.values()),
@@ -203,11 +287,11 @@ def render_test_studio(
 
             cnt_lbl = c_cnt.segmented_control(
                 "Count",
-                ["15", "25", "35", "50", "150"],
-                default="150" if mode_val == "FULL_150_MOCK" else "25",
+                ["15", "20", "30", "50", "150"],
+                default="150" if mode_val == "FULL_150_MOCK" else ("20" if mode_val == "SAME_DAY_TWO_SUBJECT" else "30"),
                 key="wp32_cnt_seg",
                 disabled=(mode_val == "FULL_150_MOCK"),
-            ) or "25"
+            ) or "30"
             n_qs = 150 if mode_val == "FULL_150_MOCK" else int(cnt_lbl)
 
             u_pool = bank_df[bank_df["subject_id"].isin(eff_subjs)] if eff_subjs else bank_df
@@ -217,8 +301,8 @@ def render_test_studio(
             sel_units: List[str] = []
             sel_cyc = cycles_avail[-1] if (mode_val == "FULL_150_MOCK" and cycles_avail) else "ALL"
             unseen_only = True
-            instant_fb = mode_val != "FULL_150_MOCK"
-            enforce_blank = mode_val == "FULL_150_MOCK"
+            instant_fb = mode_val not in {"FULL_150_MOCK", "DAILY_MIXED_CAPSULE"}
+            enforce_blank = mode_val in {"FULL_150_MOCK", "DAILY_MIXED_CAPSULE"}
 
             with st.expander("Customize Session & Filters", expanded=False):
                 f1, f2 = st.columns(2)
@@ -230,8 +314,8 @@ def render_test_studio(
                 )
                 tg1, tg2, tg3 = st.columns(3)
                 unseen_only = tg1.toggle("Unseen first", value=True)
-                instant_fb = tg2.toggle("Instant feedback", value=(mode_val != "FULL_150_MOCK"))
-                enforce_blank = tg3.toggle("Enforce blank -1/3", value=(mode_val == "FULL_150_MOCK"))
+                instant_fb = tg2.toggle("Instant feedback", value=instant_fb)
+                enforce_blank = tg3.toggle("Enforce blank -1/3", value=enforce_blank)
 
             if st.button("Start Custom Session", type="primary"):
                 _launch_session(mode_val, eff_subjs, sel_units, n_qs, sel_cyc, unseen_only, instant_fb, enforce_blank)
@@ -380,6 +464,28 @@ def render_test_studio(
                     qstate["notes"][qid] = new_note
                     store.upsert_vault_item(qid, personal_note=new_note)
 
+            # CA Pattern Lens (active in CA_PATTERN_LAB or when a CURRENT_AFFAIRS Q is revealed)
+            if qstate["mode"] == "CA_PATTERN_LAB" or (str(cur.get("subject_id")) == "CURRENT_AFFAIRS" and show_rev):
+                with st.container(border=True):
+                    scope_tag = "Bihar" if cur.get("is_bihar_context") else "National-Intl"
+                    old_tag = " | Older Cycle — Focus on Pattern, Not Outdated Fact" if _cycle_num(cur.get("exam_cycle")) < 70 else ""
+                    st.info(
+                        f"**CA Pattern Lens** — Archetype: `{cur.get('unit_id') or 'CA_GENERAL'}` | "
+                        f"`{scope_tag}` | Cycle: `{cur.get('exam_cycle')}`{old_tag}"
+                    )
+                    ca_l, ca_r = st.columns([3.0, 1.1], vertical_alignment="bottom")
+                    cur_ca = qstate["ca_notes"].get(qid, "")
+                    new_ca = ca_l.text_input(
+                        "72nd BPSC (2026-27) Update Hook",
+                        value=cur_ca,
+                        placeholder="e.g., 2026-27 Union/Bihar Budget figure, latest winner, new rank...",
+                        key=f"canote_{qstate['session_id']}_{qid}",
+                    )
+                    if ca_r.button("Save 2026-27 Update", key=f"cabtn_{qstate['session_id']}_{qid}", width="stretch"):
+                        qstate["ca_notes"][qid] = new_ca
+                        store.upsert_vault_item(qid, ca_update_note=new_ca, is_ca_update_hook=True)
+                        st.success("Saved 2026-27 CA update hook to ledger.")
+
         def _flush_time() -> None:
             dt_q = time.time() - float(qstate.get("q_enter_ts", time.time()))
             qstate["q_times"][qid] = qstate["q_times"].get(qid, 0.0) + max(0.0, dt_q)
@@ -427,6 +533,7 @@ def render_test_studio(
                 attempt_rows=att_rows,
                 duration_sec=time.time() - float(qstate["start_ts"]),
                 subject_filter=qstate.get("subject_filter", "ALL"),
+                exclude_from_score_pace=(qstate["mode"] == "CA_PATTERN_LAB"),
             )
             sync_to_mock_logs(store, mock_logs_path)
             qstate["submitted"] = True
@@ -455,6 +562,7 @@ def _new_quiz_state(mode: str, subject_filter: str, q_df: pd.DataFrame, feedback
         "confidences": {},
         "error_tags": {},
         "notes": {},
+        "ca_notes": {},
         "eliminated": {},
         "flagged": [],
         "bookmarked": [],

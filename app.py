@@ -112,7 +112,7 @@ if _in_streamlit_runtime():
         render_test_studio(bank_df, store, master, MOCK_LOGS_PATH)
 
     def _p_ledger():
-        render_ledger_page(store, master, MOCK_LOGS_PATH)
+        render_ledger_page(store, master, MOCK_LOGS_PATH, bank_df=bank_df)
 
     def _p_vault():
         render_mistake_vault_page(bank_df, store, test_studio_page=pg_studio)

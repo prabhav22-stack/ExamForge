@@ -6,6 +6,7 @@ WP31.3: Smart Question Selector, Spaced Repetition, Streak/Coverage & Pacing Rad
 from __future__ import annotations
 
 import math
+import re
 from datetime import date, timedelta
 from typing import Any, Dict, List, Optional, Tuple
 
@@ -13,6 +14,93 @@ import numpy as np
 import pandas as pd
 
 from core.practice.attempt_store import NEG_PENALTY
+
+CA_ARCHETYPE_UNITS: List[str] = [
+    "CA_BIHAR_STATE",
+    "CA_BUDGET_SURVEY",
+    "CA_NATIONAL_SCHEMES",
+    "CA_AWARDS_SPORTS",
+    "CA_SUMMITS_INTL",
+    "CA_SCI_SPACE_DEFENCE",
+    "CA_INDICES_REPORTS",
+    "CA_ENV_CONSERVATION",
+    "CA_APPOINTMENTS_PERSONS",
+    "CA_BOOKS_DAYS_MISC",
+]
+
+
+def _cycle_num(cycle_label: Any) -> int:
+    m = re.search(r"(\d+)", str(cycle_label or ""))
+    return int(m.group(1)) if m else 0
+
+
+def compute_daily_routine_plan(
+    today: Optional[str] = None,
+    exam_date: date = date(2027, 1, 17),
+    optimal_daily_qs: int = 50,
+) -> Dict[str, Any]:
+    """
+    60/40 Hybrid Daily Routine when >15 days remain:
+      - same_day_target = round(0.40 * optimal_daily_qs) (20 for 50)
+      - mixed_target = optimal_daily_qs - same_day_target (30 for 50)
+    Auto-tapers to 100% Mixed Capsules + Mocks when <=15 days remain.
+    """
+    d_today = date.fromisoformat(today[:10]) if today else date.today()
+    days_remaining = max(1, (exam_date - d_today).days)
+    opt_q = max(1, int(optimal_daily_qs))
+
+    if days_remaining > 15:
+        same_day = int(round(0.40 * float(opt_q)))
+        mixed = max(0, opt_q - same_day)
+        phase = "HYBRID_60_40"
+        phase_label = "Phase: 60/40 Hybrid"
+    else:
+        same_day = 0
+        mixed = opt_q
+        phase = "FINAL_TAPER_MIXED"
+        phase_label = "Phase: Final 15-Day Mixed Taper"
+
+    return {
+        "days_remaining": days_remaining,
+        "phase": phase,
+        "phase_label": phase_label,
+        "optimal_daily_qs": opt_q,
+        "same_day_target": same_day,
+        "mixed_target": mixed,
+    }
+
+
+def compute_today_split_progress(
+    sessions_df: pd.DataFrame,
+    attempts_df: pd.DataFrame,
+    today: Optional[str] = None,
+) -> Dict[str, int]:
+    """Counts today's solved questions split by Same-Day 2-Subject, Mixed Capsule, and CA Lab."""
+    d_today = date.fromisoformat(today[:10]) if today else date.today()
+    today_str = d_today.isoformat()
+
+    if attempts_df is None or attempts_df.empty:
+        return {"same_day_done": 0, "mixed_done": 0, "ca_lab_done": 0, "total_done": 0}
+
+    att_today = attempts_df[attempts_df["created_at"].astype(str).str.slice(0, 10) == today_str].copy()
+    if att_today.empty:
+        return {"same_day_done": 0, "mixed_done": 0, "ca_lab_done": 0, "total_done": 0}
+
+    mode_map: Dict[str, str] = {}
+    if sessions_df is not None and not sessions_df.empty:
+        mode_map = dict(zip(sessions_df["session_id"].astype(str), sessions_df["mode"].astype(str)))
+
+    modes = att_today["session_id"].astype(str).map(lambda sid: mode_map.get(sid, "").upper())
+    same_day_done = int((modes == "SAME_DAY_TWO_SUBJECT").sum())
+    mixed_done = int((modes.isin(["DAILY_MIXED_CAPSULE", "FULL_150_MOCK", "FULL_MOCK", "WEAK_UNIT_SNIPER"])).sum())
+    ca_lab_done = int((modes == "CA_PATTERN_LAB").sum())
+
+    return {
+        "same_day_done": same_day_done,
+        "mixed_done": mixed_done,
+        "ca_lab_done": ca_lab_done,
+        "total_done": int(len(att_today)),
+    }
 
 SUBJECT_WEIGHTS_72ND: Dict[str, float] = {
     "HISTORY": 0.225,
@@ -325,6 +413,65 @@ def select_questions(
         sub = bank_df[(bank_df["exam_cycle"].astype(str) == cyc) & (~bank_df["is_pre_66th"].astype(bool))].copy()
         return sub.sort_values("q_num").head(150).reset_index(drop=True)
 
+    if m == "SAME_DAY_TWO_SUBJECT":
+        subjs = [str(s) for s in (flt.get("subjects") or []) if s and s != "ALL"]
+        if len(subjs) < 2:
+            avail = sorted(bank_df["subject_id"].astype(str).unique().tolist())
+            for s in avail:
+                if s not in subjs:
+                    subjs.append(s)
+                if len(subjs) >= 2:
+                    break
+        s_a, s_b = subjs[0], subjs[1] if len(subjs) > 1 else subjs[0]
+        n_a = int(n_questions) // 2
+        n_b = int(n_questions) - n_a
+
+        def _pick_subj(sid: str, need: int, exclude: set[str]) -> List[str]:
+            sp = bank_df[(bank_df["subject_id"].astype(str) == sid) & (~bank_df["question_id"].astype(str).isin(exclude))]
+            if not bool(flt.get("include_pre66", False)):
+                sp_post = sp[~sp["is_pre_66th"].astype(bool)]
+                if len(sp_post) >= need:
+                    sp = sp_post
+            if sp.empty or need <= 0:
+                return []
+            if unseen_first and solved_qids:
+                u = sp[~sp["question_id"].astype(str).isin(solved_qids)]
+                s = sp[sp["question_id"].astype(str).isin(solved_qids)]
+                picked: List[str] = []
+                if not u.empty:
+                    tu = min(need, len(u))
+                    picked.extend(u.iloc[rng.choice(len(u), size=tu, replace=False)]["question_id"].astype(str).tolist())
+                rem = need - len(picked)
+                if rem > 0 and not s.empty:
+                    picked.extend(s.iloc[rng.choice(len(s), size=min(rem, len(s)), replace=False)]["question_id"].astype(str).tolist())
+                return picked
+            return sp.iloc[rng.choice(len(sp), size=min(need, len(sp)), replace=False)]["question_id"].astype(str).tolist()
+
+        picked_a = _pick_subj(s_a, n_a, set())
+        picked_b = _pick_subj(s_b, n_b, set(picked_a))
+        chosen_qids = picked_a + picked_b
+        # Backfill if either subject was short
+        short = int(n_questions) - len(chosen_qids)
+        if short > 0:
+            chosen_qids.extend(_pick_subj(s_b if len(picked_a) < n_a else s_a, short, set(chosen_qids)))
+
+        sub = bank_df[bank_df["question_id"].astype(str).isin(chosen_qids)].copy()
+        ord_map = {q: i for i, q in enumerate(chosen_qids)}
+        sub["_ord"] = sub["question_id"].astype(str).map(ord_map)
+        return sub.sort_values("_ord").drop(columns=["_ord"]).reset_index(drop=True)
+
+    if m == "CA_PATTERN_LAB":
+        return select_ca_pattern_questions(
+            bank_df=bank_df,
+            attempts_df=attempts_df,
+            recency=str(flt.get("ca_recency") or "Recent Era (69th-71st)"),
+            scope=str(flt.get("ca_scope") or "All CA"),
+            ca_units=flt.get("ca_units") or flt.get("units"),
+            n_questions=int(n_questions),
+            unseen_first=unseen_first,
+            seed=seed,
+        )
+
     if m == "DAILY_MIXED_CAPSULE":
         chosen_qids: List[str] = []
         # 1. Up to 25% from due spaced-repetition reviews (oldest due first)
@@ -482,6 +629,55 @@ def select_questions(
     k = min(int(n_questions), len(sub))
     chosen = rng.choice(len(sub), size=k, replace=False)
     return sub.iloc[chosen].reset_index(drop=True)
+
+
+def select_ca_pattern_questions(
+    bank_df: pd.DataFrame,
+    attempts_df: pd.DataFrame,
+    recency: str = "Recent Era (69th-71st)",
+    scope: str = "All CA",
+    ca_units: Optional[List[str]] = None,
+    n_questions: int = 15,
+    unseen_first: bool = True,
+    seed: int = 42,
+) -> pd.DataFrame:
+    """
+    WP33.2: Selects CURRENT_AFFAIRS PYQs sorted newest-cycle-first (71st -> 70th -> 69th -> ...)
+    for pattern & 2026-27 update analysis.
+    """
+    if bank_df.empty:
+        return bank_df.copy()
+
+    sub = bank_df[bank_df["subject_id"].astype(str) == "CURRENT_AFFAIRS"].copy()
+    if sub.empty:
+        return sub
+
+    sub["_cyc_num"] = sub["exam_cycle"].map(_cycle_num)
+    if "recent" in str(recency).lower():
+        recent_sub = sub[(sub["_cyc_num"] >= 69) & (~sub["is_pre_66th"].astype(bool))]
+        if not recent_sub.empty:
+            sub = recent_sub
+
+    sc_low = str(scope).lower()
+    if "bihar" in sc_low:
+        sub = sub[sub["is_bihar_context"].astype(bool)]
+    elif "national" in sc_low:
+        sub = sub[~sub["is_bihar_context"].astype(bool)]
+
+    unit_flt = [u for u in (ca_units or []) if u and u != "ALL"]
+    if unit_flt:
+        sub = sub[sub["unit_id"].astype(str).isin(unit_flt)]
+
+    if sub.empty:
+        return sub.drop(columns=["_cyc_num"], errors="ignore")
+
+    solved_qids = set(attempts_df["question_id"].astype(str).tolist()) if attempts_df is not None and not attempts_df.empty else set()
+    sub["_is_seen"] = sub["question_id"].astype(str).isin(solved_qids).astype(int) if unseen_first else 0
+    rng = np.random.default_rng(seed)
+    sub["_tie"] = rng.random(len(sub))
+
+    sub = sub.sort_values(["_is_seen", "_cyc_num", "q_num", "_tie"], ascending=[True, False, True, True])
+    return sub.drop(columns=["_cyc_num", "_is_seen", "_tie"], errors="ignore").head(int(n_questions)).reset_index(drop=True)
 
 
 def select_adaptive_questions(
