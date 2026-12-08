@@ -3,7 +3,8 @@
   "attempts": [],
   "mistake_vault": [],
   "user_settings": {
-    "today_subjects": "HISTORY,POLITY",
+    "today_subjects": "HISTORY,SCIENCE",
     "last_sync_at": "2026-12-08 01:42:06 UTC"
-  }
+  },
+  "ai_coach_cache": {}
 }
