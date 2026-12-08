@@ -648,14 +648,20 @@ def render_test_studio(
                         for qi in range(n_tot):
                             q_k = str(qs[qi]["question_id"])
                             if qi == idx:
-                                lbl = f"▶{qi + 1}"
+                                status_help = "Current question"
                             elif q_k in qstate["answers"]:
-                                lbl = f"✓{qi + 1}"
+                                status_help = "Answered"
                             elif q_k in qstate["flagged"]:
-                                lbl = f"⚑{qi + 1}"
+                                status_help = "Flagged"
                             else:
-                                lbl = f"{qi + 1}"
-                            if p_cols[qi % 4].button(lbl, key=f"dot_{qstate['session_id']}_{qi}", width="stretch"):
+                                status_help = "Unanswered"
+                            if p_cols[qi % 4].button(
+                                f"{qi + 1}",
+                                key=f"dot_{qstate['session_id']}_{qi}",
+                                type="primary" if qi == idx else "secondary",
+                                help=status_help,
+                                width="stretch",
+                            ):
                                 _flush_time()
                                 qstate["q_idx"] = qi
                                 st.rerun(scope="fragment")
