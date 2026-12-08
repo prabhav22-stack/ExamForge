@@ -12,11 +12,11 @@ from typing import Any, Dict
 import pandas as pd
 import streamlit as st
 
-from core.practice.analytics import compute_optimal_daily_target
 from core.practice.question_bank import load_practice_bundle
 from core.reporting.portal_loaders import build_tab_payloads, load_portal_bundle  # preserved for Stage 5 parity tests
 from ui.page_ledger import render_ledger_page
 from ui.page_mistake_vault import render_mistake_vault_page
+from ui.page_settings import render_settings_page
 from ui.page_syllabus_ref import render_syllabus_ref_page
 from ui.page_test_studio import render_test_studio
 from ui.styles import inject_cockpit_css
@@ -83,30 +83,8 @@ if _in_streamlit_runtime():
     store = st.session_state["wp31_store"]
     inject_cockpit_css()
 
-    att_sb = store.load_attempts_df()
-    vault_sb = store.load_vault_df()
-    opt_sb = compute_optimal_daily_target(bank_df, att_sb, vault_sb)
-    rec_target = opt_sb["recommended_daily_qs"]
-
     with st.sidebar:
-        st.title("ExamForge Studio")
-        if store.is_github:
-            st.success(f"GitHub: {store.github_client.branch}")
-        else:
-            st.warning(f"DB: {store.backend_label}")
-        st.progress(
-            min(1.0, opt_sb["unique_solved"] / max(1, opt_sb["total_bank"])),
-            text=f"Bank Cleared: {opt_sb['unique_solved']:,} / {opt_sb['total_bank']:,} ({opt_sb['pct_cleared']}%)",
-        )
-        raw_saved = store.get_setting("daily_q_target", "")
-        cur_target = int(raw_saved) if raw_saved.isdigit() else rec_target
-        new_target = st.number_input("Daily Target (Qs)", min_value=10, max_value=150, value=cur_target, step=5)
-        if int(new_target) != cur_target:
-            store.set_setting("daily_q_target", str(int(new_target)))
-        if cur_target != rec_target:
-            if st.button(f"Reset to Optimum ({rec_target}/day)", width="stretch"):
-                store.set_setting("daily_q_target", str(rec_target))
-                st.rerun()
+        st.markdown("### ExamForge Studio")
 
     def _p_studio():
         render_test_studio(bank_df, store, master, MOCK_LOGS_PATH)
@@ -120,10 +98,14 @@ if _in_streamlit_runtime():
     def _p_syllabus():
         render_syllabus_ref_page(bank_df, store.load_attempts_df(), master, ROOT)
 
+    def _p_settings():
+        render_settings_page(bank_df, store, MOCK_LOGS_PATH)
+
     pg_studio = st.Page(_p_studio, title="Daily Test Studio", icon=":material/target:", default=True, url_path="studio")
     pg_ledger = st.Page(_p_ledger, title="Attempt Ledger", icon=":material/analytics:", url_path="ledger")
     pg_vault = st.Page(_p_vault, title="Mistake Vault", icon=":material/bookmark:", url_path="vault")
     pg_syllabus = st.Page(_p_syllabus, title="Syllabus & Pages", icon=":material/menu_book:", url_path="syllabus")
+    pg_settings = st.Page(_p_settings, title="Settings", icon=":material/settings:", url_path="settings")
 
-    nav = st.navigation([pg_studio, pg_ledger, pg_vault, pg_syllabus])
+    nav = st.navigation([pg_studio, pg_ledger, pg_vault, pg_syllabus, pg_settings])
     nav.run()

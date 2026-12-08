@@ -45,24 +45,36 @@ VAULT_COLS = [
 ]
 
 
+def is_substantive_option_e(option_e: Any) -> bool:
+    """Returns True for pre-68th 5-option papers where Option E is a real graded choice."""
+    txt = str(option_e or "").strip().lower()
+    if not txt:
+        return False
+    return not (txt.startswith("skip") or txt.startswith("unattempted"))
+
+
 def score_response(
     selected_option: Optional[str],
     correct_option: str,
     enforce_blank_penalty: bool = True,
+    option_e_is_substantive: bool = False,
 ) -> Tuple[str, float]:
     """
-    Authentic BPSC 4-option (-1/3) + Option E scoring:
-      - Correct (A-D matching key): +1.0
-      - Wrong (A-D not matching key): -1/3
-      - Explicit Option E: 0.0
+    Authentic BPSC 4-option (-1/3) + Option E / 5-option scoring:
+      - Correct (A-D, or substantive E on pre-68th): +1.0
+      - Wrong (A-D, or substantive E on pre-68th): -1/3
+      - Explicit Skip ("SKIP", or "E" on 4-option papers): 0.0
       - Blank at submission/expiry: -1/3 if enforce_blank_penalty else 0.0
     """
     sel = (selected_option or "").strip().upper()
     cor = (correct_option or "").strip().upper()
 
-    if sel == "E":
+    if sel in {"SKIP", "UNATTEMPTED"}:
         return ("SKIPPED_E", 0.0)
-    if sel == "" or sel not in {"A", "B", "C", "D"}:
+    if sel == "E" and not option_e_is_substantive:
+        return ("SKIPPED_E", 0.0)
+    valid_picks = {"A", "B", "C", "D", "E"} if option_e_is_substantive else {"A", "B", "C", "D"}
+    if sel == "" or sel not in valid_picks:
         if enforce_blank_penalty:
             return ("BLANK_PENALTY", -NEG_PENALTY)
         return ("SKIPPED_E", 0.0)
@@ -357,6 +369,9 @@ class AttemptStore:
 
     def export_ledger_csv_bytes(self) -> bytes:
         return self.load_attempts_df().to_csv(index=False).encode("utf-8")
+
+    def export_full_ledger_json_bytes(self) -> bytes:
+        return json.dumps(normalize_ledger_doc(self._doc), indent=2, ensure_ascii=False).encode("utf-8")
 
 
 # ---------------------------------------------------------------------------

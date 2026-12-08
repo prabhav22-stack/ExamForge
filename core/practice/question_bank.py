@@ -39,6 +39,17 @@ def _norm_answer(val: Any) -> str:
     return s[0] if s[0] in VALID_OPTIONS else ""
 
 
+def _clean_leaked_option_from_stem(stem: str, option_a: str) -> str:
+    """Strips duplicated trailing Option-A text leaked onto the end of a question stem."""
+    s = re.sub(r"[ \t]{2,}", " ", (stem or "").strip())
+    opt = re.sub(r"[ \t]{2,}", " ", (option_a or "").strip())
+    if not s or len(opt) < 4:
+        return s
+    pattern = re.compile(r"(?:(?<=[?.:])|\s+)" + re.escape(opt) + r"\s*$")
+    cleaned = pattern.sub("", s).strip()
+    return re.sub(r"[ \t]{2,}", " ", cleaned)
+
+
 def load_unified_question_bank(
     corpus_csv_path: Path,
     eduteria_parquet_path: Path,
@@ -126,6 +137,7 @@ def load_unified_question_bank(
             continue
         if not stem_en or not any([opt_a, opt_b, opt_c, opt_d]):
             continue
+        stem_en = _clean_leaked_option_from_stem(stem_en, opt_a)
 
         uid = _clean_text(r["unit_id"])
         stid = _clean_text(r["subtopic_id"])
@@ -166,6 +178,7 @@ def load_unified_question_bank(
             opt_e = _clean_text(er.get("option_e", "")) or "Skip / Unattempted (0 marks)"
             if ans not in VALID_OPTIONS or not stem_en or not any([opt_a, opt_b, opt_c, opt_d]):
                 continue
+            stem_en = _clean_leaked_option_from_stem(stem_en, opt_a)
             sid = _clean_text(er.get("canonical_subject_hint", "")) or "GENERAL"
             sec = _clean_text(er.get("eduteria_section", ""))
             rows.append({
