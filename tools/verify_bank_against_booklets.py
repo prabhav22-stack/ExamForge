@@ -70,6 +70,14 @@ def _norm_text(s: str) -> str:
 def _norm_key(s: str) -> str:
     t = str(s or "").translate(_SUBSCRIPT_DIGITS).lower()
     t = re.sub(r"[^a-z0-9.%]+", " ", t).strip()
+    # 0/O OCR confusion in alphanumeric tokens (C02 <-> CO2): canonicalize
+    # zeros to 'o' inside tokens that also contain a letter.
+    toks = []
+    for tok in t.split():
+        if any(c.isalpha() for c in tok) and any(c.isdigit() for c in tok):
+            tok = tok.replace("0", "o")
+        toks.append(tok)
+    t = " ".join(toks)
     return _ALIASES.get(t, t)
 
 
@@ -89,6 +97,12 @@ def _text_similarity(a: str, b: str) -> float:
     if na == nb:
         return 1.0
     if len(na) < 5 or len(nb) < 5:
+        # Short strings: allow fuzzy only when first AND last chars align
+        # (blocks prefix traps like CO vs CO2, allows Eypt/Egypt, soul/Soil)
+        if len(na) >= 3 and len(nb) >= 3 and na[0] == nb[0] and na[-1] == nb[-1]:
+            import difflib as _dl
+
+            return _dl.SequenceMatcher(None, na, nb).ratio()
         return 0.0
     da = sum(ch.isdigit() for ch in na) / max(1, len(na))
     db = sum(ch.isdigit() for ch in nb) / max(1, len(nb))
@@ -105,8 +119,14 @@ def _value_match(a: str, b: str) -> bool:
     na, nb = _norm_key(a), _norm_key(b)
     if na and na == nb:
         return True
-    da, db = re.sub(r"\D", "", na), re.sub(r"\D", "", nb)
-    return bool(da and da == db and ("%" in str(a) or "%" in str(b)))
+    da, db = re.sub(r"\D", "", str(a or "")), re.sub(r"\D", "", str(b or ""))
+    if da and da == db and ("%" in str(a) or "%" in str(b)):
+        return True
+    # Long options: identical digit sequences are a strong value signal
+    # (e.g. "77 in previous year to 63rd position" vs "77th to 63rd place")
+    if len(da) >= 4 and da == db and max(len(str(a)), len(str(b))) >= 18:
+        return True
+    return False
 
 
 def parse_booklet_blocks(pdf_path: Path) -> List[Dict[str, str]]:
@@ -179,7 +199,10 @@ def parse_booklet_blocks(pdf_path: Path) -> List[Dict[str, str]]:
             "stem": stem,
             "options": opts,
             "answer_letter": (m_ans.group(1) or "").strip().upper(),
-            "answer_text": _norm_text(m_ans.group(2) or "")[:160],
+            "answer_text": re.split(
+                r"\s+(?:CLICK HERE|Join @|Join\s|@Apnapdfs|\d{2}(?:st|nd|rd|th)\s+(?:RE-EXAM\s+|CANCELLED\s+)?BPSC)\b",
+                _norm_text(m_ans.group(2) or ""),
+            )[0][:160],
             "explanation": expl,
             "page": str(pno),
             "number": m_num.group(1) if m_num else "",
@@ -228,12 +251,16 @@ def _match(bank: pd.DataFrame, blocks: List[Dict[str, str]]):
     for i in range(nb):
         row = combined[i]
         if row.size == 0:
-            results.append((-1, 0.0, 0.0))
+            results.append((-1, -1, 0.0, 0.0))
             continue
         j = int(row.argmax())
         best = float(row[j])
-        second = float(np.partition(row, -2)[-2]) if row.size > 1 else 0.0
-        results.append((j, best, second))
+        if row.size > 1:
+            j2 = int(np.argpartition(row, -2)[-2])
+            second = float(row[j2])
+        else:
+            j2, second = -1, 0.0
+        results.append((j, j2, best, second))
     return results
 
 
@@ -257,7 +284,7 @@ def verify(bank: pd.DataFrame, blocks: List[Dict[str, str]]) -> pd.DataFrame:
     matches = _match(bank, blocks)
     rows = []
     for i, (_, r) in enumerate(bank.iterrows()):
-        j, best, second = matches[i]
+        j, j2, best, second = matches[i]
         rec: Dict[str, object] = {
             "question_id": str(r.get("question_id")),
             "exam_cycle": str(r.get("exam_cycle") or ""),
@@ -271,6 +298,35 @@ def verify(bank: pd.DataFrame, blocks: List[Dict[str, str]]) -> pd.DataFrame:
             rows.append(rec)
             continue
         if not _is_confident(best, second):
+            # Consensus check: do the top-2 booklet blocks agree on the answer?
+            bank_opts_c = {L: str(r.get(f"option_{L.lower()}") or "") for L in "ABCDE"}
+            sugg = []
+            for jj in (j, j2):
+                if jj is not None and jj >= 0:
+                    b2 = blocks[jj]
+                    ot = b2["options"].get(b2["answer_letter"], "") if b2["answer_letter"] in "ABCDE" else b2["answer_text"]
+                    sugg.append(_suggest_key(bank_opts_c, ot))
+            if len(sugg) == 2 and sugg[0] and sugg[0] == sugg[1]:
+                rec["verdict"] = "MATCHED"
+                rec["consensus"] = True
+                # fall through to matched handling below with sugg[0]
+                blk_c = blocks[j]
+                rec.update({
+                    "booklet_page": blk_c.get("page", ""),
+                    "booklet_cycle": blk_c.get("cycle", ""),
+                    "booklet_number": blk_c.get("number", ""),
+                    "official_answer_text": (blk_c["options"].get(blk_c["answer_letter"], "") if blk_c["answer_letter"] in "ABCDE" else blk_c["answer_text"])[:140],
+                    "official_key_letter_in_booklet": blk_c["answer_letter"],
+                    "key_suggested": sugg[0],
+                    "key_match": bool(sugg[0] == rec["bank_key"]),
+                    "stem_garble_bank": garble_score_text(str(r.get("stem_en") or "")),
+                    "stem_garble_booklet": garble_score_text(blk_c["stem"]),
+                    "booklet_stem": blk_c["stem"][:200],
+                    "options_booklet": " | ".join(blk_c["options"].get(L, "") for L in "ABCD")[:320],
+                    "explanation_booklet_len": len(blk_c["explanation"]),
+                })
+                rows.append(rec)
+                continue
             rec["verdict"] = "AMBIGUOUS"
             rec["candidate_block_page"] = blocks[j].get("page", "")
             rec["candidate_stem"] = blocks[j]["stem"][:160]
@@ -316,8 +372,8 @@ def apply_corrections(bank_in: pd.DataFrame, blocks: List[Dict[str, str]], repor
                 v = str(rep.get("verdict") or "NO_BOOKLET_MATCH")
                 verdicts[v] = verdicts.get(v, 0) + 1
             continue
-        j, best, second = matches[i]
-        if j < 0 or not _is_confident(best, second):
+        j, j2, best, second = matches[i]
+        if j < 0 or not (_is_confident(best, second) or bool(rep.get("consensus"))):
             continue
         blk = blocks[j]
         row_changed = False
