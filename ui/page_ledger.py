@@ -60,6 +60,35 @@ def _run_diagnostics_cached(
     return svc.get_full_report().model_dump()
 
 
+@st.cache_data(show_spinner=False)
+def _run_error_focus_cached(
+    ledger_sig: str,
+    days_window: Optional[int],
+    subject_id: Optional[str],
+    _bank_df: pd.DataFrame,
+    _att_df: pd.DataFrame,
+    _sess_df: pd.DataFrame,
+    _vault_df: pd.DataFrame,
+    _master: Dict[str, Any],
+    _audit: Dict[str, Any],
+) -> Dict[str, Any]:
+    """WP42: cached error-forensics + mistake-driven focus + CA theme payloads."""
+    svc = DiagnosticService(
+        bank_df=_bank_df,
+        attempts_df=_att_df,
+        sessions_df=_sess_df,
+        vault_df=_vault_df,
+        master_json=_master,
+        audit_json=_audit,
+    )
+    focus = svc.get_mistake_driven_focus(top_units=8, top_subtopics=15, subject_id=subject_id)
+    forensics = svc.get_error_forensics(days_window=days_window, subject_id=subject_id)
+    return {
+        "focus": focus.model_dump(),
+        "forensics": forensics.model_dump(),
+    }
+
+
 def render_ledger_page(
     store: AttemptStore,
     master: Dict[str, Any],
@@ -158,9 +187,10 @@ def render_ledger_page(
         k3.metric("Avg Scaled-150 Net", f"{ov['scaled_150_net']:.2f}")
         k4.metric("Marks lost to wrong picks", f"-{ov['neg_marking_bleed'] + ov['blank_penalty_drag']:.2f}", help="Total -1/3 deductions from wrong answers (plus blank penalties where enforced).")
 
-    t_action, t_matrix, t_ai, t_history = st.tabs([
+    t_action, t_matrix, t_err, t_ai, t_history = st.tabs([
         "Action Center",
         "Unit & Subtopic Matrix",
+        "Error & CA Themes",
         "AI Coach & Autopsy",
         "Session History & Export",
     ])
@@ -372,7 +402,236 @@ def render_ledger_page(
             )
 
     # ------------------------------------------------------------------
-    # TAB 3: AI Coach & Autopsy
+    # TAB: WP42 Error Forensics & CA Theme Focus
+    # ------------------------------------------------------------------
+    with t_err:
+        from ui.labels import subtopic_label as _42_st_label
+
+        _ef1, _ef2, _ef3 = st.columns([1.2, 1.2, 1.6], vertical_alignment="bottom")
+        _win_lbl = _ef1.segmented_control(
+            "Time window", ["All Time", "Last 7 Days", "Last 14 Days"],
+            default="All Time", key="wp42_window",
+        ) or "All Time"
+        _days_win = {"Last 7 Days": 7, "Last 14 Days": 14}.get(_win_lbl)
+        _subj_opts = ["ALL"] + sorted(
+            (att_df["subject_id"].dropna().astype(str).unique().tolist() if not att_df.empty else [])
+            or (bank_df["subject_id"].dropna().astype(str).unique().tolist() if bank_df is not None and not bank_df.empty and "subject_id" in bank_df.columns else [])
+        )
+        _ef_subj = _ef2.selectbox(
+            "Subject", _subj_opts, key="wp42_subject",
+            format_func=lambda s: "All subjects" if s == "ALL" else subject_label(s, master),
+        )
+        _ef_subj_arg = None if _ef_subj == "ALL" else _ef_subj
+        _ef3.caption(
+            "Mistakes are scored by severity: confident wrong answers and repeat "
+            "misses count most, recent ones count more. CA blind spots stay visible even before you attempt them."
+        )
+
+        _bank42 = bank_df if bank_df is not None else pd.DataFrame()
+        _payload42 = _run_error_focus_cached(
+            sig, _days_win, _ef_subj_arg, _bank42, att_df, sess_df, vault_df, master, r3_audit
+        )
+        _foren = _payload42["forensics"]
+        _focus42 = _payload42["focus"]
+        _ca42 = _focus42.get("ca_theme_report") or {}
+        _briefs42 = {b["unit_id"]: b for b in (master.get("unit_intelligence_briefs") or [])} if isinstance(master, dict) else {}
+
+        def _launch42(ids, label):
+            ids = [str(i) for i in (ids or [])]
+            if not ids:
+                st.warning("No drill questions available for this focus yet — try another target or loosen the subject filter.")
+                return
+            st.session_state["wp42_drill_ids"] = ids
+            st.session_state["wp42_drill_label"] = label
+            if test_studio_page is not None:
+                st.switch_page(test_studio_page)
+            else:
+                st.info(f"{len(ids)} questions queued — open Test Studio to start.")
+
+        # --- Section 1: Mistake forensics strip ---
+        st.markdown("##### Mistake Forensics")
+        if _foren.get("total_attempts", 0) == 0:
+            st.info("No attempts in this window yet — forensics populate after your first test. CA blind spots below still use bank density.")
+        _elim = _foren.get("elimination_forensics") or {}
+        _fx1, _fx2, _fx3, _fx4 = st.columns(4)
+        _fx1.metric("Wrong + Blank", f"{_foren.get('total_wrong', 0) + _foren.get('total_blank_penalized', 0)}",
+                    delta=f"{_foren.get('total_negative_bleed', 0):.2f} marks lost")
+        _fx2.metric("Overconfident SURE misses", f"{_foren.get('overconfident_sure_misses', 0)}",
+                    delta="needs concept re-read" if _foren.get("overconfident_sure_misses", 0) else "none 🎉")
+        _fx3.metric("Premature eliminations", f"{_elim.get('premature_correct_eliminations', 0)}",
+                    delta="correct option struck out")
+        _fx4.metric("50-50 conversion", f"{float(_elim.get('fifty_fifty_conversion_rate', 0)) * 100:.0f}%",
+                    delta=f"{_elim.get('fifty_fifty_miss_count', 0)} fifty-fifty misses")
+
+        _fc1, _fc2 = st.columns([1.0, 1.3], gap="medium")
+        with _fc1:
+            with st.container(border=True):
+                st.markdown("**Where your marks leak (by error type)**")
+                _tag_rows = [r for r in (_foren.get("error_tag_breakdown") or []) if r.get("count")]
+                if _tag_rows:
+                    st.dataframe(pd.DataFrame(_tag_rows), width="stretch", hide_index=True, column_config={
+                        "error_tag": "Error type", "count": "Count",
+                        "pct_of_errors": st.column_config.NumberColumn("% of errors", format="%.1f%%"),
+                        "marks_lost": st.column_config.NumberColumn("Marks lost", format="%.2f"),
+                    })
+                else:
+                    st.caption("No errors recorded in this window.")
+                if _foren.get("recoverable_option_e_marks", 0):
+                    st.caption(f"Skipping instead of guessing on below-breakeven tiers would recover ~{_foren['recoverable_option_e_marks']:.2f} marks.")
+        with _fc2:
+            with st.container(border=True):
+                st.markdown("**Question-format traps**")
+                _fmt_rows = _foren.get("format_error_profile") or []
+                _flagged = [r for r in _fmt_rows if r.get("flag_reason")]
+                if _flagged:
+                    st.html("<div class='ef-badge-row'>" + "".join(
+                        f"<span class='ef-badge ef-badge-danger'>{html.escape(str(r['question_format'].replace('_', ' ')))}: {r['error_rate']:.0f}% error</span>"
+                        for r in _flagged
+                    ) + "</div>")
+                _fmt_disp = [r for r in _fmt_rows if r.get("attempted")]
+                if _fmt_disp:
+                    st.dataframe(pd.DataFrame(_fmt_disp), width="stretch", hide_index=True, column_config={
+                        "question_format": "Format", "attempted": "Attempted", "wrong": "Wrong",
+                        "error_rate": st.column_config.NumberColumn("Error rate", format="%.1f%%"),
+                        "avg_sec_per_q": st.column_config.NumberColumn("Avg sec/Q", format="%.1f"),
+                        "flag_reason": "Why flagged",
+                    })
+                else:
+                    st.caption("Attempt some questions to build your format profile.")
+                _leaks42 = _foren.get("repeat_concept_leaks") or []
+                if _leaks42:
+                    st.caption(f"**Repeat-concept leaks:** {len(_leaks42)} recurring BPSC concept(s) missed — top: " +
+                               ", ".join(f"{unit_label(l.get('unit_id', ''), _briefs42)} ({l.get('repeat_cycle_count')}×)" for l in _leaks42[:3]))
+
+        st.divider()
+
+        # --- Section 2: Priority units & subtopics from your mistakes ---
+        st.markdown("##### Priority Units & Subtopics — From Your Mistakes")
+        _units42 = _focus42.get("top_focus_units") or []
+        if _units42:
+            _u_disp = pd.DataFrame([{
+                "Unit": unit_label(u["unit_id"], _briefs42),
+                "Subject": subject_label(u["subject_id"], master),
+                "Why focus": u.get("why_focus", ""),
+                "Dominant trap": (u.get("dominant_error_tag") or "").replace("_", " ").title(),
+                "Format trap": (u.get("dominant_format_trap") or "").replace("_", " "),
+                "Booklet": (u.get("booklet_refs") or "").replace("WP22: ", ""),
+                "Study action": u.get("study_action", ""),
+            } for u in _units42])
+            st.dataframe(_u_disp, width="stretch", hide_index=True)
+            _pick_u = st.selectbox(
+                "Unit to drill", _units42, key="wp42_pick_unit",
+                format_func=lambda u: f"{unit_label(u['unit_id'], _briefs42)} — {u.get('why_focus', '')[:70]}",
+            )
+            if _pick_u and st.button(
+                f"Drill These Mistakes — {unit_label(_pick_u['unit_id'], _briefs42)} ({len(_pick_u.get('drill_question_ids') or [])} Qs)",
+                type="primary", key="wp42_drill_unit", width="stretch",
+            ):
+                _launch42(_pick_u.get("drill_question_ids") or [], f"Unit focus: {_pick_u['unit_id']}")
+
+        _subs42 = _focus42.get("top_focus_subtopics") or []
+        if _subs42:
+            _s_disp = pd.DataFrame([{
+                "Subtopic": _42_st_label(s["subtopic_id"]),
+                "Unit": unit_label(s["unit_id"], _briefs42),
+                "Bucket": ("Mistake hotspot" if s.get("bucket") == "MISTAKE_HOTSPOTS" else "Untested · high density" if s.get("bucket") == "HIGH_DENSITY_UNTESTED" else s.get("bucket", "")),
+                "Why focus": s.get("why_focus", ""),
+                "Dominant trap": (s.get("dominant_error_tag") or "").replace("_", " ").title(),
+                "Booklet": (s.get("booklet_refs") or "").replace("WP22: ", ""),
+            } for s in _subs42])
+            st.dataframe(_s_disp, width="stretch", hide_index=True)
+            _pick_s = st.selectbox(
+                "Subtopic to drill", _subs42, key="wp42_pick_sub",
+                format_func=lambda s: f"{_42_st_label(s['subtopic_id'])} — {s.get('why_focus', '')[:70]}",
+            )
+            if _pick_s and st.button(
+                f"Drill These Mistakes — {_42_st_label(_pick_s['subtopic_id'])} ({len(_pick_s.get('drill_question_ids') or [])} Qs)",
+                type="primary", key="wp42_drill_sub", width="stretch",
+            ):
+                _launch42(_pick_s.get("drill_question_ids") or [], f"Subtopic focus: {_pick_s['subtopic_id']}")
+
+        _rx42 = _focus42.get("next_session_prescription") or {}
+        _err_rx = _rx42.get("error_fix_drill") or {}
+        if _err_rx.get("question_ids"):
+            if st.button(f"▶ Start prescribed Error Fix Drill ({len(_err_rx['question_ids'])} Qs)", key="wp42_drill_rx", width="stretch"):
+                _launch42(_err_rx["question_ids"], "Error Fix Drill")
+
+        st.divider()
+
+        # --- Section 3: CA Theme Focus Radar ---
+        st.markdown("##### Current Affairs Theme Focus")
+        _themes42 = _ca42.get("themes") or []
+        if _themes42:
+            _tier_color = {"CRITICAL_THEME": "#DC2626", "HIGH_FOCUS": "#D97706", "BLINDSPOT_UNTOUCHED": "#8B5CF6", "ON_TRACK": "#059669"}
+            _fig42 = go.Figure(go.Bar(
+                x=[t.get("priority_score", 0) for t in _themes42],
+                y=[t.get("theme_label") or t.get("theme_id") for t in _themes42],
+                orientation="h",
+                marker_color=[_tier_color.get(t.get("priority_tier", ""), "#2563EB") for t in _themes42],
+            ))
+            _fig42.update_layout(
+                title="CA theme priority (severity + bleed + vault + bank weight)",
+                height=360, paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)",
+                xaxis_title="Priority score",
+            )
+            _fig42.update_yaxes(autorange="reversed")
+            st.plotly_chart(_fig42, width="stretch")
+
+            _ca_disp = pd.DataFrame([{
+                "Theme": t.get("theme_label") or t.get("theme_id"),
+                "Tier": (t.get("priority_tier") or "").replace("_", " ").title(),
+                "Priority": t.get("priority_score"),
+                "Error %": t.get("error_rate"),
+                "Mastery %": round(float(t.get("shrunk_mastery", 0.5)) * 100, 1),
+                "SURE misses": t.get("sure_misses"),
+                "In vault": t.get("unresolved_vault_count"),
+                "CA hooks": t.get("ca_update_hooks_logged"),
+                "72nd bank": t.get("bank_72nd_counterpart_count"),
+                "69-71 bank": t.get("bank_recent_69_71_count"),
+                "Action": t.get("recommended_action", ""),
+            } for t in _themes42])
+            st.dataframe(_ca_disp, width="stretch", hide_index=True, column_config={
+                "Priority": st.column_config.NumberColumn("Priority", format="%.2f"),
+                "Error %": st.column_config.NumberColumn("Error %", format="%.1f%%"),
+                "Mastery %": st.column_config.NumberColumn("Mastery %", format="%.1f%%"),
+            })
+
+            _bsc1, _bsc2 = st.columns(2, gap="medium")
+            with _bsc1:
+                with st.container(border=True):
+                    st.markdown("**Bihar vs National-International CA**")
+                    for _seg in ("BIHAR", "NATIONAL_INTL"):
+                        _row = (_ca42.get("bihar_vs_national_split") or {}).get(_seg) or {}
+                        st.metric(
+                            "Bihar CA" if _seg == "BIHAR" else "National / Intl CA",
+                            f"{_row.get('accuracy_pct', 0):.1f}% accurate",
+                            delta=f"{_row.get('error_rate', 0):.1f}% error · -{_row.get('net_bleed', 0):.2f} marks · {_row.get('attempted', 0)} attempted",
+                        )
+            with _bsc2:
+                with st.container(border=True):
+                    st.markdown("**By era: 72nd counterparts vs recent PYQs**")
+                    for _seg, _lbl in (("72ND_COUNTERPART", "72nd Updated (2026–27)"), ("RECENT_69_71", "69th–71st recent"), ("EVERGREEN", "Older / evergreen")):
+                        _row = (_ca42.get("era_split") or {}).get(_seg) or {}
+                        st.metric(
+                            _lbl,
+                            f"{_row.get('accuracy_pct', 0):.1f}% accurate",
+                            delta=f"{_row.get('error_rate', 0):.1f}% error · {_row.get('attempted', 0)} attempted",
+                        )
+
+            _pick_ca = st.selectbox(
+                "CA theme to drill", _themes42, key="wp42_pick_ca",
+                format_func=lambda t: f"{t.get('theme_label') or t.get('theme_id')} — {str(t.get('priority_tier', '')).replace('_', ' ').title()}",
+            )
+            if _pick_ca and st.button(
+                f"Drill Top Weak CA Theme — {_pick_ca.get('theme_label') or _pick_ca.get('theme_id')} ({len(_pick_ca.get('drill_question_ids') or [])} Qs)",
+                type="primary", key="wp42_drill_ca", width="stretch",
+            ):
+                _launch42(_pick_ca.get("drill_question_ids") or [], f"CA theme: {_pick_ca.get('theme_id')}")
+        else:
+            st.info("No Current Affairs themes in the bank yet.")
+
+    # ------------------------------------------------------------------
+    # TAB 4: AI Coach & Autopsy
     # ------------------------------------------------------------------
     with t_ai:
         if not resolve_gemini_api_key():

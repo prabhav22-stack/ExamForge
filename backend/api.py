@@ -21,6 +21,12 @@ from backend.ai_schemas import (
     MistakeAutopsyReport,
     TrapTwinSet,
 )
+from backend.error_schemas import (
+    CAThemeAnalysisReport,
+    DrillIdsResponse,
+    ErrorDrivenFocusResponse,
+    ErrorForensicsSummary,
+)
 from backend.schemas import (
     DiagnosticsSummaryResponse,
     FocusActionPlan,
@@ -96,6 +102,47 @@ def get_diagnostics_subtopics(
 ) -> List[SubtopicFocusRow]:
     svc, _, _ = _load_service()
     return svc.get_subtopic_focus_table(bucket=bucket, subject_id=subject_id)
+
+
+@app.get("/v1/errors/forensics", response_model=ErrorForensicsSummary)
+def get_error_forensics(
+    days_window: Optional[int] = Query(default=None, ge=1, le=3650),
+    subject_id: Optional[str] = Query(default=None),
+) -> ErrorForensicsSummary:
+    svc, _, _ = _load_service()
+    return svc.get_error_forensics(days_window=days_window, subject_id=subject_id)
+
+
+@app.get("/v1/errors/focus-recommendations", response_model=ErrorDrivenFocusResponse)
+def get_focus_recommendations(
+    top_units: int = Query(default=8, ge=1, le=43),
+    top_subtopics: int = Query(default=15, ge=1, le=134),
+    subject_id: Optional[str] = Query(default=None),
+) -> ErrorDrivenFocusResponse:
+    svc, _, _ = _load_service()
+    return svc.get_mistake_driven_focus(
+        top_units=top_units, top_subtopics=top_subtopics, subject_id=subject_id
+    )
+
+
+@app.get("/v1/errors/ca-themes", response_model=CAThemeAnalysisReport)
+def get_ca_themes() -> CAThemeAnalysisReport:
+    svc, _, _ = _load_service()
+    return svc.get_ca_theme_analysis()
+
+
+@app.get("/v1/errors/drill-ids", response_model=DrillIdsResponse)
+def get_drill_ids(
+    target_type: str = Query(..., pattern="^(unit|subtopic|ca_theme|format_trap)$"),
+    target_id: str = Query(...),
+    limit: int = Query(default=15, ge=1, le=150),
+) -> DrillIdsResponse:
+    svc, _, _ = _load_service()
+    ids = svc.get_targeted_drill_ids(target_type=target_type, target_id=target_id, limit=limit)
+    return DrillIdsResponse(
+        target_type=target_type, target_id=target_id, limit=limit,
+        count=len(ids), question_ids=ids,
+    )
 
 
 @app.get("/v1/prescriptions/action-plan", response_model=FocusActionPlan)

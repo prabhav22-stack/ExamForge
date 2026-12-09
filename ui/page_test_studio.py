@@ -51,6 +51,33 @@ def render_test_studio(
 ) -> None:
     default_pal_exp = store.get_setting("default_palette_expanded", "1") == "1"
 
+    # WP42 handoff: a targeted drill (exact question IDs) handed over from
+    # Diagnostics via session_state launches straight into the exam runner.
+    _handoff_ids = st.session_state.pop("wp42_drill_ids", None)
+    if _handoff_ids and not st.session_state.get("wp31_quiz"):
+        _handoff_label = str(st.session_state.pop("wp42_drill_label", "Targeted Drill"))
+        if not bank_df.empty:
+            _bank_idx = bank_df.assign(_qid=bank_df["question_id"].astype(str)).drop_duplicates(
+                subset=["_qid"], keep="first"
+            ).set_index("_qid")
+        else:
+            _bank_idx = pd.DataFrame()
+        _q_rows = []
+        _seen_h: set = set()
+        for _qid in _handoff_ids:
+            _qs = str(_qid)
+            if _qs in _bank_idx.index and _qs not in _seen_h:
+                _seen_h.add(_qs)
+                _q_rows.append(_bank_idx.loc[_qs])
+        if _q_rows:
+            _q_df = pd.DataFrame(_q_rows).reset_index(drop=True)
+            _qstate = new_quiz_state("MISTAKE_REDRILL", _handoff_label, _q_df, feedback=True, blank_pen=False)
+            st.session_state["wp31_quiz"] = _qstate
+            st.session_state["active_session"] = _qstate["session_id"]
+            st.rerun()
+        else:
+            st.warning("Those targeted drill questions are no longer in the active bank.")
+
     # Exam Focus Mode: hide launchpad chrome whenever a session (active or report card) is loaded
     if st.session_state.get("wp31_quiz"):
         st.session_state["active_session"] = st.session_state["wp31_quiz"].get("session_id")
