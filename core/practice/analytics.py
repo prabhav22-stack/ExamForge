@@ -29,6 +29,11 @@ CA_ARCHETYPE_UNITS: List[str] = [
 ]
 
 
+# Minimum daily PYQ dose: 50 questions every day (20 same-day + 30 mixed
+# under the 60/40 hybrid plan). See compute_optimal_daily_target.
+DAILY_MIN_QS = 50
+
+
 def _cycle_num(cycle_label: Any) -> int:
     m = re.search(r"(\d+)", str(cycle_label or ""))
     return int(m.group(1)) if m else 0
@@ -141,9 +146,12 @@ def compute_optimal_daily_target(
         )
         due_review_count = int(due_mask.sum())
 
+    # Daily floor of 50 PYQs ("50 a day, every day"): the routine plan splits
+    # this into 20 same-day + 30 mixed while >15 days remain. The floor rises
+    # above 50 automatically only if the remaining bank/reviews no longer fit.
     recommended = min(
         150,
-        max(30, math.ceil((float(unseen_count) + 1.25 * float(due_review_count)) / float(days_remaining))),
+        max(DAILY_MIN_QS, math.ceil((float(unseen_count) + 1.25 * float(due_review_count)) / float(days_remaining))),
     )
     pct_cleared = round(100.0 * float(unique_solved) / float(max(1, total_bank)), 1)
     return {
@@ -653,8 +661,13 @@ def select_ca_pattern_questions(
         return sub
 
     sub["_cyc_num"] = sub["exam_cycle"].map(_cycle_num)
+    if "is_72nd_ca_counterpart" in sub.columns:
+        sub["_is_72_cp"] = sub["is_72nd_ca_counterpart"].astype(bool).astype(int)
+    else:
+        sub["_is_72_cp"] = 0
+
     if "recent" in str(recency).lower():
-        recent_sub = sub[(sub["_cyc_num"] >= 69) & (~sub["is_pre_66th"].astype(bool))]
+        recent_sub = sub[((sub["_cyc_num"] >= 69) & (~sub["is_pre_66th"].astype(bool))) | (sub["_is_72_cp"] == 1)]
         if not recent_sub.empty:
             sub = recent_sub
 
@@ -669,15 +682,18 @@ def select_ca_pattern_questions(
         sub = sub[sub["unit_id"].astype(str).isin(unit_flt)]
 
     if sub.empty:
-        return sub.drop(columns=["_cyc_num"], errors="ignore")
+        return sub.drop(columns=["_cyc_num", "_is_72_cp"], errors="ignore")
 
     solved_qids = set(attempts_df["question_id"].astype(str).tolist()) if attempts_df is not None and not attempts_df.empty else set()
     sub["_is_seen"] = sub["question_id"].astype(str).isin(solved_qids).astype(int) if unseen_first else 0
     rng = np.random.default_rng(seed)
     sub["_tie"] = rng.random(len(sub))
 
-    sub = sub.sort_values(["_is_seen", "_cyc_num", "q_num", "_tie"], ascending=[True, False, True, True])
-    return sub.drop(columns=["_cyc_num", "_is_seen", "_tie"], errors="ignore").head(int(n_questions)).reset_index(drop=True)
+    sub = sub.sort_values(
+        ["_is_seen", "_is_72_cp", "_cyc_num", "q_num", "_tie"],
+        ascending=[True, False, False, True, True],
+    )
+    return sub.drop(columns=["_cyc_num", "_is_72_cp", "_is_seen", "_tie"], errors="ignore").head(int(n_questions)).reset_index(drop=True)
 
 
 def select_adaptive_questions(

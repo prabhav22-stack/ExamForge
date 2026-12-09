@@ -1,11 +1,12 @@
 """
 app.py
-ExamForge — WP31 4-Page Daily PYQ Testing Studio, Private GitHub-Backed Ledger & Mistake Vault.
+ExamForge — WP38 CBT-Grade 5-Page Daily PYQ Testing Studio, Diagnostics & Mistake Vault.
 Zero-LLM deterministic runtime core; dual-backend persistence (GitHub `ledger-data` branch / Local JSON).
 """
 
 from __future__ import annotations
 
+import inspect
 from pathlib import Path
 from typing import Any, Dict
 
@@ -31,6 +32,21 @@ def _in_streamlit_runtime() -> bool:
         return False
 
 
+def _make_page(fn, title: str, icon: str, url_path: str, help_text: str, default: bool = False):
+    kwargs: Dict[str, Any] = {
+        "title": title,
+        "icon": icon,
+        "url_path": url_path,
+        "default": default,
+    }
+    try:
+        if "help" in inspect.signature(st.Page).parameters:
+            kwargs["help"] = help_text
+    except Exception:
+        pass
+    return st.Page(fn, **kwargs)
+
+
 ROOT = Path(__file__).resolve().parent
 MOCK_LOGS_PATH = ROOT / "data" / "personal" / "mock_logs.csv"
 
@@ -47,7 +63,7 @@ def load_practice_bank_cached() -> pd.DataFrame:
 
 
 def build_studio_payloads(root_dir: Path = ROOT) -> Dict[str, Any]:
-    """Headless helper verifying all 4 studio pages can load their required artifacts."""
+    """Headless helper verifying all 5 studio pages can load their required artifacts."""
     portal = load_portal_bundle(root_dir)
     practice = load_practice_bundle(root_dir)
     return {
@@ -64,10 +80,10 @@ def build_studio_payloads(root_dir: Path = ROOT) -> Dict[str, Any]:
 
 if _in_streamlit_runtime():
     st.set_page_config(
-        page_title="ExamForge | Daily PYQ Testing Studio",
-        page_icon="🎯",
+        page_title="ExamForge | 72nd BPSC CBT Studio",
+        page_icon=":material/quiz:",
         layout="wide",
-        initial_sidebar_state="expanded",
+        initial_sidebar_state="collapsed",
     )
 
     master, corpus_df, _portal_bundle = load_artifacts()
@@ -81,10 +97,14 @@ if _in_streamlit_runtime():
     if "wp31_store" not in st.session_state:
         st.session_state["wp31_store"] = AttemptStore(json_path=ROOT / "data" / "personal" / "pyq_ledger.json")
     store = st.session_state["wp31_store"]
-    inject_cockpit_css()
-
-    with st.sidebar:
-        st.markdown("### ExamForge Studio")
+    try:
+        _font_scale = float(store.get_setting("font_scale", "1.0") or 1.0)
+    except (TypeError, ValueError):
+        _font_scale = 1.0
+    inject_cockpit_css(
+        font_scale=_font_scale,
+        focus_mode=(store.get_setting("focus_mode", "0") == "1" and bool(st.session_state.get("wp31_quiz"))),
+    )
 
     def _p_studio():
         render_test_studio(bank_df, store, master, MOCK_LOGS_PATH)
@@ -101,11 +121,51 @@ if _in_streamlit_runtime():
     def _p_settings():
         render_settings_page(bank_df, store, MOCK_LOGS_PATH)
 
-    pg_studio = st.Page(_p_studio, title="Daily Test Studio", icon=":material/target:", default=True, url_path="studio")
-    pg_ledger = st.Page(_p_ledger, title="Attempt Ledger", icon=":material/analytics:", url_path="ledger")
-    pg_vault = st.Page(_p_vault, title="Mistake Vault", icon=":material/bookmark:", url_path="vault")
-    pg_syllabus = st.Page(_p_syllabus, title="Syllabus & Pages", icon=":material/menu_book:", url_path="syllabus")
-    pg_settings = st.Page(_p_settings, title="Settings", icon=":material/settings:", url_path="settings")
+    # The default page must use url_path="" — with "studio" Streamlit serves
+    # "Page not found" on a direct/cold load of the app root.
+    pg_studio = _make_page(
+        _p_studio,
+        title="Test Studio",
+        icon=":material/quiz:",
+        url_path="",
+        help_text="Today's recommended session, drills, CA Pattern Lab, and full 150-question mocks",
+        default=True,
+    )
+    pg_ledger = _make_page(
+        _p_ledger,
+        title="Diagnostics & Ledger",
+        icon=":material/monitoring:",
+        url_path="ledger",
+        help_text="What to fix next, unit & subtopic mastery, guessing quality, pacing, and AI Coach",
+    )
+    pg_vault = _make_page(
+        _p_vault,
+        title="Mistake Vault",
+        icon=":material/bookmark_manager:",
+        url_path="vault",
+        help_text="Spaced-repetition review queue, Trap Twins, and 2026–27 CA update hooks",
+    )
+    pg_syllabus = _make_page(
+        _p_syllabus,
+        title="Syllabus & Booklet Pages",
+        icon=":material/menu_book:",
+        url_path="syllabus",
+        help_text="Subject and unit weightage, reliability, booklet page references, and watchlists",
+    )
+    pg_settings = _make_page(
+        _p_settings,
+        title="Settings",
+        icon=":material/tune:",
+        url_path="settings",
+        help_text="GitHub ledger sync, daily target pacing, runner defaults, and AI Coach models",
+    )
 
-    nav = st.navigation([pg_studio, pg_ledger, pg_vault, pg_syllabus, pg_settings])
+    nav_kwargs: Dict[str, Any] = {}
+    try:
+        if "position" in inspect.signature(st.navigation).parameters:
+            nav_kwargs["position"] = "top"
+    except Exception:
+        pass
+
+    nav = st.navigation([pg_studio, pg_ledger, pg_vault, pg_syllabus, pg_settings], **nav_kwargs)
     nav.run()

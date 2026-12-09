@@ -330,6 +330,66 @@ class AttemptStore:
         self._doc["user_settings"][str(key)] = str(value)
         self._commit(message=f"Update setting {key}")
 
+    def save_draft_session(self, draft: Dict[str, Any]) -> None:
+        """Persist an unfinished exam session so a refresh/close never loses it.
+
+        Stored as JSON inside user_settings (survives local JSON and GitHub
+        ledger backends). Callers should throttle: only save when the answer
+        signature changes, not on every timer tick.
+        """
+        import json as _json
+
+        self._doc["user_settings"]["_draft_session_json"] = _json.dumps(draft, ensure_ascii=False, default=str)
+        self._commit(message="Autosave unfinished exam session")
+
+    def load_draft_session(self) -> Optional[Dict[str, Any]]:
+        import json as _json
+
+        raw = self._doc.get("user_settings", {}).get("_draft_session_json", "")
+        if not raw:
+            return None
+        try:
+            draft = _json.loads(raw)
+        except Exception:
+            return None
+        return draft if isinstance(draft, dict) and draft.get("questions") else None
+
+    def clear_draft_session(self) -> None:
+        if self._doc.get("user_settings", {}).get("_draft_session_json"):
+            self._doc["user_settings"].pop("_draft_session_json", None)
+            self._commit(message="Clear exam draft")
+
+    def save_classification_override(
+        self,
+        question_id: str,
+        subject_id: str,
+        unit_id: str,
+        subtopic_id: str,
+        note: str = "",
+    ) -> Dict[str, Any]:
+        """Persist a user taxonomy classification override for a question_id."""
+        now_iso = datetime.now(timezone.utc).isoformat()
+        qid = str(question_id)
+        entry = {
+            "subject_id": str(subject_id),
+            "unit_id": str(unit_id),
+            "subtopic_id": str(subtopic_id),
+            "note": str(note or ""),
+            "updated_at": now_iso,
+        }
+        overrides = dict(self._doc.get("user_classification_overrides", {}))
+        overrides[qid] = entry
+        self._doc["user_classification_overrides"] = overrides
+        self._commit(message=f"Override classification {qid}")
+        return dict(entry)
+
+    def get_classification_overrides(self) -> Dict[str, Dict[str, Any]]:
+        """Return all stored user classification overrides keyed by question_id."""
+        raw = self._doc.get("user_classification_overrides", {})
+        if not isinstance(raw, dict):
+            return {}
+        return {str(k): dict(v) for k, v in raw.items() if isinstance(v, dict)}
+
     def compute_ledger_fingerprint(self) -> str:
         n_att = len(self._doc.get("attempts", []))
         sessions = self._doc.get("sessions", [])

@@ -26,6 +26,7 @@ def empty_ledger_doc() -> Dict[str, Any]:
         "mistake_vault": [],
         "user_settings": {},
         "ai_coach_cache": {},
+        "user_classification_overrides": {},
     }
 
 
@@ -40,7 +41,69 @@ def normalize_ledger_doc(doc: Optional[Dict[str, Any]]) -> Dict[str, Any]:
         base["user_settings"] = {str(k): str(v) for k, v in doc["user_settings"].items()}
     if isinstance(doc.get("ai_coach_cache"), dict):
         base["ai_coach_cache"] = dict(doc["ai_coach_cache"])
+    if isinstance(doc.get("user_classification_overrides"), dict):
+        base["user_classification_overrides"] = {
+            str(k): dict(v)
+            for k, v in doc["user_classification_overrides"].items()
+            if isinstance(v, dict)
+        }
     return base
+
+
+def merge_ledger_docs(remote_doc: Optional[Dict[str, Any]], local_doc: Optional[Dict[str, Any]]) -> Dict[str, Any]:
+    """Union-merges remote and local ledgers on 409/422 conflict so neither device loses progress."""
+    rem = normalize_ledger_doc(remote_doc)
+    loc = normalize_ledger_doc(local_doc)
+
+    sess_map: Dict[str, Dict[str, Any]] = {}
+    for s in rem["sessions"] + loc["sessions"]:
+        if isinstance(s, dict) and s.get("session_id"):
+            sess_map[str(s["session_id"])] = s
+
+    att_map: Dict[str, Dict[str, Any]] = {}
+    for a in rem["attempts"] + loc["attempts"]:
+        if isinstance(a, dict) and a.get("attempt_id"):
+            att_map[str(a["attempt_id"])] = a
+
+    vault_map: Dict[str, Dict[str, Any]] = {}
+    for v in rem["mistake_vault"] + loc["mistake_vault"]:
+        if not isinstance(v, dict) or not v.get("question_id"):
+            continue
+        qid = str(v["question_id"])
+        prev = vault_map.get(qid)
+        if prev is None:
+            vault_map[qid] = v
+        else:
+            t_prev = str(prev.get("updated_at") or prev.get("created_at") or "")
+            t_cur = str(v.get("updated_at") or v.get("created_at") or "")
+            if t_cur >= t_prev:
+                vault_map[qid] = v
+
+    overrides_map: Dict[str, Dict[str, Any]] = {}
+    for src in (rem["user_classification_overrides"], loc["user_classification_overrides"]):
+        for qid_raw, ov in src.items():
+            if not isinstance(ov, dict):
+                continue
+            qid = str(ov.get("question_id") or qid_raw).strip()
+            if not qid:
+                continue
+            prev = overrides_map.get(qid)
+            if prev is None:
+                overrides_map[qid] = dict(ov)
+            else:
+                t_prev = str(prev.get("updated_at") or prev.get("created_at") or "")
+                t_cur = str(ov.get("updated_at") or ov.get("created_at") or "")
+                if t_cur >= t_prev:
+                    overrides_map[qid] = dict(ov)
+
+    return {
+        "sessions": list(sess_map.values()),
+        "attempts": list(att_map.values()),
+        "mistake_vault": list(vault_map.values()),
+        "user_settings": {**rem["user_settings"], **loc["user_settings"]},
+        "ai_coach_cache": {**rem["ai_coach_cache"], **loc["ai_coach_cache"]},
+        "user_classification_overrides": overrides_map,
+    }
 
 
 class GitHubLedgerClient:
@@ -151,7 +214,10 @@ class GitHubLedgerClient:
             res = self._request("PUT", ep, payload)
         except urllib.error.HTTPError as exc:
             if exc.code in (409, 422):
-                _, fresh_sha = self.load_ledger()
+                remote_doc, fresh_sha = self.load_ledger()
+                merged = merge_ledger_docs(remote_doc, ledger)
+                merged_json = json.dumps(merged, indent=2, ensure_ascii=False)
+                payload["content"] = base64.b64encode(merged_json.encode("utf-8")).decode("ascii")
                 if fresh_sha:
                     payload["sha"] = fresh_sha
                 res = self._request("PUT", ep, payload)

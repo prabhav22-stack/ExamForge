@@ -1,10 +1,12 @@
 """
 ui/page_mistake_vault.py
-WP33.3 Page 3: Spaced-Repetition Mistake Vault, Bookmark Manager & 2026-27 CA Update Cheat Sheet.
+WP38.5 Page 3: Spaced-Repetition Mistake Vault, Due-Date Pills,
+Inline Notes, Trap Twins (AI Drill), & 2026-27 CA Update Hooks.
 """
 
 from __future__ import annotations
 
+import html
 from datetime import date
 from typing import List, Optional
 
@@ -13,7 +15,21 @@ import streamlit as st
 
 from backend.ai_coach import DEFAULT_DEEP_MODEL, DEFAULT_FAST_MODEL, GeminiCoach, resolve_gemini_api_key
 from core.practice.attempt_store import AttemptStore
-from ui.page_test_studio import _new_quiz_state
+from ui.components.exam_runner import new_quiz_state
+from ui.labels import booklet_label, subject_label, unit_label
+
+
+def _due_pill_html(review_stage: int, next_review_date: str, today_str: str) -> str:
+    if review_stage >= 3:
+        return "<span class='ef-badge ef-badge-success'>Mastered</span>"
+    if not next_review_date or next_review_date <= today_str:
+        return "<span class='ef-badge ef-badge-danger'>Due Today</span>"
+    try:
+        delta_d = (date.fromisoformat(next_review_date[:10]) - date.fromisoformat(today_str)).days
+        lbl = f"+{delta_d}d ({next_review_date[:10]})"
+    except Exception:
+        lbl = next_review_date[:10]
+    return f"<span class='ef-badge ef-badge-accent'>{html.escape(lbl)}</span>"
 
 
 def _build_ca_cheat_sheet_md(ca_df: pd.DataFrame) -> str:
@@ -42,7 +58,11 @@ def render_mistake_vault_page(
     today_str = date.today().isoformat()
 
     if vault_df.empty:
-        st.info("Your Mistake Vault is empty. Wrong answers, bookmarks, or CA Update Hooks from Page 1 appear here automatically.")
+        with st.container(border=True):
+            st.info(
+                "Your Mistake Vault is currently empty. Wrong answers, bookmarked questions, "
+                "or 2026-27 CA Update Hooks from **Test Studio** will queue here automatically on a 1d -> 3d -> 7d spaced-repetition cadence."
+            )
         return
 
     due_mask = (vault_df["review_stage"].astype(int) < 3) & (vault_df["next_review_date"].fillna("").astype(str) <= today_str)
@@ -50,19 +70,20 @@ def render_mistake_vault_page(
     bmk_mask = vault_df["bookmarked"].astype(bool)
     ca_hook_mask = vault_df["is_ca_update_hook"].astype(bool) | (vault_df["ca_update_note"].fillna("").astype(str).str.strip() != "")
 
-    m1, m2, m3, m4 = st.columns([1.0, 1.0, 1.0, 1.4])
+    m1, m2, m3, m4 = st.columns([1.0, 1.0, 1.0, 1.4], vertical_alignment="center")
     m1.metric("Due Today", int(due_mask.sum()))
     m2.metric("Unresolved Mistakes", int(unres_mask.sum()))
     m3.metric("CA Update Hooks", int(ca_hook_mask.sum()))
     with m4:
-        st.write("")
         if st.button("Re-Drill Due Mistakes", type="primary", width="stretch"):
             due_qids = vault_df[due_mask | bmk_mask]["question_id"].astype(str).tolist()
             q_df = bank_df[bank_df["question_id"].astype(str).isin(due_qids)].copy()
             if q_df.empty:
                 st.warning("No due or bookmarked questions available to drill.")
             else:
-                st.session_state["wp31_quiz"] = _new_quiz_state("MISTAKE_REDRILL", "VAULT_DUE", q_df.head(30), feedback=True, blank_pen=False)
+                qstate = new_quiz_state("MISTAKE_REDRILL", "VAULT_DUE", q_df.head(30), feedback=True, blank_pen=False)
+                st.session_state["wp31_quiz"] = qstate
+                st.session_state["active_session"] = qstate["session_id"]
                 if test_studio_page is not None:
                     st.switch_page(test_studio_page)
 
@@ -76,11 +97,16 @@ def render_mistake_vault_page(
     tab_all, tab_ca = st.tabs(["Mistakes & Bookmarks", "2026-27 CA Update Hooks"])
 
     with tab_all:
-        f1, f2, f3, f4 = st.columns(4)
-        f_subj = f1.selectbox("Subject", ["ALL"] + sorted(merged["subject_id"].dropna().astype(str).unique().tolist()))
-        f_err = f2.selectbox("Error Tag", ["ALL", "FACT_GAP", "CONCEPT_TRAP", "SILLY_MISTAKE", "CA_MISS", "NONE"])
-        f_due = f3.selectbox("Status", ["All Unresolved", "Due Today", "Bookmarked", "Mastered"])
-        f_q = f4.text_input("Search Text")
+        with st.container(border=True):
+            f1, f2, f3, f4 = st.columns(4)
+            f_subj = f1.selectbox(
+                "Subject",
+                ["ALL"] + sorted(merged["subject_id"].dropna().astype(str).unique().tolist()),
+                format_func=lambda s: "All subjects" if s == "ALL" else subject_label(s),
+            )
+            f_err = f2.selectbox("Error Tag", ["ALL", "FACT_GAP", "CONCEPT_TRAP", "SILLY_MISTAKE", "CA_MISS", "NONE"])
+            f_due = f3.selectbox("Status", ["All Unresolved", "Due Today", "Bookmarked", "Mastered"])
+            f_q = f4.text_input("Search Text", placeholder="Keyword in stem...")
 
         view = merged.copy()
         if f_subj != "ALL":
@@ -99,9 +125,11 @@ def render_mistake_vault_page(
             q_low = f_q.strip().lower()
             view = view[view["stem_en"].fillna("").astype(str).str.lower().str.contains(q_low, regex=False)]
 
-        st.caption(f"Showing {len(view)} question(s)")
+        st.caption(
+            f"Showing {min(len(view), 50)} of {len(view)} question(s)"
+            + (" — narrow the filters above to see the rest." if len(view) > 50 else "")
+        )
 
-        # Comparative Cheat Sheet Synthesizer
         if resolve_gemini_api_key():
             cs_subj = f_subj if f_subj != "ALL" else (
                 str(view["subject_id"].dropna().iloc[0]) if not view.empty and view["subject_id"].notna().any() else "HISTORY"
@@ -142,55 +170,74 @@ def render_mistake_vault_page(
                 with st.expander(f"Comparative Sheet: {sheet_d['title']}", expanded=True):
                     st.markdown(md_str)
 
-        for _, row in view.head(50).iterrows():
-            qid = str(row["question_id"])
-            stg = int(row.get("review_stage", 0) or 0)
-            hdr = f"[{qid}] {row.get('subject_id', '')} / {row.get('unit_id', '')} | Stage {stg}/3 | Next: {row.get('next_review_date', '')} | Tag: {row.get('error_tag', 'NONE')}"
-            with st.expander(hdr, expanded=False):
-                st.markdown(str(row.get("stem_en", "")))
-                st.caption(f"Last Pick: **{row.get('selected_option', '-') or 'BLANK'}** | Official: **{row.get('correct_option', '')}** | Booklet: `{row.get('booklet_refs', '')}`")
-                if row.get("explanation_text"):
-                    st.caption(f"Explanation: {row['explanation_text']}")
-                c_note, c_btn = st.columns([3.0, 1.0])
-                new_note = c_note.text_input("Personal Flash Note", value=str(row.get("personal_note", "")), key=f"vnote_{qid}")
-                if new_note != str(row.get("personal_note", "")):
-                    store.upsert_vault_item(qid, personal_note=new_note)
-                if c_btn.button("Mark Mastered", key=f"mast_{qid}"):
-                    store.mark_vault_mastered(qid)
-                    st.rerun()
+        if view.empty:
+            st.info("No Mistake Vault items match these filters.")
+        else:
+            for _, row in view.head(50).iterrows():
+                qid = str(row["question_id"])
+                stg = int(row.get("review_stage", 0) or 0)
+                nxt = str(row.get("next_review_date", "") or "")
+                err_t = str(row.get("error_tag", "NONE") or "NONE")
+                with st.container(border=True):
+                    top_l, top_r = st.columns([3.6, 1.0], vertical_alignment="center")
+                    top_l.html(
+                        "<div class='ef-badge-row'>"
+                        f"<span class='ef-badge ef-mono'>{html.escape(qid)}</span>"
+                        f"<span class='ef-badge'>{html.escape(subject_label(row.get('subject_id', '')))} / {html.escape(unit_label(row.get('unit_id', '')))}</span>"
+                        f"{_due_pill_html(stg, nxt, today_str)}"
+                        f"<span class='ef-badge'>Stage {stg}/3</span>"
+                        f"<span class='ef-badge ef-badge-warn'>{html.escape(err_t)}</span>"
+                        "</div>"
+                    )
+                    if top_r.button("Mark Mastered", key=f"mast_{qid}", disabled=(stg >= 3), width="stretch"):
+                        store.mark_vault_mastered(qid)
+                        st.rerun()
 
-                # Inline Ephemeral Trap Twins (AI_DRILL_ONLY — never writes to attempts/mock_logs)
-                if resolve_gemini_api_key():
-                    if st.button("Practice 2 Trap Twins (AI Drill)", key=f"twin_btn_{qid}"):
-                        with st.spinner("Generating 2 Trap Twin variants..."):
-                            try:
-                                coach = GeminiCoach(
-                                    deep_model=store.get_setting("ai_deep_model", DEFAULT_DEEP_MODEL),
-                                    fast_model=store.get_setting("ai_fast_model", DEFAULT_FAST_MODEL),
-                                    store=store,
+                    st.markdown(str(row.get("stem_en", "")))
+                    st.caption(
+                        f"Your last pick: **{row.get('selected_option', '-') or 'BLANK'}** · "
+                        f"Correct answer: **{row.get('correct_option', '')}** · "
+                        f"{booklet_label(row.get('booklet_refs', ''))}"
+                    )
+                    if row.get("explanation_text"):
+                        with st.expander("Explanation", expanded=False):
+                            st.write(row["explanation_text"])
+
+                    new_note = st.text_area("Personal Flash Note", value=str(row.get("personal_note", "")), key=f"vnote_{qid}", height=60)
+                    if new_note != str(row.get("personal_note", "")):
+                        store.upsert_vault_item(qid, personal_note=new_note)
+
+                    if resolve_gemini_api_key():
+                        if st.button("Practice 2 Trap Twins (AI Drill)", key=f"twin_btn_{qid}"):
+                            with st.spinner("Generating 2 Trap Twin variants..."):
+                                try:
+                                    coach = GeminiCoach(
+                                        deep_model=store.get_setting("ai_deep_model", DEFAULT_DEEP_MODEL),
+                                        fast_model=store.get_setting("ai_fast_model", DEFAULT_FAST_MODEL),
+                                        store=store,
+                                    )
+                                    twins = coach.generate_trap_twins(row.to_dict(), str(row.get("selected_option", "")))
+                                    st.session_state.setdefault("wp36_trap_twins", {})[qid] = twins.model_dump()
+                                except Exception as exc:
+                                    st.error(f"Trap Twin error: {exc}")
+                        twin_data = st.session_state.get("wp36_trap_twins", {}).get(qid)
+                        if twin_data:
+                            st.caption(f"**AI_DRILL_ONLY — Concept:** {twin_data.get('tested_concept', '')}")
+                            for ti, tv in enumerate(twin_data.get("variants", [])):
+                                st.markdown(f"**Twin {ti + 1}:** {tv['stem']}")
+                                pick_t = st.radio(
+                                    f"Pick Twin {ti + 1}",
+                                    ["A", "B", "C", "D"],
+                                    format_func=lambda k, v=tv: f"{k}. {v[f'option_{k.lower()}']}",
+                                    index=None,
+                                    key=f"twin_opt_{qid}_{ti}",
                                 )
-                                twins = coach.generate_trap_twins(row.to_dict(), str(row.get("selected_option", "")))
-                                st.session_state.setdefault("wp36_trap_twins", {})[qid] = twins.model_dump()
-                            except Exception as exc:
-                                st.error(f"Trap Twin error: {exc}")
-                    twin_data = st.session_state.get("wp36_trap_twins", {}).get(qid)
-                    if twin_data:
-                        st.caption(f"**AI_DRILL_ONLY — Concept:** {twin_data.get('tested_concept', '')}")
-                        for ti, tv in enumerate(twin_data.get("variants", [])):
-                            st.markdown(f"**Twin {ti + 1}:** {tv['stem']}")
-                            pick_t = st.radio(
-                                f"Pick Twin {ti + 1}",
-                                ["A", "B", "C", "D"],
-                                format_func=lambda k, v=tv: f"{k}. {v[f'option_{k.lower()}']}",
-                                index=None,
-                                key=f"twin_opt_{qid}_{ti}",
-                            )
-                            if pick_t:
-                                if pick_t == tv["correct_option"]:
-                                    st.success(f"Correct! {tv['explanation']}")
-                                else:
-                                    st.error(f"Answer: {tv['correct_option']} — {tv['explanation']}")
-                                st.caption(f"Trap Design: {tv['trap_design_note']}")
+                                if pick_t:
+                                    if pick_t == tv["correct_option"]:
+                                        st.success(f"Correct! {tv['explanation']}")
+                                    else:
+                                        st.error(f"Answer: {tv['correct_option']} — {tv['explanation']}")
+                                    st.caption(f"Trap Design: {tv['trap_design_note']}")
 
     with tab_ca:
         ca_view = merged[
@@ -214,7 +261,7 @@ def render_mistake_vault_page(
             width="stretch",
         )
         if ca_view.empty:
-            st.info("No 2026-27 CA Update Hooks saved yet. Use the CA Pattern Lens on Page 1 to log updates.")
+            st.info("No 2026-27 CA Update Hooks saved yet. Use the CA Pattern Lens in **Test Studio** to log updates.")
         else:
             for uid, grp in ca_view.groupby(ca_view["unit_id"].fillna("CA_GENERAL").replace("", "CA_GENERAL")):
                 st.markdown(f"**{uid}** ({len(grp)})")
@@ -223,6 +270,6 @@ def render_mistake_vault_page(
                     with st.expander(f"[{cqid} | {crow.get('exam_cycle', '')}] {str(crow.get('stem_en', ''))[:90]}...", expanded=True):
                         st.markdown(str(crow.get("stem_en", "")))
                         cur_u = str(crow.get("ca_update_note", ""))
-                        new_u = st.text_input("2026-27 Update Hook", value=cur_u, key=f"vca_{cqid}")
+                        new_u = st.text_area("2026-27 Update Hook", value=cur_u, key=f"vca_{cqid}", height=60)
                         if new_u != cur_u:
                             store.upsert_vault_item(cqid, ca_update_note=new_u, is_ca_update_hook=True)

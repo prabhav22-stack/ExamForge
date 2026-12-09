@@ -37,7 +37,12 @@ BANNED_NETWORK_SUBMODULES = {
 ALLOWED_REQUESTS_FILES = {str((REPO_ROOT / "core" / "historical_data" / "acquire.py").resolve())}
 ALLOWED_SUBPROCESS_FILES = {str((REPO_ROOT / "core" / "historical_data" / "pdf_parser.py").resolve())}
 ALLOWED_URLLIB_FILES = {str((REPO_ROOT / "core" / "practice" / "github_store.py").resolve())}
-ALLOWED_GENAI_FILES = {str((REPO_ROOT / "backend" / "ai_coach.py").resolve())}
+ALLOWED_GENAI_FILES = {
+    str((REPO_ROOT / "backend" / "ai_coach.py").resolve()),
+    str((REPO_ROOT / "scripts" / "wp37_audit_and_upgrade_bank.py").resolve()),
+    str((REPO_ROOT / "scripts" / "wp39_verify_curated_bank.py").resolve()),
+}
+ALLOWED_GROQ_FILES = {str((REPO_ROOT / "scripts" / "wp37_audit_and_upgrade_bank.py").resolve())}
 
 BANNED_ENDPOINTS = (
     "api.groq.com",
@@ -75,7 +80,8 @@ def check_source_code_clean(src: str, filename: str = "<memory>") -> None:
                 name_low = alias.name.lower()
                 top = name_low.split(".")[0]
                 if (name_low in BANNED_MODULES or top in BANNED_MODULES) and not (
-                    name_low.startswith("google.genai") and abs_f in ALLOWED_GENAI_FILES
+                    (name_low.startswith("google.genai") and abs_f in ALLOWED_GENAI_FILES)
+                    or (top == "groq" and abs_f in ALLOWED_GROQ_FILES)
                 ):
                     raise AssertionError(f"Banned LLM/HTTP import '{alias.name}' found in {filename}")
                 if name_low.startswith("backend.ai_coach") and "core\\" in abs_f.lower() or (name_low.startswith("backend.ai_coach") and ("/core/" in abs_f.lower() or "\\scripts\\" in abs_f.lower() or "/scripts/" in abs_f.lower() or abs_f.endswith("app.py"))):
@@ -92,7 +98,8 @@ def check_source_code_clean(src: str, filename: str = "<memory>") -> None:
             mod = (node.module or "").lower()
             top = mod.split(".")[0]
             if (mod in BANNED_MODULES or top in BANNED_MODULES) and not (
-                mod.startswith("google") and abs_f in ALLOWED_GENAI_FILES
+                (mod.startswith("google") and abs_f in ALLOWED_GENAI_FILES)
+                or (top == "groq" and abs_f in ALLOWED_GROQ_FILES)
             ):
                 raise AssertionError(f"Banned LLM/HTTP import from '{node.module}' found in {filename}")
             if mod.startswith("backend.ai_coach") and ("\\core\\" in abs_f.lower() or "/core/" in abs_f.lower() or "\\scripts\\" in abs_f.lower() or "/scripts/" in abs_f.lower() or abs_f.endswith("app.py")):

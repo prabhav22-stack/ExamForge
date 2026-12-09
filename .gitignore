@@ -17,8 +17,14 @@ ENV/
 
 # Secrets and environment variables
 .env
+.env.*
 *.pem
 *.key
+.streamlit/secrets.toml
+data/personal/*.sqlite
+
+# Trained model artifacts (regenerable, near GitHub's 100MB file limit)
+*.joblib
 
 # OS artifacts
 .DS_Store
@@ -35,6 +41,9 @@ data/raw_pdfs/
 data/cache/*.db
 data/personal/pyq_attempts.sqlite
 data/personal/pyq_ledger.json
+data/personal/wp37_groq_checkpoint.sqlite
+data/personal/wp39_verify_checkpoint.sqlite
+data/personal/wp40_swarm_checkpoint.sqlite
 data/processed/.cache/
 data/processed/*.sqlite
 outputs/

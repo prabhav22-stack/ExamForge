@@ -1,0 +1,41 @@
+{
+  "generated_at": "2026-12-09T07:13:26.461236+00:00",
+  "metrics": {
+    "total_audited": 1691,
+    "formatting_fixes": 6,
+    "answer_key_fixes": 1,
+    "reclassifications": 0,
+    "quarantined_rows": 0,
+    "ca_kept_evergreen": 0,
+    "ca_updated_counterparts": 3,
+    "ca_eliminated_obsolete": 12
+  },
+  "active_practice_count": 1679,
+  "total_overlay_rows": 1694,
+  "groq_token_usage": {
+    "gemini-3.5-flash-lite": {
+      "batches": 14,
+      "prompt_tokens": 57790,
+      "completion_tokens": 14096,
+      "cached_tokens": 0
+    },
+    "openai/gpt-oss-120b": {
+      "batches": 4,
+      "prompt_tokens": 341552,
+      "completion_tokens": 6730,
+      "cached_tokens": 98560
+    },
+    "openai/gpt-oss-20b": {
+      "batches": 44,
+      "prompt_tokens": 180483,
+      "completion_tokens": 52801,
+      "cached_tokens": 38912
+    },
+    "qwen/qwen3.8-27b": {
+      "batches": 49,
+      "prompt_tokens": 198418,
+      "completion_tokens": 38695,
+      "cached_tokens": 1024
+    }
+  }
+}

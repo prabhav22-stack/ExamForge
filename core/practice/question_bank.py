@@ -11,7 +11,7 @@ from __future__ import annotations
 import json
 import re
 from pathlib import Path
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Tuple
 
 import numpy as np
 import pandas as pd
@@ -50,25 +50,33 @@ def _clean_leaked_option_from_stem(stem: str, option_a: str) -> str:
     return re.sub(r"[ \t]{2,}", " ", cleaned)
 
 
-def load_unified_question_bank(
-    corpus_csv_path: Path,
-    eduteria_parquet_path: Path,
-    master_json_path: Optional[Path] = None,
-    include_pre66: bool = True,
-    watchlist_csv_path: Optional[Path] = None,
-) -> pd.DataFrame:
-    """
-    Returns a clean, deterministic DataFrame of active PYQs with valid answer keys
-    (A/B/C/D/E), non-empty options, taxonomy IDs, EduTeria explanations, and WP22 booklet citations.
-    """
-    df_cls = pd.read_csv(corpus_csv_path)
-    active_cls = df_cls[~df_cls["is_deleted"].astype(bool)].copy()
+_WP40_DEFAULTS: Tuple[Tuple[str, Any], ...] = (
+    ("question_format", "SINGLE_FACT"),
+    ("repeat_cluster_id", ""),
+    ("repeat_cycle_count", 1),
+    ("repeat_cycles", ""),
+    ("ml_unit_prob", 0.0),
+    ("wp40_verified_status", ""),
+    ("booklet_refs", ""),
+)
 
-    df_edu = pd.read_parquet(eduteria_parquet_path) if eduteria_parquet_path.exists() else pd.DataFrame()
-    if not df_edu.empty and "is_deleted_by_bpsc" in df_edu.columns:
-        df_edu = df_edu[~df_edu["is_deleted_by_bpsc"].astype(bool)].copy()
 
-    # Build WP22 booklet citation lookup from master JSON
+def _ensure_wp40_columns(df: pd.DataFrame) -> pd.DataFrame:
+    """Ensure WP40 enriched columns exist with safe defaults on older parquet/CSV banks."""
+    for col, default in _WP40_DEFAULTS:
+        if col not in df.columns:
+            df[col] = default
+        elif isinstance(default, str):
+            df[col] = df[col].fillna(default).astype(str)
+        elif isinstance(default, int):
+            df[col] = pd.to_numeric(df[col], errors="coerce").fillna(default).astype(int)
+        elif isinstance(default, float):
+            df[col] = pd.to_numeric(df[col], errors="coerce").fillna(default).astype(float)
+    return df
+
+
+def _load_booklet_citations(master_json_path: Optional[Path]) -> Tuple[Dict[str, str], Dict[str, str]]:
+    """Build WP22 unit_id and subtopic_id -> booklet citation lookups from master JSON."""
     unit_cites: Dict[str, str] = {}
     st_cites: Dict[str, str] = {}
     if master_json_path is not None and master_json_path.exists():
@@ -79,6 +87,96 @@ def load_unified_question_bank(
         for s in master.get("subtopic_priority_matrix", []):
             c = _clean_text(s.get("booklet_citations", ""))
             st_cites[str(s["subtopic_id"])] = c if c else unit_cites.get(str(s["unit_id"]), "EXTERNAL_PREP")
+    return unit_cites, st_cites
+
+
+def _apply_classification_overrides(
+    df: pd.DataFrame,
+    classification_overrides: Optional[Dict[str, Dict[str, Any]]],
+    master_json_path: Optional[Path] = None,
+) -> pd.DataFrame:
+    """Validate and apply user taxonomy overrides, updating booklet_refs when unit_id changes."""
+    if df.empty or not classification_overrides:
+        return df
+
+    from core.practice.taxonomy_ontology import validate_triple
+
+    unit_cites, st_cites = _load_booklet_citations(master_json_path)
+    has_master_cites = bool(unit_cites or st_cites)
+
+    qids_series = df["question_id"].astype(str)
+    for qid_key, ov in classification_overrides.items():
+        if not isinstance(ov, dict):
+            continue
+        qid = str(ov.get("question_id") or qid_key).strip()
+        sid = str(ov.get("subject_id") or "").strip()
+        uid = str(ov.get("unit_id") or "").strip()
+        stid = str(ov.get("subtopic_id") or "").strip()
+        if not qid or not validate_triple(sid, uid, stid):
+            continue
+        idxs = df.index[qids_series == qid]
+        for idx in idxs:
+            old_uid = _clean_text(df.at[idx, "unit_id"])
+            df.at[idx, "subject_id"] = sid
+            df.at[idx, "unit_id"] = uid
+            df.at[idx, "subtopic_id"] = stid
+            if uid != old_uid and has_master_cites:
+                df.at[idx, "booklet_refs"] = st_cites.get(stid) or unit_cites.get(uid) or "EXTERNAL_PREP"
+    return df
+
+
+def load_unified_question_bank(
+    corpus_csv_path: Path,
+    eduteria_parquet_path: Path,
+    master_json_path: Optional[Path] = None,
+    include_pre66: bool = True,
+    watchlist_csv_path: Optional[Path] = None,
+    curated_parquet_path: Optional[Path] = None,
+    include_obsolete_ca: bool = False,
+    classification_overrides: Optional[Dict[str, Dict[str, Any]]] = None,
+) -> pd.DataFrame:
+    """
+    Returns a clean, deterministic DataFrame of active PYQs with valid answer keys
+    (A/B/C/D/E), non-empty options, taxonomy IDs, EduTeria explanations, and WP22 booklet citations.
+    If practice_bank_curated.parquet exists, loads the WP37 curated overlay automatically.
+    """
+    overlay_p = curated_parquet_path
+    if overlay_p is None and corpus_csv_path is not None:
+        candidate = corpus_csv_path.parent / "practice_bank_curated.parquet"
+        if candidate.exists():
+            overlay_p = candidate
+
+    if overlay_p is not None and overlay_p.exists():
+        cur_df = pd.read_parquet(overlay_p)
+        if not include_pre66 and "is_pre_66th" in cur_df.columns:
+            cur_df = cur_df[~cur_df["is_pre_66th"].astype(bool)].copy()
+        for col, default in [
+            ("is_active_practice", True),
+            ("is_72nd_ca_counterpart", False),
+            ("replaced_question_id", ""),
+            ("ca_source_url", ""),
+            ("qa_patched", False),
+            ("qa_disposition", "CLEAN"),
+            ("verified_as_of", ""),
+        ]:
+            if col not in cur_df.columns:
+                cur_df[col] = default
+        if not include_obsolete_ca:
+            cur_df = cur_df[cur_df["is_active_practice"].astype(bool)].copy()
+        else:
+            cur_df = cur_df[cur_df["qa_disposition"].astype(str) != "QUARANTINE"].copy()
+        cur_df = _ensure_wp40_columns(cur_df)
+        cur_df = _apply_classification_overrides(cur_df, classification_overrides, master_json_path)
+        return cur_df.reset_index(drop=True)
+    df_cls = pd.read_csv(corpus_csv_path)
+    active_cls = df_cls[~df_cls["is_deleted"].astype(bool)].copy()
+
+    df_edu = pd.read_parquet(eduteria_parquet_path) if eduteria_parquet_path.exists() else pd.DataFrame()
+    if not df_edu.empty and "is_deleted_by_bpsc" in df_edu.columns:
+        df_edu = df_edu[~df_edu["is_deleted_by_bpsc"].astype(bool)].copy()
+
+    # Build WP22 booklet citation lookup from master JSON
+    unit_cites, st_cites = _load_booklet_citations(master_json_path)
 
     # Pre-index EduTeria 66th-71st rows by cycle for deterministic TF-IDF stem matching
     edu_by_cycle: Dict[str, pd.DataFrame] = {}
@@ -230,7 +328,51 @@ def load_unified_question_bank(
                 hit = bool(wl_pat.search(blob))
             flags.append(hit)
         out["is_distractor_watchlist"] = flags
+        out["is_active_practice"] = True
+        out["qa_disposition"] = "CLEAN"
+        out["qa_patched"] = False
+        out["is_72nd_ca_counterpart"] = False
+        out["replaced_question_id"] = ""
+        out["ca_source_url"] = ""
+        out["verified_as_of"] = ""
+    out = _ensure_wp40_columns(out)
+    out = _apply_classification_overrides(out, classification_overrides, master_json_path)
     return out
+
+
+def load_bank_quality_summary(root_dir: Optional[Path] = None) -> Optional[Dict[str, Any]]:
+    """Read outputs/wp40_verification_report.json if present; return None if absent."""
+    base = Path(root_dir) if root_dir is not None else Path(__file__).resolve().parents[2]
+    report_path = base / "outputs" / "wp40_verification_report.json"
+    if not report_path.exists():
+        return None
+    try:
+        data = json.loads(report_path.read_text(encoding="utf-8"))
+        return data if isinstance(data, dict) else None
+    except Exception:
+        return None
+
+
+def load_question_bank(
+    root_dir: Optional[Path] = None,
+    include_pre66: bool = True,
+    include_obsolete_ca: bool = False,
+    classification_overrides: Optional[Dict[str, Dict[str, Any]]] = None,
+) -> pd.DataFrame:
+    """Convenience loader for the unified/curated PYQ practice bank."""
+    base = root_dir or Path(__file__).resolve().parents[2]
+    proc = base / "data" / "processed"
+    wl_p = base / "outputs" / "72nd_distractor_watchlist.csv"
+    return load_unified_question_bank(
+        corpus_csv_path=proc / "bpsc_classified_corpus.csv",
+        eduteria_parquet_path=proc / "eduteria_pyq_reference.parquet",
+        master_json_path=proc / "72ND_BPSC_FORECAST_MASTER.json",
+        include_pre66=include_pre66,
+        watchlist_csv_path=wl_p if wl_p.exists() else None,
+        curated_parquet_path=proc / "practice_bank_curated.parquet",
+        include_obsolete_ca=include_obsolete_ca,
+        classification_overrides=classification_overrides,
+    )
 
 
 def load_practice_bundle(root_dir: Path) -> Dict[str, Any]:
@@ -247,8 +389,18 @@ def load_practice_bundle(root_dir: Path) -> Dict[str, Any]:
     if not corpus_p.exists():
         return {"ready": False, "bank_df": pd.DataFrame(), "sessions_df": pd.DataFrame(), "attempts_df": pd.DataFrame(), "vault_df": pd.DataFrame()}
 
-    bank_df = load_unified_question_bank(corpus_p, edu_p, master_p, include_pre66=True, watchlist_csv_path=wl_p if wl_p.exists() else None)
     store = AttemptStore(json_path=ledger_p)
+    overrides = store.get_classification_overrides()
+    bank_df = load_unified_question_bank(
+        corpus_p,
+        edu_p,
+        master_p,
+        include_pre66=True,
+        watchlist_csv_path=wl_p if wl_p.exists() else None,
+        curated_parquet_path=proc / "practice_bank_curated.parquet",
+        include_obsolete_ca=False,
+        classification_overrides=overrides,
+    )
     sessions_df = store.load_sessions_df()
     attempts_df = store.load_attempts_df()
     vault_df = store.load_vault_df()

@@ -1,10 +1,31 @@
 [theme]
-primaryColor = "#E11D48"
-backgroundColor = "#0B0F17"
-secondaryBackgroundColor = "#131926"
+base = "dark"
+primaryColor = "#2563EB"
+backgroundColor = "#0B0F19"
+secondaryBackgroundColor = "#131A2A"
 textColor = "#F1F5F9"
-font = "sans serif"
+borderColor = "#243047"
+font = "'Plus Jakarta Sans':https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap, sans-serif"
+codeFont = "'JetBrains Mono':https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&display=swap, monospace"
+baseFontSize = 15
+baseRadius = "0.625rem"
+buttonRadius = "0.5rem"
+showSidebarBorder = true
+
+[theme.dark]
+primaryColor = "#2563EB"
+backgroundColor = "#0B0F19"
+secondaryBackgroundColor = "#131A2A"
+textColor = "#F1F5F9"
+borderColor = "#243047"
+
+[theme.light]
+primaryColor = "#1D4ED8"
+backgroundColor = "#F8FAFC"
+secondaryBackgroundColor = "#FFFFFF"
+textColor = "#0F172A"
+borderColor = "#CBD5E1"
 
 [client]
-showErrorDetails = "stacktrace"
+showErrorDetails = "none"
 toolbarMode = "minimal"
