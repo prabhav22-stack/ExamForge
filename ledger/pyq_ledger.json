@@ -430,52 +430,44 @@
   "ai_coach_cache": {
     "executive_brief": {
       "fingerprint": "06a6ec96a7b372fd",
-      "cached_at": "2026-12-09T14:57:12.848852+00:00",
+      "cached_at": "2026-12-09T15:05:13.030946+00:00",
       "payload": {
-        "readiness_headline": "39 days remaining with 20 unique Qs solved out of 1679 bank Qs: early sample flags BIHAR_SPECIAL CRITICAL_LEAK units (net_bleed 1.00 and 0.67) alongside major UNMEASURED_CORE blindspots including MA_REASONING_ALGEBRA_GEOM (6.1 expected_72nd_q) and GEO_INDIAN (5.62 expected_72nd_q).",
+        "readiness_headline": "39 Days to 72nd BPSC Prelims: Immediate focus required on Bihar Special critical leaks with 6.23 recoverable marks available across primary leak units.",
         "strengths_to_protect": [
           {
-            "unit_or_theme": "BHR_HISTORY_CULTURE (BHR_HC_ART_ARCH: Bihar Folk Art, Cave & Temple Architecture)",
-            "evidence_metric": "100% raw_accuracy (1 correct, 0 wrong, 1 skipped_e), net_bleed 0.0, subtopic shrunk_mastery 0.5715, unit shrunk_mastery 42.9% (0.4286), recoverable_marks +1.12 (1.119) across 3.01 expected_72nd_q; reliability_class FRAGILE",
-            "retention_cadence": "Drill 15 targeted PYQs in BHR_HISTORY_CULTURE and review Bihar Special Ch.9 pp.124–128 to stabilize FRAGILE mastery above CRITICAL_LEAK."
+            "unit_or_theme": "Bihar Art, Architecture, Culture & Personalities (Static)",
+            "evidence_metric": "Mastery 42.9% | Bleed -0.00 | Recoverable +1.12 marks",
+            "retention_cadence": "Every 4 days"
           }
         ],
         "priority_weaknesses": [
           {
             "unit_id": "BHR_GEO_AGRO_MINERALS",
-            "subtopic_focus": "BHR_GEO_AGRO_GI_MINERALS (Bihar Agro-Climatic Zones, GI Crops & District Minerals) — focus_score 33.635, bucket FIX_NOW, unresolved_vault_count 2",
-            "root_cause": "CRITICAL_LEAK and UNMEASURED_CORE priority with 30.6% shrunk_mastery (0.3061), 0.3333 raw_accuracy (1 correct, 2 wrong, 2 skipped_e), net_bleed 0.67, and FRAGILE reliability.",
+            "subtopic_focus": "Bihar Agro-Climatic Zones, GI Crops & District Minerals",
+            "root_cause": "Low raw accuracy and negative net bleed indicating conceptual gaps in mineral distribution and agro-climatic zones.",
             "exact_booklet_pages": "Bihar Special Ch.5 pp.31–55",
-            "expected_mark_recovery": "+2.80 marks (recoverable_marks 2.797 across 4.99 expected_72nd_q)",
-            "concrete_48h_action": "Drill 15 targeted PYQs in BHR_GEO_AGRO_MINERALS, clear the 2 unresolved_vault_count items in BHR_GEO_AGRO_GI_MINERALS, and review Bihar Special Ch.5 pp.31–55."
+            "expected_mark_recovery": "2.797",
+            "concrete_48h_action": "Drill 15 targeted PYQs in BHR_GEO_AGRO_MINERALS and review WP22 pages (Bihar Special Ch.5 pp.31–55)."
           },
           {
             "unit_id": "BHR_CENSUS_DISTRICTS_ADMIN",
-            "subtopic_focus": "BHR_ADM_STATIC_POLITY (focus_score 21.285, shrunk_mastery 0.098, unresolved_vault_count 2) and BHR_CEN_DEMOGRAPHICS_2011 (focus_score 10.255, shrunk_mastery 0.1225, unresolved_vault_count 1)",
-            "root_cause": "CRITICAL_LEAK with 16.3% shrunk_mastery (0.1633), 0.0 raw_accuracy (0 correct, 3 wrong, 0 skipped_e), net_bleed 1.0, avg_sec_per_q 44.0, and FRAGILE reliability.",
+            "subtopic_focus": "Bihar Static Administration, Legislature & Judiciary",
+            "root_cause": "Zero correct attempts out of 3, leading to maximum net bleed of 1.0.",
             "exact_booklet_pages": "Bihar Special Ch.1 pp.1–2; Bihar Special Ch.5 pp.31–55; Bihar Special Ch.6 pp.56–65",
-            "expected_mark_recovery": "+2.31 marks (recoverable_marks 2.311 across 2.84 expected_72nd_q)",
-            "concrete_48h_action": "Drill 15 targeted PYQs in BHR_CENSUS_DISTRICTS_ADMIN, resolve the 2 vault errors in static administration and 1 vault error in Census 2011, and revise Bihar Special Ch.1 pp.1–2, Ch.5 pp.31–55, and Ch.6 pp.56–65."
-          },
-          {
-            "unit_id": "GEO_INDIAN",
-            "subtopic_focus": "UNMEASURED_CORE diagnostic across Indian Geography (plus TEST_NEXT GEO_PHYS_GEOMORPH with 23 bank_pyq_count and focus_score 5.75)",
-            "root_cause": "UNMEASURED mastery_tier (0 attempts, shrunk_mastery 0.5, INFORMATIVE-ROBUST reliability) leaving a 5.62 expected_72nd_q core unit uncalibrated.",
-            "exact_booklet_pages": "Geography Ch.12 pp.64–65; Geography Ch.13 pp.66–76; Geography Ch.14 pp.77–84; Geography Ch.15 pp.85–91; Geography Ch.16 pp.92–95; Geography Ch.17 pp.96–98; Geography Ch.18 pp.99–104; Geography Ch.19 pp.105–125; Geography Ch.20 pp.126–131; Geography Ch.25 pp.147–148",
-            "expected_mark_recovery": "0.843 recoverable_marks across 5.62 expected_72nd_q",
-            "concrete_48h_action": "Run a 15-Q diagnostic sprint in GEO_INDIAN to calibrate mastery before exam day and map weak chapters across Geography Ch.12–20 and Ch.25."
+            "expected_mark_recovery": "2.311",
+            "concrete_48h_action": "Drill 15 targeted PYQs in BHR_CENSUS_DISTRICTS_ADMIN and review WP22 pages (Bihar Special Ch.1 pp.1–2; Bihar Special Ch.5 pp.31–55; Bihar Special Ch.6 pp.56–65)."
           }
         ],
         "stop_doing_habit": {
-          "habit": "Attempting BIHAR_SPECIAL questions without confidence tagging (7 attempts logged as NONE, 0 logged under SURE, FIFTY_FIFTY, or GUESS) and guessing with zero E-skips in BHR_CENSUS_DISTRICTS_ADMIN.",
-          "measured_bleed": "net_bleed 1.00 in BHR_CENSUS_DISTRICTS_ADMIN (0 correct, 3 wrong, 0 skipped_e), net_bleed 0.67 in BHR_GEO_AGRO_MINERALS (1 correct, 2 wrong), and 28.6% accuracy across 7 NONE-tagged attempts (net_ev_per_q 0.0476).",
-          "replacement_rule": "Explicitly tag every attempt as SURE, FIFTY_FIFTY, or GUESS before submitting to measure confidence calibration, and deploy Skip E whenever an item in a CRITICAL_LEAK unit cannot be narrowed."
+          "habit": "Unfocused guessing without confidence filtering",
+          "measured_bleed": "28.6 percent accuracy across 7 attempted questions under none confidence tag",
+          "replacement_rule": "Strictly halt unmeasured random guessing; only attempt questions where confidence clears the threshold."
         },
         "tomorrow_study_pair": {
-          "subject_a": "BIHAR_SPECIAL (BHR_GEO_AGRO_MINERALS & BHR_CENSUS_DISTRICTS_ADMIN)",
-          "subject_b": "GEOGRAPHY (GEO_INDIAN)",
-          "rationale": "Combines high-yield CRITICAL_LEAK repair in BIHAR_SPECIAL (recoverable +2.80 marks and +2.31 marks; focus_score 33.635 and 21.285) with an UNMEASURED_CORE diagnostic in GEO_INDIAN (5.62 expected_72nd_q, 0.843 recoverable_marks, INFORMATIVE-ROBUST).",
-          "recommended_split": "15-Q targeted PYQ drill in BHR_GEO_AGRO_MINERALS + 15-Q targeted PYQ drill in BHR_CENSUS_DISTRICTS_ADMIN with WP22 page review (Bihar Special Ch.1, Ch.5, Ch.6), paired with a 15-Q diagnostic sprint in GEO_INDIAN."
+          "subject_a": "BIHAR_SPECIAL",
+          "subject_b": "GEOGRAPHY",
+          "rationale": "Directly tackles critical syllabus leaks in Bihar Special while bridging unmeasured core blindspots in Indian Geography.",
+          "recommended_split": "70 percent BIHAR_SPECIAL, 30 percent GEOGRAPHY"
         }
       }
     }
