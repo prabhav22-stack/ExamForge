@@ -164,6 +164,27 @@ def test_groq_repair_validation_gate():
     assert ok3 is False and reason3 == "llm_flagged_irreparable"
 
 
+def test_booklet_matcher_guards():
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location(
+        "verify_bank_against_booklets", ROOT / "tools" / "verify_bank_against_booklets.py"
+    )
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+
+    # Short strings: no fuzzy credit (CO must not fuzzy-match CO2)
+    assert mod._text_similarity("CO", "CO2") == 0.0
+    assert mod._text_similarity("CO2", "CO2") == 1.0
+    # OCR-garbled long option still matches its booklet text
+    assert mod._text_similarity("sublirnation", "Sublimation") >= 0.6
+    # Aliases canonicalize
+    assert mod._value_match("USA", "United States") is True
+    assert mod._value_match("UAE", "United Arab Emirates") is True
+    # Subscript digits fold
+    assert mod._norm_key("CO₂") == "co2"
+
+
 def test_css_review_selectors_and_nowrap():
     # Container keys are opt_row_opt_cor_<sess>_... so selectors must match
     # the token anywhere in the class attribute (the old st-key-opt_cor_
