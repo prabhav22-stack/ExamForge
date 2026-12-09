@@ -142,6 +142,28 @@ def test_off_topic_explanation_blanked():
     ) is False
 
 
+def test_groq_repair_validation_gate():
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location(
+        "groq_garble_repair", ROOT / "tools" / "groq_garble_repair.py"
+    )
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+
+    orig = {"stem": "Which districts in Bihar will benefit?", "a": "727", "b": "687", "c": "321", "d": "12.77", "e": ""}
+    good = {"stem": "Which districts in Bihar will benefit?", "a": "7.27", "b": "687", "c": "321", "d": "12.77", "e": "", "conf": 0.9, "irreparable": False}
+    bad_digits = dict(good, a="9.99")
+    irreparable = dict(good, irreparable=True)
+
+    ok, _ = mod._validate(good, orig)
+    assert ok is True
+    ok2, reason2 = mod._validate(bad_digits, orig)
+    assert ok2 is False and "digits_changed" in reason2
+    ok3, reason3 = mod._validate(irreparable, orig)
+    assert ok3 is False and reason3 == "llm_flagged_irreparable"
+
+
 def test_css_review_selectors_and_nowrap():
     # Container keys are opt_row_opt_cor_<sess>_... so selectors must match
     # the token anywhere in the class attribute (the old st-key-opt_cor_

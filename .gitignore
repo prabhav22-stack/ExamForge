@@ -25,6 +25,7 @@ data/personal/*.sqlite
 
 # Trained model artifacts (regenerable, near GitHub's 100MB file limit)
 *.joblib
+data/processed/*.parquet.bak
 
 # OS artifacts
 .DS_Store
