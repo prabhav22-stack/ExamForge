@@ -29,3 +29,6 @@ borderColor = "#CBD5E1"
 [client]
 showErrorDetails = "none"
 toolbarMode = "minimal"
+
+[server]
+enableAgentApi = true
