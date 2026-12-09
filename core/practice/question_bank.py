@@ -96,15 +96,20 @@ def _explanation_is_off_topic(
     import math as _math
 
     default_idf = _math.log(50.0)
-    # Rare stem words are the actual topic entities; a relevant explanation
-    # almost always mentions at least one of them.
-    rare_stem = {w for w in stem_words if idf_map.get(w, default_idf) >= 4.0}
-    if rare_stem and not (rare_stem & expl_words):
+    # Rare stem/answer words are the actual topic entities; a relevant
+    # explanation almost always mentions at least one of them. (Answer words
+    # included: booklet explanations often discuss the answer entity —
+    # e.g. "Shahi Lychee" — without repeating stem verbs like "produces".)
+    rare_target = {
+        w for w in (stem_words | _content_words(answer_text))
+        if idf_map.get(w, default_idf) >= 4.0
+    }
+    if rare_target and not (rare_target & expl_words):
         return True
-    denom = sum(idf_map.get(w, default_idf) for w in stem_words)
+    denom = sum(idf_map.get(w, default_idf) for w in target)
     if denom <= 0:
         return False
-    numer = sum(idf_map.get(w, default_idf) for w in (stem_words & expl_words))
+    numer = sum(idf_map.get(w, default_idf) for w in (target & expl_words))
     return (numer / denom) < 0.20
 
 

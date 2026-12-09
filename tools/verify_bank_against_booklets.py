@@ -1,15 +1,18 @@
 """
 tools/verify_bank_against_booklets.py
-WP42 Booklet Verification: verify the practice bank against the official
-PYQ compilation PDF (Prelims revision booklets/EduTeria BPSC PYQ (Prelims)
-English.pdf — reproduces official BPSC prelims papers with answer keys).
+WP42 Booklet Verification (v2): individually verify EVERY bank question
+against the official PYQ compilation PDF (Prelims revision booklets/
+EduTeria BPSC PYQ (Prelims) English.pdf — reproduces official BPSC prelims
+papers with answer keys and explanations).
 
-For every bank question, TF-IDF-match the closest booklet question and
-compare stem / options / answer key (by VALUE, not letter — booklet sets
-permute options) / explanation segment. Dry-run (default) writes a report
-CSV; --apply writes high-confidence corrections into
-practice_bank_curated.parquet (backup .bak first). Nothing is deleted;
-rows without a confident match are reported and left untouched.
+Matching: word + char_wb TF-IDF combined cosine, soft cycle boost from the
+compilation's per-page cycle footers, ambiguity margin detection.
+Per-question verdicts: VERIFIED_CLEAN / STEM_FIXED / OPTIONS_FIXED /
+KEY_FIXED / EXPLANATION_REPLACED / KEY_UNRESOLVED / AMBIGUOUS /
+NO_BOOKLET_MATCH. Dry-run (default) writes the full report CSV;
+--apply writes high-confidence corrections into the curated parquet
+(backup .bak2 first). Nothing is deleted; unmatched/ambiguous rows are
+listed for manual review, never silently changed.
 
 Usage:
   python tools/verify_bank_against_booklets.py            # report only
@@ -24,6 +27,7 @@ import sys
 from pathlib import Path
 from typing import Dict, List, Optional, Tuple
 
+import numpy as np
 import pandas as pd
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
@@ -35,13 +39,15 @@ from core.practice.question_bank import garble_score_text  # noqa: E402
 PARQUET = REPO_ROOT / "data" / "processed" / "practice_bank_curated.parquet"
 PDF = REPO_ROOT / "Prelims revision booklets" / "EduTeria BPSC PYQ (Prelims) English.pdf"
 REPORT = REPO_ROOT / "outputs" / "wp42_booklet_verification.csv"
+MANUAL_QUEUE = REPO_ROOT / "outputs" / "wp42_booklet_manual_queue.csv"
 
-MATCH_THRESHOLD = 0.82
+CONFIDENT_SCORE = 0.55
+CONFIDENT_MARGIN = 0.03
 
 
-def _norm_text(s: str) -> str:
-    return re.sub(r"\s+", " ", str(s or "")).strip()
-
+def _is_confident(best: float, second: float) -> bool:
+    margin = best - second
+    return (best >= CONFIDENT_SCORE and margin >= CONFIDENT_MARGIN) or (best >= 0.48 and margin >= 0.10)
 
 _SUBSCRIPT_DIGITS = str.maketrans("₀₁₂₃₄₅₆₇₈₉", "0123456789")
 _ALIASES = {
@@ -52,6 +58,13 @@ _ALIASES = {
     "uk": "united kingdom",
     "u k": "united kingdom",
 }
+_HEADER_RE = re.compile(
+    r"(?m)^\s*(\d{1,2}(?:st|nd|rd|th)(?:\s+(?:RE-EXAM|CANCELLED))?)\s+BPSC\s*$"
+)
+
+
+def _norm_text(s: str) -> str:
+    return re.sub(r"\s+", " ", str(s or "")).strip()
 
 
 def _norm_key(s: str) -> str:
@@ -60,13 +73,14 @@ def _norm_key(s: str) -> str:
     return _ALIASES.get(t, t)
 
 
-def _text_similarity(a: str, b: str) -> float:
-    """Token-jaccard blended with char-level ratio (handles OCR-garbled options).
+def _norm_cycle(c: Any) -> str:
+    s = re.sub(r"[^a-z0-9]", "", str(c or "").lower())
+    s = s.replace("reexam", "reexam").replace("cancelled", "cancelled")
+    return s
 
-    Guards: short strings (<5 chars, e.g. chemical formulas CO vs CO2) and
-    digit-heavy strings only match exactly/by digit sequence — char fuzzy
-    matching on those is treacherous (prefix similarity).
-    """
+
+def _text_similarity(a: str, b: str) -> float:
+    """Token-jaccard blended with char ratio; short/numeric strings exact-only."""
     import difflib
 
     na, nb = _norm_key(a), _norm_key(b)
@@ -79,7 +93,6 @@ def _text_similarity(a: str, b: str) -> float:
     da = sum(ch.isdigit() for ch in na) / max(1, len(na))
     db = sum(ch.isdigit() for ch in nb) / max(1, len(nb))
     if da > 0.4 or db > 0.4:
-        # Numeric options: token jaccard only (exact numeric tokens)
         ta, tb = set(na.split()), set(nb.split())
         return len(ta & tb) / max(1, len(ta | tb))
     ta, tb = set(na.split()), set(nb.split())
@@ -88,14 +101,49 @@ def _text_similarity(a: str, b: str) -> float:
     return max(jacc, char)
 
 
+def _value_match(a: str, b: str) -> bool:
+    na, nb = _norm_key(a), _norm_key(b)
+    if na and na == nb:
+        return True
+    da, db = re.sub(r"\D", "", na), re.sub(r"\D", "", nb)
+    return bool(da and da == db and ("%" in str(a) or "%" in str(b)))
+
+
 def parse_booklet_blocks(pdf_path: Path) -> List[Dict[str, str]]:
-    """Split the compilation PDF text into question blocks with options/answers."""
+    """Split compilation PDF into question blocks with page/cycle provenance."""
     import pymupdf
 
     doc = pymupdf.open(pdf_path)
-    full = "\n".join(page.get_text() for page in doc)
+    pages = [(i + 1, page.get_text()) for i, page in enumerate(doc)]
 
-    # Split on numbered-question starts at line beginnings.
+    # Page offsets in the joined text + per-page cycle headers (footers)
+    joined_parts: List[str] = []
+    page_offsets: List[Tuple[int, int, int]] = []  # (page_no, start, end)
+    headers: List[Tuple[int, int, str]] = []  # (offset, page_no, cycle_raw)
+    offset = 0
+    for pno, text in pages:
+        page_start = offset
+        joined_parts.append(text)
+        for hm in _HEADER_RE.finditer(text):
+            headers.append((page_start + hm.start(), pno, hm.group(1).strip()))
+        offset += len(text) + 1
+        page_offsets.append((pno, page_start, offset))
+
+    full = "\n".join(joined_parts)
+
+    def cycle_for_offset(off: int, page_no: int) -> str:
+        same_page = [c for (o, p, c) in headers if p == page_no]
+        if len(same_page) == 1:
+            return same_page[0]
+        prior = [c for (o, p, c) in headers if o <= off]
+        return prior[-1] if prior else ""
+
+    def page_for_offset(off: int) -> int:
+        for pno, s, e in page_offsets:
+            if s <= off < e:
+                return pno
+        return 0
+
     starts = [m.start() for m in re.finditer(r"(?m)^\s*\d{1,3}\.\s+(?=[A-Z(])", full)]
     blocks: List[Dict[str, str]] = []
     for i, start in enumerate(starts):
@@ -109,7 +157,6 @@ def parse_booklet_blocks(pdf_path: Path) -> List[Dict[str, str]]:
         stem_part = chunk[: chunk.find("(A)")]
         m_num = re.match(r"\s*(\d{1,3})\.\s+", stem_part)
         stem = _norm_text(stem_part[m_num.end():] if m_num else stem_part)
-        # Drop trailing statement numbering artifacts at stem tail
         stem = re.sub(r"\s*\((?:A|B|C|D|E)\)\s*$", "", stem).strip()
 
         seg = chunk[chunk.find("(A)"): m_ans.start()]
@@ -123,124 +170,166 @@ def parse_booklet_blocks(pdf_path: Path) -> List[Dict[str, str]]:
             continue
 
         expl_raw = _norm_text(m_ans.group(2) or "")
-        # Strip publisher watermark lines from the compilation PDF
         expl_raw = re.sub(r"CLICK HERE.*?JOIN\s*@?\w+", "", expl_raw, flags=re.IGNORECASE)
         expl_raw = re.sub(r"@Apnapdfs", "", expl_raw, flags=re.IGNORECASE)
-        # Explanation follows the answer text; keep up to ~1500 chars, cut at
-        # a following numbered-question remnant if present.
         expl = expl_raw[:1800].strip()
 
+        pno = page_for_offset(start)
         blocks.append({
             "stem": stem,
             "options": opts,
             "answer_letter": (m_ans.group(1) or "").strip().upper(),
             "answer_text": _norm_text(m_ans.group(2) or "")[:160],
             "explanation": expl,
+            "page": str(pno),
+            "number": m_num.group(1) if m_num else "",
+            "cycle": cycle_for_offset(start, pno),
         })
     return blocks
 
 
-def _value_match(a: str, b: str) -> bool:
-    """True when two option texts denote the same value (numeric-aware)."""
-    na, nb = _norm_key(a), _norm_key(b)
-    if na and na == nb:
-        return True
-    da, db = re.sub(r"\D", "", na), re.sub(r"\D", "", nb)
-    if da and da == db and ("%" in str(a) or "%" in str(b)):
-        return True
-    return False
+def _match(bank: pd.DataFrame, blocks: List[Dict[str, str]]):
+    """Combined word+char TF-IDF matching with soft cycle boost.
 
-
-def verify(bank: pd.DataFrame, blocks: List[Dict[str, str]]) -> pd.DataFrame:
+    Returns per-bank-row (best_idx, best_score, second_score).
+    """
     from sklearn.feature_extraction.text import TfidfVectorizer
     from sklearn.metrics.pairwise import cosine_similarity
 
     bank_stems = bank["stem_en"].fillna("").astype(str).tolist()
     block_stems = [b["stem"] for b in blocks]
-    vec = TfidfVectorizer(ngram_range=(1, 2), min_df=1, stop_words="english")
-    mat = vec.fit_transform(bank_stems + block_stems)
-    sims = cosine_similarity(mat[: len(bank_stems)], mat[len(bank_stems):])
+    nb = len(bank_stems)
 
+    wvec = TfidfVectorizer(ngram_range=(1, 2), min_df=1, stop_words="english")
+    wmat = wvec.fit_transform(bank_stems + block_stems)
+    wsim = cosine_similarity(wmat[:nb], wmat[nb:])
+
+    cvec = TfidfVectorizer(analyzer="char_wb", ngram_range=(3, 5), min_df=2, sublinear_tf=True)
+    cmat = cvec.fit_transform(bank_stems + block_stems)
+    csim = cosine_similarity(cmat[:nb], cmat[nb:])
+
+    combined = 0.5 * wsim + 0.5 * csim
+
+    bank_cycles = [_norm_cycle(c) for c in bank["exam_cycle"].fillna("").astype(str)] if "exam_cycle" in bank.columns else [""] * nb
+    block_cycles = [_norm_cycle(b.get("cycle", "")) for b in blocks]
+    for i in range(nb):
+        bc = bank_cycles[i]
+        if not bc:
+            continue
+        for j, kc in enumerate(block_cycles):
+            if not kc:
+                continue
+            if kc == bc:
+                combined[i, j] = min(1.0, combined[i, j] + 0.05)
+            elif kc[:2] == bc[:2] and kc[-6:] != bc[-6:]:
+                combined[i, j] = max(0.0, combined[i, j] - 0.05)
+
+    results = []
+    for i in range(nb):
+        row = combined[i]
+        if row.size == 0:
+            results.append((-1, 0.0, 0.0))
+            continue
+        j = int(row.argmax())
+        best = float(row[j])
+        second = float(np.partition(row, -2)[-2]) if row.size > 1 else 0.0
+        results.append((j, best, second))
+    return results
+
+
+def _suggest_key(bank_opts: Dict[str, str], off_text: str) -> str:
+    if not off_text:
+        return ""
+    for L in "ABCDE":
+        if _value_match(bank_opts.get(L, ""), off_text) or _norm_key(bank_opts.get(L, "")) == _norm_key(off_text):
+            return L
+    best_j, best_l = 0.0, ""
+    for L in "ABCDE":
+        if not str(bank_opts.get(L, "")).strip():
+            continue
+        j = _text_similarity(bank_opts.get(L, ""), off_text)
+        if j > best_j:
+            best_j, best_l = j, L
+    return best_l if best_j >= 0.6 else ""
+
+
+def verify(bank: pd.DataFrame, blocks: List[Dict[str, str]]) -> pd.DataFrame:
+    matches = _match(bank, blocks)
     rows = []
     for i, (_, r) in enumerate(bank.iterrows()):
-        j = int(sims[i].argmax()) if sims.shape[1] else -1
-        score = float(sims[i, j]) if j >= 0 else 0.0
+        j, best, second = matches[i]
         rec: Dict[str, object] = {
             "question_id": str(r.get("question_id")),
-            "match_score": round(score, 3),
-            "matched": score >= MATCH_THRESHOLD,
+            "exam_cycle": str(r.get("exam_cycle") or ""),
+            "match_score": round(best, 3),
+            "second_score": round(second, 3),
+            "margin": round(best - second, 3),
+            "bank_key": str(r.get("correct_option") or ""),
         }
-        if rec["matched"]:
-            blk = blocks[j]
-            rec["booklet_stem"] = blk["stem"][:200]
-            # Key comparison by value
-            off_letter = blk["answer_letter"]
-            off_text = blk["options"].get(off_letter, "") if off_letter in "ABCDE" else ""
-            if not off_text:
-                off_text = blk["answer_text"]
-            bank_opts = {L: str(r.get(f"option_{L.lower()}") or "") for L in "ABCDE"}
-            matched_letter = ""
-            for L in "ABCDE":
-                if _value_match(bank_opts.get(L, ""), off_text) or _norm_key(bank_opts.get(L, "")) == _norm_key(off_text):
-                    matched_letter = L
-                    break
-            if not matched_letter and off_text:
-                _best_j, _best_l = 0.0, ""
-                for L in "ABCDE":
-                    if not str(bank_opts.get(L, "")).strip():
-                        continue
-                    _j = _text_similarity(bank_opts.get(L, ""), off_text)
-                    if _j > _best_j:
-                        _best_j, _best_l = _j, L
-                if _best_j >= 0.6:
-                    matched_letter = _best_l
-            rec["official_answer_text"] = off_text[:120]
-            rec["official_key_letter_in_booklet"] = off_letter
-            rec["bank_key"] = str(r.get("correct_option") or "")
-            rec["key_match"] = bool(matched_letter and matched_letter == rec["bank_key"])
-            rec["key_suggested"] = matched_letter
-            rec["stem_garble_bank"] = garble_score_text(str(r.get("stem_en") or ""))
-            rec["stem_garble_booklet"] = garble_score_text(blk["stem"])
-            rec["options_booklet"] = " | ".join(blk["options"].get(L, "") for L in "ABCD")[:300]
-            rec["explanation_booklet_len"] = len(blk["explanation"])
+        if j < 0 or best < 0.48:
+            rec["verdict"] = "NO_BOOKLET_MATCH"
+            rows.append(rec)
+            continue
+        if not _is_confident(best, second):
+            rec["verdict"] = "AMBIGUOUS"
+            rec["candidate_block_page"] = blocks[j].get("page", "")
+            rec["candidate_stem"] = blocks[j]["stem"][:160]
+            rows.append(rec)
+            continue
+        blk = blocks[j]
+        off_letter = blk["answer_letter"]
+        off_text = blk["options"].get(off_letter, "") if off_letter in "ABCDE" else blk["answer_text"]
+        bank_opts = {L: str(r.get(f"option_{L.lower()}") or "") for L in "ABCDE"}
+        suggested = _suggest_key(bank_opts, off_text)
+        rec.update({
+            "verdict": "KEY_UNRESOLVED" if not suggested else "MATCHED",
+            "booklet_page": blk.get("page", ""),
+            "booklet_cycle": blk.get("cycle", ""),
+            "booklet_number": blk.get("number", ""),
+            "official_answer_text": off_text[:140],
+            "official_key_letter_in_booklet": off_letter,
+            "key_suggested": suggested,
+            "key_match": bool(suggested and suggested == rec["bank_key"]),
+            "stem_garble_bank": garble_score_text(str(r.get("stem_en") or "")),
+            "stem_garble_booklet": garble_score_text(blk["stem"]),
+            "booklet_stem": blk["stem"][:200],
+            "options_booklet": " | ".join(blk["options"].get(L, "") for L in "ABCD")[:320],
+            "explanation_booklet_len": len(blk["explanation"]),
+        })
         rows.append(rec)
     return pd.DataFrame(rows)
 
 
 def apply_corrections(bank_in: pd.DataFrame, blocks: List[Dict[str, str]], report: pd.DataFrame):
-    """Apply high-confidence corrections; returns (corrected_frame, n_changed)."""
-    from sklearn.feature_extraction.text import TfidfVectorizer
-    from sklearn.metrics.pairwise import cosine_similarity
-
+    """Apply high-confidence corrections; returns (corrected_frame, n_changed, verdict_counts)."""
     bank = bank_in.copy()
-    bank_stems = bank["stem_en"].fillna("").astype(str).tolist()
-    block_stems = [b["stem"] for b in blocks]
-    vec = TfidfVectorizer(ngram_range=(1, 2), min_df=1, stop_words="english")
-    mat = vec.fit_transform(bank_stems + block_stems)
-    sims = cosine_similarity(mat[: len(bank_stems)], mat[len(bank_stems):])
-
-    report_by_qid = {str(r["question_id"]): r for _, r in report.iterrows()} if not report.empty else {}
-    changed = 0
     bank["question_id"] = bank["question_id"].astype(str)
+    matches = _match(bank, blocks)
+    report_by_qid = {str(r["question_id"]): r for _, r in report.iterrows()} if not report.empty else {}
+    verdicts: Dict[str, int] = {}
+    changed = 0
     for i, idx in enumerate(bank.index):
         qid = str(bank.at[idx, "question_id"])
         rep = report_by_qid.get(qid)
-        if rep is None or not bool(rep.get("matched")):
+        if rep is None or str(rep.get("verdict")) != "MATCHED":
+            if rep is not None:
+                v = str(rep.get("verdict") or "NO_BOOKLET_MATCH")
+                verdicts[v] = verdicts.get(v, 0) + 1
             continue
-        j = int(sims[i].argmax()) if sims.shape[1] else -1
-        if j < 0 or float(sims[i, j]) < MATCH_THRESHOLD:
+        j, best, second = matches[i]
+        if j < 0 or not _is_confident(best, second):
             continue
         blk = blocks[j]
         row_changed = False
+        flags = []
 
-        # Stem: adopt booklet version when it is cleaner (or bank is garbled)
         bank_stem = str(bank.at[idx, "stem_en"] or "")
         if blk["stem"] and garble_score_text(blk["stem"]) <= garble_score_text(bank_stem):
             if _norm_text(blk["stem"]) != _norm_text(bank_stem):
                 bank.at[idx, "stem_en"] = blk["stem"]
                 row_changed = True
+                flags.append("STEM_FIXED")
 
-        # Options A-D: replace with booklet text matched by similarity/value
         for L in "ABCD":
             col = f"option_{L.lower()}"
             if col not in bank.columns:
@@ -257,68 +346,73 @@ def apply_corrections(bank_in: pd.DataFrame, blocks: List[Dict[str, str]], repor
             if best_text and best_sim >= 0.5 and _norm_text(best_text) != _norm_text(cur):
                 bank.at[idx, col] = best_text
                 row_changed = True
+                flags.append("OPTIONS_FIXED")
 
-        # Answer key: by value against final options
+        suggested = str(rep.get("key_suggested") or "")
+        key_now = str(bank.at[idx, "correct_option"] or "") if "correct_option" in bank.columns else ""
+        # Re-derive suggestion against CURRENT (post-replacement) options
         off_letter = blk["answer_letter"]
         off_text = blk["options"].get(off_letter, "") if off_letter in "ABCDE" else blk["answer_text"]
-        suggested = str(rep.get("key_suggested") or "")
-        if suggested and suggested in "ABCDE" and "correct_option" in bank.columns:
-            if str(bank.at[idx, "correct_option"] or "") != suggested:
-                bank.at[idx, "correct_option"] = suggested
-                row_changed = True
+        cur_opts = {L: str(bank.at[idx, f"option_{L.lower()}"] or "") for L in "ABCDE"}
+        suggested_now = _suggest_key(cur_opts, off_text) or suggested
+        if suggested_now and suggested_now in list("ABCDE") and key_now != suggested_now and "correct_option" in bank.columns:
+            bank.at[idx, "correct_option"] = suggested_now
+            row_changed = True
+            flags.append("KEY_FIXED")
 
-        # Explanation: booklet segment is relevant by construction
         expl = blk["explanation"].strip()
-        # Strip a leading repeat of the answer option text if present
         expl = re.sub(r"^\(?[A-E]\)?\s*", "", expl).strip()
         if expl and len(expl) >= 40 and "explanation_text" in bank.columns:
             if _norm_text(expl) != _norm_text(str(bank.at[idx, "explanation_text"] or "")):
                 bank.at[idx, "explanation_text"] = expl[:1800]
                 row_changed = True
+                flags.append("EXPLANATION_REPLACED")
 
         if row_changed:
             if "qa_patched" in bank.columns:
                 bank.at[idx, "qa_patched"] = True
             changed += 1
-    return bank, changed
+            verdicts["CORRECTED:" + "+".join(sorted(set(flags)))] = verdicts.get("CORRECTED:" + "+".join(sorted(set(flags))), 0) + 1
+        else:
+            verdicts["VERIFIED_CLEAN"] = verdicts.get("VERIFIED_CLEAN", 0) + 1
+    return bank, changed, verdicts
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Verify bank against official booklet compilation PDF")
+    parser = argparse.ArgumentParser(description="Individually verify every bank question against booklet compilation")
     parser.add_argument("--apply", action="store_true", help="Write high-confidence corrections into the curated parquet")
     args = parser.parse_args()
 
-    if not PARQUET.exists():
-        print(f"ERROR: bank parquet not found at {PARQUET}")
-        return 1
-    if not PDF.exists():
-        print(f"ERROR: booklet PDF not found at {PDF}")
+    if not PARQUET.exists() or not PDF.exists():
+        print(f"ERROR: missing parquet={PARQUET.exists()} pdf={PDF.exists()}")
         return 1
 
     bank = pd.read_parquet(PARQUET)
     print(f"Parsing booklet blocks from {PDF.name} ...")
     blocks = parse_booklet_blocks(PDF)
-    print(f"Booklet question blocks parsed: {len(blocks)}")
+    print(f"Booklet blocks parsed: {len(blocks)}")
 
     report = verify(bank, blocks)
     REPORT.parent.mkdir(parents=True, exist_ok=True)
     report.to_csv(REPORT, index=False)
-    matched = report[report["matched"] == True] if not report.empty else report  # noqa: E712
-    n_key_mismatch = int(((matched.get("key_match") == False)).sum()) if not matched.empty else 0
-    print(f"Bank rows: {len(bank)} | matched>={MATCH_THRESHOLD}: {len(matched)} | key mismatches: {n_key_mismatch}")
-    print(f"Report: {REPORT}")
-    if not matched.empty and "key_match" in matched.columns:
-        bad = matched[matched["key_match"] == False]
-        for _, r in bad.head(20).iterrows():
-            print(f"  KEY MISMATCH {r['question_id']}: bank={r.get('bank_key')} suggested={r.get('key_suggested')} official='{str(r.get('official_answer_text'))[:60]}'")
+
+    queue_mask = report["verdict"].isin(["AMBIGUOUS", "NO_BOOKLET_MATCH", "KEY_UNRESOLVED"]) if not report.empty else pd.Series(dtype=bool)
+    queue = report[queue_mask] if not report.empty else report
+    queue.to_csv(MANUAL_QUEUE, index=False)
+
+    vc = report["verdict"].value_counts().to_dict() if not report.empty else {}
+    print(f"Bank rows: {len(bank)} | verdicts: {vc}")
+    print(f"Full report: {REPORT}")
+    print(f"Manual-review queue: {MANUAL_QUEUE} ({len(queue)} rows)")
 
     if args.apply:
         backup = PARQUET.with_suffix(".parquet.bak2")
         bank.to_parquet(backup, index=False)
         print(f"Backup: {backup}")
-        corrected, changed = apply_corrections(bank, blocks, report)
+        corrected, changed, verdicts = apply_corrections(bank, blocks, report)
         corrected.to_parquet(PARQUET, index=False)
-        print(f"Applied corrections to {changed} row(s) in {PARQUET}")
+        print(f"Applied corrections to {changed} row(s)")
+        print(f"Outcome verdicts: {verdicts}")
     return 0
 
 
