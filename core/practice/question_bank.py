@@ -47,7 +47,12 @@ def _clean_display_text(s: str) -> str:
     underscore splits ("Nalan_ ya"). Word-level OCR garble is left alone —
     it cannot be repaired safely without the source page.
     """
-    out = re.sub(r"(\d)\s*•\s*(\d)", r"\1.\2", s or "")
+    import unicodedata
+
+    # Fold mathematical alphanumeric symbols (𝟓, 𝐀…) to ASCII equivalents.
+    out = unicodedata.normalize("NFKC", s or "")
+    out = re.sub(r"(\d)\s*•\s*(\d)", r"\1.\2", out)
+    out = re.sub(r"(?<=\w)±(?=\w)", "", out)
     out = re.sub(r"\s*@+\s*", " ", out)
     out = re.sub(r"\s*±\s*", " ", out)
     out = re.sub(r"\s*\[\s*Contd.*$", "", out)
@@ -58,7 +63,54 @@ def _clean_display_text(s: str) -> str:
     return out
 
 
-def _extract_explanation_segment(stem: str, expl: str) -> str:
+_EXPL_STOPWORDS = {
+    "what", "which", "when", "where", "who", "does", "did", "the", "and", "for",
+    "with", "from", "this", "that", "these", "those", "following", "correct",
+    "statement", "statements", "given", "below", "among", "about",
+}
+
+
+def _content_words(text: str) -> set:
+    return {w for w in re.findall(r"[a-z]{5,}", str(text or "").lower()) if w not in _EXPL_STOPWORDS}
+
+
+def _explanation_is_off_topic(
+    stem: str, expl: str, answer_text: str = "", idf_map: Optional[Dict[str, float]] = None
+) -> bool:
+    """True when a non-math question's explanation is about something else.
+
+    With an IDF map (built from the bank's own explanations), overlap is
+    weighted: rare stem words (female, literacy) matter far more than common
+    ones (india, census) that a wrong-chunk explanation may share by chance.
+    Without a map, falls back to a zero-overlap test.
+    """
+    if len(expl or "") < 80:
+        return False
+    stem_words = _content_words(stem)
+    if len(stem_words) < 4:  # math/symbolic stems legitimately have few words
+        return False
+    expl_words = _content_words(expl)
+    target = stem_words | _content_words(answer_text)
+    if not idf_map:
+        return not target & expl_words
+    import math as _math
+
+    default_idf = _math.log(50.0)
+    # Rare stem words are the actual topic entities; a relevant explanation
+    # almost always mentions at least one of them.
+    rare_stem = {w for w in stem_words if idf_map.get(w, default_idf) >= 4.0}
+    if rare_stem and not (rare_stem & expl_words):
+        return True
+    denom = sum(idf_map.get(w, default_idf) for w in stem_words)
+    if denom <= 0:
+        return False
+    numer = sum(idf_map.get(w, default_idf) for w in (stem_words & expl_words))
+    return (numer / denom) < 0.20
+
+
+def _extract_explanation_segment(
+    stem: str, expl: str, answer_text: str = "", idf_map: Optional[Dict[str, float]] = None
+) -> str:
     """Trim whole-chapter explanation blobs to this question's own segment.
 
     Some EduTeria explanations are entire booklet chunks (4k-18k chars)
@@ -68,6 +120,8 @@ def _extract_explanation_segment(stem: str, expl: str) -> str:
     the UI preview handle display length.
     """
     text = (expl or "").strip()
+    if _explanation_is_off_topic(stem, text, answer_text, idf_map=idf_map):
+        return ""
     if len(text) <= 1500 or not stem:
         return text
     flat = re.sub(r"\s+", " ", text)
@@ -88,6 +142,22 @@ def _extract_explanation_segment(stem: str, expl: str) -> str:
         if len(words) >= 4:
             idx = flat_n.find(" ".join(words))
     if idx < 0:
+        # Stem wording drifted too far for a substring match: pick the
+        # numbered segment with the strongest content-word overlap instead.
+        stop = {"what", "which", "when", "where", "who", "does", "did", "the", "and", "of", "in", "is", "are", "was", "were", "following"}
+        stem_words = {w for w in re.findall(r"[a-z]{4,}", stem_n) if w not in stop}
+        if stem_words:
+            bounds = [m.start() for m in re.finditer(r"(?:^|\.\s)\d{1,2}\.\s", flat)]
+            if len(bounds) >= 2:
+                best_seg, best_hits = "", 0
+                for i, b in enumerate(bounds):
+                    e = bounds[i + 1] if i + 1 < len(bounds) else len(flat)
+                    seg_text = flat[b:e]
+                    hits = sum(1 for w in stem_words if w in seg_text.lower())
+                    if hits > best_hits:
+                        best_hits, best_seg = hits, seg_text.strip()
+                if best_hits >= 3 and len(best_seg) >= 80:
+                    return best_seg
         return text
     probe = flat_stem[:50]
     start = max(0, idx - 20)
@@ -106,20 +176,183 @@ def _extract_explanation_segment(stem: str, expl: str) -> str:
     return segment if len(segment) >= 120 else text
 
 
+_GARBLE_ARTIFACT_RES = [
+    (re.compile(r"@"), 3.0),
+    (re.compile(r"±"), 3.0),
+    (re.compile(r"\[\s*Contd", re.IGNORECASE), 2.0),
+    (re.compile(r"\d\s*•\s*\d"), 2.0),
+    (re.compile(r"\w_\s+\w"), 2.0),
+    (re.compile(r"[ÂÃ�]"), 3.0),
+    (re.compile(r"\s•\s"), 1.0),
+]
+
+
+def garble_score_text(text: Any) -> float:
+    """Heuristic OCR-garble score for one text field (higher = more garbled)."""
+    s = str(text or "")
+    if not s:
+        return 0.0
+    score = 0.0
+    for pat, weight in _GARBLE_ARTIFACT_RES:
+        if pat.search(s):
+            score += weight
+    return score
+
+
+def compute_garble_scores(df: pd.DataFrame) -> pd.Series:
+    """Per-row garble score across stem + options (explanation excluded)."""
+    if df is None or df.empty:
+        return pd.Series(dtype=float)
+    cols = [c for c in ("stem_en", "option_a", "option_b", "option_c", "option_d", "option_e") if c in df.columns]
+    scores = pd.Series(0.0, index=df.index)
+    for c in cols:
+        scores = scores + df[c].fillna("").astype(str).map(garble_score_text)
+    # Unknown-token signal: rare long tokens not seen elsewhere in the bank.
+    return scores
+
+
+def _repair_percent_options(stem: str, options: List[str]) -> List[str]:
+    """Repair mangled percentage options at the question level.
+
+    Patterns (all require set-consistency so legitimate ranges/years survive):
+    - options like "51-50%" / "50-500/0" (separators eaten into the digits)
+      -> digits re-divided as DD.DD%
+    - bare 3-digit options ("727") beside decimal siblings ("12.77") in a
+      percent question -> X.YZ (decimal before the last two digits)
+    """
+    opts = [str(o or "") for o in options]
+    stem_l = (stem or "").lower()
+    pct_siblings = sum(1 for o in opts if re.search(r"\d[•.]\d+%?$", o.strip()))
+    hyphen_pct = [bool(re.fullmatch(r"[\d\-/]+%", o.strip())) and ("-" in o or "/" in o) for o in opts]
+    if sum(hyphen_pct) >= 2 and ("percent" in stem_l or "%" in " ".join(opts) or sum(hyphen_pct) >= 3):
+        fixed = []
+        for o in opts:
+            t = o.strip()
+            digits = re.sub(r"\D", "", t)
+            if t.endswith("%") and ("-" in t or "/" in t) and len(digits) == 4:
+                fixed.append(f"{digits[:2]}.{digits[2:]}%")
+            elif re.fullmatch(r"[\d\-/]+", t) and "-" in t and "/" in t and len(digits) >= 4:
+                # e.g. "50-500/0" -> first four digits are the value, rest is junk
+                fixed.append(f"{digits[:2]}.{digits[2:4]}%")
+            else:
+                fixed.append(o)
+        return fixed
+    if "percent" in stem_l and pct_siblings >= 1:
+        has_pct_sign = any(o.strip().endswith("%") for o in opts)
+        fixed = []
+        for o in opts:
+            t = o.strip()
+            if re.fullmatch(r"\d{3}", t):
+                fixed.append(f"{t[0]}.{t[1:]}" + ("%" if has_pct_sign else ""))
+            else:
+                fixed.append(o)
+        return fixed
+    return opts
+
+
+def _build_vocab(df: pd.DataFrame) -> Dict[str, int]:
+    from collections import Counter
+
+    counter: Counter = Counter()
+    cols = [c for c in ("stem_en", "option_a", "option_b", "option_c", "option_d", "option_e") if c in df.columns]
+    for c in cols:
+        for text in df[c].fillna("").astype(str):
+            for tok in re.findall(r"[A-Za-z]{3,}", text):
+                counter[tok.lower()] += 1
+    return {w: n for w, n in counter.items() if n >= 4}
+
+
+def _fuzzy_fix_flagged_tokens(text: str, vocab: Dict[str, int]) -> str:
+    """Replace likely-OCR-garbled tokens in one field using bank vocabulary.
+
+    Only called for rows already flagged by artifact characters, so runtime
+    stays negligible. A token is replaced only with a unique close match
+    (difflib ratio >= 0.85); capitalization pattern is preserved.
+    """
+    import difflib
+
+    vocab_words = list(vocab.keys())
+
+    def _repl(m: re.Match) -> str:
+        tok = m.group(0)
+        low = tok.lower()
+        if low in vocab or len(tok) < 4:
+            return tok
+        matches = difflib.get_close_matches(low, vocab_words, n=1, cutoff=0.85)
+        if not matches:
+            return tok
+        best = matches[0]
+        if tok.isupper():
+            return best.upper()
+        if tok[:1].isupper():
+            return best.capitalize()
+        return best
+
+    return re.sub(r"[A-Za-z]{4,}", _repl, text)
+
+
 def _sanitize_bank_text(df: pd.DataFrame) -> pd.DataFrame:
-    """Apply display-text cleanup + explanation segmentation to a bank frame."""
+    """Apply display-text cleanup + repairs + explanation segmentation.
+
+    Repairs (never deletions): artifact cleanup, question-level percent
+    option fixes, vocabulary fuzzy-fixes on artifact-flagged rows, and
+    explanation segmentation. Every row also gains `garble_score` and
+    `garble_quarantined` (score >= 6 after repair) columns — flagged rows
+    stay in the bank for manual review via the WP42 garble report.
+    """
     if df is None or df.empty:
         return df
     out = df.copy()
-    for col in ("stem_en", "stem_hi", "option_a", "option_b", "option_c", "option_d", "option_e"):
-        if col in out.columns:
-            out[col] = out[col].fillna("").astype(str).map(_clean_display_text)
+    text_cols = [c for c in ("stem_en", "stem_hi", "option_a", "option_b", "option_c", "option_d", "option_e") if c in out.columns]
+    opt_cols = [c for c in ("option_a", "option_b", "option_c", "option_d") if c in out.columns]
+
+    # Pre-repair scores (for flagging which rows get fuzzy treatment)
+    pre_scores = compute_garble_scores(out)
+
+    for col in text_cols:
+        out[col] = out[col].fillna("").astype(str).map(_clean_display_text)
+
+    # Question-level percent-option repairs
+    if opt_cols and "stem_en" in out.columns:
+        for idx in out.index:
+            fixed = _repair_percent_options(str(out.at[idx, "stem_en"]), [str(out.at[idx, c]) for c in opt_cols])
+            for c, v in zip(opt_cols, fixed):
+                out.at[idx, c] = v
+
+    # Vocabulary fuzzy-fix, restricted to artifact-flagged rows (fast)
+    flagged_idx = pre_scores[pre_scores >= 2.0].index
+    if len(flagged_idx):
+        vocab = _build_vocab(out)
+        for idx in flagged_idx:
+            for col in text_cols:
+                if col == "stem_hi":
+                    continue
+                out.at[idx, col] = _fuzzy_fix_flagged_tokens(str(out.at[idx, col]), vocab)
+
     if "explanation_text" in out.columns:
+        # IDF over explanation content words (for off-topic detection)
+        import math as _math
+        from collections import Counter
+
+        _dfreq: Counter = Counter()
+        for _ex in out["explanation_text"].fillna("").astype(str):
+            for _w in _content_words(_ex):
+                _dfreq[_w] += 1
+        _ndocs = max(1, len(out))
+        _idf = {w: _math.log(1.0 + _ndocs / (1.0 + c)) for w, c in _dfreq.items()}
         stems = out["stem_en"].fillna("").astype(str) if "stem_en" in out.columns else pd.Series([""] * len(out))
+        _answers = []
+        for _, _row in out.iterrows():
+            _co = str(_row.get("correct_option") or "").strip().upper()
+            _acol = f"option_{_co.lower()}" if _co in {"A", "B", "C", "D", "E"} else None
+            _answers.append(str(_row.get(_acol) or "") if _acol and _acol in out.columns else "")
         out["explanation_text"] = [
-            _extract_explanation_segment(st, ex)
-            for st, ex in zip(stems, out["explanation_text"].fillna("").astype(str))
+            _extract_explanation_segment(st, ex, ans, idf_map=_idf)
+            for st, ex, ans in zip(stems, out["explanation_text"].fillna("").astype(str), _answers)
         ]
+
+    out["garble_score"] = compute_garble_scores(out).round(1)
+    out["garble_quarantined"] = out["garble_score"] >= 6.0
     return out
 
 

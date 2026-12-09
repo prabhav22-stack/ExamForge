@@ -14,7 +14,10 @@ import pandas as pd
 from core.practice.question_bank import (
     _clean_display_text,
     _extract_explanation_segment,
+    _repair_percent_options,
     _sanitize_bank_text,
+    compute_garble_scores,
+    garble_score_text,
     load_practice_bundle,
 )
 from ui.components.exam_runner import preview_explanation
@@ -81,6 +84,62 @@ def test_preview_explanation_truncates():
     assert len(prev) <= 320
     prev2, trunc2 = preview_explanation("Short one.", limit=300)
     assert trunc2 is False and prev2 == "Short one."
+
+
+def test_percent_option_repairs():
+    # Separator-eaten decimals: set-consistent hyphen percentages
+    fixed = _repair_percent_options(
+        "What is the female literacy rate?",
+        ["51-50%", "61-80%", "71-25%", "50-500/0"],
+    )
+    assert fixed == ["51.50%", "61.80%", "71.25%", "50.50%"]
+    # Bare 3-digit options beside a decimal sibling in a percent question
+    fixed2 = _repair_percent_options(
+        "What is the percentage of forest area?",
+        ["727", "687", "321", "12•77"],
+    )
+    assert fixed2[:3] == ["7.27", "6.87", "3.21"]
+    # Legitimate ranges/years are untouched when the set is inconsistent
+    untouched = _repair_percent_options("In which year?", ["1911", "1912", "1913", "1914"])
+    assert untouched == ["1911", "1912", "1913", "1914"]
+
+
+def test_garble_scoring_and_sanitize_flags():
+    assert garble_score_text("Government of India @ @ Act") >= 3.0
+    assert garble_score_text("Clean question about Bihar rivers?") == 0.0
+    # Mathematical bold digits fold to ASCII under NFKC cleanup
+    assert _clean_display_text("Matrix 𝟓𝟓") == "Matrix 55"
+
+    df = pd.DataFrame([{
+        "question_id": "QX", "stem_en": "Which disfricts benefit?",
+        "stem_hi": "", "option_a": "12•77", "option_b": "b", "option_c": "c", "option_d": "d", "option_e": "",
+        "explanation_text": "short",
+    }])
+    scores = compute_garble_scores(df)
+    assert float(scores.iloc[0]) >= 2.0
+    out = _sanitize_bank_text(df)
+    assert len(out) == 1  # nothing deleted
+    assert "garble_score" in out.columns and "garble_quarantined" in out.columns
+    assert out.iloc[0]["option_a"] == "12.77"
+
+
+def test_off_topic_explanation_blanked():
+    from core.practice.question_bank import _explanation_is_off_topic
+
+    idf = {"female": 5.6, "literacy": 5.5, "bihar": 2.5, "census": 3.0, "india": 2.2}
+    stem = "What is the female literacy rate of Bihar as per the Census 2011 of India?"
+    wrong = (
+        "Bhil is the largest tribe of India in terms of population. According to the "
+        "census conducted in 2011, the population of Bhil tribe in India is 1 crore 69 lakh."
+    )
+    assert _explanation_is_off_topic(stem, wrong, idf_map=idf) is True
+    right = "Female literacy in Bihar was 53.3% in Census 2011, lower than the national average in India."
+    assert _explanation_is_off_topic(stem, right, idf_map=idf) is False
+    # Math stems are exempt (few alphabetic content words)
+    assert _explanation_is_off_topic(
+        "The missing number in the sequence is?", "180 4, 18, 48, 100, ____, 294 explanation here",
+        idf_map=idf,
+    ) is False
 
 
 def test_css_review_selectors_and_nowrap():
