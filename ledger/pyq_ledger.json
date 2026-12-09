@@ -3,8 +3,9 @@
   "attempts": [],
   "mistake_vault": [],
   "user_settings": {
-    "today_subjects": "SCIENCE,GEOGRAPHY",
+    "today_subjects": "SCIENCE,BIHAR_SPECIAL",
     "last_sync_at": "2026-12-08 01:42:06 UTC"
   },
-  "ai_coach_cache": {}
+  "ai_coach_cache": {},
+  "user_classification_overrides": {}
 }
