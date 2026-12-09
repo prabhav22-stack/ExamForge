@@ -22,7 +22,7 @@ from core.practice.analytics import (
     select_questions,
     update_spaced_review,
 )
-from core.practice.attempt_store import AttemptStore, score_response, sync_to_mock_logs
+from core.practice.attempt_store import AttemptStore, is_substantive_option_e, score_response, sync_to_mock_logs
 from core.practice.question_bank import load_practice_bundle
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
@@ -117,7 +117,12 @@ def test_wp31_dual_backend_spaced_review_and_sync(tmp_path: Path):
     for i, (_, q) in enumerate(q10.iterrows()):
         cor = str(q["correct_option"])
         sel = cor if i < 6 else ("B" if cor != "B" else "A")
-        out_l, _ = score_response(sel, cor, enforce_blank_penalty=True)
+        # Production scoring passes the substantive-E flag (pre-68th 5-option
+        # papers have a real Option E); without it, correct=E reads as a skip.
+        out_l, _ = score_response(
+            sel, cor, enforce_blank_penalty=True,
+            option_e_is_substantive=is_substantive_option_e(q.get("option_e", "")),
+        )
         rows.append({
             "attempt_id": f"S1_{i:03d}",
             "question_id": q["question_id"],

@@ -346,11 +346,16 @@ class DawidSkeneReconciler:
         tol: float = 1e-6,
         alpha_diag: float = 2.0,
         alpha_off: float = 0.05,
+        gold_anchor_weight: float = 3.0,
     ) -> None:
         self.max_iter = max_iter
         self.tol = tol
         self.alpha_diag = alpha_diag
         self.alpha_off = alpha_off
+        # Gold rows are ground truth, so they count extra in every M-step.
+        # Without this, EM can drift back to a correlated-majority optimum
+        # even when gold-seeded initialization starts at the correct one.
+        self.gold_anchor_weight = max(1.0, float(gold_anchor_weight))
 
     def fit_predict(
         self,
@@ -384,6 +389,24 @@ class DawidSkeneReconciler:
         pi = np.full(n_classes, 1.0 / n_classes, dtype=np.float64)
         theta = np.zeros((n_sources, n_classes, n_classes), dtype=np.float64)
 
+        # Gold-seeded confusion matrices: when gold anchors exist, estimate each
+        # source's confusion from its agreement with gold labels BEFORE the first
+        # E-step. Majority-vote initialization alone can lock EM into a local
+        # optimum where a correlated noisy majority outvotes an accurate expert
+        # (and the expert is then learned as the unreliable source). Gold rows
+        # break that symmetry with ground truth.
+        _gold_seeded = False
+        if gold_map:
+            for m in range(n_sources):
+                counts = alpha.copy()
+                col_g = y[:, m]
+                for i, gk in gold_map.items():
+                    lbl = int(col_g[i])
+                    if 0 <= lbl < n_classes:
+                        counts[gk, lbl] += 1.0
+                theta[m] = counts / counts.sum(axis=1, keepdims=True)
+            _gold_seeded = True
+
         converged = False
         n_iters = 0
         prev_ll = -np.inf
@@ -391,11 +414,12 @@ class DawidSkeneReconciler:
         for it in range(1, self.max_iter + 1):
             n_iters = it
 
-            # M-step
+            # M-step (skipped on iteration 1 when theta was gold-seeded: the
+            # seeded confusion matrices drive the first E-step instead)
             pi = (q.sum(axis=0) + 1.0) / (n_items + n_classes)
             log_pi = np.log(np.clip(pi, 1e-12, 1.0))
 
-            for m in range(n_sources):
+            for m in range(n_sources if not (_gold_seeded and it == 1) else 0):
                 counts = np.zeros((n_classes, n_classes), dtype=np.float64)
                 col = y[:, m]
                 valid_mask = (col >= 0) & (col < n_classes)
@@ -404,6 +428,12 @@ class DawidSkeneReconciler:
                     lbls_v = col[rows_v]
                     # Accumulate soft counts: counts[:, l] += q[n, :]
                     np.add.at(counts.T, lbls_v, q[rows_v])
+                if gold_map and self.gold_anchor_weight > 1.0:
+                    _extra = self.gold_anchor_weight - 1.0
+                    for _gi, _gk in gold_map.items():
+                        _lbl = int(col[_gi])
+                        if 0 <= _lbl < n_classes:
+                            counts[:, _lbl] += _extra * q[_gi]
                 smoothed = counts + alpha
                 theta[m] = smoothed / smoothed.sum(axis=1, keepdims=True)
 

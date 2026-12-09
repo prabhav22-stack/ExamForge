@@ -35,7 +35,14 @@ DAILY_MIN_QS = 50
 
 
 def _cycle_num(cycle_label: Any) -> int:
-    m = re.search(r"(\d+)", str(cycle_label or ""))
+    text = str(cycle_label or "")
+    # 72nd_CA_2027-style counterparts are identified by their CA year (2027),
+    # not the ordinal prefix (72) — otherwise they sort below year-labelled
+    # cycles such as CDPO_2022 in recency-first selection.
+    ca_year = re.search(r"_CA_(\d{4})\b", text, flags=re.IGNORECASE)
+    if ca_year:
+        return int(ca_year.group(1))
+    m = re.search(r"(\d+)", text)
     return int(m.group(1)) if m else 0
 
 
