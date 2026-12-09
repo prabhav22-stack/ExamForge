@@ -25,6 +25,12 @@ def _fmt_stem(stem: str) -> str:
 
     return format_question_stem_html(stem)
 
+
+def _preview_expl(text: str):
+    from ui.components.exam_runner import preview_explanation
+
+    return preview_explanation(text)
+
 QUESTION_FORMAT_LABELS = {
     "NEGATIVE_STEM": "Negative Stem",
     "MATCH_LIST": "Match List",
@@ -441,7 +447,11 @@ def render_report_card(
             f"WP22 Booklet: `{cur.get('booklet_refs', 'EXTERNAL_PREP')}`"
         )
         if cur.get("explanation_text"):
-            st.info(f"**Explanation:** {cur['explanation_text']}")
+            _prev, _trunc = _preview_expl(str(cur["explanation_text"]))
+            st.info(f"**Explanation:** {_prev}")
+            if _trunc:
+                with st.expander("Show full explanation"):
+                    st.write(str(cur["explanation_text"]))
 
         # Error Tag Pills & Personal Note
         e_col, n_col = st.columns([1.2, 2.0])

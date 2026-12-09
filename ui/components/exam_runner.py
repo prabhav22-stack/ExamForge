@@ -12,7 +12,7 @@ import re
 import time
 import uuid
 from pathlib import Path
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Tuple
 
 import pandas as pd
 import streamlit as st
@@ -91,6 +91,22 @@ def new_quiz_state(
         "submitted": False,
         "summary": None,
     }
+
+
+def preview_explanation(text: Any, limit: int = 700) -> Tuple[str, bool]:
+    """First ~limit chars of an explanation (sentence-boundary cut) + flag.
+
+    Some bank explanations are whole booklet chunks (4k-18k chars). The UI
+    shows this preview and offers the full text behind an expander instead
+    of pushing the next question a full screen down.
+    """
+    full = str(text or "").strip()
+    if len(full) <= limit:
+        return full, False
+    cut = full.rfind(". ", 0, limit)
+    if cut < limit // 2:
+        cut = limit
+    return full[:cut].rstrip() + " …", True
 
 
 def resolve_palette_state(qid: str, qstate: Dict[str, Any]) -> str:
@@ -754,7 +770,11 @@ def render_exam_runner(
                         f"{booklet_label(cur.get('booklet_refs', ''))}"
                     )
                     if cur.get("explanation_text"):
-                        st.caption(f"**Explanation:** {cur['explanation_text']}")
+                        _expl_prev, _expl_trunc = preview_explanation(cur["explanation_text"])
+                        st.caption(f"**Explanation:** {_expl_prev}")
+                        if _expl_trunc:
+                            with st.expander("Show full explanation"):
+                                st.write(str(cur["explanation_text"]))
 
                     rv1, rv2 = st.columns([1.25, 1.95])
                     cur_err = qstate["error_tags"].get(qid, "NONE")

@@ -39,6 +39,90 @@ def _norm_answer(val: Any) -> str:
     return s[0] if s[0] in VALID_OPTIONS else ""
 
 
+def _clean_display_text(s: str) -> str:
+    """Conservative cleanup of PDF-extraction artifacts in stems/options.
+
+    Only unambiguous artifacts are touched: digit•digit decimals ("12•77"),
+    standalone @ / ± characters, "[ Contd" continuation tags, and intra-word
+    underscore splits ("Nalan_ ya"). Word-level OCR garble is left alone —
+    it cannot be repaired safely without the source page.
+    """
+    out = re.sub(r"(\d)\s*•\s*(\d)", r"\1.\2", s or "")
+    out = re.sub(r"\s*@+\s*", " ", out)
+    out = re.sub(r"\s*±\s*", " ", out)
+    out = re.sub(r"\s*\[\s*Contd.*$", "", out)
+    out = re.sub(r"(\w)_\s+(\w)", r"\1\2", out)
+    out = re.sub(r"\s+•\s+", " ", out)
+    out = re.sub(r"\s+([:?])", r"\1", out)
+    out = re.sub(r"[ \t]{2,}", " ", out).strip()
+    return out
+
+
+def _extract_explanation_segment(stem: str, expl: str) -> str:
+    """Trim whole-chapter explanation blobs to this question's own segment.
+
+    Some EduTeria explanations are entire booklet chunks (4k-18k chars)
+    containing many numbered Q&As. When the stem text is locatable inside
+    the blob, slice from just before it to the next numbered item. When it
+    is not locatable (mismatched chunk), leave the text untouched and let
+    the UI preview handle display length.
+    """
+    text = (expl or "").strip()
+    if len(text) <= 1500 or not stem:
+        return text
+    flat = re.sub(r"\s+", " ", text)
+    flat_stem = re.sub(r"\s+", " ", stem.strip())
+    # Apostrophe-insensitive search space ("India's" vs chunk's "india"):
+    # indices may drift by a few chars, which the boundary searches absorb.
+    flat_n = flat.replace("'", "").lower()
+    stem_n = flat_stem.replace("'", "").lower()
+    idx = -1
+    for _plen in (50, 40, 30, 20):
+        probe_n = stem_n[:_plen]
+        if len(probe_n) >= 12:
+            idx = flat_n.find(probe_n)
+            if idx >= 0:
+                break
+    if idx < 0:
+        words = stem_n.split()[:6]
+        if len(words) >= 4:
+            idx = flat_n.find(" ".join(words))
+    if idx < 0:
+        return text
+    probe = flat_stem[:50]
+    start = max(0, idx - 20)
+    # Back up to a sentence boundary so the segment starts cleanly.
+    boundary = flat.rfind(". ", 0, idx)
+    if boundary > start - 20 and boundary + 2 <= idx:
+        start = boundary + 2
+    tail = flat[idx + len(probe):] if probe else flat[idx:]
+    m = re.search(r"\s\d{1,2}\.\s+(?=[A-Z])", tail)
+    end = idx + len(probe) + m.start() if m else len(flat)
+    segment = flat[start:end].strip()
+    # Polish: if the numbered-item marker sits in the first 40 chars, start there.
+    _num = re.search(r"\d{1,2}\.\s", segment[:40])
+    if _num and _num.start() > 0:
+        segment = segment[_num.start():].strip()
+    return segment if len(segment) >= 120 else text
+
+
+def _sanitize_bank_text(df: pd.DataFrame) -> pd.DataFrame:
+    """Apply display-text cleanup + explanation segmentation to a bank frame."""
+    if df is None or df.empty:
+        return df
+    out = df.copy()
+    for col in ("stem_en", "stem_hi", "option_a", "option_b", "option_c", "option_d", "option_e"):
+        if col in out.columns:
+            out[col] = out[col].fillna("").astype(str).map(_clean_display_text)
+    if "explanation_text" in out.columns:
+        stems = out["stem_en"].fillna("").astype(str) if "stem_en" in out.columns else pd.Series([""] * len(out))
+        out["explanation_text"] = [
+            _extract_explanation_segment(st, ex)
+            for st, ex in zip(stems, out["explanation_text"].fillna("").astype(str))
+        ]
+    return out
+
+
 def _clean_leaked_option_from_stem(stem: str, option_a: str) -> str:
     """Strips duplicated trailing Option-A text leaked onto the end of a question stem."""
     s = re.sub(r"[ \t]{2,}", " ", (stem or "").strip())
@@ -167,6 +251,7 @@ def load_unified_question_bank(
             cur_df = cur_df[cur_df["qa_disposition"].astype(str) != "QUARANTINE"].copy()
         cur_df = _ensure_wp40_columns(cur_df)
         cur_df = _apply_classification_overrides(cur_df, classification_overrides, master_json_path)
+        cur_df = _sanitize_bank_text(cur_df)
         return cur_df.reset_index(drop=True)
     df_cls = pd.read_csv(corpus_csv_path)
     active_cls = df_cls[~df_cls["is_deleted"].astype(bool)].copy()
@@ -337,6 +422,7 @@ def load_unified_question_bank(
         out["verified_as_of"] = ""
     out = _ensure_wp40_columns(out)
     out = _apply_classification_overrides(out, classification_overrides, master_json_path)
+    out = _sanitize_bank_text(out)
     return out
 
 

@@ -182,31 +182,40 @@ div[data-testid="stMetric"] {
     background: rgba(37, 99, 235, 0.07) !important;
 }
 
-/* Selected Option Card */
-[class*="st-key-opt_sel_"] [data-testid="stButton"] button {
+/* Selected Option Card (keys are opt_row_opt_sel_<sess>_..., so match the
+   token anywhere in the class attribute, not only right after st-key-) */
+[class*="_opt_sel_"] [data-testid="stButton"] button {
     border: 2px solid var(--st-primary-color, #2563EB) !important;
     background: rgba(37, 99, 235, 0.13) !important;
     font-weight: 600 !important;
 }
 
 /* Review Mode: Correct & Wrong Option Cards */
-[class*="st-key-opt_cor_"] [data-testid="stButton"] button {
+[class*="_opt_cor_"] [data-testid="stButton"] button {
     border: 2px solid #10B981 !important;
     background: rgba(16, 185, 129, 0.14) !important;
     font-weight: 600 !important;
 }
-[class*="st-key-opt_wrg_"] [data-testid="stButton"] button {
+[class*="_opt_wrg_"] [data-testid="stButton"] button {
     border: 2px solid #EF4444 !important;
     background: rgba(239, 68, 68, 0.14) !important;
 }
 
 /* Struck-Out Option Card */
-[class*="st-key-opt_strk_"] [data-testid="stButton"] button {
+[class*="_opt_strk_"] [data-testid="stButton"] button {
     opacity: 0.56 !important;
     text-decoration: line-through !important;
 }
 
-/* Strike Toggle Button (compact 10% column) */
+/* Option + Strike rows must never wrap the Strike button onto its own line */
+[class*="st-key-opt_row_"] [data-testid="stHorizontalBlock"] {
+    flex-wrap: nowrap !important;
+}
+[class*="st-key-opt_row_"] [data-testid="stHorizontalBlock"] > div {
+    min-width: 0 !important;
+}
+
+/* Strike Toggle Button (compact column) */
 [class*="st-key-opt_strike_btn_"] [data-testid="stButton"] button {
     min-height: 52px !important;
     padding: 0.35rem !important;
@@ -378,4 +387,8 @@ def inject_cockpit_css(font_scale: float = 1.0, focus_mode: bool = False) -> Non
         extra += ".ef-badge-row { display: none !important; }\n"
     if extra:
         css = css.replace("</style>", f"{extra}</style>")
-    st.html(css)
+    # st.markdown (not st.html): on newer Streamlit, st.html renders into an
+    # isolated iframe and global CSS never reaches the main document — which
+    # silently killed option/palette colours. A <style> block via markdown
+    # applies document-wide on every version.
+    st.markdown(css, unsafe_allow_html=True)
