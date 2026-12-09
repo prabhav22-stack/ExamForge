@@ -424,7 +424,8 @@
   ],
   "user_settings": {
     "today_subjects": "BIHAR_SPECIAL,POLITY",
-    "last_sync_at": "2026-12-08 01:42:06 UTC"
+    "last_sync_at": "2026-12-08 01:42:06 UTC",
+    "ai_usage_log": "{\"2026-12-09\": 1}"
   },
   "ai_coach_cache": {},
   "user_classification_overrides": {}
