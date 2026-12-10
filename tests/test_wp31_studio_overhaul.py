@@ -89,8 +89,11 @@ def test_wp31_dual_backend_spaced_review_and_sync(tmp_path: Path):
         # Init only reads, never commits
         assert not any(m == "PUT" for m, _ in calls)
 
-        # Vault note update triggers commit + branch creation + 409 retry
+        # Vault note update triggers commit + branch creation + 409 retry.
+        # (GitHub-backed writes flush in a background thread now — clicks
+        # must not block on API latency — so join it before asserting.)
         gh_store.upsert_vault_item("71st_Q1", bookmarked=True, personal_note="Check Art 356")
+        gh_store.flush_pending()
         assert state["branch_exists"] is True
         assert state["sha"] == "file_sha_1"
         decoded = json.loads(base64.b64decode(state["content"]).decode("utf-8"))

@@ -217,6 +217,50 @@ def test_draft_autosave_slim_and_throttled(tmp_path: Path):
     assert '"Review & Submit" if idx >= n_tot - 1' in runner_src
 
 
+def test_github_backed_writes_are_deferred_and_coalesced(tmp_path: Path, monkeypatch):
+    # On the GitHub backend, bursty writes (settings/vault/draft) must not
+    # block the click on API latency: they flush coalesced in a background
+    # thread. Submit/push_sync stay synchronous.
+    import time as _time
+
+    import core.practice.attempt_store as _store_mod
+
+    class _SlowFakeClient:
+        calls: list = []
+
+        def __init__(self, repo=None, token=None, branch=None, **kw):
+            pass
+
+        def load_ledger(self):
+            from core.practice.github_store import empty_ledger_doc
+
+            return empty_ledger_doc(), "sha0"
+
+        def save_ledger(self, ledger, sha=None, message=""):
+            _time.sleep(0.25)  # simulate GitHub API latency
+            _SlowFakeClient.calls.append(dict(ledger.get("user_settings", {})))
+            return f"sha{len(_SlowFakeClient.calls)}"
+
+    monkeypatch.setattr(_store_mod, "GitHubLedgerClient", _SlowFakeClient)
+    store = AttemptStore(json_path=tmp_path / "gh.json", github_token="tok", github_repo="o/r")
+    assert store.is_github
+
+    t0 = _time.time()
+    for i in range(5):
+        store.set_setting(f"k{i}", str(i))
+    elapsed = _time.time() - t0
+    assert elapsed < 0.2, f"set_setting blocked on GitHub commit ({elapsed:.2f}s)"
+
+    store.flush_pending()
+    assert 1 <= len(_SlowFakeClient.calls) <= 3  # coalesced, not one PUT per write
+    final_settings = _SlowFakeClient.calls[-1]
+    assert all(final_settings.get(f"k{i}") == str(i) for i in range(5))
+
+    store.set_setting("k_final", "1")
+    store.push_sync()  # synchronous: durable before returning
+    assert _SlowFakeClient.calls[-1].get("k_final") == "1"
+
+
 def test_wp38_five_state_palette_transitions():
     qdf = _sample_questions_df()
     qs = new_quiz_state("DAILY_MIXED_CAPSULE", "ALL", qdf, feedback=False, blank_pen=True)

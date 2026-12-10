@@ -9,9 +9,11 @@ Plus closed-loop sync to data/personal/mock_logs.csv.
 
 from __future__ import annotations
 
+import copy
 import hashlib
 import json
 import os
+import threading
 import uuid
 from datetime import datetime, timezone
 from pathlib import Path
@@ -137,6 +139,13 @@ class AttemptStore:
         self.backend_label = f"GitHub ({repo}@{branch})" if self.is_github else "Local JSON"
         self._doc: Dict[str, Any] = empty_ledger_doc()
         self._sha: Optional[str] = None
+        # Deferred-commit state (GitHub backend): bursty writes (draft
+        # autosaves, vault/settings/AI-cache updates) mark the doc dirty and
+        # a single background thread PUTs a coalesced snapshot, so clicks
+        # never block on GitHub API latency. Submit/push_sync commit sync.
+        self._dirty = False
+        self._commit_lock = threading.Lock()
+        self._flush_thread: Optional[threading.Thread] = None
         self.reload()
 
     def reload(self) -> Dict[str, Any]:
@@ -153,13 +162,61 @@ class AttemptStore:
         return self._doc
 
     def _commit(self, message: str) -> Optional[str]:
+        """Synchronous commit (submit / explicit sync). Waits for any
+        in-flight background flush first so SHAs cannot diverge."""
+        self.flush_pending()
         self._doc = normalize_ledger_doc(self._doc)
         if self.is_github and self.github_client is not None:
             self._sha = self.github_client.save_ledger(self._doc, sha=self._sha, message=message)
+            with self._commit_lock:
+                self._dirty = False
             return self._sha
         self.json_path.parent.mkdir(parents=True, exist_ok=True)
         self.json_path.write_text(json.dumps(self._doc, indent=2, ensure_ascii=False), encoding="utf-8")
+        with self._commit_lock:
+            self._dirty = False
         return None
+
+    def _commit_deferred(self, message: str) -> Optional[str]:
+        """Non-blocking commit for bursty writes. Local JSON writes are
+        already instant (kept synchronous); on GitHub the dirty doc is
+        PUT by a background thread, coalescing bursts into one commit."""
+        if not self.is_github or self.github_client is None:
+            return self._commit(message=message)
+        with self._commit_lock:
+            self._dirty = True
+            if self._flush_thread is not None and self._flush_thread.is_alive():
+                return None
+            self._flush_thread = threading.Thread(
+                target=self._flush_worker, args=(message,), daemon=True, name="examforge-ledger-flush"
+            )
+            self._flush_thread.start()
+        return None
+
+    def _flush_worker(self, message: str) -> None:
+        while True:
+            with self._commit_lock:
+                if not self._dirty:
+                    return
+                self._dirty = False
+                snapshot = copy.deepcopy(self._doc)
+                sha = self._sha
+            try:
+                new_sha = self.github_client.save_ledger(snapshot, sha=sha, message=message)  # type: ignore[union-attr]
+            except Exception:
+                with self._commit_lock:
+                    self._dirty = True  # retry on the next deferred write
+                return
+            with self._commit_lock:
+                if new_sha:
+                    self._sha = new_sha
+            # Loop: flush again if more writes landed during the PUT.
+
+    def flush_pending(self, timeout: float = 30.0) -> None:
+        """Join the background flush thread (tests / sync-commit ordering)."""
+        thread = self._flush_thread
+        if thread is not None and thread.is_alive() and thread is not threading.current_thread():
+            thread.join(timeout=timeout)
 
     def push_sync(self, message: str = "Manual ExamForge ledger sync") -> Optional[str]:
         """Explicitly commits the current ledger state to GitHub (or local JSON)."""
@@ -309,7 +366,7 @@ class AttemptStore:
             "is_ca_update_hook": ca_hook_val,
         }
         self._doc["mistake_vault"] = list(vault_map.values())
-        self._commit(message=f"Update Mistake Vault {question_id}")
+        self._commit_deferred(message=f"Update Mistake Vault {question_id}")
 
     def mark_vault_mastered(self, question_id: str) -> None:
         self.upsert_vault_item(question_id, review_stage=3, next_review_date="9999-12-31")
@@ -321,14 +378,14 @@ class AttemptStore:
                 a["error_tag"] = str(error_tag)
                 updated = True
         if updated:
-            self._commit(message=f"Tag attempt {attempt_id} -> {error_tag}")
+            self._commit_deferred(message=f"Tag attempt {attempt_id} -> {error_tag}")
 
     def get_setting(self, key: str, default: str = "") -> str:
         return str(self._doc["user_settings"].get(str(key), default))
 
     def set_setting(self, key: str, value: str) -> None:
         self._doc["user_settings"][str(key)] = str(value)
-        self._commit(message=f"Update setting {key}")
+        self._commit_deferred(message=f"Update setting {key}")
 
     def save_draft_session(self, draft: Dict[str, Any]) -> None:
         """Persist an unfinished exam session so a refresh/close never loses it.
@@ -349,7 +406,7 @@ class AttemptStore:
             for q in (draft.get("questions") or [])
         ]
         self._doc["user_settings"]["_draft_session_json"] = _json.dumps(slim, ensure_ascii=False, default=str)
-        self._commit(message="Autosave unfinished exam session")
+        self._commit_deferred(message="Autosave unfinished exam session")
 
     def load_draft_session(self) -> Optional[Dict[str, Any]]:
         import json as _json
@@ -389,7 +446,7 @@ class AttemptStore:
         overrides = dict(self._doc.get("user_classification_overrides", {}))
         overrides[qid] = entry
         self._doc["user_classification_overrides"] = overrides
-        self._commit(message=f"Override classification {qid}")
+        self._commit_deferred(message=f"Override classification {qid}")
         return dict(entry)
 
     def get_classification_overrides(self) -> Dict[str, Dict[str, Any]]:
@@ -423,11 +480,11 @@ class AttemptStore:
             "payload": payload,
         }
         self._doc["ai_coach_cache"] = cache
-        self._commit(message=f"Cache AI Coach {feature_name}")
+        self._commit_deferred(message=f"Cache AI Coach {feature_name}")
 
     def clear_ai_cache(self) -> None:
         self._doc["ai_coach_cache"] = {}
-        self._commit(message="Clear AI Coach cache")
+        self._commit_deferred(message="Clear AI Coach cache")
 
     def get_ai_usage_today(self) -> int:
         today_str = datetime.now(timezone.utc).strftime("%Y-%m-%d")
@@ -449,7 +506,7 @@ class AttemptStore:
             data = {}
         data[today_str] = int(data.get(today_str, 0)) + 1
         self._doc["user_settings"]["ai_usage_log"] = json.dumps(data)
-        self._commit(message="Log AI Coach usage")
+        self._commit_deferred(message="Log AI Coach usage")
         return int(data[today_str])
 
     def load_sessions_df(self) -> pd.DataFrame:

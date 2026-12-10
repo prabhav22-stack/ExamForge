@@ -123,6 +123,7 @@ class GitHubLedgerClient:
             raise ValueError("Refusing to write ledger to 'main' branch; use 'ledger-data'.")
         self.file_path = file_path.strip("/")
         self.last_sha: Optional[str] = None
+        self._branch_verified = False  # skip the GET-ref round trip on repeat saves
 
     def _request(self, method: str, endpoint: str, payload: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
         url = f"https://{GITHUB_API_HOST}{endpoint}"
@@ -147,9 +148,12 @@ class GitHubLedgerClient:
             return json.loads(raw) if raw else {}
 
     def ensure_branch(self) -> None:
+        if self._branch_verified:
+            return
         ref_ep = f"/repos/{self.repo}/git/ref/heads/{urllib.parse.quote(self.branch, safe='')}"
         try:
             self._request("GET", ref_ep)
+            self._branch_verified = True
             return
         except urllib.error.HTTPError as exc:
             if exc.code != 404:
@@ -172,6 +176,7 @@ class GitHubLedgerClient:
         except urllib.error.HTTPError as exc:
             if exc.code != 422:  # 422 if another writer created it concurrently
                 raise
+        self._branch_verified = True
 
     def load_ledger(self) -> Tuple[Dict[str, Any], Optional[str]]:
         ep = f"/repos/{self.repo}/contents/{self.file_path}?ref={urllib.parse.quote(self.branch, safe='')}"

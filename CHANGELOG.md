@@ -4,6 +4,13 @@ All notable modifications to the repository are recorded here chronologically.
 
 ---
 
+## [UI Revamp] — 2026-12-10 — Background Ledger Commits (No Click-Blocking GitHub PUTs)
+
+### Fixed
+- **Ledger latency**: on the GitHub backend every bursty write (draft autosave, vault/bookmark, settings, AI cache/usage, error tags, overrides) synchronously PUT the whole ledger via the Contents API (2 sequential API calls with branch check). These now mark the doc dirty and flush coalesced from a single background thread — clicks never wait on GitHub; the runner’s 15s draft throttle remains, and submit/`push_sync` still commit synchronously. Local-JSON behaviour is unchanged (instant file writes, so tests/dev are unaffected). `GitHubLedgerClient` also caches branch verification instead of a GET-ref round trip per save. Evidence: the `ledger-data` branch recorded 20 autosave commits in 2 minutes during one user session.
+
+---
+
 ## [UI Revamp] — 2026-12-10 — Always-Available Submit & Snappy Option Clicks
 
 ### Fixed
