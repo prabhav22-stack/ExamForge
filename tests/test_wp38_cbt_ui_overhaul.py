@@ -189,6 +189,34 @@ def test_palette_tiles_number_only_and_modern_styles():
     assert "scrollbar-width:thin" in styles
 
 
+def test_draft_autosave_slim_and_throttled(tmp_path: Path):
+    # Drafts store question IDs only (resume rehydrates from the bank), so a
+    # GitHub-backed autosave commit stays small instead of embedding every
+    # full question record in the ledger on each click.
+    import json as _json
+
+    store = AttemptStore(json_path=tmp_path / "draft_slim.json", github_token="", github_repo="")
+    full_q = {"question_id": "71st_Q1", "stem_en": "FULL STEM TEXT SHOULD NOT PERSIST " * 20,
+              "correct_option": "A", "explanation_text": "long explanation " * 50}
+    store.save_draft_session({"session_id": "SES_S", "mode": "DAILY_MIXED_CAPSULE",
+                              "questions": [full_q], "answers": {"71st_Q1": "A"}, "q_idx": 0})
+    raw = (tmp_path / "draft_slim.json").read_text(encoding="utf-8")
+    assert "FULL STEM TEXT SHOULD NOT PERSIST" not in raw
+    loaded = store.load_draft_session()
+    assert loaded["questions"] == [{"question_id": "71st_Q1"}]
+    assert loaded["answers"] == {"71st_Q1": "A"}
+    _ = _json  # silence linters; json round-trip is exercised via the store
+
+    runner_src = (REPO_ROOT / "ui/components/exam_runner.py").read_text(encoding="utf-8")
+    # Autosave commits are rate-limited; navigation forces an immediate save.
+    assert "_DRAFT_SYNC_INTERVAL_SEC = 15.0" in runner_src
+    assert runner_src.count("_force_draft_save()") >= 5
+    # Submit is always reachable (header + palette rail), not only on Q-last.
+    assert runner_src.count('"Submit Test"') >= 2
+    assert 'key=f"submit_pal_{sid_sess}"' in runner_src
+    assert '"Review & Submit" if idx >= n_tot - 1' in runner_src
+
+
 def test_wp38_five_state_palette_transitions():
     qdf = _sample_questions_df()
     qs = new_quiz_state("DAILY_MIXED_CAPSULE", "ALL", qdf, feedback=False, blank_pen=True)

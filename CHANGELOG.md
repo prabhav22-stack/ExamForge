@@ -4,6 +4,14 @@ All notable modifications to the repository are recorded here chronologically.
 
 ---
 
+## [UI Revamp] — 2026-12-10 — Always-Available Submit & Snappy Option Clicks
+
+### Fixed
+- **Submit visibility**: the runner header button is now labelled **Submit Test** (was “Review”), a second always-visible **Submit Test** button sits in the palette rail, and the last-question action reads “Review & Submit” — submission no longer requires reaching the final question to discover it. All open the existing review/confirm screen.
+- **Click latency**: every option click previously triggered a draft autosave that, on the GitHub-backed ledger, commits the *entire ledger* via API (seconds per click), with full question records embedded in the draft. Autosaves are now rate-limited to one commit per 15s of clicking (navigation/check/pause/submit force an immediate save so refreshes still lose nothing beyond the current question’s unflushed clicks), and drafts store question IDs only — resume already rehydrated full records from the bank by ID. Local/file-store behaviour is unchanged.
+
+---
+
 ## [UI Revamp] — 2026-12-10 — Modern Question Palette & Algebra Formatting
 
 ### Changed

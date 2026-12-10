@@ -387,17 +387,27 @@ def render_exam_runner(
 
         # Draft autosave: persist whenever answers/navigation actually change,
         # so a tablet refresh or accidental close never loses a test.
+        # IMPORTANT (latency): on the GitHub-backed store each save commits
+        # the whole ledger via API (seconds). Rate-limit commits to at most
+        # one per 15s of click activity; navigation/check/pause handlers set
+        # _draft_force so leaving a question always persists immediately.
+        _DRAFT_SYNC_INTERVAL_SEC = 15.0
         _sig = (sid_sess, idx, repr([qstate.get(k) for k in (
             "answers", "checked", "marked", "eliminated", "confidences", "recall", "notes", "bookmarked", "paused"
         )]))
         if st.session_state.get("_draft_sig") != _sig and hasattr(store, "save_draft_session"):
-            try:
-                _draft_copy = {k: v for k, v in qstate.items() if k not in {"summary"}}
-                _draft_copy["draft_saved_ts"] = time.time()
-                store.save_draft_session(_draft_copy)
-                st.session_state["_draft_sig"] = _sig
-            except Exception:
-                st.warning("Autosave unavailable. Keep this session open until you submit.")
+            _now = time.time()
+            _force = bool(st.session_state.pop("_draft_force", False))
+            _last_save = float(st.session_state.get("_draft_last_save_ts", 0.0) or 0.0)
+            if _force or (_now - _last_save) >= _DRAFT_SYNC_INTERVAL_SEC:
+                try:
+                    _draft_copy = {k: v for k, v in qstate.items() if k not in {"summary"}}
+                    _draft_copy["draft_saved_ts"] = _now
+                    store.save_draft_session(_draft_copy)
+                    st.session_state["_draft_sig"] = _sig
+                    st.session_state["_draft_last_save_ts"] = _now
+                except Exception:
+                    st.warning("Autosave unavailable. Keep this session open until you submit.")
 
         def _flush_time() -> None:
             if qstate.get("paused"):
@@ -405,6 +415,11 @@ def render_exam_runner(
             dt_q = time.time() - float(qstate.get("q_enter_ts", time.time()))
             qstate["q_times"][qid] = qstate["q_times"].get(qid, 0.0) + max(0.0, dt_q)
             qstate["q_enter_ts"] = time.time()
+
+        def _force_draft_save() -> None:
+            """Persist the draft now (navigation/check/pause), bypassing the
+            15s autosave rate limit so no answer is lost on refresh."""
+            st.session_state["_draft_force"] = True
 
         def _commit_submission() -> None:
             _flush_time()
@@ -456,6 +471,7 @@ def render_exam_runner(
             except Exception:
                 pass
             st.session_state.pop("_draft_sig", None)
+            st.session_state.pop("_draft_last_save_ts", None)
             st.session_state.pop("active_session", None)
             st.rerun()
 
@@ -477,6 +493,7 @@ def render_exam_runner(
                 except Exception:
                     pass
                 st.session_state.pop("_draft_sig", None)
+                st.session_state.pop("_draft_last_save_ts", None)
                 st.session_state.pop("wp31_quiz", None)
                 st.session_state.pop("active_session", None)
                 st.rerun()
@@ -532,11 +549,17 @@ def render_exam_runner(
 
         if tb_p.button("Pause", key=f"pause_{sid_sess}", width="stretch"):
             _flush_time()
+            _force_draft_save()
             qstate["paused"] = True
             qstate["pause_started_ts"] = time.time()
             st.rerun()
 
-        if tb_f.button("Review", key=f"finish_top_{sid_sess}", width="stretch", disabled=qstate.get("paused",False)):
+        # Always-visible submit entry point (opens the review/confirm screen).
+        # Previously labelled "Review", and the bottom action only became
+        # "Review test" on the last question — users hunting for Submit
+        # could not find it until the end.
+        if tb_f.button("Submit Test", key=f"finish_top_{sid_sess}", width="stretch", disabled=qstate.get("paused",False)):
+            _force_draft_save()
             qstate["reviewing"] = True
         if qstate.get("paused"):
             _pause_screen()
@@ -721,16 +744,19 @@ def render_exam_runner(
 
                     if ab3.button("← Prev", disabled=(idx == 0), key=f"prev_{sid_sess}", width="stretch"):
                         _flush_time()
+                        _force_draft_save()
                         qstate["q_idx"] = max(0, idx - 1)
                         st.rerun()
 
                     if qstate["feedback_mode"] and not show_rev:
                         if ab4.button("Check Answer", disabled=qid not in qstate["answers"], key=f"chk_{sid_sess}", type="primary", width="stretch"):
+                            _force_draft_save()
                             qstate.setdefault("checked", []).append(qid)
                             st.rerun()
                     else:
-                        if ab4.button("Review test" if idx >= n_tot - 1 else "Next →", key=f"next_{sid_sess}", type="primary", width="stretch"):
+                        if ab4.button("Review & Submit" if idx >= n_tot - 1 else "Next →", key=f"next_{sid_sess}", type="primary", width="stretch"):
                             _flush_time()
+                            _force_draft_save()
                             if idx >= n_tot - 1:
                                 qstate["reviewing"] = True
                             else:
@@ -876,7 +902,14 @@ def render_exam_runner(
                             if st.button(f"{qi+1}", key=f"dot_{sid_sess}_{qi}",
                                          help=f"Question {qi+1} · {state.replace('_',' ').title()}",width="stretch"):
                                 _flush_time()
+                                _force_draft_save()
                                 qstate["q_idx"] = qi
                                 st.rerun()
+            # Always-visible submit in the palette rail (in addition to the
+            # header button) — submission must never require reaching Q-last.
+            if st.button("Submit Test", key=f"submit_pal_{sid_sess}", type="primary", width="stretch"):
+                _force_draft_save()
+                qstate["reviewing"] = True
+                st.rerun()
 
     _runner_fragment()

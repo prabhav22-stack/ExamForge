@@ -335,11 +335,20 @@ class AttemptStore:
 
         Stored as JSON inside user_settings (survives local JSON and GitHub
         ledger backends). Callers should throttle: only save when the answer
-        signature changes, not on every timer tick.
+        signature changes, not on every timer tick. On the GitHub backend
+        each save is a full-ledger API commit, so the runner additionally
+        rate-limits saves (see exam_runner autosave). Questions are stored
+        ID-only — resume rehydrates full records from the bank by ID — which
+        keeps the committed payload small even for 150-question mocks.
         """
         import json as _json
 
-        self._doc["user_settings"]["_draft_session_json"] = _json.dumps(draft, ensure_ascii=False, default=str)
+        slim = dict(draft)
+        slim["questions"] = [
+            {"question_id": str(q.get("question_id"))} if isinstance(q, dict) else {"question_id": str(q)}
+            for q in (draft.get("questions") or [])
+        ]
+        self._doc["user_settings"]["_draft_session_json"] = _json.dumps(slim, ensure_ascii=False, default=str)
         self._commit(message="Autosave unfinished exam session")
 
     def load_draft_session(self) -> Optional[Dict[str, Any]]:
