@@ -4,6 +4,13 @@ All notable modifications to the repository are recorded here chronologically.
 
 ---
 
+## [UI Revamp] — 2026-12-10 — Interleaved-Column Garble Quarantine
+
+### Fixed
+- `garble_score_text` gained token-level signals (Latin-1 letters in English tokens, letter-`*`-letter joins, ≥19-char tokens, ≥9-char tokens with <22% vowels) for column-interleaved OCR text, which carries no classic artifact characters and previously scored 0 (e.g. `71st_Q84`: “Who wasnnrdQdw ehoisüngffenational Qam flag…” reached timed tests). Load-time quarantine (≥6.0) now excludes it and `71st_Q67` from `playable_questions` (bank-wide: exactly 2 newly quarantined, both genuinely garbled; playable 1635 → 1633). Bank text itself is unchanged — quarantined rows need a content-repair pass before returning.
+
+---
+
 ## [UI Revamp] — 2026-12-10 — Question Palette Restored Expanded
 
 ### Changed

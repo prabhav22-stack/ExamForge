@@ -193,7 +193,17 @@ _GARBLE_ARTIFACT_RES = [
 
 
 def garble_score_text(text: Any) -> float:
-    """Heuristic OCR-garble score for one text field (higher = more garbled)."""
+    """Heuristic OCR-garble score for one text field (higher = more garbled).
+
+    Artifact characters above catch classic OCR junk, but column-interleaved
+    PDF text (e.g. "Who wasnnrdQdw ehoisüngffenational Qam flag…") contains
+    none of them — it scores 0 while being unreadable. Token-level signals
+    catch that damage class: Latin-1 letters inside English tokens (ü, æ),
+    a letter*letter join, implausibly long tokens, and long tokens with
+    almost no vowels. Weights are calibrated so a single signal never
+    quarantines (threshold 6.0 at load): bank-wide they newly quarantine
+    only genuinely interleaved rows.
+    """
     s = str(text or "")
     if not s:
         return 0.0
@@ -201,6 +211,17 @@ def garble_score_text(text: Any) -> float:
     for pat, weight in _GARBLE_ARTIFACT_RES:
         if pat.search(s):
             score += weight
+    tokens = re.findall(r"[A-Za-zÀ-ÿ]+", s)
+    if any(any("à" <= ch <= "ÿ" and ch not in "×÷" for ch in tok) for tok in tokens):
+        score += 1.5
+    if re.search(r"[A-Za-z]\*[A-Za-z]", s):
+        score += 3.0
+    for tok in tokens:
+        low = tok.lower()
+        if len(low) >= 19:
+            score += 2.0
+        elif len(low) >= 9 and sum(ch in "aeiouy" for ch in low) / len(low) < 0.22:
+            score += 2.0
     return score
 
 

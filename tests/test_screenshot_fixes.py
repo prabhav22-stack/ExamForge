@@ -123,6 +123,27 @@ def test_garble_scoring_and_sanitize_flags():
     assert out.iloc[0]["option_a"] == "12.77"
 
 
+def test_interleaved_column_garble_quarantined():
+    # Column-interleaved OCR text carries no classic artifact characters
+    # (@, mojibake, bullets) yet is unreadable — token-level signals must
+    # push it over the load-time quarantine threshold (6.0), while clean
+    # text (including legitimately long words) stays at zero.
+    interleaved = "Who wasnnrdQdw ehoisüngffenational Qam flag under the area Police Staüon?"
+    assert garble_score_text(interleaved) >= 5.0
+    assert garble_score_text("Raghunadl Narain*ampur") >= 3.0
+    df = pd.DataFrame([{
+        "question_id": "71st_Q84", "stem_en": interleaved, "stem_hi": "",
+        "option_a": "Raghunadl Narain*ampur", "option_b": "Ram",
+        "option_c": "Satyendrao o", "option_d": "None of the above",
+        "option_e": "Skip / Unattempted (0 marks)", "explanation_text": "x",
+    }])
+    out = _sanitize_bank_text(df)
+    assert bool(out.iloc[0]["garble_quarantined"]) is True
+    assert garble_score_text(
+        "The administrative reforms were introduced by representatives of the states."
+    ) == 0.0
+
+
 def test_off_topic_explanation_blanked():
     from core.practice.question_bank import _explanation_is_off_topic
 
