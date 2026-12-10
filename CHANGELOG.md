@@ -4,6 +4,13 @@ All notable modifications to the repository are recorded here chronologically.
 
 ---
 
+## [UI Revamp] — 2026-12-10 — Question Palette Restored Expanded
+
+### Changed
+- Numbered question palette is expanded by default again (`default_palette_expanded` default back to `"1"` in `app.py`, `page_test_studio.py`, `page_settings.py`; an explicitly stored `"0"` from Settings is still respected). Drawer restyled as a themed card (0.95rem radius, theme border/secondary tint) matching the current workspace. Palette header now shows live per-state counts (`✓ answered · ! seen blank · ⚑ marked · – skipped · N to visit`) and the progress bar is labelled `done of total`.
+
+---
+
 ## [UI Revamp] — 2026-12-10 — 6-Page Study Workspace, Playable-Bank Filter & Recall Ratings
 
 ### Added

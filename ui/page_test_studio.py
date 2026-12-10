@@ -35,7 +35,7 @@ def render_test_studio(
     mock_logs_path: Path,
     practice: bool = False,
 ) -> None:
-    default_pal_exp = store.get_setting("default_palette_expanded", "0") == "1"
+    default_pal_exp = store.get_setting("default_palette_expanded", "1") == "1"
 
     # WP42 handoff: a targeted drill (exact question IDs) handed over from
     # Diagnostics via session_state launches straight into the exam runner.

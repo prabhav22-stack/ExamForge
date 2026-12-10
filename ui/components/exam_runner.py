@@ -848,12 +848,16 @@ def render_exam_runner(
             counts = palette_state_counts(qs, qstate)
             answered = counts["ANSWERED"] + counts["ANSWERED_MARKED"]
             skipped = counts["SKIPPED"]
-            st.progress((answered + skipped) / n_tot)
+            marked_total = counts["MARKED"] + counts["ANSWERED_MARKED"]
+            st.progress((answered + skipped) / n_tot, text=f"{answered + skipped} of {n_tot} done")
             with st.expander(f"Questions · {answered} answered · {skipped} skipped", expanded=default_pal_exp):
                 category = st.selectbox("Show", ["All","Blank","Skipped","Marked"],key=f"filter_{sid_sess}")
                 symbols = {"NOT_VISITED":"", "UNANSWERED":"!", "ANSWERED":"✓",
                            "MARKED":"⚑", "ANSWERED_MARKED":"✓⚑", "SKIPPED":"–"}
-                st.caption("✓ Answered · ! Seen blank · ⚑ Marked · – Skipped")
+                st.caption(
+                    f"✓ {answered} answered · ! {counts['UNANSWERED']} seen blank · "
+                    f"⚑ {marked_total} marked · – {skipped} skipped · {counts['NOT_VISITED']} to visit"
+                )
                 with st.container(key="pal_grid",height=320, horizontal=True, gap="small"):
                     for qi, item in enumerate(qs):
                         item_id = str(item["question_id"])

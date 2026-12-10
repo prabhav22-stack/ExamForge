@@ -486,6 +486,21 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
     .st-key-question_card { padding:.8rem; }
     .st-key-question_card [data-testid="stColumn"]:has([class*="st-key-opt_strike_btn_"]) { max-width:44px; }
 }
+/* Question palette drawer: themed card matching the current workspace
+   (0.95rem radius = baseRadius, secondary-background tint, theme border). */
+.st-key-question_drawer {
+    border:1px solid var(--st-border-color,#29354A);
+    border-radius:.95rem;
+    padding:.75rem;
+    background:color-mix(in srgb,var(--st-secondary-background-color,#121A2B) 55%,var(--st-background-color,#090D16));
+}
+.st-key-question_drawer [data-testid="stExpander"] { border:0; box-shadow:none; }
+.st-key-question_drawer [data-testid="stProgress"] { margin-bottom:.25rem; }
+.st-key-pal_grid { gap:.35rem; }
+.st-key-pal_grid [data-testid="stButton"] button { border-radius:.6rem; }
+@media (max-width:767px) {
+    .st-key-question_drawer { border-radius:.95rem .95rem 0 0; border-bottom:0; }
+}
 </style>
 """
 

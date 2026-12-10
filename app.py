@@ -217,7 +217,7 @@ if _in_streamlit_runtime():
     quiz = st.session_state.get("wp31_quiz")
     if quiz and not quiz.get("submitted"):
         st.session_state["results_page"] = nav.url_path
-        render_exam_runner(store, master, MOCK_LOGS_PATH, store.get_setting("default_palette_expanded", "0") == "1")
+        render_exam_runner(store, master, MOCK_LOGS_PATH, store.get_setting("default_palette_expanded", "1") == "1")
     else:
         from datetime import date
 

@@ -102,7 +102,7 @@ def render_settings_page(
             st.markdown("##### Exam Runner Defaults")
             pref_unseen = store.get_setting("default_unseen_first", "1") == "1"
             pref_blank = store.get_setting("default_blank_penalty", "0") == "1"
-            pref_pal = store.get_setting("default_palette_expanded", "0") == "1"
+            pref_pal = store.get_setting("default_palette_expanded", "1") == "1"
 
             new_unseen = st.toggle("Default: Unseen Questions First", value=pref_unseen)
             new_blank = st.toggle("Default: Enforce Blank -1/3 Penalty", value=pref_blank)

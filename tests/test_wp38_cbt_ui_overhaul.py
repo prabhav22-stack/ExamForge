@@ -166,6 +166,17 @@ def test_progress_daily_counts_tolerates_missing_column():
     assert len(counts) == 84 and int(counts.sum()) == 0
 
 
+def test_question_palette_expanded_by_default():
+    # Restored behaviour: numbered question palette starts expanded unless the
+    # user explicitly stored default_palette_expanded="0" in Settings.
+    for rel in ("app.py", "ui/page_test_studio.py", "ui/page_settings.py"):
+        src = (REPO_ROOT / rel).read_text(encoding="utf-8")
+        assert 'get_setting("default_palette_expanded", "1")' in src, rel
+    runner_src = (REPO_ROOT / "ui/components/exam_runner.py").read_text(encoding="utf-8")
+    assert "expanded=default_pal_exp" in runner_src
+    assert "to visit" in runner_src  # live per-state counts in the palette header
+
+
 def test_wp38_five_state_palette_transitions():
     qdf = _sample_questions_df()
     qs = new_quiz_state("DAILY_MIXED_CAPSULE", "ALL", qdf, feedback=False, blank_pen=True)
