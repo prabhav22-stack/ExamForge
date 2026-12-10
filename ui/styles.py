@@ -211,62 +211,78 @@ div[data-testid="stMetric"] {
     font-weight: 600 !important;
 }
 
-/* 5-State Question Palette Grid */
+/* Question Palette Grid — modern soft tiles: number-only labels, state by
+   tint/gradient + border style (legend counts sit above the grid), indigo
+   ring for the current question. No symbol suffixes (they clipped unevenly). */
 .st-key-pal_grid [data-testid="stButton"] button {
-    width: 44px !important;
-    min-width: 44px !important;
-    max-width: 100% !important;
-    height: 44px !important;
-    min-height: 44px !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    height: 42px !important;
+    min-height: 42px !important;
     padding: 0 !important;
     font-family: var(--st-code-font, monospace) !important;
-    font-size: 0.82rem !important;
+    font-size: 0.85rem !important;
     font-weight: 600 !important;
-    border-radius: 0.45rem !important;
+    border-radius: 0.65rem !important;
     position: relative !important;
+    transition: transform .12s ease, filter .12s ease !important;
+}
+.st-key-pal_grid [data-testid="stButton"] button:hover {
+    transform: translateY(-1px);
+    filter: brightness(1.12);
 }
 .st-key-pal_grid [data-testid="stButton"] button p {
     font-family: var(--st-code-font, monospace) !important;
-    font-size: 0.82rem !important;
+    font-size: 0.85rem !important;
+    font-weight: 600 !important;
     line-height: 1 !important;
     margin: 0 !important;
 }
 
-/* Palette State 1: NOT_VISITED */
+/* NOT_VISITED: quiet slate glass */
 [class*="st-key-pal_nv_"] button {
-    background: rgba(148, 163, 184, 0.10) !important;
-    border: 1px solid var(--st-border-color, rgba(148, 163, 184, 0.32)) !important;
+    background: rgba(148, 163, 184, 0.08) !important;
+    border: 1px solid rgba(148, 163, 184, 0.20) !important;
     color: var(--st-text-color, inherit) !important;
 }
-/* Palette State 2: UNANSWERED (visited, blank) */
+/* UNANSWERED (visited, blank): soft rose tint */
 [class*="st-key-pal_unans_"] button {
-    background: rgba(239, 68, 68, 0.12) !important;
-    border: 1px solid #EF4444 !important;
-    color: #EF4444 !important;
+    background: rgba(244, 63, 94, 0.13) !important;
+    border: 1px solid rgba(244, 63, 94, 0.55) !important;
+    color: color-mix(in srgb, #f43f5e 55%, var(--st-text-color)) !important;
 }
-/* Palette State 3: ANSWERED */
+/* ANSWERED: emerald gradient, white numeral */
 [class*="st-key-pal_ans_"] button {
-    background: rgba(16, 185, 129, 0.22) !important;
-    border: 1px solid #10B981 !important;
-    color: #10B981 !important;
+    background: linear-gradient(135deg, #10b981, #059669) !important;
+    border: 1px solid rgba(16, 185, 129, 0.35) !important;
+    color: #fff !important;
+    box-shadow: 0 2px 8px rgba(16, 185, 129, 0.25) !important;
 }
-/* Palette State 4: MARKED */
+/* MARKED: violet gradient, white numeral */
 [class*="st-key-pal_mrk_"] button {
-    background: rgba(139, 92, 246, 0.22) !important;
-    border: 1px solid #8B5CF6 !important;
-    color: #8B5CF6 !important;
+    background: linear-gradient(135deg, #8b5cf6, #7c3aed) !important;
+    border: 1px solid rgba(139, 92, 246, 0.35) !important;
+    color: #fff !important;
+    box-shadow: 0 2px 8px rgba(139, 92, 246, 0.25) !important;
 }
-/* Palette State 5: ANSWERED_MARKED (violet + emerald dot) */
+/* ANSWERED_MARKED: violet gradient + emerald corner notch */
 [class*="st-key-pal_ansmrk_"] button {
-    background: rgba(139, 92, 246, 0.24) !important;
-    border: 1px solid #8B5CF6 !important;
-    color: #8B5CF6 !important;
-    box-shadow: inset -4px 4px 0 0 #10B981 !important;
+    background: linear-gradient(135deg, #8b5cf6, #7c3aed) !important;
+    border: 1px solid rgba(139, 92, 246, 0.35) !important;
+    color: #fff !important;
+    box-shadow: inset -5px -5px 0 -1px #10b981, 0 2px 8px rgba(139, 92, 246, 0.25) !important;
+}
+/* SKIPPED: translucent amber tint + dashed border (theme-adaptive text) */
+[class*="st-key-pal_skip_"] button {
+    background: rgba(245, 158, 11, 0.14) !important;
+    border: 1px dashed rgba(245, 158, 11, 0.75) !important;
+    color: color-mix(in srgb, #f59e0b 60%, var(--st-text-color)) !important;
 }
 /* Current Active Tile Ring */
 [class*="st-key-pal_"][class*="_cur_"] button {
     outline: 2px solid var(--st-primary-color, #6366F1) !important;
     outline-offset: 2px !important;
+    z-index: 1;
 }
 
 /* Visible keyboard focus (WCAG 2.4.7) */
@@ -328,15 +344,8 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .ef-timer-chip { font-size: clamp(1rem,1.6vw,1.35rem); font-variant-numeric: tabular-nums; }
 .ef-timer-warn { color: #78350f; background: #fef3c7; }
 .ef-timer-crit { color: #991b1b; background: #fee2e2; }
-/* SKIPPED: amber + dashed border + ⊘ prefix so state is not colour-only
-   (MARKED gets a ◆ prefix below; ANSWERED_MARKED keeps its corner notch). */
-[class*="st-key-pal_skip_"] button { background: #fef3c7; border: 1px dashed #b45309; }
-[class*="st-key-pal_skip_"] button::before { content: "⊘ "; }
-[class*="st-key-pal_mrk_"] button::before { content: "◆ "; }
-.st-key-pal_grid [data-testid="stButton"] button {
-    width: 52px !important; color: var(--st-text-color) !important;
-}
-.st-key-pal_grid [class*="st-key-pal_skip_"] button { color: #78350f !important; }
+/* (Palette state styles now live in the palette block above; tile labels
+   are number-only — state is carried by tint + border style + ring.) */
 @media (min-width: 1280px) {
     .stMainBlockContainer:has(.st-key-study_nav) { padding-left: 15rem; }
     .st-key-study_nav { position: fixed; left: 1.2rem; top: 5rem; width: 12rem !important; }
@@ -445,7 +454,6 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 [class*="st-key-opt_row_"] button p strong:first-child { display:inline-block; background:#818cf825;
     padding:.12rem .48rem; border-radius:7px; margin-right:.45rem; }
 [class*="st-key-opt_row_"] button:disabled p { color:var(--st-text-color); }
-[class*="st-key-pal_mrk_"] button { background:#fbbf2426 !important; border-color:#d97706 !important; }
 @media (prefers-reduced-motion:no-preference) {
     .stMainBlockContainer :is(button,a) { transition:background-color .16s ease,border-color .16s ease,box-shadow .16s ease; }
     .stMainBlockContainer button[kind="primary"]:hover { box-shadow:0 4px 18px #6366f144; }
@@ -486,20 +494,40 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
     .st-key-question_card { padding:.8rem; }
     .st-key-question_card [data-testid="stColumn"]:has([class*="st-key-opt_strike_btn_"]) { max-width:44px; }
 }
-/* Question palette drawer: themed card matching the current workspace
-   (0.95rem radius = baseRadius, secondary-background tint, theme border). */
+/* Question palette drawer: ONE themed card (0.95rem radius = baseRadius).
+   Inner expander/grid borders removed — no nested boxes. Grid height is
+   content-driven, capped + thin-scrolled only on long mocks. */
 .st-key-question_drawer {
     border:1px solid var(--st-border-color,#29354A);
     border-radius:.95rem;
-    padding:.75rem;
+    padding:.85rem .9rem;
     background:color-mix(in srgb,var(--st-secondary-background-color,#121A2B) 55%,var(--st-background-color,#090D16));
 }
-.st-key-question_drawer [data-testid="stExpander"] { border:0; box-shadow:none; }
-.st-key-question_drawer [data-testid="stProgress"] { margin-bottom:.25rem; }
-.st-key-pal_grid { gap:.35rem; }
-.st-key-pal_grid [data-testid="stButton"] button { border-radius:.6rem; }
+.st-key-question_drawer details[data-testid="stExpander"],
+.st-key-question_drawer [data-testid="stExpander"] {
+    border:0 !important; box-shadow:none !important; background:transparent !important;
+}
+.st-key-question_drawer [data-testid="stProgress"] { margin-bottom:.3rem; }
+.st-key-question_drawer [data-testid="stCaptionContainer"] p {
+    font-size:.74rem; line-height:1.45; opacity:.85;
+}
+.st-key-question_drawer [data-testid="stSelectbox"] label p { font-size:.8rem; font-weight:600; }
+.st-key-pal_grid {
+    gap:.4rem;
+    padding:.15rem .1rem .15rem 0;
+    background:transparent; border:0;
+    max-height:min(54vh,560px);
+    overflow-y:auto;
+    scrollbar-width:thin;
+    scrollbar-color:rgba(148,163,184,.35) transparent;
+}
+.st-key-pal_grid::-webkit-scrollbar { width:5px; }
+.st-key-pal_grid::-webkit-scrollbar-track { background:transparent; }
+.st-key-pal_grid::-webkit-scrollbar-thumb { background:rgba(148,163,184,.35); border-radius:99px; }
+.st-key-pal_grid::-webkit-scrollbar-thumb:hover { background:rgba(148,163,184,.55); }
 @media (max-width:767px) {
     .st-key-question_drawer { border-radius:.95rem .95rem 0 0; border-bottom:0; }
+    .st-key-pal_grid { max-height:38vh; }
 }
 </style>
 """

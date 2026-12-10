@@ -43,8 +43,9 @@ def _clean_display_text(s: str) -> str:
     """Conservative cleanup of PDF-extraction artifacts in stems/options.
 
     Only unambiguous artifacts are touched: digit•digit decimals ("12•77"),
-    standalone @ / ± characters, "[ Contd" continuation tags, and intra-word
-    underscore splits ("Nalan_ ya"). Word-level OCR garble is left alone —
+    standalone @ / ± characters, "[ Contd" continuation tags, intra-word
+    underscore splits ("Nalan_ ya"), and collapsed algebra formatting
+    ("x2" -> "x²", "ycm" -> "y cm"). Word-level OCR garble is left alone —
     it cannot be repaired safely without the source page.
     """
     import unicodedata
@@ -57,6 +58,12 @@ def _clean_display_text(s: str) -> str:
     out = re.sub(r"\s*±\s*", " ", out)
     out = re.sub(r"\s*\[\s*Contd.*$", "", out)
     out = re.sub(r"(\w)_\s+(\w)", r"\1\2", out)
+    # Algebra formatting lost in PDF extraction: powers collapse to
+    # "x2"/"y3" and units fuse to variables ("ycm"). Restore only the
+    # unambiguous single-variable cases (x/y/z + 2|3, variable + cm/mm/km)
+    # — bank-wide these match 4 genuine algebra stems and nothing else.
+    out = re.sub(r"\b([xyz])([23])\b", lambda m: m.group(1) + {"2": "²", "3": "³"}[m.group(2)], out)
+    out = re.sub(r"\b([xyz])(cm|mm|km)\b", r"\1 \2", out)
     out = re.sub(r"\s+•\s+", " ", out)
     out = re.sub(r"\s+([:?])", r"\1", out)
     out = re.sub(r"[ \t]{2,}", " ", out).strip()

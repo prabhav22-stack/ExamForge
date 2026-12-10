@@ -123,6 +123,16 @@ def test_garble_scoring_and_sanitize_flags():
     assert out.iloc[0]["option_a"] == "12.77"
 
 
+def test_collapsed_algebra_formatting_restored():
+    # PDF extraction collapses powers ("x2") and fuses units ("ycm");
+    # display cleanup restores only unambiguous single-variable algebra.
+    assert _clean_display_text("If x2 – y2 = 7 and x – y = 1") == "If x² – y² = 7 and x – y = 1"
+    assert _clean_display_text("respectively x cm and ycm will be") == "respectively x cm and y cm will be"
+    assert _clean_display_text("f (x) = x2 – 3x + 2") == "f (x) = x² – 3x + 2"
+    # Chemistry / other letter+digit tokens stay intact.
+    assert _clean_display_text("H2O and CO2 are gases") == "H2O and CO2 are gases"
+
+
 def test_interleaved_column_garble_quarantined():
     # Column-interleaved OCR text carries no classic artifact characters
     # (@, mojibake, bullets) yet is unreadable — token-level signals must

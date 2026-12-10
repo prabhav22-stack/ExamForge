@@ -852,13 +852,15 @@ def render_exam_runner(
             st.progress((answered + skipped) / n_tot, text=f"{answered + skipped} of {n_tot} done")
             with st.expander(f"Questions · {answered} answered · {skipped} skipped", expanded=default_pal_exp):
                 category = st.selectbox("Show", ["All","Blank","Skipped","Marked"],key=f"filter_{sid_sess}")
-                symbols = {"NOT_VISITED":"", "UNANSWERED":"!", "ANSWERED":"✓",
-                           "MARKED":"⚑", "ANSWERED_MARKED":"✓⚑", "SKIPPED":"–"}
                 st.caption(
                     f"✓ {answered} answered · ! {counts['UNANSWERED']} seen blank · "
                     f"⚑ {marked_total} marked · – {skipped} skipped · {counts['NOT_VISITED']} to visit"
                 )
-                with st.container(key="pal_grid",height=320, horizontal=True, gap="small"):
+                # Number-only tiles (state = colour/border/ring, legend above):
+                # suffix symbols made tiles uneven and clipped ("⊘ 7–", "10✓").
+                # Height is capped/scrolled by CSS (.st-key-pal_grid), not a
+                # fixed-height box, so short tests show no empty scroll area.
+                with st.container(key="pal_grid", border=False, horizontal=True, gap="small"):
                     for qi, item in enumerate(qs):
                         item_id = str(item["question_id"])
                         state = resolve_palette_state(item_id,qstate)
@@ -869,10 +871,9 @@ def render_exam_runner(
                             continue
                         if category == "Marked" and not marked:
                             continue
-                        symbol = symbols[state] + ("⚑" if marked and state == "SKIPPED" else "")
                         current = "_cur" if qi == idx else ""
                         with st.container(key=f"pal_{PALETTE_CODE_MAP[state]}{current}_{sid_sess}_{qi}",width=52):
-                            if st.button(f"{qi+1}{symbol}", key=f"dot_{sid_sess}_{qi}",
+                            if st.button(f"{qi+1}", key=f"dot_{sid_sess}_{qi}",
                                          help=f"Question {qi+1} · {state.replace('_',' ').title()}",width="stretch"):
                                 _flush_time()
                                 qstate["q_idx"] = qi

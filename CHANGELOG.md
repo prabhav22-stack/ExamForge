@@ -4,6 +4,14 @@ All notable modifications to the repository are recorded here chronologically.
 
 ---
 
+## [UI Revamp] — 2026-12-10 — Modern Question Palette & Algebra Formatting
+
+### Changed
+- **Question palette redesign**: number-only tiles (state via colour/border/ring — removed symbol suffixes that clipped unevenly), soft translucent tints with emerald/violet gradient answered/marked tiles, translucent dashed-amber skipped tile (replacing the solid cream block), rose-tint seen-blank, indigo current ring, hover lift. Nested expander/grid borders removed (single drawer card), fixed 320px scroll box replaced by content height capped at `min(54vh, 560px)` with a thin styled scrollbar, compact legend/selectbox text.
+- **Algebra display formatting** (`_clean_display_text`): collapsed powers restored (`x2` → `x²`, `y3` → `y³` — 4 genuine algebra stems bank-wide) and fused variable-units spaced (`ycm` → `y cm`); chemistry tokens (H2O, CO2) untouched.
+
+---
+
 ## [UI Revamp] — 2026-12-10 — Interleaved-Column Garble Quarantine
 
 ### Fixed

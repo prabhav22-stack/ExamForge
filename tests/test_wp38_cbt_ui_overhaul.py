@@ -177,6 +177,18 @@ def test_question_palette_expanded_by_default():
     assert "to visit" in runner_src  # live per-state counts in the palette header
 
 
+def test_palette_tiles_number_only_and_modern_styles():
+    runner_src = (REPO_ROOT / "ui/components/exam_runner.py").read_text(encoding="utf-8")
+    # Tiles carry the question number only; state is colour/border/ring.
+    assert 'st.button(f"{qi+1}"' in runner_src
+    assert "{qi+1}{symbol}" not in runner_src
+    assert 'key="pal_grid", border=False' in runner_src
+    styles = (REPO_ROOT / "ui/styles.py").read_text(encoding="utf-8")
+    assert "linear-gradient(135deg, #10b981" in styles  # answered gradient
+    assert "st-key-pal_skip_\"] button::before" not in styles  # no stray prefix glyphs
+    assert "scrollbar-width:thin" in styles
+
+
 def test_wp38_five_state_palette_transitions():
     qdf = _sample_questions_df()
     qs = new_quiz_state("DAILY_MIXED_CAPSULE", "ALL", qdf, feedback=False, blank_pen=True)
