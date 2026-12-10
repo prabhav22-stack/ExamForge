@@ -352,6 +352,34 @@ def test_postgres_backend_roundtrip_and_seed(tmp_path: Path, monkeypatch):
     assert not local_store.is_postgres
 
 
+def test_postgres_failure_falls_back_with_sanitised_reason(tmp_path: Path, monkeypatch):
+    import core.practice.attempt_store as _store_mod
+
+    class _FakeGH:
+        def __init__(self, repo=None, token=None, branch=None, **kw):
+            self.repo, self.branch = repo, branch
+
+        def load_ledger(self):
+            from core.practice.github_store import empty_ledger_doc
+
+            return empty_ledger_doc(), "sha0"
+
+        def save_ledger(self, ledger, sha=None, message=""):
+            return "shaX"
+
+    def _boom(url):
+        raise RuntimeError("could not connect postgresql://user:secretpw@pooler.example/db")
+
+    monkeypatch.setattr(_store_mod, "GitHubLedgerClient", _FakeGH)
+    monkeypatch.setattr(_store_mod, "_pg_connect", _boom)
+    store = AttemptStore(json_path=tmp_path / "fb.json", github_token="tok", github_repo="o/r",
+                         database_url="postgresql://user:secretpw@pooler.example/db")
+    assert store.is_postgres is False
+    assert store.is_github is True  # fell back, app still works
+    assert store._pg_error and "RuntimeError" in store._pg_error
+    assert "secretpw" not in store._pg_error  # password sanitised
+
+
 def test_wp38_five_state_palette_transitions():
     qdf = _sample_questions_df()
     qs = new_quiz_state("DAILY_MIXED_CAPSULE", "ALL", qdf, feedback=False, blank_pen=True)

@@ -13,6 +13,7 @@ import copy
 import hashlib
 import json
 import os
+import re
 import threading
 import uuid
 from datetime import datetime, timezone
@@ -207,12 +208,16 @@ class AttemptStore:
         self._dirty = False
         self._commit_lock = threading.Lock()
         self._flush_thread: Optional[threading.Thread] = None
+        self._pg_error: Optional[str] = None
         try:
             self.reload()
-        except Exception:
+        except Exception as exc:
             if not self.is_postgres:
                 raise
-            # DB unreachable/misconfigured: fall back so the app never breaks.
+            # DB unreachable/misconfigured: fall back so the app never breaks,
+            # but record a sanitised reason for the Settings diagnostic.
+            _msg = re.sub(r"://[^/@:]+:[^/@]+@", "://***:***@", str(exc))
+            self._pg_error = f"{type(exc).__name__}: {_msg[:240]}"
             self.is_postgres = False
             self._pg_url = None
             self.is_github = self.github_client is not None

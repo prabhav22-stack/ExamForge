@@ -41,10 +41,18 @@ def render_settings_page(
     with row1_l:
         with st.container(border=True):
             st.markdown("##### Storage & GitHub Sync")
-            if store.is_github and store.github_client is not None:
+            if getattr(store, "is_postgres", False):
+                st.success(f"Active Backend: **Postgres** (`DATABASE_URL` configured · ledger v{getattr(store, '_pg_version', '?')})")
+            elif store.is_github and store.github_client is not None:
                 st.success(f"Active Backend: **GitHub Private Branch** (`{store.github_client.repo}@{store.github_client.branch}`)")
             else:
                 st.info("Active Backend: **Saved on this device** (local ledger file)")
+            if getattr(store, "_pg_error", None):
+                st.warning(
+                    "Postgres was configured but unavailable — fell back as shown above. "
+                    f"Details: `{store._pg_error}`. Check the DATABASE_URL secret "
+                    "(session-pooler string, real password filled in), then reboot the app."
+                )
 
             last_ts = store.get_setting("last_sync_at", "")
             if not last_ts and not sessions_df.empty and sessions_df["completed_at"].notna().any():
