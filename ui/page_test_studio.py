@@ -258,10 +258,28 @@ def render_test_studio(
         return
     if kind == "Current affairs":
         scope = st.radio("Question source",["72nd Updated","Bihar CA","69th-71st"],horizontal=True)
-        units = st.multiselect("Topics",CA_ARCHETYPE_UNITS,format_func=unit_label)
-        filters = {"ca_recency":"All Cycles" if scope=="Bihar CA" else scope,
-                   "ca_scope":"Bihar" if scope=="Bihar CA" else "All CA","ca_units":units}
+        base_filters = {"ca_recency":"All Cycles" if scope=="Bihar CA" else scope,
+                        "ca_scope":"Bihar" if scope=="Bihar CA" else "All CA"}
+        # Only offer topics that actually exist in this source. (72nd Updated
+        # currently has just 3 questions in 2 units; offering all 10 topics
+        # let users build an empty combination and a dead Start button.)
+        pool = select_questions(bank_df,attempts_df,mode="CA_PATTERN_LAB",filters=base_filters,
+                                n_questions=len(bank_df))
+        pool_units = set(pool["unit_id"].astype(str)) if not pool.empty else set()
+        avail_units = [u for u in CA_ARCHETYPE_UNITS if u in pool_units]
+        if avail_units:
+            units = st.multiselect("Topics",avail_units,format_func=unit_label)
+        else:
+            units = []
+            st.caption("No questions available in this source yet.")
+        filters = {**base_filters, "ca_units": units}
         n = len(select_questions(bank_df,attempts_df,mode="CA_PATTERN_LAB",filters=filters,n_questions=15))
+        if n == 0 and avail_units:
+            st.caption(
+                "No questions match this combination — clear Topics or choose another source. "
+                f"“{scope}” currently has {len(pool)} question(s) across "
+                f"{len(avail_units)} topic(s): " + ", ".join(unit_label(u, briefs) for u in avail_units) + "."
+            )
         st.caption("Review mode · Excluded from timed performance")
         if st.button(f"Start current affairs · {n} questions",type="primary",disabled=not n):
             launch("CA_PATTERN_LAB",n,filters)

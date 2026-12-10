@@ -380,6 +380,47 @@ def test_postgres_failure_falls_back_with_sanitised_reason(tmp_path: Path, monke
     assert "secretpw" not in store._pg_error  # password sanitised
 
 
+def test_ca_topics_only_offer_units_present_in_source(tmp_path: Path, monkeypatch):
+    # Regression: Practice -> Current affairs -> "72nd Updated" + a topic
+    # with no matching questions produced a dead "0 questions" Start button
+    # with no explanation. Topics must be limited to units in the source pool.
+    monkeypatch.setenv("EXAMFORGE_PERSONAL_DIR", str(tmp_path / "personal"))
+    from streamlit.testing.v1 import AppTest
+
+    # AppTest cannot switch to callable st.Page pages by url_path, so render
+    # the Practice page directly in a minimal harness script.
+    harness = tmp_path / "practice_harness.py"
+    harness.write_text(
+        "import sys\n"
+        f"sys.path.insert(0, {str(REPO_ROOT)!r})\n"
+        "from pathlib import Path\n"
+        "import app as _app\n"
+        "from core.practice.attempt_store import AttemptStore\n"
+        "from ui.page_test_studio import render_test_studio\n"
+        "_payload = _app.build_studio_payloads(_app.ROOT)\n"
+        "_store = _payload['store'] or AttemptStore(json_path=Path('harness_ledger.json'), github_token='', github_repo='', database_url='')\n"
+        "render_test_studio(_payload['bank_df'], _store, _payload['master'], Path('mock_logs.csv'), practice=True)\n",
+        encoding="utf-8",
+    )
+    at = AppTest.from_file(str(harness), default_timeout=90).run()
+    assert len(at.exception) == 0, f"practice harness raised: {at.exception}"
+    seg = [s for s in at.segmented_control if "Current affairs" in (s.options or [])]
+    assert seg, "Current affairs session option not found"
+    seg[0].set_value("Current affairs").run()
+    assert len(at.exception) == 0, f"CA practice raised: {at.exception}"
+
+    topics = [m for m in at.multiselect if m.label == "Topics"]
+    assert topics, "Topics multiselect not found"
+    offered = [str(o) for o in (topics[0].options or [])]  # AppTest exposes formatted labels
+    # 72nd Updated pool is tiny (Awards/Sports + Summits/International only);
+    # Sci Space Defence must NOT be offered for it (that combo yielded 0).
+    assert not any("Sci" in o and "Space" in o for o in offered)
+    assert any("Awards" in o for o in offered) and any("Summits" in o for o in offered)
+
+    start = [b for b in at.button if "Start current affairs" in (b.label or "")]
+    assert start and not start[0].disabled and "0 questions" not in start[0].label
+
+
 def test_wp38_five_state_palette_transitions():
     qdf = _sample_questions_df()
     qs = new_quiz_state("DAILY_MIXED_CAPSULE", "ALL", qdf, feedback=False, blank_pen=True)

@@ -4,6 +4,13 @@ All notable modifications to the repository are recorded here chronologically.
 
 ---
 
+## [UI Revamp] — 2026-12-10 — CA Topics Limited to Source Pool
+
+### Fixed
+- Practice → Current affairs offered all 10 CA topics for every source, so e.g. “72nd Updated” (3 questions in Awards/Sports + Summits/International only) + “Sci Space Defence” produced a dead disabled “0 questions” Start button with no explanation. Topics now list only units present in the selected source pool, with an explanatory caption when a combination is empty.
+
+---
+
 ## [UI Revamp] — 2026-12-10 — Postgres Ledger Backend (Supabase/Neon)
 
 ### Added
