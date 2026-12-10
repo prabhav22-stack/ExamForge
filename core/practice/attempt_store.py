@@ -239,9 +239,9 @@ class AttemptStore:
                 "struck_options": [str(x) for x in (r.get("struck_options") or [])],
             })
 
-            if out_str in {"WRONG", "BLANK_PENALTY"} or qid in vault_map:
+            if out_str in {"WRONG", "BLANK_PENALTY"} or qid in vault_map or r.get("recall"):
                 prev_v = vault_map.get(qid, {"review_stage": 0, "bookmarked": False, "personal_note": "", "error_tag": "NONE"})
-                new_stage, next_dt = update_spaced_review(prev_v, out_str, today=today_str)
+                new_stage, next_dt = update_spaced_review(prev_v, out_str, today=today_str, recall=r.get("recall", ""))
                 err_t = str(r.get("error_tag", "NONE"))
                 if err_t == "NONE":
                     err_t = str(prev_v.get("error_tag", "NONE"))

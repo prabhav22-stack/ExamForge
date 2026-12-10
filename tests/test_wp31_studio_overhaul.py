@@ -181,7 +181,10 @@ def test_wp31_analytics_pacing_and_streak():
     assert sc["streak_days"] == 2
 
 
-def test_wp31_headless_4page_studio_and_apptest():
+def test_wp31_headless_4page_studio_and_apptest(tmp_path, monkeypatch):
+    # Isolated tmp ledger: AppTest must never read/pollute the real ledger
+    # (a leftover draft from another AppTest hides launch buttons).
+    monkeypatch.setenv("EXAMFORGE_PERSONAL_DIR", str(tmp_path / "personal"))
     from streamlit.testing.v1 import AppTest
     import ui.page_ledger
     import ui.page_mistake_vault

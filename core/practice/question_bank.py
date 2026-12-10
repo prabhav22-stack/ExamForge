@@ -699,8 +699,18 @@ def load_question_bank(
     )
 
 
-def load_practice_bundle(root_dir: Path) -> Dict[str, Any]:
-    """Headless-safe loader for 4-page practice studio and dual-backend AttemptStore."""
+def load_practice_bundle(
+    root_dir: Path,
+    ledger_path: Optional[Path] = None,
+    mock_logs_path: Optional[Path] = None,
+    local_only: bool = False,
+) -> Dict[str, Any]:
+    """Headless-safe loader for the practice studio and dual-backend AttemptStore.
+
+    ``ledger_path``/``mock_logs_path`` default to ``data/personal/``; preview
+    mode passes an isolated path under ``scratch/preview/`` (``local_only``
+    disables GitHub sync so a preview can never touch the real ledger).
+    """
     from core.practice.attempt_store import AttemptStore
 
     proc = root_dir / "data" / "processed"
@@ -708,12 +718,16 @@ def load_practice_bundle(root_dir: Path) -> Dict[str, Any]:
     edu_p = proc / "eduteria_pyq_reference.parquet"
     master_p = proc / "72ND_BPSC_FORECAST_MASTER.json"
     wl_p = root_dir / "outputs" / "72nd_distractor_watchlist.csv"
-    ledger_p = root_dir / "data" / "personal" / "pyq_ledger.json"
+    ledger_p = ledger_path or (root_dir / "data" / "personal" / "pyq_ledger.json")
+    mock_logs_p = mock_logs_path or (root_dir / "data" / "personal" / "mock_logs.csv")
 
     if not corpus_p.exists():
         return {"ready": False, "bank_df": pd.DataFrame(), "sessions_df": pd.DataFrame(), "attempts_df": pd.DataFrame(), "vault_df": pd.DataFrame()}
 
-    store = AttemptStore(json_path=ledger_p)
+    if local_only:
+        store = AttemptStore(json_path=ledger_p, github_token="", github_repo="")
+    else:
+        store = AttemptStore(json_path=ledger_p)
     overrides = store.get_classification_overrides()
     bank_df = load_unified_question_bank(
         corpus_p,
@@ -736,5 +750,5 @@ def load_practice_bundle(root_dir: Path) -> Dict[str, Any]:
         "vault_df": vault_df,
         "store": store,
         "ledger_path": ledger_p,
-        "mock_logs_path": root_dir / "data" / "personal" / "mock_logs.csv",
+        "mock_logs_path": mock_logs_p,
     }

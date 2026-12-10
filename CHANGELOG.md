@@ -4,6 +4,29 @@ All notable modifications to the repository are recorded here chronologically.
 
 ---
 
+## [UI Revamp] — 2026-12-10 — 6-Page Study Workspace, Playable-Bank Filter & Recall Ratings
+
+### Added
+- **Six-page IA**: Test Studio → Today, Diagnostics & Ledger → Performance, Mistake Vault → Revision, Syllabus & Booklet Pages → Syllabus, plus a new **Practice** page (Learn / Timed / Mock / Current affairs). Native nav hidden; custom `study_nav` with due-count badge, quick-access jumps, collapsible compact rail, and Syllabus/Settings under a single **More** popover (no duplicated links).
+- **`ui/components/progress.py`**: Ledger-derived goal ring, 12-week activity calendar (accessible `role="img"` summary), accuracy/subject/pace trends, and a Performance insights explorer (Accuracy, Subjects, Pace, Mistakes, Penalties, Coverage, Mocks). No synthetic attempts.
+- **`ui/components/solution.py`**: Shared checked-answer presentation (preview/full explanation, distractor and key-takeaway expanders, validated http(s) source link, booklet caption with `EXTERNAL_PREP` normalised); `preview_explanation` now lives here and is re-exported by `exam_runner` (no circular import).
+- **`core/practice/analytics.py::playable_questions()`**: Only complete questions enter a test — requires stem + options A–D, a valid A–D key (or `E` with a substantive option E), and excludes `garble_quarantined` rows (real bank: 1679 → 1635). Applied in both the runtime bank load and `build_studio_payloads`.
+- **Reconstructed Mock** (`RECONSTRUCTED_MOCK`): stem-deduped, mixed-year 150-question sample excluding pre‑66 and `_CA_` cycles; reported **separately** from past-paper scores everywhere (Today average/best, Performance “Last 5”, Mocks insight) — never blended into past-paper averages.
+- **Recall ratings** (Again/Hard/Good/Easy) after correct redrill answers, driving `update_spaced_review`; `WEAK_UNIT_SNIPER`/feedback drills deliberately excluded from the timed “mixed” daily-progress count (documented in code).
+- **Preview mode**: `--preview` / `EXAMFORGE_PREVIEW=1` / `Preview-ExamForge.cmd` (prefers `.venv\Scripts\python.exe`) runs against an isolated, gitignored ledger in `scratch/preview/` with GitHub sync disabled; `load_practice_bundle` gained `ledger_path`/`mock_logs_path`/`local_only` so headless payloads respect it too.
+- Distinct `SKIPPED` palette state (dashed amber + `⊘` prefix; `◆` prefix for MARKED) so state is not colour-only.
+
+### Changed
+- Performance separates first-attempt / revision / timed accuracy; Revision adds overdue/repeated/high-confidence-miss filters, sorting and paging; Syllabus reliability labels are plain English with per-unit Practise handoffs; Settings gains display name (HTML/markdown-escaped in the Today greeting) and a keyboard-shortcuts toggle; palette default collapsed.
+- Paused/review screens replace dialogs in the exam runner; autosave and mock-log sync failures surface as warnings instead of crashing. Theme: indigo `#6366F1`, font 16, radius 0.95rem.
+- `streamlit` pinned to `>=1.67.0,<1.68.0` (new APIs: `width="stretch"`, hidden navigation, `st.html`); classification-override bank caching uses a frozen JSON cache key.
+
+### Fixed
+- Removed temporary `?ui_check=1` module-reload preview hack and hardcoded scratch test paths from `app.py`.
+- Today/Performance tolerate cold or partial master dicts (`target_exam`, unit briefs) instead of raising `KeyError`; `daily_counts` tolerates attempts frames without `created_at`.
+
+---
+
 ## [WP39] — 2026-12-09 — Curated Practice Bank Independent Verification Audit
 
 ### Added

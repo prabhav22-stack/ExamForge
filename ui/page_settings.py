@@ -27,7 +27,7 @@ def render_settings_page(
     store: AttemptStore,
     mock_logs_path: Path,
 ) -> None:
-    st.subheader("Settings & Ledger Sync")
+    st.title("Settings")
 
     attempts_df = store.load_attempts_df()
     vault_df = store.load_vault_df()
@@ -102,7 +102,7 @@ def render_settings_page(
             st.markdown("##### Exam Runner Defaults")
             pref_unseen = store.get_setting("default_unseen_first", "1") == "1"
             pref_blank = store.get_setting("default_blank_penalty", "0") == "1"
-            pref_pal = store.get_setting("default_palette_expanded", "1") == "1"
+            pref_pal = store.get_setting("default_palette_expanded", "0") == "1"
 
             new_unseen = st.toggle("Default: Unseen Questions First", value=pref_unseen)
             new_blank = st.toggle("Default: Enforce Blank -1/3 Penalty", value=pref_blank)
@@ -136,14 +136,12 @@ def render_settings_page(
     # 4. Appearance Guide & AI Coach (Gemini) Settings
     with row2_r:
         with st.container(border=True):
-            st.markdown("##### Appearance Guide (Dual Theme)")
-            st.write(
-                "ExamForge ships with two WCAG-AA native themes configured in `.streamlit/config.toml`: "
-                "**Night Study** (Dark Slate, default) and **Exam Paper** (Light Paper)."
-            )
-            st.caption(
-                "To switch themes live: click the top-right **⋮ Menu -> Settings -> Choose app theme -> Light / Dark**."
-            )
+            st.markdown("##### Profile & appearance")
+            name = st.text_input("Display name", value=store.get_setting("display_name", ""), max_chars=36)
+            if st.button("Save profile"):
+                store.set_setting("display_name", name.strip())
+                st.success("Profile saved")
+            st.caption("Use the top-right menu → Settings → Theme to switch between light and dark.")
 
         with st.container(border=True):
             st.markdown("##### Reading & Exam Comfort")
@@ -169,9 +167,12 @@ def render_settings_page(
             )
             if _new_lang and _new_lang != _cur_lang:
                 store.set_setting("stem_language", _new_lang)
+            shortcuts = store.get_setting("shortcuts", "1") == "1"
+            if st.toggle("Keyboard shortcuts", value=shortcuts) != shortcuts:
+                store.set_setting("shortcuts", "0" if shortcuts else "1")
             _cur_focus = store.get_setting("focus_mode", "0") == "1"
             _new_focus = st.toggle(
-                "Focus mode during tests (hide labels/badges)", value=_cur_focus,
+                "Focus mode · hide confidence controls and badges", value=_cur_focus,
                 help="Declutters the exam screen so only the question and options compete for attention.",
             )
             if _new_focus != _cur_focus:

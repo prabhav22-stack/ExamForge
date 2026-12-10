@@ -104,7 +104,10 @@ def compute_today_split_progress(
 
     modes = att_today["session_id"].astype(str).map(lambda sid: mode_map.get(sid, "").upper())
     same_day_done = int((modes == "SAME_DAY_TWO_SUBJECT").sum())
-    mixed_done = int((modes.isin(["DAILY_MIXED_CAPSULE", "FULL_150_MOCK", "FULL_MOCK", "WEAK_UNIT_SNIPER"])).sum())
+    # Only timed/mixed work counts toward the evening-capsule goal. Feedback
+    # drills (WEAK_UNIT_SNIPER, DAILY_SUBJECT_DRILL, targeted handoffs) are
+    # deliberately excluded — they still count in total_done via len(att_today).
+    mixed_done = int((modes.isin(["DAILY_MIXED_CAPSULE", "FULL_150_MOCK", "FULL_MOCK", "RECONSTRUCTED_MOCK"])).sum())
     ca_lab_done = int((modes == "CA_PATTERN_LAB").sum())
 
     return {
@@ -176,6 +179,7 @@ def update_spaced_review(
     vault_row: Dict[str, Any],
     outcome: str,
     today: Optional[str] = None,
+    recall: str = "",
 ) -> Tuple[int, str]:
     """
     Spaced repetition schedule:
@@ -190,6 +194,12 @@ def update_spaced_review(
     if out in {"WRONG", "BLANK_PENALTY"}:
         return (0, (d_today + timedelta(days=1)).isoformat())
     if out == "CORRECT":
+        if recall == "Again":
+            return 0, (d_today + timedelta(days=1)).isoformat()
+        if recall == "Hard":
+            return min(cur_stage, 2), (d_today + timedelta(days=2)).isoformat()
+        if recall == "Easy" and cur_stage < 2:
+            return cur_stage + 1, (d_today + timedelta(days=(5, 10)[cur_stage])).isoformat()
         if cur_stage <= 0:
             return (1, (d_today + timedelta(days=3)).isoformat())
         if cur_stage == 1:
@@ -403,6 +413,21 @@ def compute_pacing_radar(attempts_df: pd.DataFrame) -> Dict[str, Any]:
     }
 
 
+def playable_questions(bank: pd.DataFrame) -> pd.DataFrame:
+    """Preserve the source bank for audit. Only complete choices enter a test."""
+    if bank.empty:
+        return bank
+    required = ["stem_en", "option_a", "option_b", "option_c", "option_d"]
+    usable = bank[required].fillna("").astype(str).apply(lambda col: col.str.strip().ne("")).all(axis=1)
+    key = bank["correct_option"].fillna("").str.strip().str.upper()
+    fifth = bank["option_e"].fillna("").str.strip()
+    real_e = fifth.ne("") & ~fifth.str.lower().str.startswith(("skip", "unattempted"))
+    usable &= key.isin(list("ABCD")) | (key.eq("E") & real_e)
+    if "garble_quarantined" in bank:
+        usable &= ~bank["garble_quarantined"].fillna(False).astype(bool)
+    return bank.loc[usable].reset_index(drop=True)
+
+
 def select_questions(
     bank_df: pd.DataFrame,
     attempts_df: pd.DataFrame,
@@ -422,6 +447,12 @@ def select_questions(
     rng = np.random.default_rng(seed)
     today_str = today[:10] if today else date.today().isoformat()
     solved_qids = set(attempts_df["question_id"].astype(str).tolist()) if not attempts_df.empty else set()
+
+    if m == "RECONSTRUCTED_MOCK":
+        pool = bank_df[~bank_df["is_pre_66th"].astype(bool)].copy()
+        pool = pool[~pool["exam_cycle"].astype(str).str.contains("_CA_")]
+        pool = pool.drop_duplicates("stem_en")
+        return pool.sample(n=min(150, len(pool)), random_state=seed).reset_index(drop=True)
 
     if m in {"FULL_150_MOCK", "FULL_MOCK"}:
         cyc = str(flt.get("exam_cycle") or "71st")
@@ -556,6 +587,13 @@ def select_questions(
         sub["_ord"] = sub["question_id"].astype(str).map(ord_map)
         return sub.sort_values("_ord").drop(columns=["_ord"]).reset_index(drop=True)
 
+    if m == "MISTAKE_REDRILL" and flt.get("due_only"):
+        if vault_df is None or vault_df.empty:
+            return bank_df.iloc[:0]
+        due = vault_df[(vault_df["review_stage"] < 3) & (vault_df["next_review_date"].fillna("") <= today_str)]
+        ids = due.sort_values("next_review_date")["question_id"]
+        return bank_df.set_index("question_id").reindex(ids).dropna(subset=["stem_en"]).head(n_questions).reset_index()
+
     if m == "MISTAKE_REDRILL":
         due_qids: List[str] = []
         if vault_df is not None and not vault_df.empty:
@@ -673,7 +711,11 @@ def select_ca_pattern_questions(
     else:
         sub["_is_72_cp"] = 0
 
-    if "recent" in str(recency).lower():
+    if recency == "72nd Updated":
+        sub = sub[sub["_is_72_cp"].eq(1)]
+    elif recency == "69th-71st":
+        sub = sub[sub["_cyc_num"].between(69, 71) & sub["_is_72_cp"].eq(0)]
+    elif "recent" in str(recency).lower():
         recent_sub = sub[((sub["_cyc_num"] >= 69) & (~sub["is_pre_66th"].astype(bool))) | (sub["_is_72_cp"] == 1)]
         if not recent_sub.empty:
             sub = recent_sub

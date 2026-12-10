@@ -2,7 +2,7 @@
 ui/page_syllabus_ref.py
 WP38.5 Page 4: Searchable Subject Accordion, Reliability Pills
 (INFORMATIVE-ROBUST / PRIOR-DRIVEN / FRAGILE), WP22 Booklet Page Badges,
-Booklet Blind Spots & Distractor Watchlist.
+Missing from booklets & Common confusing options.
 """
 
 from __future__ import annotations
@@ -29,8 +29,9 @@ def render_syllabus_ref_page(
     attempts_df: pd.DataFrame,
     master: Dict[str, Any],
     root_dir: Path,
+    practice_page=None,
 ) -> None:
-    st.subheader("Syllabus & Booklet Pages")
+    st.title("Syllabus")
     r3_path = root_dir / "data" / "processed" / "round3_audit_report.json"
     r3 = json.loads(r3_path.read_text(encoding="utf-8")) if r3_path.exists() else {}
     r3_u_map = {u["unit_id"]: u for u in r3.get("p3_unit_classifications", [])}
@@ -43,7 +44,7 @@ def render_syllabus_ref_page(
     for u in sorted(master["unit_forecast"]["units"], key=lambda x: -float(x["expected_q_reconciled"])):
         units_by_subj.setdefault(str(u["subject_id"]), []).append(u)
 
-    t_syl, t_bs, t_dw = st.tabs(["Canonical Syllabus & Pages", "Booklet Blind Spots", "Distractor Watchlist"])
+    t_syl, t_bs, t_dw = st.tabs(["Subjects", "Missing from booklets", "Common confusing options"])
 
     with t_syl:
         q_syl = st.text_input("Search Subject, Unit, or Booklet Citation", key="wp38_syl_search", placeholder="e.g. Modern, Gandhian, UDAAN, FRAGILE...")
@@ -60,10 +61,10 @@ def render_syllabus_ref_page(
                 "pi_80": f"[{s['q10']:.0f}, {s['q90']:.0f}]",
                 "pyqs_cleared": f"{sc['cleared']}/{sc['total']} ({sc['pct']:.1f}%)",
             })
-        with st.expander("8 Canonical Subjects Summary (Sum = 150 Qs)", expanded=False):
+        with st.expander("Subject coverage", expanded=False):
             st.dataframe(pd.DataFrame(subj_rows), width="stretch", hide_index=True)
 
-        st.markdown("##### Subject & Unit Intelligence Accordion (43 Units)")
+        st.markdown("##### Choose a unit")
         for s in sorted(master["subject_forecast"]["subjects"], key=lambda x: -float(x["expected_count"])):
             sid = str(s["subject_id"])
             sc = subj_cov.get(sid, {"cleared": 0, "total": 0, "pct": 0.0})
@@ -74,7 +75,7 @@ def render_syllabus_ref_page(
                 uid = str(u["unit_id"])
                 br = brief_map.get(uid, {})
                 uname = str(br.get("unit_name", uid))
-                refs = "; ".join(r["citation"] for r in br.get("booklet_refs", []) if r.get("citation")) or "EXTERNAL_PREP"
+                refs = "; ".join(r["citation"] for r in br.get("booklet_refs", []) if r.get("citation")) or "Additional reading required"
                 rel = str(r3_u_map.get(uid, {}).get("reliability_class", "N/A"))
                 blob = f"{sid} {s['subject_name']} {uid} {uname} {refs} {rel}".lower()
                 if not q_low or q_low in blob:
@@ -83,26 +84,30 @@ def render_syllabus_ref_page(
             if not matched_units:
                 continue
 
-            hdr = (
-                f"{s['subject_name']} (`{sid}`) — Exp: {float(s['expected_count']):.2f} Qs "
-                f"[{s['q10']:.0f}–{s['q90']:.0f}] · Cleared: {sc['cleared']}/{sc['total']} ({sc['pct']:.1f}%)"
-            )
+            answered = attempts_df[attempts_df.subject_id.eq(sid) & attempts_df.outcome.isin(["CORRECT","WRONG"])]
+            accuracy = f"{answered.outcome.eq('CORRECT').mean():.0%}" if len(answered) else "—"
+            hdr = (f"{s['subject_name']} · ~{s['expected_count']:.0f} questions · "
+                   f"{sc['pct']:.0f}% covered · {accuracy} accuracy")
             with st.expander(hdr, expanded=bool(q_low)):
                 for u, uname, refs, r3u in matched_units:
                     uid = str(u["unit_id"])
                     rel = str(r3u.get("reliability_class", "N/A"))
                     rel_cls = REL_CLASS_BADGE.get(rel, "")
                     ci_txt = str(r3u.get("boot_80_ci", "-"))
-                    _rel_lbl = {"INFORMATIVE-ROBUST": "Robust evidence", "PRIOR-DRIVEN": "Prior-driven", "FRAGILE": "Fragile evidence"}.get(rel, rel)
-                    st.html(
-                        "<div class='ef-badge-row' style='margin-bottom:0.35rem'>"
-                        f"<span class='ef-badge ef-badge-accent'>{html.escape(uname)}</span>"
-                        f"<span class='ef-badge'>~{float(u['expected_q_reconciled']):.1f} questions expected</span>"
-                        f"<span class='ef-badge {rel_cls}' title='How much to trust the weightage estimate'>{html.escape(_rel_lbl)}</span>"
-                        f"<span class='ef-badge ef-mono' title='80% confidence interval'>80% range {html.escape(ci_txt)}</span>"
-                        f"<span class='ef-badge'>Booklet: {html.escape(refs)}</span>"
-                        "</div>"
-                    )
+                    _rel_lbl = {"INFORMATIVE-ROBUST": "Stronger historical evidence", "PRIOR-DRIVEN": "Limited historical evidence", "FRAGILE": "Uncertain estimate"}.get(rel, rel)
+                    pool = bank_df[bank_df.unit_id.eq(uid)]
+                    seen = set(attempts_df.question_id)
+                    pool = pool.sort_values("question_id",key=lambda ids: ids.isin(seen),kind="stable")
+                    left,right = st.columns([3,1])
+                    left.write(f"**{uname}**")
+                    left.caption(f"~{u['expected_q_reconciled']:.1f} questions · {_rel_lbl} · 80% range {ci_txt}")
+                    left.write(refs)
+                    right.caption(f"{pool.question_id.isin(seen).sum()} / {len(pool)} seen")
+                    if right.button("Practise",key=f"syllabus_{uid}",disabled=pool.empty or practice_page is None):
+                        st.session_state["wp42_drill_ids"] = pool.question_id.head(10).tolist()
+                        st.session_state["wp42_drill_label"] = uname
+                        st.switch_page(practice_page)
+                    st.divider()
 
     with t_bs:
         bs_p = root_dir / "data" / "processed" / "booklet_blind_spots.csv"
@@ -120,7 +125,7 @@ def render_syllabus_ref_page(
         dw_p = root_dir / "outputs" / "72nd_distractor_watchlist.csv"
         if dw_p.exists():
             dw_df = pd.read_csv(dw_p)
-            q_dw = st.text_input("Filter Distractor Watchlist", key="dw_search")
+            q_dw = st.text_input("Filter Common confusing options", key="dw_search")
             if q_dw.strip():
                 dw_df = dw_df[dw_df.astype(str).apply(lambda r: q_dw.strip().lower() in " ".join(r).lower(), axis=1)]
             st.caption(f"Showing {min(len(dw_df), 150)} of {len(dw_df)} watchlist questions — filter above to narrow down.")

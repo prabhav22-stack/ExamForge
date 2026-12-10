@@ -129,7 +129,8 @@ def test_wp33_ca_pattern_lab_and_ledger_hygiene(tmp_path: Path):
     assert split["total_done"] == 5
 
 
-def test_wp33_backward_compatible_old_ledger_and_apptest(tmp_path: Path):
+def test_wp33_backward_compatible_old_ledger_and_apptest(tmp_path: Path, monkeypatch):
+    monkeypatch.setenv("EXAMFORGE_PERSONAL_DIR", str(tmp_path / "personal"))
     from streamlit.testing.v1 import AppTest
 
     old_ledger = tmp_path / "old_ledger.json"

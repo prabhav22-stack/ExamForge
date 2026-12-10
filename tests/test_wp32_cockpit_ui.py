@@ -72,7 +72,8 @@ def test_wp32_daily_mixed_capsule_distribution():
     assert len(subj_counts) >= 5
 
 
-def test_wp32_headless_cockpit_and_quick_launch():
+def test_wp32_headless_cockpit_and_quick_launch(tmp_path, monkeypatch):
+    monkeypatch.setenv("EXAMFORGE_PERSONAL_DIR", str(tmp_path / "personal"))
     from streamlit.testing.v1 import AppTest
     import ui.page_ledger
     import ui.page_mistake_vault

@@ -17,7 +17,6 @@ from datetime import date
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
-import numpy as np
 import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
@@ -25,10 +24,10 @@ import streamlit as st
 from backend.ai_coach import DEFAULT_DEEP_MODEL, DEFAULT_FAST_MODEL, GeminiCoach, resolve_gemini_api_key
 from backend.schemas import DiagnosticsSummaryResponse, FocusActionPlan
 from backend.service import DiagnosticService
-from core.practice.analytics import compute_score_summary, select_questions
+from core.practice.analytics import select_questions
 from core.practice.attempt_store import AttemptStore, sync_to_mock_logs
 from ui.components.exam_runner import new_quiz_state
-from ui.labels import GLOSSARY, booklet_label, subject_label, unit_label
+from ui.labels import clean_caption, GLOSSARY, booklet_label, subject_label, unit_label
 
 MASTERY_BADGE_MAP = {
     "CRITICAL_LEAK": ("Critical Leak", "ef-badge-danger"),
@@ -97,16 +96,17 @@ def render_ledger_page(
     test_studio_page: Optional[object] = None,
     root_dir: Optional[Path] = None,
 ) -> None:
-    st.subheader("Diagnostics & Ledger")
+    st.title("Performance")
     if store.load_attempts_df().empty:
         with st.container(border=True):
             st.info(
                 "No tests yet — diagnostics appear after your first session. "
-                "Head to **Test Studio** and start today's short session; wrong answers flow "
+                "Head to **Today** and start today's short session; wrong answers flow "
                 "into Mistake Vault and this page starts suggesting what to fix."
             )
-            if test_studio_page is not None and st.button("Go to Test Studio", type="primary", key="ledger_first_run_cta"):
+            if test_studio_page is not None and st.button("Go to Today", type="primary", key="ledger_first_run_cta"):
                 st.switch_page(test_studio_page)
+        return
     sess_df = store.load_sessions_df()
     att_df = store.load_attempts_df()
     vault_df = store.load_vault_df()
@@ -144,6 +144,9 @@ def render_ledger_page(
         subtopics: Optional[List[str]] = None,
         n_q: int = 15,
     ) -> None:
+        if store.load_draft_session():
+            st.warning("Finish or discard the saved session in Today before starting another drill.")
+            return
         if bank_df is None or bank_df.empty:
             st.warning("Question bank unavailable to launch drill.")
             return
@@ -172,27 +175,36 @@ def render_ledger_page(
         if test_studio_page is not None:
             st.switch_page(test_studio_page)
 
-    # Top Summary Strip
-    if not att_df.empty:
-        excl_sids = (
-            set(sess_df[sess_df["exclude_from_score_pace"].fillna(False).astype(bool)]["session_id"].astype(str).tolist())
-            if not sess_df.empty
-            else set()
-        )
-        pace_att_df = att_df[~att_df["session_id"].astype(str).isin(excl_sids)]
-        ov = compute_score_summary(pace_att_df if not pace_att_df.empty else att_df)
-        k1, k2, k3, k4 = st.columns(4)
-        k1.metric("Total PYQs Solved", f"{len(att_df):,}", delta=f"{report['unique_solved_qs']:,} unique")
-        k2.metric("Overall Accuracy", f"{ov['accuracy_pct']:.1f}%")
-        k3.metric("Avg Scaled-150 Net", f"{ov['scaled_150_net']:.2f}")
-        k4.metric("Marks lost to wrong picks", f"-{ov['neg_marking_bleed'] + ov['blank_penalty_drag']:.2f}", help="Total -1/3 deductions from wrong answers (plus blank penalties where enforced).")
+    modes = sess_df.set_index("session_id")["mode"]
+    attempt_modes = att_df.session_id.map(modes)
+    first = att_df.drop_duplicates("question_id")
+    revision = att_df[attempt_modes.eq("MISTAKE_REDRILL")]
+    timed = att_df[attempt_modes.eq("DAILY_MIXED_CAPSULE")]
+    # Headline mock average uses real past papers only; reconstructed mocks
+    # (random mixed-year sample) are charted separately in History below.
+    mocks = sess_df[sess_df["mode"].isin(["FULL_150_MOCK", "FULL_MOCK"])]
+    with st.container(key="daily_stats"):
+        columns = st.columns(4)
+        for col, title, frame in zip(columns, ["First attempt", "Revision", "Timed mixed"], [first, revision, timed]):
+            picks = frame[frame.outcome.isin(["CORRECT", "WRONG"])]
+            value = f"{picks.outcome.eq('CORRECT').mean():.0%}" if len(picks) else "—"
+            col.metric(title,value,help=f"Accuracy over {len(picks)} answer choices. Skips excluded.")
+        score = mocks.tail(5).scaled_150_score.mean() if len(mocks) else None
+        columns[3].metric("Last 5 past-paper mocks · /150", f"{score:.1f}" if score is not None else "—")
+    target = float((master or {}).get("target_exam", {}).get("safety_net_target_net", 95) or 95)
+    st.caption(f"Mock target · {target:g} / 150     •     {len(first)} unique questions     •     "
+               f"{att_df.time_spent_sec.mean():.0f} seconds per question across sessions")
+
+    from ui.components.progress import insights
+    with st.container(border=True):
+        insights(att_df, sess_df, bank_df, master)
 
     t_action, t_matrix, t_err, t_ai, t_history = st.tabs([
-        "Action Center",
-        "Unit & Subtopic Matrix",
+        "Overview",
+        "Mastery",
         "Error & CA Themes",
-        "AI Coach & Autopsy",
-        "Session History & Export",
+        "AI coach",
+        "History",
     ])
 
     # ------------------------------------------------------------------
@@ -213,11 +225,14 @@ def render_ledger_page(
             out = str(txt or "")
             for _uid in _known_units:
                 out = out.replace(_uid, unit_label(_uid, _all_briefs))
-            return out
+            out = out.replace(" and review WP22 pages (EXTERNAL_PREP)", "")
+            for sid in att_df.subject_id.dropna().unique():
+                out = out.replace(f"({sid})", f"({subject_label(sid,master)})")
+            return clean_caption(out.replace("EXTERNAL_PREP", "External reference").replace("-0.00", "0.00"))
         with st.container(border=True):
             st.markdown("##### What to Focus On Next")
             if not prescriptions:
-                st.info("Complete your first test session on **Test Studio** to unlock personalized mark-recovery prescriptions.")
+                st.info("Complete your first test session on **Today** to unlock personalized mark-recovery prescriptions.")
             else:
                 p_cols = st.columns(min(4, len(prescriptions)), gap="medium")
                 for idx_p, card in enumerate(prescriptions[:4]):
@@ -229,12 +244,12 @@ def render_ledger_page(
                             st.markdown(f"**{_human(card['title'])}**")
                             st.caption(_human(card["evidence_metric"]))
                             st.write(_human(card["recommended_action"]))
-                            if card.get("booklet_refs"):
+                            if card.get("booklet_refs") and card["booklet_refs"] != "EXTERNAL_PREP":
                                 st.caption(booklet_label(card["booklet_refs"]))
                             dp = card.get("drill_payload") or {}
                             if st.button(
                                 f"Drill This Now ({dp.get('n_questions', 15)} Qs)",
-                                type="primary" if sev == "HIGH" else "secondary",
+                                type="primary" if idx_p == 0 else "secondary",
                                 key=f"adv_drill_{card['card_id']}",
                                 width="stretch",
                             ):
@@ -247,42 +262,33 @@ def render_ledger_page(
 
         if not att_df.empty:
             st.write("")
-            include_ca_in_chart = st.checkbox("Include CA Pattern Lab in Score Trend Chart", value=False)
-            if not sess_df.empty:
-                comp = sess_df[sess_df["completed_at"].notna()].copy()
-                if not include_ca_in_chart:
-                    comp = comp[~comp["exclude_from_score_pace"].fillna(False).astype(bool)]
-                if not comp.empty:
-                    comp["scaled_150"] = comp["net_score"].astype(float) * 150.0 / np.maximum(1, comp["total_questions"].astype(float))
-                    fig = go.Figure(
-                        go.Scatter(
-                            x=comp["started_at"].astype(str).str[:16],
-                            y=comp["scaled_150"],
-                            mode="lines+markers",
-                            name="Scaled Net / 150",
-                            line=dict(color="#2563EB", width=2.5),
-                        )
-                    )
-                    fig.add_hline(y=88.0, line_dash="dash", line_color="#D97706", annotation_text="71st UR (88.0)")
-                    fig.add_hline(y=91.67, line_dash="dash", line_color="#DC2626", annotation_text="Post-68th Peak (91.67)")
-                    fig.add_hline(y=95.0, line_dash="dot", line_color="#059669", annotation_text="Safe Buffer (95.0)")
-                    fig.update_layout(title="Session Net Score Trend (Scaled to 150)", height=310, yaxis_title="Scaled Score", paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)")
-                    st.plotly_chart(fig, width="stretch")
-
+            fig = go.Figure()
+            for label, group in [("Past papers",["FULL_150_MOCK","FULL_MOCK"]),
+                                 ("Reconstructed",["RECONSTRUCTED_MOCK"]),("Timed mixed",["DAILY_MIXED_CAPSULE"]),
+                                 ("Learning",["DAILY_SUBJECT_DRILL","SAME_DAY_TWO_SUBJECT"])]:
+                rows = sess_df[sess_df["mode"].isin(group) & sess_df.completed_at.notna()]
+                if not rows.empty:
+                    fig.add_scatter(x=rows.completed_at,y=rows.scaled_150_score,name=label,mode="lines+markers")
+            if fig.data:
+                fig.add_hline(y=target,line_dash="dot",annotation_text="Mock target")
+                fig.update_layout(title="Net scores scaled to 150",height=320,legend=dict(orientation="h"))
+                st.plotly_chart(fig,width="stretch")
+                st.caption("Short sessions fluctuate more. Compare scores within the same mode.")
             c_ev, c_err, c_pac = st.columns(3, gap="medium")
             with c_ev:
                 with st.container(border=True):
-                    st.markdown("**Guessing EV Audit (vs 25% Breakeven)**")
+                    st.markdown("**Confidence and accuracy**")
                     st.dataframe(pd.DataFrame(report["guessing_ev"]["tiers"]), width="stretch", hide_index=True)
             with c_err:
                 with st.container(border=True):
                     st.markdown("**Error-Tag Split**")
                     err_vc = att_df[att_df["outcome"].isin(["WRONG", "BLANK_PENALTY"])]["error_tag"].value_counts().reset_index()
                     err_vc.columns = ["error_tag", "count"]
+                    err_vc["Penalty marks"] = (err_vc["count"] / 3).round(2)
                     st.dataframe(err_vc, width="stretch", hide_index=True)
             with c_pac:
                 with st.container(border=True):
-                    st.markdown("**Pacing & Fatigue Radar**")
+                    st.markdown("**Pacing**")
                     pf = report["pacing_fatigue"]
                     st.metric("Rushed Mistakes (<12s & Wrong)", f"{pf['rushed_mistake_count']} ({pf['rushed_error_rate_pct']}%)")
                     if pf["fatigue_delta_pct"] is not None:
@@ -446,7 +452,7 @@ def render_ledger_page(
             if test_studio_page is not None:
                 st.switch_page(test_studio_page)
             else:
-                st.info(f"{len(ids)} questions queued — open Test Studio to start.")
+                st.info(f"{len(ids)} questions queued — open Today to start.")
 
         # --- Section 1: Mistake forensics strip ---
         st.markdown("##### Mistake Forensics")

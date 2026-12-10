@@ -23,10 +23,10 @@ from core.practice.attempt_store import AttemptStore, is_substantive_option_e, s
 from ui.components.report_card import (
     ERROR_TAG_LABELS,
     LABEL_TO_ERR,
-    build_wp40_metadata_badges,
     render_fix_classification_popover,
     render_report_card,
 )
+from ui.components.solution import preview_explanation, solution  # preview_explanation re-exported for tests/callers
 from ui.labels import GLOSSARY, booklet_label, cycle_label, subject_label, unit_label
 
 MODE_TITLES = {
@@ -34,7 +34,8 @@ MODE_TITLES = {
     "SAME_DAY_TWO_SUBJECT": "Same-Day 2-Subject Check",
     "DAILY_MIXED_CAPSULE": "Evening Mixed Capsule",
     "CA_PATTERN_LAB": "72nd CA Pattern Lab",
-    "FULL_150_MOCK": "Full 150-Q CBT Mock",
+    "FULL_150_MOCK": "Past paper",
+    "RECONSTRUCTED_MOCK": "Reconstructed mock",
     "MISTAKE_REDRILL": "Mistake Vault Re-Drill",
     "WEAK_UNIT_SNIPER": "Weak-Unit Sniper",
     "DISTRACTOR_WATCHLIST": "Distractor Watchlist",
@@ -44,6 +45,7 @@ CONF_LABELS = {"SURE": "Sure", "FIFTY_FIFTY": "50-50", "GUESS": "Guess"}
 LABEL_TO_CONF = {v: k for k, v in CONF_LABELS.items()}
 
 PALETTE_CODE_MAP = {
+    "SKIPPED": "skip",
     "NOT_VISITED": "nv",
     "UNANSWERED": "unans",
     "ANSWERED": "ans",
@@ -93,22 +95,6 @@ def new_quiz_state(
     }
 
 
-def preview_explanation(text: Any, limit: int = 700) -> Tuple[str, bool]:
-    """First ~limit chars of an explanation (sentence-boundary cut) + flag.
-
-    Some bank explanations are whole booklet chunks (4k-18k chars). The UI
-    shows this preview and offers the full text behind an expander instead
-    of pushing the next question a full screen down.
-    """
-    full = str(text or "").strip()
-    if len(full) <= limit:
-        return full, False
-    cut = full.rfind(". ", 0, limit)
-    if cut < limit // 2:
-        cut = limit
-    return full[:cut].rstrip() + " …", True
-
-
 def resolve_palette_state(qid: str, qstate: Dict[str, Any]) -> str:
     """
     Resolves exact 5-state CBT palette state for a question ID:
@@ -119,6 +105,12 @@ def resolve_palette_state(qid: str, qstate: Dict[str, Any]) -> str:
       - NOT_VISITED
     """
     ans = str(qstate.get("answers", {}).get(qid, "") or "").strip()
+    if ans in {"SKIP", "UNATTEMPTED"}:
+        return "SKIPPED"
+    if ans == "E":
+        question = next((q for q in qstate["questions"] if str(q["question_id"]) == qid), {})
+        if not is_substantive_option_e(question.get("option_e")):
+            return "SKIPPED"
     is_answered = ans != ""
     marked_set = set(str(x) for x in (qstate.get("marked") or qstate.get("flagged") or []))
     is_marked = qid in marked_set
@@ -138,7 +130,7 @@ def resolve_palette_state(qid: str, qstate: Dict[str, Any]) -> str:
 
 def palette_state_counts(qs: List[Dict[str, Any]], qstate: Dict[str, Any]) -> Dict[str, int]:
     """Counts questions across all 5 palette states."""
-    counts = {"ANSWERED": 0, "UNANSWERED": 0, "MARKED": 0, "ANSWERED_MARKED": 0, "NOT_VISITED": 0}
+    counts = dict.fromkeys(PALETTE_CODE_MAP, 0)
     for q in qs:
         st_name = resolve_palette_state(str(q["question_id"]), qstate)
         counts[st_name] += 1
@@ -224,8 +216,8 @@ def compute_timer_status(qstate: Dict[str, Any], now_ts: Optional[float] = None)
     mode = str(qstate.get("mode", ""))
     n_tot = max(1, len(qstate.get("questions", [])))
     budget_sec: Optional[float] = None
-    if mode == "FULL_150_MOCK":
-        budget_sec = 7200.0
+    if mode in {"FULL_150_MOCK", "RECONSTRUCTED_MOCK"}:
+        budget_sec = 48.0 * n_tot
     elif mode == "DAILY_MIXED_CAPSULE" and not qstate.get("feedback_mode", True):
         budget_sec = float(max(600, n_tot * 48))
 
@@ -238,7 +230,7 @@ def compute_timer_status(qstate: Dict[str, Any], now_ts: Optional[float] = None)
             tier = "crit"
         elif frac < 0.20:
             tier = "warn"
-        display = f"{t_str} / -{int(rem_s // 60):02d}:{int(rem_s % 60):02d}"
+        display = f"{int(rem_s // 60):02d}:{int(rem_s % 60):02d} left" if rem_s else "Time up"
 
     return {"elapsed_sec": elapsed_s, "display": display, "tier": tier}
 
@@ -265,7 +257,9 @@ def inject_keyboard_shortcuts() -> None:
                 const tgt = e.target;
                 const tag = (tgt && tgt.tagName) ? tgt.tagName.toLowerCase() : '';
                 if (tag === 'input' || tag === 'textarea' || tag === 'select' || (tgt && tgt.isContentEditable)) return;
-                if (e.ctrlKey || e.metaKey || e.altKey) return;
+                if (e.ctrlKey || e.metaKey || e.altKey || e.repeat || document.querySelector('[role="dialog"]')) return;
+                if (e.key === 'Enter' && tag === 'button') return;
+                if (!document.querySelector('.ef-keys-on')) return;
 
                 const k = (e.key || '').toLowerCase();
                 const btns = Array.from(document.querySelectorAll('button'));
@@ -282,7 +276,7 @@ def inject_keyboard_shortcuts() -> None:
                         target.click();
                     }
                 } else if (k === 'm') {
-                    const mrk = btns.find(b => b.innerText && (b.innerText.includes('Mark for Review') || b.innerText.includes('Marked for Review')));
+                    const mrk = btns.find(b => b.innerText && (['Mark','Marked'].includes(b.innerText.trim())));
                     if (mrk && !mrk.disabled) {
                         e.preventDefault();
                         mrk.click();
@@ -359,10 +353,14 @@ def render_exam_runner(
             return
 
         if qstate.get("submitted"):
+            if qstate.get("log_warning"):
+                st.warning(qstate["log_warning"])
             render_report_card(qstate, store, master)
             return
 
-        inject_keyboard_shortcuts()
+        if store.get_setting("shortcuts", "1") == "1":
+            inject_keyboard_shortcuts()
+            st.html("<span class=ef-keys-on hidden></span>")
         inject_exam_safety_js()
         st.html("<span class='ef-cbt-stage-marker' style='display:none'></span>")
 
@@ -389,13 +387,9 @@ def render_exam_runner(
 
         # Draft autosave: persist whenever answers/navigation actually change,
         # so a tablet refresh or accidental close never loses a test.
-        _sig = (
-            sid_sess,
-            len(qstate.get("answers") or {}),
-            int(qstate.get("q_idx", 0)),
-            len(qstate.get("marked") or []),
-            len(qstate.get("eliminated") or {}),
-        )
+        _sig = (sid_sess, idx, repr([qstate.get(k) for k in (
+            "answers", "checked", "marked", "eliminated", "confidences", "recall", "notes", "bookmarked", "paused"
+        )]))
         if st.session_state.get("_draft_sig") != _sig and hasattr(store, "save_draft_session"):
             try:
                 _draft_copy = {k: v for k, v in qstate.items() if k not in {"summary"}}
@@ -403,7 +397,7 @@ def render_exam_runner(
                 store.save_draft_session(_draft_copy)
                 st.session_state["_draft_sig"] = _sig
             except Exception:
-                pass  # autosave must never break the exam itself
+                st.warning("Autosave unavailable. Keep this session open until you submit.")
 
         def _flush_time() -> None:
             if qstate.get("paused"):
@@ -433,6 +427,7 @@ def render_exam_runner(
                     "unit_id": qitem["unit_id"],
                     "subtopic_id": qitem["subtopic_id"],
                     "selected_option": isel,
+                    "recall": qstate.get("recall", {}).get(iqid, ""),
                     "correct_option": qitem["correct_option"],
                     "outcome": iout,
                     "confidence_tag": qstate["confidences"].get(iqid, "NONE"),
@@ -450,7 +445,10 @@ def render_exam_runner(
                 subject_filter=qstate.get("subject_filter", "ALL"),
                 exclude_from_score_pace=(qstate["mode"] == "CA_PATTERN_LAB"),
             )
-            sync_to_mock_logs(store, mock_logs_path)
+            try:
+                sync_to_mock_logs(store, mock_logs_path)
+            except OSError:
+                qstate["log_warning"] = "Score saved. Refresh the mock log from Settings."
             qstate["final_elapsed_sec"] = t_stat["elapsed_sec"]
             qstate["submitted"] = True
             try:
@@ -461,8 +459,8 @@ def render_exam_runner(
             st.session_state.pop("active_session", None)
             st.rerun()
 
-        @st.dialog("Session Paused")
-        def _pause_dialog() -> None:
+        def _pause_screen() -> None:
+            st.subheader("Session paused")
             st.info("Timer is paused and the active question is hidden. Take a breather and resume when ready.")
             if st.button("Resume Test", type="primary", width="stretch", key=f"dlg_resume_{sid_sess}"):
                 p_start = qstate.get("pause_started_ts")
@@ -483,8 +481,8 @@ def render_exam_runner(
                 st.session_state.pop("active_session", None)
                 st.rerun()
 
-        @st.dialog("Submit Test Summary")
-        def _submit_dialog() -> None:
+        def _review_submission() -> None:
+            st.subheader("Review before submitting")
             sc = build_submit_summary_counts(qstate)
             c1, c2 = st.columns(2)
             c1.metric("Answered", sc["answered"])
@@ -496,7 +494,7 @@ def render_exam_runner(
             if qstate.get("enforce_blank") and sc["unanswered_blank"] > 0:
                 st.warning(
                     f"**{sc['unanswered_blank']}** unanswered blank question(s) will incur a **-1/3 blank penalty** "
-                    f"(-{sc['unanswered_blank'] / 3.0:.2f} marks). Cancel and mark Option E / Skip to avoid penalty."
+                    f"(-{sc['unanswered_blank'] / 3.0:.2f} marks). Return and use the explicit skip control to avoid the penalty."
                 )
             elif sc["unanswered_blank"] > 0:
                 st.info(f"You have **{sc['unanswered_blank']}** unanswered question(s) (no blank penalty in this mode).")
@@ -505,6 +503,7 @@ def render_exam_runner(
             if b_conf.button("Confirm & Submit", type="primary", width="stretch", key=f"dlg_sub_{sid_sess}"):
                 _commit_submission()
             if b_canc.button("Return to Test", width="stretch", key=f"dlg_canc_{sid_sess}"):
+                qstate["reviewing"] = False
                 st.rerun()
 
         # ------------------------------------------------------------------
@@ -514,24 +513,10 @@ def render_exam_runner(
         unit_s = str(cur.get("unit_id") or cur.get("eduteria_section") or "")
         mode_title = MODE_TITLES.get(str(qstate.get("mode", "")), str(qstate.get("mode", "")))
 
-        _briefs = {b["unit_id"]: b for b in (master.get("unit_intelligence_briefs") or [])} if isinstance(master, dict) else {}
-        badges = [
-            f"<span class='ef-badge ef-badge-accent'>{html.escape(mode_title)}</span>",
-            f"<span class='ef-badge ef-mono'>Q {idx + 1} / {n_tot}</span>",
-            f"<span class='ef-badge'>{html.escape(cycle_label(cur.get('exam_cycle', '')))}</span>",
-            f"<span class='ef-badge'>{html.escape(subject_label(subj_s, master if isinstance(master, dict) else None))}</span>",
-        ]
-        if unit_s and unit_s != subj_s:
-            badges.append(f"<span class='ef-badge'>{html.escape(unit_label(unit_s, _briefs))}</span>")
-        if cur.get("is_distractor_watchlist"):
-            badges.append("<span class='ef-badge ef-badge-warn'>WATCHLIST</span>")
-        if cur.get("is_72nd_ca_counterpart"):
-            badges.append("<span class='ef-badge ef-badge-violet'>72nd Updated (2026–27)</span>")
-        badges.extend(build_wp40_metadata_badges(cur))
-
-        tb_l, tb_t, tb_p, tb_f = st.columns([3.2, 1.1, 0.7, 0.9], vertical_alignment="center")
-        tb_l.html(f"<div class='ef-badge-row'>{''.join(badges)}</div>")
-
+        mock = qstate["mode"] in {"FULL_150_MOCK", "RECONSTRUCTED_MOCK"}
+        with st.container(key="exam_header"):
+            tb_l, tb_t, tb_p, tb_f = st.columns([2.4, 1.6, 1, 1.5], vertical_alignment="center",wrap=False)
+            tb_l.markdown(f"**{idx + 1} / {n_tot}** · {mode_title}")
         with tb_t:
             @st.fragment(run_every=None if (qstate.get("submitted") or qstate.get("paused")) else 1)
             def _live_timer_chip() -> None:
@@ -549,30 +534,32 @@ def render_exam_runner(
             _flush_time()
             qstate["paused"] = True
             qstate["pause_started_ts"] = time.time()
-            # No direct dialog call here: the `if paused` block below opens it
-            # exactly once (calling it twice raises a duplicate-dialog error).
+            st.rerun()
 
-        if tb_f.button("Finish Test", type="primary", key=f"finish_top_{sid_sess}", width="stretch"):
-            _submit_dialog()
-
+        if tb_f.button("Review", key=f"finish_top_{sid_sess}", width="stretch", disabled=qstate.get("paused",False)):
+            qstate["reviewing"] = True
         if qstate.get("paused"):
-            _pause_dialog()
+            _pause_screen()
+            return
+        if qstate.get("reviewing"):
+            _review_submission()
             return
 
         # ------------------------------------------------------------------
         # 2-Column CBT Workspace (72% Question Stage | 28% Palette Rail)
         # ------------------------------------------------------------------
-        col_stage, col_rail = st.columns([0.72, 0.28], gap="large")
+        with st.container(key="exam_workspace"):
+            col_stage, col_rail = st.columns([0.70, 0.30], gap="medium")
 
         with col_stage:
             marked_list = qstate.setdefault("marked", [])
             is_marked = qid in marked_list
             is_bookmarked = qid in qstate.get("bookmarked", [])
 
-            with st.container(border=True):
-                s_top_l, s_top_r = st.columns([4.0, 1.2], vertical_alignment="center")
+            with st.container(border=True, key="question_card"):
+                s_top_l, s_top_r = st.columns([3, 1.3], vertical_alignment="center", wrap=False)
                 s_top_l.caption(
-                    f"Question {idx + 1} of {n_tot} · "
+                    f"{'Practice' if qstate['feedback_mode'] else 'Timed test'} · "
                     f"{'5 options — E is a real choice' if sub_e else '4 options · E = skip (0 marks)'}"
                 )
                 if s_top_r.button(
@@ -588,7 +575,7 @@ def render_exam_runner(
                     else:
                         qstate["bookmarked"].append(qid)
                         store.upsert_vault_item(qid, bookmarked=True)
-                    st.rerun(scope="fragment")
+                    st.rerun()
 
                 _lang_pref = store.get_setting("stem_language", "Both") if hasattr(store, "get_setting") else "Both"
                 if _lang_pref not in {"English", "Hindi", "Both"}:
@@ -611,16 +598,10 @@ def render_exam_runner(
                     st.html(f"<div class='ef-stem-hi'>{html.escape(str(cur['stem_hi']))}</div>")
                 elif _lang_pick == "Hindi" and not cur.get("stem_hi"):
                     st.caption("Hindi version isn't available for this question — showing English.")
-                if cur.get("is_72nd_ca_counterpart") and cur.get("ca_source_url"):
-                    src_u = str(cur["ca_source_url"]).strip()
-                    rep_q = str(cur.get("replaced_question_id") or "").strip()
-                    rep_note = f" (replaces `{rep_q}`)" if rep_q else ""
-                    st.caption(f"72nd BPSC Verified Source{rep_note}: [{src_u}]({src_u})")
-
                 elim_set = set(qstate["eliminated"].get(qid, []))
                 prev_ans = qstate["answers"].get(qid)
                 checked_set = set(qstate.get("checked", []))
-                show_rev = bool(qstate["feedback_mode"]) and (qid in qstate["answers"] or qid in checked_set)
+                show_rev = bool(qstate["feedback_mode"]) and qid in checked_set
                 cor_opt = str(cur["correct_option"]).strip().upper()
 
                 # Tactile Option Cards A-D (and substantive E)
@@ -642,28 +623,32 @@ def render_exam_runner(
                         state_tokens.append("opt_sel")
                     else:
                         state_tokens.append("opt_idle")
-                    if is_struck:
+                    if is_struck and not show_rev:
                         state_tokens.append("opt_strk")
 
-                    opt_lbl = f"{opt_k}. ~~{txt}~~" if is_struck else f"{opt_k}. {txt}"
-                    r_pick, r_strike = st.columns([0.84, 0.16], vertical_alignment="center")
+                    opt_lbl = f"**{opt_k}.** " + (f"~~{txt}~~" if is_struck and not show_rev else txt)
+                    if show_rev:
+                        opt_lbl += "  ✓ Correct" if opt_k == cor_opt else ("  ✕ Your answer" if is_sel else "")
+                    r_pick, r_strike = st.columns([.90, .10], vertical_alignment="center", gap="small", wrap=False) if not show_rev else (st.container(), None)
                     with r_pick:
                         with st.container(key=f"{'_'.join(state_tokens)}_{sid_sess}_{qid}_{opt_k}"):
                             if st.button(
                                 opt_lbl,
-                                key=f"pick_{sid_sess}_{qid}_{opt_k}",
+                                key=f"pick_{sid_sess}_{qid}_{opt_k}", disabled=show_rev,
                                 width="stretch",
                             ):
                                 if is_sel:
                                     qstate["answers"].pop(qid, None)
                                 else:
                                     qstate["answers"][qid] = opt_k
-                                st.rerun(scope="fragment")
+                                st.rerun()
+                    if show_rev:
+                        continue
                     with r_strike:
                         with st.container(key=f"opt_strike_btn_{sid_sess}_{qid}_{opt_k}"):
                             if st.button(
-                                "Undo" if is_struck else "⊘ Strike",
-                                key=f"strike_{sid_sess}_{qid}_{opt_k}",
+                                "↶" if is_struck else "⊘",
+                                key=f"strike_{sid_sess}_{qid}_{opt_k}", disabled=show_rev,
                                 help=f"Cross out Option {opt_k} as eliminated (tap Undo to restore)",
                                 width="stretch",
                             ):
@@ -672,7 +657,7 @@ def render_exam_runner(
                                 else:
                                     elim_set.add(opt_k)
                                 qstate["eliminated"][qid] = sorted(elim_set)
-                                st.rerun(scope="fragment")
+                                st.rerun()
 
                 # Explicit Unattempted / Skip Control
                 if not sub_e:
@@ -680,50 +665,46 @@ def render_exam_runner(
                     e_cls = "opt_row_opt_sel" if is_skip_sel else "opt_row_opt_idle"
                     with st.container(key=f"{e_cls}_{sid_sess}_{qid}_E"):
                         if st.button(
-                            "E. Leave Unattempted / Skip (0 marks)",
-                            key=f"pick_{sid_sess}_{qid}_E",
+                            "**E.** Skip (0 marks)",
+                            key=f"pick_{sid_sess}_{qid}_E", disabled=show_rev,
                             width="stretch",
                         ):
                             if is_skip_sel:
                                 qstate["answers"].pop(qid, None)
                             else:
                                 qstate["answers"][qid] = "E"
-                            st.rerun(scope="fragment")
+                            st.rerun()
                 else:
                     is_skip_sel = prev_ans == "SKIP"
                     e_cls = "opt_row_opt_sel" if is_skip_sel else "opt_row_opt_idle"
                     with st.container(key=f"{e_cls}_{sid_sess}_{qid}_SKIP"):
                         if st.button(
                             "Skip / Leave Unattempted (0 marks)",
-                            key=f"skip5_{sid_sess}_{qid}",
+                            key=f"skip5_{sid_sess}_{qid}", disabled=show_rev,
                             width="stretch",
                         ):
                             if is_skip_sel:
                                 qstate["answers"].pop(qid, None)
                             else:
                                 qstate["answers"][qid] = "SKIP"
-                            st.rerun(scope="fragment")
+                            st.rerun()
 
                 # Inline Confidence & Action Bar
-                conf_cur = qstate["confidences"].get(qid, "NONE")
-                conf_pick = st.pills(
-                    "Confidence (optional)",
-                    list(CONF_LABELS.values()),
-                    selection_mode="single",
-                    default=CONF_LABELS.get(conf_cur) if conf_cur in CONF_LABELS else None,
-                    key=f"conf_{sid_sess}_{qid}",
-                    help=GLOSSARY["confidence"],
-                )
-                qstate["confidences"][qid] = LABEL_TO_CONF.get(conf_pick, "NONE") if conf_pick else "NONE"
+                if not mock and not show_rev and store.get_setting("focus_mode","0") != "1":
+                    conf_cur = qstate["confidences"].get(qid, "NONE")
+                    conf_pick = st.pills("Confidence (optional)", list(CONF_LABELS.values()),
+                                         default=CONF_LABELS.get(conf_cur), key=f"conf_{sid_sess}_{qid}",
+                                         help=GLOSSARY["confidence"])
+                    qstate["confidences"][qid] = LABEL_TO_CONF.get(conf_pick, "NONE")
 
                 with st.container(key="exam_actions"):
-                    ab1, ab2, ab3, ab4 = st.columns([0.9, 1.25, 0.95, 1.3], vertical_alignment="center")
-                    if ab1.button("Clear", disabled=(qid not in qstate["answers"]), key=f"clr_{sid_sess}_{qid}", width="stretch"):
+                    ab1, ab2, ab3, ab4 = st.columns([.85, 1.2, .9, 1.35], vertical_alignment="center",wrap=False)
+                    if ab1.button("Clear", disabled=show_rev or qid not in qstate["answers"], key=f"clr_{sid_sess}_{qid}", width="stretch"):
                         qstate["answers"].pop(qid, None)
-                        st.rerun(scope="fragment")
+                        st.rerun()
 
                     if ab2.button(
-                        "Marked for Review" if is_marked else "Mark for Review",
+                        "Marked" if is_marked else "Mark",
                         type="primary" if is_marked else "secondary",
                         key=f"mrk_{sid_sess}_{qid}",
                         width="stretch",
@@ -736,24 +717,29 @@ def render_exam_runner(
                             marked_list.append(qid)
                             if qid not in qstate["flagged"]:
                                 qstate["flagged"].append(qid)
-                        st.rerun(scope="fragment")
+                        st.rerun()
 
                     if ab3.button("← Prev", disabled=(idx == 0), key=f"prev_{sid_sess}", width="stretch"):
                         _flush_time()
                         qstate["q_idx"] = max(0, idx - 1)
-                        st.rerun(scope="fragment")
+                        st.rerun()
 
                     if qstate["feedback_mode"] and not show_rev:
-                        if ab4.button("Check Answer", key=f"chk_{sid_sess}", type="primary", width="stretch"):
+                        if ab4.button("Check Answer", disabled=qid not in qstate["answers"], key=f"chk_{sid_sess}", type="primary", width="stretch"):
                             qstate.setdefault("checked", []).append(qid)
-                            st.rerun(scope="fragment")
+                            st.rerun()
                     else:
-                        if ab4.button("Save & Next →", disabled=(idx >= n_tot - 1), key=f"next_{sid_sess}", type="primary", width="stretch"):
+                        if ab4.button("Review test" if idx >= n_tot - 1 else "Next →", key=f"next_{sid_sess}", type="primary", width="stretch"):
                             _flush_time()
-                            qstate["q_idx"] = min(n_tot - 1, idx + 1)
-                            st.rerun(scope="fragment")
+                            if idx >= n_tot - 1:
+                                qstate["reviewing"] = True
+                            else:
+                                qstate["q_idx"] = idx + 1
+                            st.rerun()
 
-                st.caption("Shortcuts: `1–4` / `A–D` pick · `5` / `E` skip · `M` mark · `←` / `→` / `Enter` navigate")
+                if store.get_setting("shortcuts", "1") == "1":
+                    fifth = "choose E" if sub_e else "skip"
+                    st.caption(f"1–4 / A–D choose · 5 / E {fifth} · M mark · ← → navigate")
 
                 # Instant Feedback Drawer
                 if show_rev:
@@ -765,30 +751,37 @@ def render_exam_runner(
                         option_e_is_substantive=sub_e,
                     )
                     fn = st.success if out_lbl == "CORRECT" else (st.info if out_lbl == "SKIPPED_E" else st.error)
-                    fn(
-                        f"**{out_lbl}** ({delta_v:+.2f}) · Official: **{cur['correct_option']}** · "
-                        f"{booklet_label(cur.get('booklet_refs', ''))}"
-                    )
-                    if cur.get("explanation_text"):
-                        _expl_prev, _expl_trunc = preview_explanation(cur["explanation_text"])
-                        st.caption(f"**Explanation:** {_expl_prev}")
-                        if _expl_trunc:
-                            with st.expander("Show full explanation"):
-                                st.write(str(cur["explanation_text"]))
+                    verdict = {"CORRECT": "Correct", "SKIPPED_E": "Skipped"}.get(out_lbl, "Incorrect")
+                    fn(f"**{verdict}** · {delta_v:+.2f} marks · Answer **{cor_opt}**")
+                    solution(cur)
 
-                    rv1, rv2 = st.columns([1.25, 1.95])
-                    cur_err = qstate["error_tags"].get(qid, "NONE")
-                    err_pick = rv1.pills(
-                        "Error tag",
-                        list(ERROR_TAG_LABELS.values()),
-                        selection_mode="single",
-                        default=ERROR_TAG_LABELS.get(cur_err),
-                        key=f"err_{sid_sess}_{qid}",
-                    )
-                    new_err = LABEL_TO_ERR.get(err_pick, "NONE") if err_pick else "NONE"
-                    if new_err != cur_err:
-                        qstate["error_tags"][qid] = new_err
-                        store.upsert_vault_item(qid, error_tag=new_err)
+                    st.caption(f"{subject_label(subj_s,master)} · {unit_label(unit_s)}")
+                    if qstate["mode"] == "MISTAKE_REDRILL" and out_lbl == "CORRECT":
+                        ratings = qstate.setdefault("recall", {})
+                        pick = st.segmented_control("How difficult was recall?", ["Again","Hard","Good","Easy"],
+                                                    default=ratings.get(qid,"Good"),key=f"recall_{sid_sess}_{qid}")
+                        ratings[qid] = pick or "Good"
+                        st.caption("Again · tomorrow    Hard · 2 days    Good · 3 or 7 days    Easy · 5 or 10 days. Three successful stages complete review.")
+                    if out_lbl != "CORRECT":
+                        retry = st.radio("Retry · unscored",opt_keys,index=None,key=f"retry_{sid_sess}_{qid}",
+                                         horizontal=True)
+                        if retry:
+                            st.caption("Correct on retry" if retry == cor_opt else "Try again")
+                    rv2 = st
+                    if out_lbl != "CORRECT":
+                        rv1, rv2 = st.columns([1.25, 1.95])
+                        cur_err = qstate["error_tags"].get(qid, "NONE")
+                        err_pick = rv1.pills(
+                            "Error tag",
+                            list(ERROR_TAG_LABELS.values()),
+                            selection_mode="single",
+                            default=ERROR_TAG_LABELS.get(cur_err),
+                            key=f"err_{sid_sess}_{qid}",
+                        )
+                        new_err = LABEL_TO_ERR.get(err_pick, "NONE") if err_pick else "NONE"
+                        if new_err != cur_err:
+                            qstate["error_tags"][qid] = new_err
+                            store.upsert_vault_item(qid, error_tag=new_err)
 
                     cur_note = qstate["notes"].get(qid, "")
                     new_note = rv2.text_area("Personal flash note", value=cur_note, key=f"note_{sid_sess}_{qid}", height=68)
@@ -800,8 +793,8 @@ def render_exam_runner(
                         cur, qstate, store, key_prefix=f"er_fix_{sid_sess}", rerun_fragment=True
                     )
 
-                if qstate["mode"] == "CA_PATTERN_LAB" or (subj_s == "CURRENT_AFFAIRS" and show_rev):
-                    with st.container(border=True):
+                if show_rev and subj_s == "CURRENT_AFFAIRS":
+                    with st.expander("Current affairs · Related updates"):
                         scope_tag = "Bihar" if cur.get("is_bihar_context") else "National-Intl"
                         old_tag = " · Older Cycle — Pattern Focus" if _cycle_num(cur.get("exam_cycle")) < 70 else ""
                         st.info(
@@ -851,50 +844,34 @@ def render_exam_runner(
         # ------------------------------------------------------------------
         # RIGHT: 5-State Question Palette Rail (28%)
         # ------------------------------------------------------------------
-        with col_rail:
-            with st.container(border=True):
-                counts = palette_state_counts(qs, qstate)
-                answered_total = counts["ANSWERED"] + counts["ANSWERED_MARKED"]
-                st.progress(answered_total / max(1, n_tot), text=f"Progress: {answered_total} / {n_tot}")
-
-                st.html(
-                    "<div class='ef-pal-legend'>"
-                    f"<div class='ef-pal-leg-item'><span class='ef-dot ef-dot-ans'></span> Answered ({counts['ANSWERED']})</div>"
-                    f"<div class='ef-pal-leg-item'><span class='ef-dot ef-dot-ansmrk'></span> Answered + marked ({counts['ANSWERED_MARKED']})</div>"
-                    f"<div class='ef-pal-leg-item'><span class='ef-dot ef-dot-mrk'></span> Marked ({counts['MARKED']})</div>"
-                    f"<div class='ef-pal-leg-item'><span class='ef-dot ef-dot-unans'></span> Seen, blank ({counts['UNANSWERED']})</div>"
-                    f"<div class='ef-pal-leg-item'><span class='ef-dot ef-dot-nv'></span> Not visited ({counts['NOT_VISITED']})</div>"
-                    "</div>"
-                )
-
-                with st.expander(f"Question Palette ({answered_total}/{n_tot})", expanded=default_pal_exp):
-                    with st.container(key="pal_grid"):
-                        # Row-major grid (1,2,3… left→right, top→bottom) so visual
-                        # order and screen-reader/DOM order agree.
-                        for _row_start in range(0, n_tot, 5):
-                            _row_cols = st.columns(5, gap="small")
-                            for _off in range(5):
-                                qi = _row_start + _off
-                                if qi >= n_tot:
-                                    break
-                                q_k = str(qs[qi]["question_id"])
-                                p_state = resolve_palette_state(q_k, qstate)
-                                p_code = PALETTE_CODE_MAP[p_state]
-                                cur_tag = "_cur" if qi == idx else ""
-                                with _row_cols[_off]:
-                                    with st.container(key=f"pal_{p_code}{cur_tag}_{sid_sess}_{qi}"):
-                                        if st.button(
-                                            f"{qi + 1}",
-                                            key=f"dot_{sid_sess}_{qi}",
-                                            help=f"Q{qi + 1}: {p_state.replace('_', ' ').title()}",
-                                            width="stretch",
-                                        ):
-                                            _flush_time()
-                                            qstate["q_idx"] = qi
-                                            st.rerun(scope="fragment")
-
-                st.write("")
-                if st.button("Review & submit…", type="primary", key=f"sub_rail_{sid_sess}", width="stretch"):
-                    _submit_dialog()
+        with col_rail, st.container(key="question_drawer"):
+            counts = palette_state_counts(qs, qstate)
+            answered = counts["ANSWERED"] + counts["ANSWERED_MARKED"]
+            skipped = counts["SKIPPED"]
+            st.progress((answered + skipped) / n_tot)
+            with st.expander(f"Questions · {answered} answered · {skipped} skipped", expanded=default_pal_exp):
+                category = st.selectbox("Show", ["All","Blank","Skipped","Marked"],key=f"filter_{sid_sess}")
+                symbols = {"NOT_VISITED":"", "UNANSWERED":"!", "ANSWERED":"✓",
+                           "MARKED":"⚑", "ANSWERED_MARKED":"✓⚑", "SKIPPED":"–"}
+                st.caption("✓ Answered · ! Seen blank · ⚑ Marked · – Skipped")
+                with st.container(key="pal_grid",height=320, horizontal=True, gap="small"):
+                    for qi, item in enumerate(qs):
+                        item_id = str(item["question_id"])
+                        state = resolve_palette_state(item_id,qstate)
+                        marked = item_id in marked_list
+                        if category == "Blank" and item_id in qstate["answers"]:
+                            continue
+                        if category == "Skipped" and state != "SKIPPED":
+                            continue
+                        if category == "Marked" and not marked:
+                            continue
+                        symbol = symbols[state] + ("⚑" if marked and state == "SKIPPED" else "")
+                        current = "_cur" if qi == idx else ""
+                        with st.container(key=f"pal_{PALETTE_CODE_MAP[state]}{current}_{sid_sess}_{qi}",width=52):
+                            if st.button(f"{qi+1}{symbol}", key=f"dot_{sid_sess}_{qi}",
+                                         help=f"Question {qi+1} · {state.replace('_',' ').title()}",width="stretch"):
+                                _flush_time()
+                                qstate["q_idx"] = qi
+                                st.rerun()
 
     _runner_fragment()

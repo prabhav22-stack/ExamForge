@@ -1,26 +1,26 @@
 [theme]
 base = "dark"
-primaryColor = "#2563EB"
-backgroundColor = "#0B0F19"
-secondaryBackgroundColor = "#131A2A"
+primaryColor = "#6366F1"
+backgroundColor = "#090D16"
+secondaryBackgroundColor = "#121A2B"
 textColor = "#F1F5F9"
-borderColor = "#243047"
+borderColor = "#29354A"
 font = "'Plus Jakarta Sans':https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap, sans-serif"
 codeFont = "'JetBrains Mono':https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&display=swap, monospace"
-baseFontSize = 15
-baseRadius = "0.625rem"
-buttonRadius = "0.5rem"
+baseFontSize = 16
+baseRadius = "0.95rem"
+buttonRadius = "0.75rem"
 showSidebarBorder = true
 
 [theme.dark]
-primaryColor = "#2563EB"
-backgroundColor = "#0B0F19"
-secondaryBackgroundColor = "#131A2A"
+primaryColor = "#6366F1"
+backgroundColor = "#090D16"
+secondaryBackgroundColor = "#121A2B"
 textColor = "#F1F5F9"
-borderColor = "#243047"
+borderColor = "#29354A"
 
 [theme.light]
-primaryColor = "#1D4ED8"
+primaryColor = "#4F46E5"
 backgroundColor = "#F8FAFC"
 secondaryBackgroundColor = "#FFFFFF"
 textColor = "#0F172A"

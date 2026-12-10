@@ -50,7 +50,10 @@ def test_wp34_five_option_vs_four_option_skip_logic():
     assert score_response("E", "A", enforce_blank_penalty=True, option_e_is_substantive=False) == ("SKIPPED_E", 0.0)
 
 
-def test_wp34_five_page_smoke_minimal_sidebar_and_runner():
+def test_wp34_five_page_smoke_minimal_sidebar_and_runner(tmp_path, monkeypatch):
+    # Clean tmp ledger: the 2-Subject Check button renders only when no
+    # revision is due and today's 2-subject target is unmet (fresh state).
+    monkeypatch.setenv("EXAMFORGE_PERSONAL_DIR", str(tmp_path / "personal"))
     from streamlit.testing.v1 import AppTest
     import ui.page_ledger
     import ui.page_mistake_vault

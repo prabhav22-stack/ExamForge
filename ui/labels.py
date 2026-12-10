@@ -122,7 +122,7 @@ def cycle_label(exam_cycle: Any) -> str:
 def booklet_label(booklet_refs: Any) -> str:
     """'WP22: …' -> 'Booklet: …' (refs themselves are kept verbatim)."""
     refs = str(booklet_refs or "").strip()
-    if not refs:
+    if not refs or refs.upper() == "EXTERNAL_PREP":
         return "External prep"
     refs = re.sub(r"^WP22\s*:\s*", "", refs)
     return f"Booklet: {refs}"

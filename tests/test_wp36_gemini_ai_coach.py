@@ -229,7 +229,8 @@ def test_wp36_mocked_coach_fallback_and_cache(tmp_path: Path, monkeypatch):
     assert "Grounded" in ans
 
 
-def test_wp36_graceful_offline_and_api_503(monkeypatch):
+def test_wp36_graceful_offline_and_api_503(tmp_path, monkeypatch):
+    monkeypatch.setenv("EXAMFORGE_PERSONAL_DIR", str(tmp_path / "personal"))
     from streamlit.testing.v1 import AppTest
 
     monkeypatch.delenv("GEMINI_API_KEY", raising=False)

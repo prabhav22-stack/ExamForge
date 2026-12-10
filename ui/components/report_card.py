@@ -17,6 +17,7 @@ from core.practice.attempt_store import NEG_PENALTY, AttemptStore, is_substantiv
 from core.practice.direct_classifier import DEFAULT_MODEL_PATH as DIRECT_CLF_MODEL_PATH
 from core.practice.direct_classifier import HierarchicalDirectClassifier
 from core.practice.taxonomy_ontology import get_ontology, get_valid_subtopics, get_valid_units
+from ui.components.solution import preview_explanation, solution
 from ui.labels import booklet_label, subject_label
 
 # Late import to avoid a circular import (exam_runner imports this module).
@@ -27,8 +28,6 @@ def _fmt_stem(stem: str) -> str:
 
 
 def _preview_expl(text: str):
-    from ui.components.exam_runner import preview_explanation
-
     return preview_explanation(text)
 
 QUESTION_FORMAT_LABELS = {
@@ -181,7 +180,7 @@ def render_fix_classification_popover(
                 }
                 st.success(f"Saved: {sel_subj} / {sel_unit} / {sel_sub}")
                 if rerun_fragment:
-                    st.rerun(scope="fragment")
+                    st.rerun()
                 else:
                     st.rerun()
 
@@ -285,17 +284,10 @@ def render_report_card(
     bleed = round((wrg + blk) * NEG_PENALTY, 2)
     avg_sec = elapsed_s / n_tot
 
-    cutoffs = (master or {}).get("wp18_mckp_30day_plan", {}).get("cutoff_thresholds", {})
-    ur_71 = float(cutoffs.get("ur_71st", 88.0))
-    ur_peak = float(cutoffs.get("ur_post68_peak", 91.67))
-
-    # Top Scorecard Header
     h_left, h_right = st.columns([3.0, 1.3], vertical_alignment="center")
-    dur_lbl = f"{int(elapsed_s // 60):02d}:{int(elapsed_s % 60):02d}"
-    h_left.markdown(
-        f"### Exam Scorecard — `{qstate.get('mode', '')}`\n"
-        f"Session `{sid_sess}` · Duration `{dur_lbl}` · Scope `{qstate.get('subject_filter', 'ALL')}`"
-    )
+    h_left.subheader("Session results")
+    h_left.caption(f"{n_tot} questions · {int(elapsed_s // 60)} min {int(elapsed_s % 60)} sec")
+
     if h_right.button("Start Another Test", type="primary", width="stretch", key=f"rc_new_{sid_sess}"):
         st.session_state.pop("wp31_quiz", None)
         st.session_state.pop("active_session", None)
@@ -304,14 +296,13 @@ def render_report_card(
     # 5 Hero KPI Cards
     m1, m2, m3, m4, m5 = st.columns(5)
     m1.metric("Net Score", f"{net:.2f} / {n_tot}", delta=f"{cor} correct")
-    m2.metric(
-        "Scaled-150 Score",
-        f"{scaled:.2f}",
-        delta=f"{scaled - ur_71:+.2f} vs {ur_71:.1f} UR (Peak {ur_peak:.2f})",
-    )
+    if qstate["mode"] in {"FULL_MOCK", "FULL_150_MOCK", "RECONSTRUCTED_MOCK"}:
+        m2.metric("Scaled to 150",f"{scaled:.2f}")
+    else:
+        m2.metric("Answered", f"{att} / {n_tot}")
     m3.metric("Accuracy", f"{acc_pct:.1f}%", delta=f"{att} attempted")
     m4.metric("Wrong / Skipped", f"{wrg} / {skp}", delta=f"{blk} blank" if blk else "0 blanks")
-    m5.metric("-1/3 Bleed & Pace", f"-{bleed:.2f}", delta=f"{avg_sec:.1f}s / Q")
+    m5.metric("Penalty marks", f"-{bleed:.2f}", delta=f"{avg_sec:.1f}s / Q")
 
     c_tbl, c_ai = st.columns([1.45, 1.0], gap="large")
     with c_tbl:
@@ -381,23 +372,23 @@ def render_report_card(
     nav_l, nav_mid, nav_r = st.columns([1.0, 2.2, 1.0], vertical_alignment="center")
     if nav_l.button("← Prev Solution", disabled=(cur_pos == 0), key=f"rc_prev_{sid_sess}", width="stretch"):
         st.session_state[pos_key] = max(0, cur_pos - 1)
-        st.rerun(scope="fragment")
+        st.rerun()
     picked_pos = nav_mid.selectbox(
         "Jump to question",
         options=list(range(len(matched_idx))),
         index=cur_pos,
         format_func=lambda p: f"Q{matched_idx[p] + 1}/{len(qs)} — {qs[matched_idx[p]]['question_id']} ({qs[matched_idx[p]]['subject_id']})",
         label_visibility="collapsed",
-        key=f"rc_jump_{sid_sess}_{flt_choice}",
+        key=f"rc_jump_{sid_sess}_{flt_choice}_{cur_pos}",
     )
     if picked_pos != cur_pos:
         st.session_state[pos_key] = int(picked_pos)
-        st.rerun(scope="fragment")
+        st.rerun()
     if nav_r.button("Next Solution →", disabled=(cur_pos >= len(matched_idx) - 1), key=f"rc_next_{sid_sess}", width="stretch"):
         st.session_state[pos_key] = min(len(matched_idx) - 1, cur_pos + 1)
-        st.rerun(scope="fragment")
+        st.rerun()
 
-    qi = matched_idx[st.session_state[pos_key]]
+    qi = matched_idx[cur_pos]
     cur = qs[qi]
     qid = str(cur["question_id"])
     sel = qstate["answers"].get(qid, "")
@@ -440,34 +431,28 @@ def render_report_card(
                 cls_tag = "opt_idle"
 
             with st.container(key=f"opt_row_{cls_tag}_rc_{sid_sess}_{qid}_{ok}"):
-                st.button(f"{ok}. {txt}{tag_str}", disabled=True, key=f"rc_opt_{sid_sess}_{qid}_{ok}", width="stretch")
+                st.button(f"**{ok}.** {txt}{tag_str}", disabled=True, key=f"rc_opt_{sid_sess}_{qid}_{ok}", width="stretch")
 
-        st.caption(
-            f"Your Pick: **{sel or 'BLANK'}** | Official: **{cor_opt}** | "
-            f"WP22 Booklet: `{cur.get('booklet_refs', 'EXTERNAL_PREP')}`"
-        )
-        if cur.get("explanation_text"):
-            _prev, _trunc = _preview_expl(str(cur["explanation_text"]))
-            st.info(f"**Explanation:** {_prev}")
-            if _trunc:
-                with st.expander("Show full explanation"):
-                    st.write(str(cur["explanation_text"]))
+        st.caption(f"Your answer · {sel or 'Blank'}     Correct answer · {cor_opt}")
+        solution(cur)
 
         # Error Tag Pills & Personal Note
-        e_col, n_col = st.columns([1.2, 2.0])
-        cur_err = qstate.get("error_tags", {}).get(qid, "NONE")
-        err_pick = e_col.pills(
-            "Error Tag",
-            list(ERROR_TAG_LABELS.values()),
-            selection_mode="single",
-            default=ERROR_TAG_LABELS.get(cur_err),
-            key=f"rc_err_{sid_sess}_{qid}",
-        )
-        new_err = LABEL_TO_ERR.get(err_pick, "NONE") if err_pick else "NONE"
-        if new_err != cur_err:
-            qstate.setdefault("error_tags", {})[qid] = new_err
-            store.update_attempt_error_tag(f"{sid_sess}_{qi:03d}", new_err)
-            store.upsert_vault_item(qid, error_tag=new_err)
+        n_col = st
+        if outcome != "CORRECT":
+            e_col, n_col = st.columns([1.2, 2.0])
+            cur_err = qstate.get("error_tags", {}).get(qid, "NONE")
+            err_pick = e_col.pills(
+                "Error Tag",
+                list(ERROR_TAG_LABELS.values()),
+                selection_mode="single",
+                default=ERROR_TAG_LABELS.get(cur_err),
+                key=f"rc_err_{sid_sess}_{qid}",
+            )
+            new_err = LABEL_TO_ERR.get(err_pick, "NONE") if err_pick else "NONE"
+            if new_err != cur_err:
+                qstate.setdefault("error_tags", {})[qid] = new_err
+                store.update_attempt_error_tag(f"{sid_sess}_{qi:03d}", new_err)
+                store.upsert_vault_item(qid, error_tag=new_err)
 
         cur_note = qstate.get("notes", {}).get(qid, "")
         new_note = n_col.text_area("Personal Flash Note", value=cur_note, key=f"rc_note_{sid_sess}_{qid}", height=68)

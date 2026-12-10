@@ -35,9 +35,15 @@ python scripts/verify_parity.py
 # Run full pytest cleanroom suite
 python -m pytest tests/ -v
 
-# Launch interactive 5-page Daily PYQ Testing Studio
+# Launch interactive 6-page study workspace (Today, Practice, Performance, Revision, Syllabus, Settings)
 streamlit run app.py
+
+# Isolated local preview (separate gitignored ledger in scratch/preview/, no GitHub sync):
+#   Preview-ExamForge.cmd        (Windows; prefers .venv\Scripts\python.exe, port 8589)
+#   python -m streamlit run app.py -- --preview
 ```
+
+Requires Streamlit 1.67 (`streamlit>=1.67.0,<1.68.0` in `requirements.txt`).
 
 ### Running the Diagnostics API
 
@@ -62,5 +68,5 @@ Endpoints: `/v1/health`, `/v1/diagnostics/summary`, `/v1/diagnostics/units`, `/v
 - `core/preparation/` — Empirical CA lookback window & data-derived unit briefs
 - `core/reporting/pdf_builder.py`, `core/reporting/hierarchy_pdf_builder.py` — Deterministic ReportLab PDF report & syllabus weighting guide generators
 - `outputs/` — Generated PDFs, Markdown summary, diagnostic reports, and review CSVs
-- `app.py` — 6-tab Streamlit intelligence portal (`core/reporting/portal_loaders.py`)
+- `app.py` — 6-page Streamlit study workspace: Today, Practice, Performance, Revision, Syllabus, Settings (`core/reporting/portal_loaders.py` payloads preserved for parity tests)
 - `tests/` — Automated cleanroom, statistical, and metamorphic audit verification tests

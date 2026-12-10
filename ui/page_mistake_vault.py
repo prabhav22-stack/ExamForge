@@ -16,6 +16,7 @@ import streamlit as st
 from backend.ai_coach import DEFAULT_DEEP_MODEL, DEFAULT_FAST_MODEL, GeminiCoach, resolve_gemini_api_key
 from core.practice.attempt_store import AttemptStore
 from ui.components.exam_runner import new_quiz_state
+from ui.components.solution import solution
 from ui.labels import booklet_label, subject_label, unit_label
 
 
@@ -52,7 +53,10 @@ def render_mistake_vault_page(
     store: AttemptStore,
     test_studio_page: Optional[object] = None,
 ) -> None:
-    st.subheader("Mistake Vault & 2026-27 CA Update Hooks")
+    st.title("Revision")
+    quick = st.session_state.pop("quick_view", None)
+    if quick in ("Bookmarked", "Personal notes"):
+        st.session_state["revision_status"] = quick
     vault_df = store.load_vault_df()
     att_df = store.load_attempts_df()
     today_str = date.today().isoformat()
@@ -61,25 +65,32 @@ def render_mistake_vault_page(
         with st.container(border=True):
             st.info(
                 "Your Mistake Vault is currently empty. Wrong answers, bookmarked questions, "
-                "or 2026-27 CA Update Hooks from **Test Studio** will queue here automatically on a 1d -> 3d -> 7d spaced-repetition cadence."
+                "or 2026-27 CA Update Hooks from **Practice** will queue here automatically on a 1d -> 3d -> 7d spaced-repetition cadence."
             )
         return
 
     due_mask = (vault_df["review_stage"].astype(int) < 3) & (vault_df["next_review_date"].fillna("").astype(str) <= today_str)
     unres_mask = vault_df["review_stage"].astype(int) < 3
     bmk_mask = vault_df["bookmarked"].astype(bool)
-    ca_hook_mask = vault_df["is_ca_update_hook"].astype(bool) | (vault_df["ca_update_note"].fillna("").astype(str).str.strip() != "")
+    has_draft = bool(store.load_draft_session())
+    if has_draft:
+        st.info("Finish or discard the saved session in Today to start a review.")
 
+    failures = att_df[att_df.outcome.isin(["WRONG", "BLANK_PENALTY"])]
+    repeated = failures.question_id.value_counts()
+    confident = set(failures.loc[failures.confidence_tag.eq("SURE"), "question_id"])
+    overdue = due_mask & vault_df.next_review_date.fillna("").lt(today_str)
+    st.caption(f"{overdue.sum()} overdue · {bmk_mask.sum()} bookmarked · {(~unres_mask).sum()} mastered")
     m1, m2, m3, m4 = st.columns([1.0, 1.0, 1.0, 1.4], vertical_alignment="center")
-    m1.metric("Due Today", int(due_mask.sum()))
+    m1.metric("Due now", int(due_mask.sum()))
     m2.metric("Unresolved Mistakes", int(unres_mask.sum()))
-    m3.metric("CA Update Hooks", int(ca_hook_mask.sum()))
+    m3.metric("Repeated errors", int((repeated >= 2).sum()))
     with m4:
-        if st.button("Re-Drill Due Mistakes", type="primary", width="stretch"):
-            due_qids = vault_df[due_mask | bmk_mask]["question_id"].astype(str).tolist()
-            q_df = bank_df[bank_df["question_id"].astype(str).isin(due_qids)].copy()
+        if st.button("Start revision", type="primary", width="stretch", disabled=has_draft or not due_mask.any()):
+            due_qids = vault_df[due_mask].sort_values("next_review_date")["question_id"].astype(str).tolist()
+            q_df = bank_df.set_index("question_id").reindex(due_qids).dropna(subset=["stem_en"]).reset_index()
             if q_df.empty:
-                st.warning("No due or bookmarked questions available to drill.")
+                st.warning("These questions are awaiting content review.")
             else:
                 qstate = new_quiz_state("MISTAKE_REDRILL", "VAULT_DUE", q_df.head(30), feedback=True, blank_pen=False)
                 st.session_state["wp31_quiz"] = qstate
@@ -105,7 +116,7 @@ def render_mistake_vault_page(
                 format_func=lambda s: "All subjects" if s == "ALL" else subject_label(s),
             )
             f_err = f2.selectbox("Error Tag", ["ALL", "FACT_GAP", "CONCEPT_TRAP", "SILLY_MISTAKE", "CA_MISS", "NONE"])
-            f_due = f3.selectbox("Status", ["All Unresolved", "Due Today", "Bookmarked", "Mastered"])
+            f_due = f3.selectbox("Status", ["All Unresolved", "Due Today", "Overdue", "Repeated errors", "High confidence misses", "Bookmarked", "Personal notes", "Mastered"], key="revision_status")
             f_q = f4.text_input("Search Text", placeholder="Keyword in stem...")
 
         view = merged.copy()
@@ -117,6 +128,14 @@ def render_mistake_vault_page(
             view = view[(view["review_stage"].astype(int) < 3) & (view["next_review_date"].fillna("").astype(str) <= today_str)]
         elif f_due == "All Unresolved":
             view = view[view["review_stage"].astype(int) < 3]
+        elif f_due == "Overdue":
+            view = view[view.question_id.isin(vault_df.loc[overdue,"question_id"])]
+        elif f_due == "Repeated errors":
+            view = view[view.question_id.isin(repeated[repeated >= 2].index)]
+        elif f_due == "High confidence misses":
+            view = view[view.question_id.isin(confident)]
+        elif f_due == "Personal notes":
+            view = view[view.personal_note.fillna("").str.strip().ne("")]
         elif f_due == "Bookmarked":
             view = view[view["bookmarked"].astype(bool)]
         elif f_due == "Mastered":
@@ -125,10 +144,20 @@ def render_mistake_vault_page(
             q_low = f_q.strip().lower()
             view = view[view["stem_en"].fillna("").astype(str).str.lower().str.contains(q_low, regex=False)]
 
-        st.caption(
-            f"Showing {min(len(view), 50)} of {len(view)} question(s)"
-            + (" — narrow the filters above to see the rest." if len(view) > 50 else "")
-        )
+        order, pages = st.columns(2)
+        sort = order.selectbox("Sort by",["Due date","Recent activity","Most mistakes"])
+        view = view.assign(misses=view.question_id.map(repeated).fillna(0))
+        field = {"Due date":"next_review_date","Recent activity":"updated_at","Most mistakes":"misses"}[sort]
+        view = view.sort_values(field,ascending=sort=="Due date")
+        page = pages.selectbox("Page",range(1,max(1,(len(view)+9)//10)+1))
+        st.caption(f"{len(view)} matches · 10 per page")
+        if len(view) and st.button("Practise matching questions · up to 30", disabled=has_draft):
+            pool = bank_df.set_index("question_id").reindex(view.question_id).dropna(subset=["stem_en"]).head(30)
+            if len(pool):
+                st.session_state["wp31_quiz"] = new_quiz_state("MISTAKE_REDRILL", "FILTERED", pool.reset_index())
+                st.switch_page(test_studio_page)
+            else:
+                st.warning("No complete questions available in this selection.")
 
         if resolve_gemini_api_key():
             cs_subj = f_subj if f_subj != "ALL" else (
@@ -173,7 +202,7 @@ def render_mistake_vault_page(
         if view.empty:
             st.info("No Mistake Vault items match these filters.")
         else:
-            for _, row in view.head(50).iterrows():
+            for _, row in view.iloc[(page-1)*10:page*10].iterrows():
                 qid = str(row["question_id"])
                 stg = int(row.get("review_stage", 0) or 0)
                 nxt = str(row.get("next_review_date", "") or "")
@@ -189,19 +218,17 @@ def render_mistake_vault_page(
                         f"<span class='ef-badge ef-badge-warn'>{html.escape(err_t)}</span>"
                         "</div>"
                     )
-                    if top_r.button("Mark Mastered", key=f"mast_{qid}", disabled=(stg >= 3), width="stretch"):
-                        store.mark_vault_mastered(qid)
-                        st.rerun()
-
-                    st.markdown(str(row.get("stem_en", "")))
-                    st.caption(
-                        f"Your last pick: **{row.get('selected_option', '-') or 'BLANK'}** · "
-                        f"Correct answer: **{row.get('correct_option', '')}** · "
-                        f"{booklet_label(row.get('booklet_refs', ''))}"
-                    )
-                    if row.get("explanation_text"):
-                        with st.expander("Explanation", expanded=False):
-                            st.write(row["explanation_text"])
+                    if top_r.button("Review", key=f"mast_{qid}", disabled=has_draft or qid not in set(bank_df.question_id)):
+                        item = bank_df[bank_df.question_id.eq(qid)]
+                        st.session_state["wp31_quiz"] = new_quiz_state("MISTAKE_REDRILL","REVIEW",item)
+                        st.switch_page(test_studio_page)
+                    if pd.isna(row.get("stem_en")):
+                        st.caption("Awaiting content review")
+                        continue
+                    st.markdown(str(row["stem_en"]))
+                    with st.expander("Reveal answer and explanation"):
+                        st.write(f"Last pick · {row.get('selected_option') or 'Blank'}   /   Correct · {row['correct_option']}")
+                        solution(row)
 
                     new_note = st.text_area("Personal Flash Note", value=str(row.get("personal_note", "")), key=f"vnote_{qid}", height=60)
                     if new_note != str(row.get("personal_note", "")):
@@ -261,7 +288,7 @@ def render_mistake_vault_page(
             width="stretch",
         )
         if ca_view.empty:
-            st.info("No 2026-27 CA Update Hooks saved yet. Use the CA Pattern Lens in **Test Studio** to log updates.")
+            st.info("No 2026-27 CA Update Hooks saved yet. Use the CA Pattern Lens in **Practice** to log updates.")
         else:
             for uid, grp in ca_view.groupby(ca_view["unit_id"].fillna("CA_GENERAL").replace("", "CA_GENERAL")):
                 st.markdown(f"**{uid}** ({len(grp)})")

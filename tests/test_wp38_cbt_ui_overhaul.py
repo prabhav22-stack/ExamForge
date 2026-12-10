@@ -12,6 +12,7 @@ from pathlib import Path
 import pandas as pd
 
 import app
+from core.practice.analytics import playable_questions, select_questions, update_spaced_review
 from core.practice.attempt_store import AttemptStore, score_response
 from core.practice.question_bank import load_practice_bundle
 from ui.components.exam_runner import (
@@ -24,6 +25,8 @@ from ui.components.exam_runner import (
     resolve_palette_state,
 )
 from ui.components.report_card import build_subject_breakdown_df, filter_solution_indices
+from ui.components.solution import preview_explanation as solution_preview_explanation
+from ui.components.exam_runner import preview_explanation as runner_preview_explanation
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 
@@ -87,6 +90,82 @@ def _sample_questions_df() -> pd.DataFrame:
     ])
 
 
+def test_practice_eligibility_and_mock_duration():
+    bank = _sample_questions_df()
+    bank.loc[0, "option_c"] = ""
+    bank.loc[2, "garble_quarantined"] = True
+    eligible = playable_questions(bank)
+    assert eligible.question_id.tolist() == ["66th_Q2"]
+    quiz = new_quiz_state("FULL_150_MOCK", "ALL", eligible, feedback=False)
+    assert compute_timer_status(quiz, quiz["start_ts"])["display"] == "00:48 left"
+    quiz["answers"]["66th_Q2"] = "E"
+    assert resolve_palette_state("66th_Q2", quiz) == "ANSWERED"
+
+
+def test_current_affairs_sources_do_not_overlap():
+    bank = _sample_questions_df()
+    bank["subject_id"] = "CURRENT_AFFAIRS"
+    bank["q_num"] = [1, 2, 3]
+    bank["is_72nd_ca_counterpart"] = [False, True, False]
+    bank.loc[1, "exam_cycle"] = "72nd_CA_2027"
+    for source, expected in [("72nd Updated", [2]), ("69th-71st", [1, 3])]:
+        rows = select_questions(bank, pd.DataFrame(), mode="CA_PATTERN_LAB",
+                                filters={"ca_recency": source})
+        assert rows.q_num.tolist() == expected
+
+
+def test_recall_requires_correct_answers_to_advance():
+    prior = {"review_stage": 2}
+    assert update_spaced_review(prior, "WRONG", "2026-12-10", "Easy") == (0, "2026-12-11")
+    assert update_spaced_review(prior, "CORRECT", "2026-12-10", "Hard") == (2, "2026-12-12")
+    assert update_spaced_review(prior, "CORRECT", "2026-12-10", "Good") == (3, "9999-12-31")
+
+
+def test_preview_explanation_single_source_no_circular_import():
+    # preview_explanation now lives in ui.components.solution; exam_runner
+    # re-exports the identical function for existing callers/tests.
+    assert solution_preview_explanation is runner_preview_explanation
+    prev, trunc = solution_preview_explanation("One. Two. " * 200, limit=50)
+    assert trunc and prev.endswith("…")
+
+
+def test_overrides_cache_key_is_frozen_and_stable():
+    a = {"Q1": {"unit_id": "U1", "subtopic_id": "S1"}, "Q2": {"unit_id": "U2"}}
+    b = {"Q2": {"unit_id": "U2"}, "Q1": {"subtopic_id": "S1", "unit_id": "U1"}}
+    assert app._freeze_overrides(a) == app._freeze_overrides(b)
+    assert app._freeze_overrides(None) == app._freeze_overrides({})
+    assert app._freeze_overrides(a) != app._freeze_overrides({"Q1": {"unit_id": "U9"}})
+
+
+def test_build_studio_payloads_respects_preview_ledger_path(monkeypatch, tmp_path):
+    # In preview mode the headless payload must point at scratch/preview,
+    # never at the real data/personal ledger.
+    monkeypatch.setattr(app, "PREVIEW", True)
+    captured = {}
+
+    def fake_bundle(root_dir, ledger_path=None, mock_logs_path=None, local_only=False):
+        captured.update(ledger_path=ledger_path, mock_logs_path=mock_logs_path, local_only=local_only)
+        return {"ready": True, "bank_df": _sample_questions_df(), "store": None,
+                "sessions_df": pd.DataFrame(), "attempts_df": pd.DataFrame(), "vault_df": pd.DataFrame()}
+
+    monkeypatch.setattr(app, "load_practice_bundle", fake_bundle)
+    monkeypatch.setattr(app, "load_portal_bundle", lambda root: {"ready": True, "master": {}})
+    payload = app.build_studio_payloads(tmp_path)
+    assert payload["ready"] is True
+    assert captured["ledger_path"] == tmp_path / "scratch" / "preview" / "pyq_ledger.json"
+    assert captured["mock_logs_path"] == tmp_path / "scratch" / "preview" / "mock_logs.csv"
+    assert captured["local_only"] is True
+
+
+def test_progress_daily_counts_tolerates_missing_column():
+    from ui.components.progress import PAST_PAPER_MOCKS, RECONSTRUCTED_MOCKS, daily_counts
+
+    assert "RECONSTRUCTED_MOCK" not in PAST_PAPER_MOCKS
+    assert RECONSTRUCTED_MOCKS == ["RECONSTRUCTED_MOCK"]
+    counts = daily_counts(pd.DataFrame({"x": [1, 2]}))
+    assert len(counts) == 84 and int(counts.sum()) == 0
+
+
 def test_wp38_five_state_palette_transitions():
     qdf = _sample_questions_df()
     qs = new_quiz_state("DAILY_MIXED_CAPSULE", "ALL", qdf, feedback=False, blank_pen=True)
@@ -108,18 +187,18 @@ def test_wp38_five_state_palette_transitions():
     qs["marked"].remove("71st_Q1")
     assert resolve_palette_state("71st_Q1", qs) == "UNANSWERED"
 
-    # Visit Q2 (5-option) and skip via SKIP -> ANSWERED in palette, counted as skipped_0 in submit summary
+    # Visit Q2 (5-option) and skip via SKIP -> SKIPPED in palette, counted as skipped_0 in submit summary
     qs["visited"].append("66th_Q2")
     qs["answers"]["66th_Q2"] = "SKIP"
-    assert resolve_palette_state("66th_Q2", qs) == "ANSWERED"
+    assert resolve_palette_state("66th_Q2", qs) == "SKIPPED"
 
-    # Visit Q3 (4-option) and skip via Option E -> ANSWERED in palette, skipped_0 in submit summary
+    # Visit Q3 (4-option) and skip via Option E -> SKIPPED in palette, skipped_0 in submit summary
     qs["visited"].append("70th_Q3")
     qs["answers"]["70th_Q3"] = "E"
-    assert resolve_palette_state("70th_Q3", qs) == "ANSWERED"
+    assert resolve_palette_state("70th_Q3", qs) == "SKIPPED"
 
     counts = palette_state_counts(qs["questions"], qs)
-    assert counts == {"ANSWERED": 2, "UNANSWERED": 1, "MARKED": 0, "ANSWERED_MARKED": 0, "NOT_VISITED": 0}
+    assert counts == {"SKIPPED": 2, "ANSWERED": 0, "UNANSWERED": 1, "MARKED": 0, "ANSWERED_MARKED": 0, "NOT_VISITED": 0}
 
     sub_counts = build_submit_summary_counts(qs)
     assert sub_counts == {"total": 3, "answered": 0, "skipped_0": 2, "marked_for_review": 0, "unanswered_blank": 1}
@@ -179,7 +258,12 @@ def test_wp38_report_card_filters_and_subject_breakdown():
     assert hist_row["Correct"] == 1 and hist_row["Net"] == 1.0
 
 
-def test_wp38_headless_5page_imports_and_smoke(tmp_path: Path):
+def test_wp38_headless_5page_imports_and_smoke(tmp_path: Path, monkeypatch):
+    # AppTest boots app.py against an isolated tmp ledger so launching a
+    # session can never pollute the real data/personal ledger, and repeated
+    # runs are idempotent (a leftover draft would hide the Evening Capsule
+    # button behind the resume card).
+    monkeypatch.setenv("EXAMFORGE_PERSONAL_DIR", str(tmp_path / "personal"))
     from streamlit.testing.v1 import AppTest
     import ui.components.exam_runner
     import ui.components.report_card
