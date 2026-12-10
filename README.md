@@ -45,6 +45,8 @@ streamlit run app.py
 
 Requires Streamlit 1.67 (`streamlit>=1.67.0,<1.68.0` in `requirements.txt`).
 
+**Ledger backend (optional Postgres):** set `DATABASE_URL` in Streamlit secrets (Supabase/Neon pooler connection string) and the ledger moves from the GitHub `ledger-data` branch to Postgres — single-row writes in tens of ms instead of whole-file GitHub API commits. On a fresh database it auto-seeds from the existing GitHub/local ledger; if Postgres is unreachable it falls back to GitHub/local automatically. Verify with `python scripts/migrate_ledger_to_postgres.py`. Settings shows the active backend label.
+
 ### Running the Diagnostics API
 
 ```powershell

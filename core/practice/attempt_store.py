@@ -26,6 +26,7 @@ from core.practice.github_store import (
     DEFAULT_LEDGER_BRANCH,
     GitHubLedgerClient,
     empty_ledger_doc,
+    merge_ledger_docs,
     normalize_ledger_doc,
 )
 
@@ -109,8 +110,50 @@ def resolve_github_config() -> Tuple[Optional[str], Optional[str], str]:
     return (tok or None, repo or None, branch)
 
 
+def resolve_database_url() -> Optional[str]:
+    """Postgres URL from DATABASE_URL env/secret (never hardcode credentials)."""
+    url = _read_secret_or_env("DATABASE_URL", "")
+    if url:
+        return url
+    try:
+        import streamlit as st
+
+        for section in ("postgres", "neon", "supabase"):
+            conn = st.secrets.get("connections", {}).get(section, {})  # type: ignore[attr-defined]
+            if isinstance(conn, dict) and conn.get("url"):
+                return str(conn["url"]).strip()
+    except Exception:
+        pass
+    return None
+
+
+def _pg_connect(url: str):
+    """Real psycopg connection. Isolated so tests can fake the transport."""
+    import psycopg
+
+    return psycopg.connect(url, connect_timeout=10)
+
+
+_PG_SCHEMA_SQL = """
+CREATE TABLE IF NOT EXISTS examforge_ledger (
+    id INTEGER PRIMARY KEY CHECK (id = 1),
+    doc JSONB NOT NULL,
+    version BIGINT NOT NULL DEFAULT 1,
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+)
+"""
+
+
+class _PgConflict(Exception):
+    pass
+
+
 class AttemptStore:
-    """Dual-backend ledger over GitHub `ledger-data` branch (cloud) or local JSON file (offline)."""
+    """Ledger over Postgres (DATABASE_URL; Supabase/Neon), else GitHub
+    `ledger-data` branch (cloud), else local JSON file (offline). The
+    in-memory `_doc` model is shared: Postgres stores it as a versioned
+    JSONB row, so writes are single-row UPDATEs (~tens of ms) instead of
+    whole-file GitHub Contents API commits (seconds)."""
 
     def __init__(
         self,
@@ -119,11 +162,21 @@ class AttemptStore:
         github_repo: Optional[str] = None,
         github_branch: Optional[str] = None,
         sqlite_path: Optional[Path] = None,
+        database_url: Optional[str] = None,
     ):
         env_tok, env_repo, env_branch = resolve_github_config()
         tok = env_tok if github_token is None else (github_token.strip() or None)
         repo = env_repo if github_repo is None else (github_repo.strip() or None)
         branch = (github_branch or env_branch or DEFAULT_LEDGER_BRANCH).strip()
+
+        # Explicit local-only construction (github_token=""/github_repo="")
+        # also disables Postgres unless a URL was passed explicitly — this
+        # protects tests/preview from ever touching the production DB.
+        explicit_local = github_token is not None and not str(github_token).strip()
+        if database_url is None:
+            pg_url = "" if explicit_local else (resolve_database_url() or "")
+        else:
+            pg_url = database_url.strip()
 
         if json_path is not None:
             self.json_path = Path(json_path)
@@ -132,11 +185,19 @@ class AttemptStore:
         else:
             self.json_path = Path("data/personal/pyq_ledger.json")
 
-        self.is_github = bool(tok and repo)
+        self._pg_url: Optional[str] = pg_url or None
+        self.is_postgres = bool(pg_url)
+        self._pg_version = 0
         self.github_client: Optional[GitHubLedgerClient] = (
-            GitHubLedgerClient(repo=repo, token=tok, branch=branch) if self.is_github else None
+            GitHubLedgerClient(repo=repo, token=tok, branch=branch) if (tok and repo) else None
         )
-        self.backend_label = f"GitHub ({repo}@{branch})" if self.is_github else "Local JSON"
+        self.is_github = bool(tok and repo) and not self.is_postgres
+        if self.is_postgres:
+            self.backend_label = "Postgres (DATABASE_URL)"
+        elif self.is_github:
+            self.backend_label = f"GitHub ({repo}@{branch})"
+        else:
+            self.backend_label = "Local JSON"
         self._doc: Dict[str, Any] = empty_ledger_doc()
         self._sha: Optional[str] = None
         # Deferred-commit state (GitHub backend): bursty writes (draft
@@ -146,9 +207,100 @@ class AttemptStore:
         self._dirty = False
         self._commit_lock = threading.Lock()
         self._flush_thread: Optional[threading.Thread] = None
-        self.reload()
+        try:
+            self.reload()
+        except Exception:
+            if not self.is_postgres:
+                raise
+            # DB unreachable/misconfigured: fall back so the app never breaks.
+            self.is_postgres = False
+            self._pg_url = None
+            self.is_github = self.github_client is not None
+            self.backend_label = "GitHub (fallback)" if self.is_github else "Local JSON (fallback)"
+            self.reload()
+
+    # -- Postgres backend (single versioned JSONB row) --------------------
+    @staticmethod
+    def _pg_jsonb(doc: Dict[str, Any]):
+        try:
+            from psycopg.types.json import Jsonb
+
+            return Jsonb(doc)
+        except Exception:
+            return json.dumps(doc, ensure_ascii=False)
+
+    def _pg_load_or_seed(self) -> Tuple[Dict[str, Any], int]:
+        """Load (doc, version); on a fresh DB row, seed from GitHub/local."""
+        conn = _pg_connect(self._pg_url or "")
+        with conn:
+            with conn.cursor() as cur:
+                cur.execute(_PG_SCHEMA_SQL)
+                cur.execute(
+                    "INSERT INTO examforge_ledger (id, doc, version) VALUES (1, %s::jsonb, 1) "
+                    "ON CONFLICT (id) DO NOTHING",
+                    (self._pg_jsonb(empty_ledger_doc()),),
+                )
+                fresh = cur.rowcount == 1
+                cur.execute("SELECT doc, version FROM examforge_ledger WHERE id = 1")
+                row = cur.fetchone()
+                doc = normalize_ledger_doc(row[0] if isinstance(row[0], dict) else json.loads(row[0]))
+                version = int(row[1])
+                if fresh:
+                    seed = self._seed_doc_for_postgres()
+                    if seed is not None:
+                        cur.execute(
+                            "UPDATE examforge_ledger SET doc = %s::jsonb, version = version + 1, "
+                            "updated_at = now() WHERE id = 1",
+                            (self._pg_jsonb(seed),),
+                        )
+                        doc, version = seed, version + 1
+        return doc, version
+
+    def _seed_doc_for_postgres(self) -> Optional[Dict[str, Any]]:
+        """One-time migration source: GitHub ledger, else local JSON file."""
+        if self.github_client is not None:
+            try:
+                doc, _sha = self.github_client.load_ledger()
+                if doc.get("sessions") or doc.get("attempts") or doc.get("mistake_vault") or doc.get("user_settings"):
+                    return normalize_ledger_doc(doc)
+            except Exception:
+                pass
+        try:
+            if self.json_path.exists():
+                doc = normalize_ledger_doc(json.loads(self.json_path.read_text(encoding="utf-8")))
+                if doc.get("sessions") or doc.get("attempts") or doc.get("mistake_vault"):
+                    return doc
+        except Exception:
+            pass
+        return None
+
+    def _pg_save(self, doc: Dict[str, Any], expected_version: int) -> int:
+        conn = _pg_connect(self._pg_url or "")
+        with conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    "UPDATE examforge_ledger SET doc = %s::jsonb, version = version + 1, "
+                    "updated_at = now() WHERE id = 1 AND version = %s RETURNING version",
+                    (self._pg_jsonb(doc), expected_version),
+                )
+                row = cur.fetchone()
+                if row is None:
+                    raise _PgConflict("ledger version conflict")
+                return int(row[0])
+
+    def _commit_postgres(self) -> str:
+        try:
+            self._pg_version = self._pg_save(self._doc, self._pg_version)
+        except _PgConflict:
+            remote_doc, remote_version = self._pg_load_or_seed()
+            self._doc = merge_ledger_docs(remote_doc, self._doc)
+            self._pg_version = self._pg_save(self._doc, remote_version)
+        return str(self._pg_version)
 
     def reload(self) -> Dict[str, Any]:
+        if self.is_postgres:
+            self._doc, self._pg_version = self._pg_load_or_seed()
+            return self._doc
         if self.is_github and self.github_client is not None:
             self._doc, self._sha = self.github_client.load_ledger()
         else:
@@ -163,9 +315,14 @@ class AttemptStore:
 
     def _commit(self, message: str) -> Optional[str]:
         """Synchronous commit (submit / explicit sync). Waits for any
-        in-flight background flush first so SHAs cannot diverge."""
+        in-flight background flush first so SHAs/versions cannot diverge."""
         self.flush_pending()
         self._doc = normalize_ledger_doc(self._doc)
+        if self.is_postgres:
+            result = self._commit_postgres()
+            with self._commit_lock:
+                self._dirty = False
+            return result
         if self.is_github and self.github_client is not None:
             self._sha = self.github_client.save_ledger(self._doc, sha=self._sha, message=message)
             with self._commit_lock:

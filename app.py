@@ -140,6 +140,7 @@ if _in_streamlit_runtime():
             json_path=PERSONAL / "pyq_ledger.json",
             github_token="" if PREVIEW else None,
             github_repo="" if PREVIEW else None,
+            database_url="" if PREVIEW else None,
         )
     store = st.session_state["wp31_store"]
     bank_df = load_practice_bank_cached(_freeze_overrides(store.get_classification_overrides()))

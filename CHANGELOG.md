@@ -4,6 +4,13 @@ All notable modifications to the repository are recorded here chronologically.
 
 ---
 
+## [UI Revamp] — 2026-12-10 — Postgres Ledger Backend (Supabase/Neon)
+
+### Added
+- **Postgres AttemptStore backend** (`DATABASE_URL` env/secret, or `[connections.postgres|neon|supabase] url`): the ledger document lives in a single versioned JSONB row (`examforge_ledger`) with optimistic-version writes and merge-retry on conflict (reusing `merge_ledger_docs`). Single-row UPDATEs replace whole-file GitHub Contents API commits (seconds → tens of ms; first connect may pay pooler cold-start). On a fresh database it auto-seeds from the existing GitHub ledger (else local JSON) — that seed is the migration; `scripts/migrate_ledger_to_postgres.py` verifies connectivity/counts and can force-import a ledger file. If Postgres is unreachable it falls back to GitHub/local automatically. Explicit local-only construction and preview mode never touch Postgres. Dependency: `psycopg[binary]>=3.2.0` (lazy import; app still boots via fallback without it).
+
+---
+
 ## [UI Revamp] — 2026-12-10 — Background Ledger Commits (No Click-Blocking GitHub PUTs)
 
 ### Fixed

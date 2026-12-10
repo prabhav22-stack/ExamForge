@@ -753,7 +753,7 @@ def load_practice_bundle(
         return {"ready": False, "bank_df": pd.DataFrame(), "sessions_df": pd.DataFrame(), "attempts_df": pd.DataFrame(), "vault_df": pd.DataFrame()}
 
     if local_only:
-        store = AttemptStore(json_path=ledger_p, github_token="", github_repo="")
+        store = AttemptStore(json_path=ledger_p, github_token="", github_repo="", database_url="")
     else:
         store = AttemptStore(json_path=ledger_p)
     overrides = store.get_classification_overrides()

@@ -261,6 +261,97 @@ def test_github_backed_writes_are_deferred_and_coalesced(tmp_path: Path, monkeyp
     assert _SlowFakeClient.calls[-1].get("k_final") == "1"
 
 
+def test_postgres_backend_roundtrip_and_seed(tmp_path: Path, monkeypatch):
+    # Fake psycopg transport: in-memory single-row JSONB table honouring the
+    # exact SQL shapes AttemptStore emits (schema, insert-if-absent, select,
+    # version-checked update).
+    import json as _json
+
+    import core.practice.attempt_store as _store_mod
+
+    storage: dict = {}
+
+    class _Cur:
+        rowcount = 0
+
+        def __init__(self, conn):
+            self.conn = conn
+            self._row = None
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *exc):
+            return False
+
+        def execute(self, sql, params=None):
+            s = " ".join(str(sql).split())
+            self.rowcount = 0
+            self._row = None
+            if s.startswith("CREATE TABLE"):
+                return
+            if s.startswith("INSERT INTO examforge_ledger"):
+                if 1 not in storage:
+                    doc = params[0]
+                    storage[1] = {"doc": _json.loads(doc) if isinstance(doc, str) else doc, "version": 1}
+                    self.rowcount = 1
+                return
+            if s.startswith("SELECT doc, version FROM examforge_ledger"):
+                r = storage.get(1)
+                self._row = (r["doc"], r["version"]) if r else None
+                return
+            if s.startswith("UPDATE examforge_ledger"):
+                r = storage.get(1)
+                doc_param = params[0]
+                expected = params[1] if len(params) > 1 else (r["version"] if r else None)
+                if r and r["version"] == expected:
+                    r["doc"] = _json.loads(doc_param) if isinstance(doc_param, str) else doc_param
+                    r["version"] += 1
+                    self.rowcount = 1
+                    self._row = (r["version"],)
+                return
+            raise AssertionError(f"unexpected SQL: {s[:60]}")
+
+        def fetchone(self):
+            return self._row
+
+    class _Conn:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *exc):
+            return False
+
+        def cursor(self):
+            return _Cur(self)
+
+    monkeypatch.setattr(_store_mod, "_pg_connect", lambda url: _Conn())
+
+    local = tmp_path / "seed.json"
+    local.write_text(_json.dumps({
+        "sessions": [{"session_id": "OLD1"}], "attempts": [], "mistake_vault": [],
+        "user_settings": {}, "ai_coach_cache": {}, "user_classification_overrides": {},
+    }), encoding="utf-8")
+
+    store = AttemptStore(json_path=local, github_token="", github_repo="", database_url="postgresql://fake/db")
+    assert store.is_postgres and store.backend_label.startswith("Postgres")
+    # Fresh DB auto-seeded from the local ledger file.
+    assert list(store.load_sessions_df()["session_id"]) == ["OLD1"]
+
+    store.set_setting("display_name", "Tester")
+    assert storage[1]["doc"]["user_settings"]["display_name"] == "Tester"
+    assert storage[1]["version"] == 3  # seed insert(1) -> seed update(2) -> setting(3)
+
+    store2 = AttemptStore(json_path=tmp_path / "other.json", github_token="", github_repo="",
+                          database_url="postgresql://fake/db")
+    assert store2.get_setting("display_name") == "Tester"
+    assert store2._pg_version == 3
+
+    # Local-only construction must never touch Postgres.
+    local_store = AttemptStore(json_path=tmp_path / "loc.json", github_token="", github_repo="")
+    assert not local_store.is_postgres
+
+
 def test_wp38_five_state_palette_transitions():
     qdf = _sample_questions_df()
     qs = new_quiz_state("DAILY_MIXED_CAPSULE", "ALL", qdf, feedback=False, blank_pen=True)
