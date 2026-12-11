@@ -1,0 +1,213 @@
+"""WP43.4: true exposure-balanced random question distribution.
+
+Zero-LLM, deterministic given an explicit seed (tests), genuinely random
+in production: every session draws a fresh 64-bit OS-entropy seed
+(`secrets.randbits(64)`), candidates are weighted by mode intent divided
+by exposure — `w_mode / (1 + impressions)^2.5` with a cooldown factor for
+recently-drawn questions — and sampled without replacement via exact
+Efraimidis–Spirakis weighted sampling. The selected set is then ordered
+by a max-spread interleaver so consecutive questions rarely share a unit
+or exam cycle. Impressions come from completed attempts plus recent
+session draws persisted in the ledger, so even skipped/abandoned tests
+rotate questions out.
+"""
+
+from __future__ import annotations
+
+import random
+import re
+import secrets
+from collections import Counter
+from typing import Any, Dict, List, Optional, Sequence, Tuple
+
+import pandas as pd
+
+COOLDOWN_FACTOR = 0.02
+EXPOSURE_EXPONENT = 2.5
+
+_DEPENDENCY_PATTERNS = [
+    re.compile(r"\ball of the above\b", re.IGNORECASE),
+    re.compile(r"\bnone of the above\b", re.IGNORECASE),
+    re.compile(r"\bmore than one\b", re.IGNORECASE),
+    re.compile(r"\bboth\s+(?:a|1)\s+(?:and|&)\s+(?:b|2)\b", re.IGNORECASE),
+    re.compile(r"\bboth\s+(?:a|b)\s+and\s+(?:b|c)\b", re.IGNORECASE),
+    re.compile(r"^\s*[a-d]\s*[-–]\s*\d", re.IGNORECASE),  # match-code options
+    re.compile(r"\b(option|statement|list)\s*[a-d1-4]\b", re.IGNORECASE),
+]
+
+
+def fresh_session_seed() -> int:
+    """Fresh 64-bit OS entropy seed for a new test session."""
+    return secrets.randbits(64)
+
+
+def _impression_counts(attempts_df: Optional[pd.DataFrame], recent_draws: Optional[Sequence[Sequence[str]]]) -> Counter:
+    counts: Counter = Counter()
+    if attempts_df is not None and not getattr(attempts_df, "empty", True) and "question_id" in attempts_df.columns:
+        for qid, n in attempts_df["question_id"].astype(str).value_counts().items():
+            counts[str(qid)] += int(n)
+    for draw in recent_draws or []:
+        for qid in draw or []:
+            counts[str(qid)] += 1
+    return counts
+
+
+def _recent_ids(recent_draws: Optional[Sequence[Sequence[str]]], cooldown_sessions: int) -> set:
+    if not recent_draws or cooldown_sessions <= 0:
+        return set()
+    out: set = set()
+    for draw in list(recent_draws)[-cooldown_sessions:]:
+        out.update(str(q) for q in (draw or []))
+    return out
+
+
+def _es_draw(indices: List[int], weights: List[float], n: int, rng: random.Random) -> List[int]:
+    """Efraimidis–Spirakis weighted sampling without replacement."""
+    keyed = []
+    for idx, w in zip(indices, weights):
+        u = rng.random()
+        while u <= 0.0:
+            u = rng.random()
+        key = u ** (1.0 / max(float(w), 1e-12))
+        keyed.append((key, idx))
+    keyed.sort(key=lambda t: t[0], reverse=True)
+    return [idx for _k, idx in keyed[:n]]
+
+
+def _interleave(rows: List[Dict[str, Any]], rng: random.Random) -> List[Dict[str, Any]]:
+    """Max-spread order: avoid back-to-back same unit/cycle when possible."""
+    remaining = list(rows)
+    rng.shuffle(remaining)
+    result: List[Dict[str, Any]] = []
+    unit_counts: Counter = Counter()
+    cycle_counts: Counter = Counter()
+    prev_unit: Optional[str] = None
+    prev_cycle: Optional[str] = None
+    while remaining:
+        def _score(r: Dict[str, Any]):
+            unit = str(r.get("unit_id") or "")
+            cycle = str(r.get("exam_cycle") or "")
+            penalty = 0
+            if unit and unit == prev_unit:
+                penalty += 100
+            if cycle and cycle == prev_cycle:
+                penalty += 100
+            return (penalty + unit_counts[unit] + cycle_counts[cycle], rng.random())
+
+        pick = min(remaining, key=_score)
+        remaining.remove(pick)
+        result.append(pick)
+        prev_unit = str(pick.get("unit_id") or "")
+        prev_cycle = str(pick.get("exam_cycle") or "")
+        unit_counts[prev_unit] += 1
+        cycle_counts[prev_cycle] += 1
+    return result
+
+
+def sample_session_questions(
+    pool: pd.DataFrame,
+    n: int,
+    *,
+    attempts_df: Optional[pd.DataFrame] = None,
+    recent_draws: Optional[Sequence[Sequence[str]]] = None,
+    mode_weights: Optional[Dict[str, float]] = None,
+    seed: Optional[int] = None,
+    cooldown_sessions: int = 3,
+    strata_counts: Optional[Dict[str, int]] = None,
+    strata_col: str = "subject_id",
+) -> Tuple[pd.DataFrame, int]:
+    """Draw `n` questions from `pool` with exposure balancing + anti-clumping.
+
+    Returns (sampled_df_in_session_order, session_seed). `seed=None` draws
+    fresh OS entropy; pass an explicit int only for reproducible tests.
+    `strata_counts` (e.g. {subject_a: 10, subject_b: 10}) draws per-stratum
+    quotas (used by Same-Day 2-Subject) then interleaves the union.
+    """
+    session_seed = fresh_session_seed() if seed is None else int(seed)
+    rng = random.Random(session_seed)
+    if pool is None or pool.empty or n <= 0:
+        return pool.iloc[:0].copy() if pool is not None else pd.DataFrame(), session_seed
+
+    impressions = _impression_counts(attempts_df, recent_draws)
+    attempted = set()
+    if attempts_df is not None and not getattr(attempts_df, "empty", True) and "question_id" in attempts_df.columns:
+        attempted = set(attempts_df["question_id"].astype(str))
+    recent_cooldown = _recent_ids(recent_draws, cooldown_sessions)
+    records = pool.to_dict("records")
+    qids = [str(r.get("question_id")) for r in records]
+
+    def _weight(i: int, cooldown_factor: float) -> float:
+        qid = qids[i]
+        w_mode = 1.0
+        if mode_weights and qid in mode_weights:
+            w_mode = float(mode_weights[qid])
+        elif qid not in attempted:
+            w_mode = 2.0  # unseen boost (mode intent for Learn/Timed pools)
+        w = w_mode / ((1.0 + impressions.get(qid, 0)) ** EXPOSURE_EXPONENT)
+        return w * cooldown_factor
+
+    def _draw_from(subset_idx: List[int], need: int) -> List[int]:
+        if need <= 0 or not subset_idx:
+            return []
+        if need >= len(subset_idx):
+            return list(subset_idx)
+        fresh = [i for i in subset_idx if qids[i] not in recent_cooldown]
+        if len(fresh) >= need:
+            weights = [_weight(i, 1.0) for i in fresh]
+            return _es_draw(fresh, weights, need, rng)
+        # Hard cooldown would starve the quota: fall back to soft factor.
+        weights = [_weight(i, COOLDOWN_FACTOR if qids[i] in recent_cooldown else 1.0) for i in subset_idx]
+        return _es_draw(subset_idx, weights, need, rng)
+
+    if strata_counts:
+        chosen: List[int] = []
+        used: set = set()
+        for stratum, quota in strata_counts.items():
+            subset = [i for i, r in enumerate(records) if str(r.get(strata_col) or "") == str(stratum) and i not in used]
+            picked = _draw_from(subset, int(quota))
+            chosen.extend(picked)
+            used.update(picked)
+        # Top up from the whole pool if a stratum ran dry.
+        if len(chosen) < n:
+            rest = [i for i in range(len(records)) if i not in used]
+            chosen.extend(_draw_from(rest, n - len(chosen)))
+    else:
+        chosen = _draw_from(list(range(len(records))), min(n, len(records)))
+
+    ordered = _interleave([records[i] for i in chosen], rng)
+    return pd.DataFrame(ordered).reset_index(drop=True), session_seed
+
+
+def has_option_dependencies(question: Dict[str, Any]) -> bool:
+    """True when permuting options would change meaning (letter references,
+    'All/None of the above', match codes, statement references)."""
+    for col in ("option_a", "option_b", "option_c", "option_d"):
+        txt = str(question.get(col) or "")
+        if any(p.search(txt) for p in _DEPENDENCY_PATTERNS):
+            return True
+    return False
+
+
+def maybe_shuffle_options(question: Dict[str, Any], rng: random.Random) -> Dict[str, Any]:
+    """Permute A–D (+ remap correct answer) only for safe 4-option rows.
+    Returns a copy; unsafe rows are returned unchanged."""
+    out = dict(question)
+    ans = str(out.get("correct_option") or "").strip().upper()
+    if ans not in {"A", "B", "C", "D"}:
+        return out
+    if has_option_dependencies(out):
+        return out
+    opts = [str(out.get(f"option_{c}") or "") for c in "abcd"]
+    if any(not o.strip() for o in opts):
+        return out
+    perm = [0, 1, 2, 3]
+    rng.shuffle(perm)
+    if perm == [0, 1, 2, 3]:
+        return out
+    new_opts = [""] * 4
+    for new_idx, old_idx in enumerate(perm):
+        new_opts[new_idx] = opts[old_idx]
+    for c, v in zip("abcd", new_opts):
+        out[f"option_{c}"] = v
+    out["correct_option"] = "ABCD"[perm.index("ABCD".index(ans))]
+    return out

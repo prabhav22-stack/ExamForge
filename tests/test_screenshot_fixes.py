@@ -74,7 +74,9 @@ def test_real_bank_cleaned_at_load():
     expl = str(q.iloc[0]["explanation_text"])
     assert len(expl) < 1500
     assert "60.2 percent" not in expl
-    assert "Lychee" in expl
+    # WP43: explanation upgraded to structured Markdown (litchi spelling).
+    assert "## Core Answer" in expl
+    assert "litchi" in expl.lower()
 
 
 def test_preview_explanation_truncates():

@@ -411,7 +411,12 @@ def render_report_card(
             f"{meta_badges}"
             "</div>"
         )
-        st.html(f"<div class='ef-stem'>{_fmt_stem(str(cur['stem_en']))}</div>")
+        from ui.components.exam_runner import stem_has_markdown_table
+
+        if stem_has_markdown_table(cur["stem_en"]):
+            st.markdown(str(cur["stem_en"]))
+        else:
+            st.html(f"<div class='ef-stem'>{_fmt_stem(str(cur['stem_en']))}</div>")
 
         cor_opt = str(cur["correct_option"]).strip().upper()
         opt_keys = ["A", "B", "C", "D", "E"] if sub_e else ["A", "B", "C", "D"]

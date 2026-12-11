@@ -58,6 +58,21 @@ def _clean_display_text(s: str) -> str:
     out = re.sub(r"\s*±\s*", " ", out)
     out = re.sub(r"\s*\[\s*Contd.*$", "", out)
     out = re.sub(r"(\w)_\s+(\w)", r"\1\2", out)
+    # WP43 soft-fixes (before scoring): ftfy if available, then dehyphenate
+    # line-break word splits — lowercase+lowercase joins without the hyphen
+    # ("state- ments" -> "statements"); capitalised compounds keep it
+    # ("Space- flight" -> "Space-flight").
+    try:
+        import ftfy  # type: ignore
+
+        out = ftfy.fix_text(out)
+    except Exception:
+        pass
+    def _dehyphenate(m):
+        word, rest = m.group(1), m.group(2)
+        return f"{word}-{rest}" if word[:1].isupper() else f"{word}{rest}"
+
+    out = re.sub(r"([A-Za-z]+)-\s+([a-z]+)", _dehyphenate, out)
     # Algebra formatting lost in PDF extraction: powers collapse to
     # "x2"/"y3" and units fuse to variables ("ycm"). Restore only the
     # unambiguous single-variable cases (x/y/z + 2|3, variable + cm/mm/km)
@@ -379,13 +394,37 @@ def _sanitize_bank_text(df: pd.DataFrame) -> pd.DataFrame:
             _co = str(_row.get("correct_option") or "").strip().upper()
             _acol = f"option_{_co.lower()}" if _co in {"A", "B", "C", "D", "E"} else None
             _answers.append(str(_row.get(_acol) or "") if _acol and _acol in out.columns else "")
+        _pre_segmentation = out["explanation_text"].fillna("").astype(str)
         out["explanation_text"] = [
             _extract_explanation_segment(st, ex, ans, idf_map=_idf)
-            for st, ex, ans in zip(stems, out["explanation_text"].fillna("").astype(str), _answers)
+            for st, ex, ans in zip(stems, _pre_segmentation, _answers)
         ]
+        # WP43 structured explanations are already segmented Markdown; the
+        # off-topic blanker must not eat them (UI renders the JSON, but the
+        # text fallback/flags depend on explanation_text surviving load).
+        if "explanation_structured_json" in out.columns:
+            _has_structured = out["explanation_structured_json"].fillna("").astype(str).str.strip().ne("")
+            out.loc[_has_structured, "explanation_text"] = _pre_segmentation[_has_structured]
 
     out["garble_score"] = compute_garble_scores(out).round(1)
     out["garble_quarantined"] = out["garble_score"] >= 6.0
+    # WP43.1: strict deterministic hard-fail gate (duplicates, bleed,
+    # orphaned match/statement stems, mangled codes, truncation). Rows
+    # failing here stay in the bank for repair but never reach tests.
+    try:
+        from core.practice.garble_gate import evaluate_question
+
+        hard_fail = out.apply(
+            lambda r: bool(evaluate_question(r.to_dict()).hard_errors), axis=1
+        )
+        out["garble_hard_fail"] = hard_fail
+        out["garble_quarantined"] = out["garble_quarantined"] | hard_fail
+    except Exception:
+        out["garble_hard_fail"] = False
+    if "wp43_quarantined" in out.columns:
+        out["garble_quarantined"] = out["garble_quarantined"] | (
+            out["wp43_quarantined"].fillna(False).astype(bool)
+        )
     return out
 
 

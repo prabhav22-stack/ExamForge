@@ -1,6 +1,7 @@
 """Shared presentation for checked answers and saved questions."""
+import json
 import re
-from typing import Any, Tuple
+from typing import Any, Dict, Optional, Tuple
 from urllib.parse import urlsplit
 
 import streamlit as st
@@ -32,9 +33,43 @@ def clean_text(value):
     return re.sub(r"【[^】]*†[^】]*】", "", text).strip()
 
 
+def structured_explanation(row) -> Optional[Dict[str, Any]]:
+    """Parse WP43 structured explanation JSON if present and sane."""
+    raw = row.get("explanation_structured_json") if hasattr(row, "get") else None
+    data = raw if isinstance(raw, dict) else None
+    if data is None and isinstance(raw, str) and raw.strip() not in ("", "nan", "None", "{}"):
+        try:
+            parsed = json.loads(raw)
+            data = parsed if isinstance(parsed, dict) else None
+        except Exception:
+            data = None
+    if not data or not str(data.get("core_answer") or "").strip():
+        return None
+    return data
+
+
 def solution(row):
+    structured = structured_explanation(row)
     text = clean_text(row.get("explanation_text"))
-    if text:
+    if structured:
+        st.markdown("**Explanation**")
+        with st.container(border=True):
+            st.markdown("**Core Answer**")
+            st.write(clean_text(structured.get("core_answer")))
+        facts = [clean_text(f) for f in (structured.get("key_facts") or []) if clean_text(f)]
+        if facts:
+            st.markdown("**Key Exam Facts**")
+            for fact in facts:
+                st.markdown(f"- {fact}")
+        elim = [clean_text(e) for e in (structured.get("option_elimination") or []) if clean_text(e)]
+        if elim:
+            st.markdown("**Option Breakdown**")
+            for entry in elim:
+                st.markdown(f"- {entry}")
+        hook = clean_text(structured.get("memory_hook"))
+        if hook:
+            st.caption(f"🧠 Memory hook — {hook}")
+    elif text:
         summary, long = preview_explanation(text)
         st.markdown("**Explanation**")
         st.write(summary)

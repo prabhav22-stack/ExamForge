@@ -45,6 +45,7 @@ data/personal/pyq_ledger.json
 data/personal/wp37_groq_checkpoint.sqlite
 data/personal/wp39_verify_checkpoint.sqlite
 data/personal/wp40_swarm_checkpoint.sqlite
+data/personal/wp43_repair_checkpoint.sqlite
 data/processed/.cache/
 data/processed/*.sqlite
 outputs/

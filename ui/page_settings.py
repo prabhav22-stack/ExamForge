@@ -121,11 +121,21 @@ def render_settings_page(
             new_unseen = st.toggle("Default: Unseen Questions First", value=pref_unseen)
             new_blank = st.toggle("Default: Enforce Blank -1/3 Penalty", value=pref_blank)
             new_pal = st.toggle("Default: Question Palette Expanded", value=pref_pal)
+            pref_shuffle = store.get_setting("shuffle_options", "0") == "1"
+            new_shuffle = st.toggle(
+                "Shuffle options in Learn/Revision (safe questions only)",
+                value=pref_shuffle,
+                help="Randomises A–D order for practice. Questions whose options reference "
+                     "other options ('All/None of the above', match codes) are never shuffled. "
+                     "Mocks always keep the original paper order.",
+            )
 
             if new_unseen != pref_unseen:
                 store.set_setting("default_unseen_first", "1" if new_unseen else "0")
             if new_blank != pref_blank:
                 store.set_setting("default_blank_penalty", "1" if new_blank else "0")
+            if new_shuffle != pref_shuffle:
+                store.set_setting("shuffle_options", "1" if new_shuffle else "0")
             if new_pal != pref_pal:
                 store.set_setting("default_palette_expanded", "1" if new_pal else "0")
 

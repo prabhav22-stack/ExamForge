@@ -4,6 +4,28 @@ All notable modifications to the repository are recorded here chronologically.
 
 ---
 
+## [WP43] — 2026-12-11 — Online-Grounded Garble Reconstruction, Structured Explanations & Exposure-Balanced Randomizer
+
+### Added
+- **`core/practice/garble_gate.py`**: strict deterministic hard-fail gate (duplicate options, multi-question bleed, orphaned Match/statement stems, truncated text, mangled code strings) wired into bank load — hard-fail rows are quarantined from playable tests. Pass 0 audit: 129 hard-flagged rows (incl. `69th_Q4` “Human Space-flight—Moon to Mars” with triple-duplicate mangled codes + bleed); garble score also gained interleaved-column token signals.
+- **`tools/wp43_repair_and_explain/`** (offline-only; zero-LLM runtime gate stays green): grounded Gemini reconstruction (`gemini-3.8-flash` → `gemini-4-hydrogen`, Google Search grounding, Groq ungrounded overflow capped below acceptance), strict verification (confidence ≥ 0.85 + zero gate errors + distinct options, else quarantine), SQLite checkpointing (`data/personal/wp43_repair_checkpoint.sqlite`), structured 4-part explanation upgrade in batches of 15 (`Core Answer / Key Facts / Option Breakdown / Memory Hook`, lite→full model escalation), and `run_wp43.py --pass all|0|reconstruct|explain|apply --dry-run --limit`.
+- **`core/practice/random_sampler.py`**: per-session 64-bit entropy seeds, exposure-balanced Efraimidis–Spirakis weighted sampling (`w_mode/(1+impressions)^2.5`, 0.02 cooldown for last-3-session draws), max-spread anti-clumping ordering, strata quotas for 2-subject days, and a safe option shuffler (refuses letter-dependent options). Wired into Practice/Today launches (past-paper mocks keep original order; re-drills keep due order); draws persist in the ledger (`record_question_draws`, last 20 sessions).
+
+### Changed
+- Explanation UI renders structured JSON as an exam card (core-answer callout, key-facts bullets, option breakdown, memory-hook pill) with clean Markdown fallback; stems with Markdown pipe tables render via `st.markdown` in runner and report. Options can be shuffled in Learn/Revision via a Settings toggle (default off; mocks never shuffled).
+- Bank load preserves structured explanation text through segmentation.
+
+### Live-run status
+- Pass 0: 134 rows queued for reconstruction, 118 garbled explanations in playable bank, 101 explain batches projected.
+- Explanation upgrade **completed live: 1506/1506 playable questions** checkpointed and applied to `practice_bank_curated.parquet` (new `explanation_structured_json` column).
+- Reconstruction live pass **blocked by Gemini grounding quota (429 RESOURCE_EXHAUSTED on all models — same pool WP39 exhausted)**; Groq overflow honestly returns unverifiable nulls. All 134 rows remain quarantined from tests via the gate (playable 1506) and resume automatically once grounding quota resets: `python tools/wp43_repair_and_explain/run_wp43.py --pass reconstruct` then `--pass apply`.
+
+### Verification
+- `python scripts/verify_parity.py` — PASSED (frozen forecasting core untouched).
+- `pytest tests/test_wp43_repair_and_sampler.py tests/test_zero_llm_enforcement.py tests/test_wp38_cbt_ui_overhaul.py tests/test_screenshot_fixes.py tests/test_ui_overhaul_v2.py tests/test_wp31_studio_overhaul.py tests/test_wp34_runner_and_settings.py tests/test_wp37_curated_bank.py -q` — **63 passed**.
+
+---
+
 ## [UI Revamp] — 2026-12-10 — CA Topics Limited to Source Pool
 
 ### Fixed

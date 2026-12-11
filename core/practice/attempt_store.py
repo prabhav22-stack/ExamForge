@@ -570,6 +570,30 @@ class AttemptStore:
         self._doc["user_settings"]["_draft_session_json"] = _json.dumps(slim, ensure_ascii=False, default=str)
         self._commit_deferred(message="Autosave unfinished exam session")
 
+    def record_question_draws(self, question_ids: List[str]) -> None:
+        """Record one session's drawn question IDs (WP43.4 exposure tracking).
+
+        Kept as the last 20 draws in user_settings so the randomizer can
+        balance impressions/cooldowns even for abandoned tests. Deferred
+        commit: durability rides the next autosave/submit flush.
+        """
+        try:
+            draws = json.loads(self.get_setting("_recent_draws_json", "") or "[]")
+            if not isinstance(draws, list):
+                draws = []
+        except Exception:
+            draws = []
+        draws.append([str(q) for q in question_ids])
+        self._doc["user_settings"]["_recent_draws_json"] = json.dumps(draws[-20:])
+        self._commit_deferred(message="Record session question draws")
+
+    def load_recent_draws(self) -> List[List[str]]:
+        try:
+            draws = json.loads(self.get_setting("_recent_draws_json", "") or "[]")
+            return [[str(q) for q in d] for d in draws if isinstance(d, list)] if isinstance(draws, list) else []
+        except Exception:
+            return []
+
     def load_draft_session(self) -> Optional[Dict[str, Any]]:
         import json as _json
 

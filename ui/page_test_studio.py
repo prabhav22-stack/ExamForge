@@ -98,15 +98,55 @@ def render_test_studio(
     subjects = sorted(bank_df["subject_id"].dropna().unique())
     saved = [v for v in store.get_setting("today_subjects", "HISTORY,POLITY").split(",") if v in subjects]
     pair = saved[:2] if len(saved) >= 2 else subjects[:2]
+    # WP43.4: modes drawn through the exposure-balanced randomizer.
+    # Excluded by design: past-paper mocks (original paper order) and
+    # mistake re-drills (oldest-due-first is the point there).
+    _SAMPLER_MODES = {"DAILY_SUBJECT_DRILL", "DAILY_MIXED_CAPSULE", "CA_PATTERN_LAB",
+                      "RECONSTRUCTED_MOCK", "DISTRACTOR_WATCHLIST", "SAME_DAY_TWO_SUBJECT"}
+
     def launch(mode, count, filters=None, feedback=True, penalty=False, unseen=default_unseen):
         filters = filters or {}
         rows = select_questions(bank_df, attempts_df, vault_df, mode=mode, filters=filters,
                                 n_questions=count, unseen_first=unseen, seed=time.time_ns() % 2**32)
+        session_seed = None
+        if mode in _SAMPLER_MODES and not filters.get("due_only"):
+            from core.practice.random_sampler import sample_session_questions
+
+            pool = select_questions(bank_df, attempts_df, vault_df, mode=mode, filters=filters,
+                                    n_questions=len(bank_df), unseen_first=unseen,
+                                    seed=time.time_ns() % 2**32)
+            if not pool.empty:
+                recent_draws = store.load_recent_draws() if hasattr(store, "load_recent_draws") else []
+                strata = None
+                if mode == "SAME_DAY_TWO_SUBJECT":
+                    subjs = [s for s in (filters.get("subjects") or []) if s in set(pool["subject_id"].astype(str))]
+                    if len(subjs) >= 2:
+                        n_a = int(count) // 2
+                        strata = {subjs[0]: n_a, subjs[1]: int(count) - n_a}
+                sampled, session_seed = sample_session_questions(
+                    pool, int(count), attempts_df=attempts_df, recent_draws=recent_draws,
+                    strata_counts=strata,
+                )
+                if not sampled.empty:
+                    rows = sampled
+                    if hasattr(store, "record_question_draws"):
+                        store.record_question_draws(sampled["question_id"].astype(str).tolist())
         if rows.empty:
             st.warning("No eligible questions. Try a broader selection.")
             return
+        # Optional safe option shuffling (Learn/Revision only, never mocks).
+        if (store.get_setting("shuffle_options", "0") == "1"
+                and mode in {"DAILY_SUBJECT_DRILL", "MISTAKE_REDRILL", "DISTRACTOR_WATCHLIST"}):
+            import random as _random
+
+            from core.practice.random_sampler import maybe_shuffle_options
+
+            _rng = _random.Random(session_seed if session_seed is not None else time.time_ns() % 2**32)
+            rows = pd.DataFrame([maybe_shuffle_options(r, _rng) for r in rows.to_dict("records")])
         scope = ",".join(filters.get("subjects", [])) or "ALL"
         quiz = new_quiz_state(mode, scope, rows, feedback=feedback, blank_pen=penalty)
+        if session_seed is not None:
+            quiz["session_seed"] = session_seed
         st.session_state["wp31_quiz"] = quiz
         st.session_state["active_session"] = quiz["session_id"]
         st.rerun()

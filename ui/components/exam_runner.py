@@ -203,6 +203,17 @@ def format_question_stem_html(stem: str) -> str:
     return "".join(html_parts)
 
 
+def stem_has_markdown_table(stem: Any) -> bool:
+    """True when the stem carries a Markdown pipe table (WP43 reconstructed
+    List-I/List-II stems) — those must render via st.markdown, not escaped HTML."""
+    lines = str(stem or "").splitlines()
+    for i, ln in enumerate(lines[:-1]):
+        nxt = lines[i + 1].strip()
+        if "|" in ln and "-" in nxt and re.fullmatch(r"[\s|:\-]+", nxt):
+            return True
+    return False
+
+
 def compute_timer_status(qstate: Dict[str, Any], now_ts: Optional[float] = None) -> Dict[str, Any]:
     """Computes pause-aware elapsed/remaining time and urgency level for the exam topbar."""
     now = time.time() if now_ts is None else float(now_ts)
@@ -651,7 +662,11 @@ def render_exam_runner(
                         or _lang_pref
                     )
                 if _lang_pick in {"English", "Both"} or not cur.get("stem_hi"):
-                    st.html(f"<div class='ef-stem'>{format_question_stem_html(cur['stem_en'])}</div>")
+                    if stem_has_markdown_table(cur["stem_en"]):
+                        with st.container(key="stem_table"):
+                            st.markdown(str(cur["stem_en"]))
+                    else:
+                        st.html(f"<div class='ef-stem'>{format_question_stem_html(cur['stem_en'])}</div>")
                 if cur.get("stem_hi") and _lang_pick in {"Hindi", "Both"}:
                     st.html(f"<div class='ef-stem-hi'>{html.escape(str(cur['stem_hi']))}</div>")
                 elif _lang_pick == "Hindi" and not cur.get("stem_hi"):

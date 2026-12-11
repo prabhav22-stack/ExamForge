@@ -1,0 +1,205 @@
+"""WP43: garble gate, mocked online reconstruction/explanations, sampler stats."""
+
+from __future__ import annotations
+
+import json
+from types import SimpleNamespace
+
+import pandas as pd
+import pytest
+
+from core.practice.garble_gate import evaluate_question, explanation_garble_flags
+from core.practice.random_sampler import maybe_shuffle_options, sample_session_questions
+from tools.wp43_repair_and_explain import checkpoint as cp_mod
+from tools.wp43_repair_and_explain.reconstruct_garbled import reconstruct_question
+from tools.wp43_repair_and_explain.upgrade_explanations import upgrade_batch
+
+Q8_ROW = {
+    "question_id": "69th_Q4",
+    "exam_cycle": "69th",
+    "stem_en": "Human Space- flight—Moon to Mars Select the correct answer using the codes given below.",
+    "option_a": "a b c d 3 1 4 2",
+    "option_b": "a b c d 3 1 4 2",
+    "option_c": "a b c d 3 1 4 2",
+    "option_d": "a b c d 3 1 2 4 2 3. Match List-I with List-II: List-II (Origin) a. Linen 1. Cocoon",
+    "option_e": "Skip / Unattempted (0 marks)",
+    "correct_option": "A",
+}
+
+
+def test_gate_catches_all_q8_defects():
+    errs = evaluate_question(Q8_ROW).hard_errors
+    joined = " | ".join(errs)
+    assert "duplicate_options" in joined
+    assert "mangled_code_string" in joined
+    assert "bleed_marker_in_option_D" in joined
+    assert "orphaned_match_stem" in joined
+
+
+def test_gate_passes_clean_match_and_statement_rows():
+    match_row = {
+        "stem_en": "Match List-I with List-II:\n\n| List-I | List-II |\n|---|---|\n| a. Linen | 1. Cocoon |\n| b. Wool | 2. Sheep |",
+        "option_a": "a-3, b-1, c-4, d-2", "option_b": "a-1, b-3, c-2, d-4",
+        "option_c": "a-2, b-4, c-1, d-3", "option_d": "a-4, b-2, c-3, d-1",
+        "option_e": "Skip / Unattempted (0 marks)", "correct_option": "A",
+    }
+    assert evaluate_question(match_row).hard_errors == []
+    stmt_row = {
+        "stem_en": "Consider the following statements:\n1. Bihar produces mica.\n2. Jharkhand has coal reserves.\nWhich is correct?",
+        "option_a": "1 only", "option_b": "2 only", "option_c": "Both 1 and 2", "option_d": "Neither",
+        "option_e": "", "correct_option": "C",
+    }
+    # 'Both 1 and 2' as an option is fine for the GATE (shuffle-refusal is separate).
+    assert evaluate_question(stmt_row).hard_errors == []
+    assert evaluate_question({"stem_en": "Faraday constant", "option_a": "x", "option_b": "y",
+                              "option_c": "z", "option_d": "w", "option_e": ""}).hard_errors != []
+
+
+def test_gate_zero_hard_defects_in_playable_bank():
+    from pathlib import Path
+
+    from core.practice.analytics import playable_questions
+    from core.practice.question_bank import load_question_bank
+
+    bank = playable_questions(load_question_bank(Path(__file__).resolve().parent.parent))
+    bad = [str(r["question_id"]) for _, r in bank.iterrows() if evaluate_question(r.to_dict()).hard_errors]
+    assert bad == []
+    assert "69th_Q4" not in set(bank["question_id"].astype(str))
+
+
+def _pool(n=200) -> pd.DataFrame:
+    rows = []
+    for i in range(n):
+        rows.append({
+            "question_id": f"Q{i}", "subject_id": f"S{i % 4}", "unit_id": f"U{i % 8}",
+            "exam_cycle": f"C{i % 5}", "stem_en": f"Question number {i}?",
+            "correct_option": "A",
+        })
+    return pd.DataFrame(rows)
+
+
+def test_sampler_fresh_entropy_distinct_starts():
+    pool = _pool(200)
+    first_sets = []
+    for _ in range(20):
+        sampled, seed = sample_session_questions(pool, 20)
+        assert seed  # fresh entropy seed returned
+        first_sets.append(tuple(sorted(sampled["question_id"].head(5))))
+    assert len(set(first_sets)) >= 18  # >=18 of 20 runs start with a distinct first-5 set
+
+
+def test_sampler_cooldown_prevents_immediate_repeats():
+    pool = _pool(200)
+    first, _ = sample_session_questions(pool, 20, seed=42)
+    recent = [first["question_id"].tolist()]
+    second, _ = sample_session_questions(pool, 20, recent_draws=recent, seed=43)
+    assert not (set(second["question_id"]) & set(recent[0]))
+
+
+def test_sampler_anti_clumping_and_coverage():
+    pool = _pool(200)
+    sampled, _ = sample_session_questions(pool, 30, seed=7)
+    units = sampled["unit_id"].tolist()
+    adj_same_unit = sum(1 for a, b in zip(units, units[1:]) if a == b)
+    assert adj_same_unit == 0  # greedy max-spread avoids back-to-back units
+    cycles = sampled["exam_cycle"].tolist()
+    adj_same_cycle = sum(1 for a, b in zip(cycles, cycles[1:]) if a == b)
+    assert adj_same_cycle <= 3
+
+
+def test_sampler_strata_quota():
+    pool = _pool(200)
+    sampled, _ = sample_session_questions(pool, 20, seed=3, strata_counts={"S0": 5, "S1": 15})
+    assert sampled["subject_id"].value_counts().to_dict() == {"S0": 5, "S1": 15}
+
+
+def test_option_shuffle_refuses_dependent_options_and_remaps_safely():
+    import random as _random
+
+    dependent = {"option_a": "Alpha", "option_b": "Beta", "option_c": "All of the above",
+                 "option_d": "Gamma", "correct_option": "C"}
+    out = maybe_shuffle_options(dependent, _random.Random(1))
+    assert [out[f"option_{c}"] for c in "abcd"] == ["Alpha", "Beta", "All of the above", "Gamma"]
+    assert out["correct_option"] == "C"
+
+    both_row = {"option_a": "One", "option_b": "Two", "option_c": "Both A and B",
+                "option_d": "None of the above", "correct_option": "A"}
+    assert maybe_shuffle_options(both_row, _random.Random(2))["correct_option"] == "A"
+
+    safe = {"option_a": "One", "option_b": "Two", "option_c": "Three", "option_d": "Four",
+            "correct_option": "B"}
+    shuffled = maybe_shuffle_options(safe, _random.Random(3))
+    correct_text = shuffled[f"option_{shuffled['correct_option'].lower()}"]
+    assert correct_text == "Two"  # answer followed its option text
+    assert sorted(shuffled[f"option_{c}"] for c in "abcd") == ["Four", "One", "Three", "Two"]
+
+
+class _FakeGenAIClient:
+    """Returns canned JSON text regardless of prompt/model."""
+
+    def __init__(self, payload: dict):
+        self._payload = payload
+        self.models = SimpleNamespace(generate_content=self._generate)
+
+    def _generate(self, model=None, contents=None, config=None):
+        return SimpleNamespace(text=json.dumps(self._payload))
+
+
+_CLEAN_RECON = {
+    "reconstructed_stem": "Consider the following statements about the Moon missions:\n1. Chandrayaan-3 landed near the lunar south pole.\n2. Gaganyaan is India's human spaceflight programme.",
+    "option_a": "1 only", "option_b": "2 only", "option_c": "Both 1 and 2", "option_d": "Neither 1 nor 2",
+    "option_e": None, "official_answer": "C",
+    "source_url": "https://www.testbook.com/question-answer/example",
+    "verification_confidence": 0.92, "status": "RECONSTRUCTED_VERIFIED",
+}
+
+
+def test_mocked_reconstruction_verified_and_checkpoint_resume(tmp_path):
+    cp_path = tmp_path / "cp.sqlite"
+    fake = _FakeGenAIClient(_CLEAN_RECON)
+    res = reconstruct_question(Q8_ROW, client=fake, checkpoint_path=cp_path)
+    assert res["status"] == "RECONSTRUCTED_VERIFIED"
+    assert res["gate_errors"] == []
+
+    class _Boom:
+        models = SimpleNamespace(generate_content=lambda **kw: (_ for _ in ()).throw(AssertionError("API called")))
+
+    resumed = reconstruct_question(Q8_ROW, client=_Boom(), checkpoint_path=cp_path)
+    assert resumed == res  # served from checkpoint, zero new API spend
+
+
+def test_mocked_reconstruction_low_confidence_quarantined(tmp_path):
+    payload = dict(_CLEAN_RECON, verification_confidence=0.5, status="UNRECOVERABLE_QUARANTINE")
+    res = reconstruct_question(Q8_ROW, client=_FakeGenAIClient(payload), checkpoint_path=tmp_path / "cp2.sqlite")
+    assert res["status"] == "UNRECOVERABLE_QUARANTINE"
+
+
+def test_mocked_explanation_upgrade_structured_and_markdown(tmp_path):
+    row = {
+        "question_id": "71st_Q1", "stem_en": "Who wrote the Indian Constitution's Preamble?",
+        "option_a": "Jawaharlal Nehru", "option_b": "B. R. Ambedkar", "option_c": "Rajendra Prasad",
+        "option_d": "Sardar Patel", "option_e": "", "correct_option": "A",
+        "explanation_text": "Answer is (A).",
+    }
+    assert explanation_garble_flags(row)  # terse -> priority item
+    payload = {"explanations": [{
+        "question_id": "71st_Q1",
+        "core_answer": "The Preamble was moved by Jawaharlal Nehru through the Objectives Resolution.",
+        "key_facts": ["Adopted 26 November 1949", "Objectives Resolution moved by Nehru in Dec 1946"],
+        "option_elimination": ["Ambedkar chaired the Drafting Committee, not the Preamble motion"],
+        "memory_hook": "Nehru moved it, Ambedkar drafted it.",
+    }]}
+    out = upgrade_batch([row], client=_FakeGenAIClient(payload), checkpoint_path=tmp_path / "cp3.sqlite")
+    assert "71st_Q1" in out
+    assert "Core Answer" in out["71st_Q1"]["markdown"]
+    assert out["71st_Q1"]["structured"]["key_facts"]
+
+    from ui.components.solution import structured_explanation
+
+    parsed = structured_explanation({"explanation_structured_json": json.dumps(out["71st_Q1"]["structured"])})
+    assert parsed and parsed["core_answer"]
+
+
+def test_explanation_flags_short_and_answer_only():
+    flags = explanation_garble_flags({"explanation_text": "Answer is (B)"})
+    assert "explanation_too_short" in flags and "explanation_answer_only" in flags
