@@ -11,6 +11,7 @@ from pathlib import Path
 from typing import List, Optional
 
 from fastapi import FastAPI, HTTPException, Query
+from fastapi.responses import Response
 from pydantic import BaseModel
 
 from backend.ai_coach import GeminiCoach
@@ -217,6 +218,73 @@ def post_ai_trap_twins(req: QuestionIdRequest) -> TrapTwinSet:
     if sub.empty:
         raise HTTPException(status_code=404, detail=f"Question {req.question_id} not found.")
     return coach.generate_trap_twins(sub.iloc[0].to_dict(), user_wrong_pick=req.user_wrong_pick)
+
+
+# ---------------------------------------------------------------------------
+# WP44: connected concepts (zero-LLM PPR) + study synthesis / Anki export
+# ---------------------------------------------------------------------------
+
+@app.get("/v1/concepts/connected")
+def get_connected_concepts(
+    question_id: str = Query(...),
+    top_k: int = Query(default=8, ge=1, le=30),
+) -> dict:
+    svc, _, _ = _load_service()
+    try:
+        return svc.get_connected_concepts(question_id, top_k=top_k)
+    except ValueError as exc:
+        raise HTTPException(status_code=404, detail=str(exc))
+
+
+@app.get("/v1/concepts/mistake-cluster")
+def get_mistake_cluster(
+    subject_id: Optional[str] = Query(default=None),
+    days_window: int = Query(default=14, ge=1, le=365),
+    top_k: int = Query(default=8, ge=1, le=30),
+) -> dict:
+    svc, _, _ = _load_service()
+    return svc.get_mistake_cluster(subject_id=subject_id, days_window=days_window, top_k=top_k)
+
+
+class SynthesizeRequest(BaseModel):
+    question_ids: Optional[List[str]] = None
+    subject_id: Optional[str] = None
+    days_window: int = 14
+
+
+@app.post("/v1/study/synthesize")
+def post_study_synthesize(req: SynthesizeRequest) -> dict:
+    svc, _, pb = _load_service()
+    try:
+        return svc.synthesize_study(
+            question_ids=req.question_ids, subject_id=req.subject_id,
+            days_window=req.days_window, store=pb.get("store"),
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=404, detail=str(exc))
+
+
+class ExportApkgRequest(BaseModel):
+    deck_name: str = "ExamForge Revision"
+    cards: list = []
+
+
+@app.post("/v1/study/export-apkg")
+def post_study_export_apkg(req: ExportApkgRequest) -> Response:
+    from backend.anki_exporter import export_anki_apkg
+    from backend.study_schemas import AtomicAnkiCard
+
+    try:
+        cards = [AtomicAnkiCard.model_validate(c) for c in req.cards]
+        payload = export_anki_apkg(cards, deck_name=req.deck_name)
+    except Exception as exc:
+        raise HTTPException(status_code=422, detail=f"Anki export failed: {type(exc).__name__}: {exc}")
+    safe_name = "".join(ch if ch.isalnum() or ch in "-_ " else "-" for ch in req.deck_name).strip() or "examforge-deck"
+    return Response(
+        content=payload,
+        media_type="application/octet-stream",
+        headers={"Content-Disposition": f'attachment; filename="{safe_name}.apkg"'},
+    )
 
 
 @app.post("/v1/ai/ask-ledger")

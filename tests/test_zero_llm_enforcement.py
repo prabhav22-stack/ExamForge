@@ -39,6 +39,7 @@ ALLOWED_SUBPROCESS_FILES = {str((REPO_ROOT / "core" / "historical_data" / "pdf_p
 ALLOWED_URLLIB_FILES = {str((REPO_ROOT / "core" / "practice" / "github_store.py").resolve())}
 ALLOWED_GENAI_FILES = {
     str((REPO_ROOT / "backend" / "ai_coach.py").resolve()),
+    str((REPO_ROOT / "backend" / "study_synthesizer.py").resolve()),
     str((REPO_ROOT / "scripts" / "wp37_audit_and_upgrade_bank.py").resolve()),
     str((REPO_ROOT / "scripts" / "wp39_verify_curated_bank.py").resolve()),
 }

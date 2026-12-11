@@ -803,7 +803,7 @@ def render_exam_runner(
                     fn = st.success if out_lbl == "CORRECT" else (st.info if out_lbl == "SKIPPED_E" else st.error)
                     verdict = {"CORRECT": "Correct", "SKIPPED_E": "Skipped"}.get(out_lbl, "Incorrect")
                     fn(f"**{verdict}** · {delta_v:+.2f} marks · Answer **{cor_opt}**")
-                    solution(cur)
+                    solution(cur, attempted_ids=set(qstate.get("answers", {})) | set(qstate.get("visited", [])))
 
                     st.caption(f"{subject_label(subj_s,master)} · {unit_label(unit_s)}")
                     if qstate["mode"] == "MISTAKE_REDRILL" and out_lbl == "CORRECT":

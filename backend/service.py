@@ -262,6 +262,122 @@ class DiagnosticService:
             return ids[:lim]
         return []
 
+    # ------------------------------------------------------------------
+    # WP44: connected-concept graph (zero-LLM PPR) + study synthesis
+    # ------------------------------------------------------------------
+    def _concept_graph(self):
+        if getattr(self, "_wp44_graph", None) is None:
+            from core.practice.analytics import playable_questions
+            from core.practice.concept_graph import load_or_build
+
+            self._wp44_graph = load_or_build(playable_questions(self.bank_df))
+        return self._wp44_graph
+
+    def _attempted_and_mastered(self):
+        attempted = set(self.attempts_df["question_id"].astype(str)) if not self.attempts_df.empty else set()
+        mastered = set()
+        if not self.vault_df.empty and "review_stage" in self.vault_df.columns:
+            mastered = set(self.vault_df.loc[self.vault_df["review_stage"] >= 3, "question_id"].astype(str))
+        return attempted, mastered
+
+    def get_connected_concepts(self, question_id: str, top_k: int = 8) -> Dict[str, Any]:
+        from core.practice.concept_graph import query_connected_concepts
+
+        graph = self._concept_graph()
+        if str(question_id) not in graph.index_of:
+            raise ValueError(f"Question {question_id} not in concept graph")
+        attempted, mastered = self._attempted_and_mastered()
+        wrong_rows = []
+        if not self.attempts_df.empty:
+            wrong_rows = self.attempts_df.to_dict("records")
+        result = query_connected_concepts(
+            graph, question_id, attempts=wrong_rows, top_k=int(top_k),
+            attempted_ids=attempted, mastered_ids=mastered,
+        )
+        return result.to_dict()
+
+    def get_mistake_cluster(
+        self, subject_id: Optional[str] = None, days_window: int = 14, top_k: int = 8
+    ) -> Dict[str, Any]:
+        from datetime import date as _date
+        from datetime import timedelta as _td
+
+        from core.practice.concept_graph import query_connected_concepts, severity_weights
+
+        if self.attempts_df.empty:
+            return {"seed_question_ids": [], "direct_connected_pyqs": [],
+                    "possible_adjacent_angles": [], "shared_booklet_refs": []}
+        att = self.attempts_df.copy()
+        wrong = att[att["outcome"].astype(str).str.upper().isin(["WRONG", "BLANK_PENALTY"])]
+        if subject_id and not self.bank_df.empty and "subject_id" in self.bank_df.columns:
+            subj_map = dict(zip(self.bank_df["question_id"].astype(str), self.bank_df["subject_id"].astype(str)))
+            wrong = wrong[wrong["question_id"].astype(str).map(subj_map) == subject_id]
+        if days_window and "created_at" in wrong.columns:
+            today = _date.fromisoformat(str(self.today)[:10]) if self.today else _date.today()
+            cutoff = (today - _td(days=int(days_window))).isoformat()
+            recent = wrong[wrong["created_at"].astype(str).str[:10] >= cutoff]
+            if not recent.empty:
+                wrong = recent
+        rows = wrong.to_dict("records")
+        sev = severity_weights(rows)
+        seed_ids = [q for q, _w in sorted(sev.items(), key=lambda kv: -kv[1])[:12]]
+        if not seed_ids:
+            return {"seed_question_ids": [], "direct_connected_pyqs": [],
+                    "possible_adjacent_angles": [], "shared_booklet_refs": []}
+        graph = self._concept_graph()
+        attempted, mastered = self._attempted_and_mastered()
+        result = query_connected_concepts(
+            graph, seed_ids, attempts=rows, top_k=int(top_k),
+            attempted_ids=attempted, mastered_ids=mastered,
+        )
+        return result.to_dict()
+
+    def synthesize_study(
+        self,
+        question_ids: Optional[List[str]] = None,
+        subject_id: Optional[str] = None,
+        days_window: int = 14,
+        store: Any = None,
+    ) -> Dict[str, Any]:
+        from backend.study_synthesizer import StudySynthesizer, artifact_cache_key
+
+        if question_ids:
+            seed_ids = [str(q) for q in question_ids]
+        else:
+            cluster_pre = self.get_mistake_cluster(subject_id=subject_id, days_window=days_window)
+            seed_ids = list(cluster_pre.get("seed_question_ids") or [])
+        if not seed_ids:
+            raise ValueError("No errored questions to synthesise from")
+        cache_key = artifact_cache_key(seed_ids)
+        if store is not None and hasattr(store, "get_study_artifact"):
+            cached = store.get_study_artifact(cache_key)
+            if cached:
+                return cached
+        bank_by_id = {str(r["question_id"]): dict(r) for _, r in self.bank_df.iterrows()} if not self.bank_df.empty else {}
+        seed_rows = [bank_by_id[q] for q in seed_ids if q in bank_by_id]
+        if not seed_rows:
+            raise ValueError("None of the seed questions exist in the bank")
+        from core.practice.concept_graph import query_connected_concepts
+
+        graph = self._concept_graph()
+        attempted, mastered = self._attempted_and_mastered()
+        wrong_rows = self.attempts_df.to_dict("records") if not self.attempts_df.empty else []
+        cluster = query_connected_concepts(
+            graph, seed_ids, attempts=wrong_rows, top_k=8,
+            attempted_ids=attempted, mastered_ids=mastered,
+        )
+        error_tags: Dict[str, str] = {}
+        if not self.vault_df.empty and "question_id" in self.vault_df.columns:
+            for _, v in self.vault_df.iterrows():
+                if str(v.get("error_tag") or "") not in ("", "NONE"):
+                    error_tags[str(v["question_id"])] = str(v.get("error_tag"))
+        bundle = StudySynthesizer().synthesize(seed_rows, cluster, bank_by_id, error_tags)
+        bundle.cache_key = cache_key
+        payload = bundle.model_dump()
+        if store is not None and hasattr(store, "put_study_artifact"):
+            store.put_study_artifact(cache_key, payload)
+        return payload
+
     def get_full_report(self) -> DiagnosticsSummaryResponse:
         uniq = (
             int(self.attempts_df["question_id"].astype(str).nunique())

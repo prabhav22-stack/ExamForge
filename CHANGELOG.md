@@ -4,6 +4,20 @@ All notable modifications to the repository are recorded here chronologically.
 
 ---
 
+## [WP44] — 2026-12-11 — Connected-Concept PPR Knowledge Graph, Mistake-Driven Notes & Atomic Anki Synthesizer
+
+### Added
+- **`core/practice/concept_graph.py`** (zero-LLM): weighted graph over 1,506 playable PYQs — distractor-entity bridges (0.40), TF-IDF semantic (0.30, `DIRECT_REPEAT` ≥0.72 / `SIBLING_CONCEPT` 0.28–0.72), WP22 co-page (0.18), subtopic/article/chronology adjacency (0.12); top‑15 pruning, cached `concept_graph_v2` CSR artifact (bank-hash keyed, ~1s rebuild, gitignored). Mistake-seeded Personalized PageRank (α=0.20 teleport, 20 iterations, severity SURE 1.6 / repeat ×1.5 / FIFTY_FIFTY 1.1 / GUESS 0.9) returning direct 1-hop PYQs with edge reasons, 2-hop unseen angles, and shared booklet refs. Live stats: 9,663 edges (co-page 8,201 · subtopic 3,986 · distractor bridge 3,415 · chronology 247 · article 33 · semantic 161); queries ~1–2ms.
+- **`backend/study_schemas.py` / `study_synthesizer.py` / `anki_exporter.py`**: `RevisionNotePacket` (core distillate, confusable-pair table, connected links, 72nd angles), atomic `CLOZE/CONTRAST_QA/TRAP_ALERT` cards, Gemini synthesis (3.8-flash → 3.5-flash-lite) grounded strictly in errored questions + PPR subgraph + WP43 structured explanations, with deterministic zero-LLM fallback notes/cards on missing key or 429. `.apkg` export via `genanki` with stable hashed deck/model ids and cloze+basic models; Markdown notes export with pipe tables + WP22 citations.
+- **Ledger cache**: `study_artifacts_cache` in Postgres/GitHub doc (union-merged), keyed by `(type, sorted source qids)` hash — zero token burn on cache hits; synthesis is button-triggered only.
+- **FastAPI**: `GET /v1/concepts/connected`, `GET /v1/concepts/mistake-cluster`, `POST /v1/study/synthesize`, `POST /v1/study/export-apkg` (octet-stream download).
+- **UI**: “Connected Concepts & Possible 72nd Angles” expander in the shared solution viewer (edge-reason badges, Practise Connected Set in post-test review), and a **Notes & Anki Studio** section on Revision (scope: recent errors / overdue+repeated / by subject; generate → structured note + card preview + `.md`/`.apkg` downloads, with generation-mode/cache labelling).
+
+### Verification
+- `verify_parity.py` PASSED (frozen forecasting core untouched); `pytest test_wp44 + test_wp43 + test_zero_llm + wp35/wp36/wp38/wp31/wp34/ui_overhaul` — **56 passed**. Zero-LLM allowlist extended to `backend/study_synthesizer.py` only. Live Gemini synthesis smoke-tested end-to-end.
+
+---
+
 ## [WP43] — 2026-12-11 — Online-Grounded Garble Reconstruction, Structured Explanations & Exposure-Balanced Randomizer
 
 ### Added

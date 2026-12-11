@@ -48,6 +48,115 @@ def _build_ca_cheat_sheet_md(ca_df: pd.DataFrame) -> str:
     return "\n".join(lines)
 
 
+def _render_notes_anki_studio(bank_df: pd.DataFrame, store: AttemptStore) -> None:
+    """WP44.4: mistake-driven notes + atomic Anki studio (Revision page)."""
+    from datetime import timedelta
+
+    with st.container(border=True, key="notes_anki_studio"):
+        st.subheader("Notes & Anki Studio")
+        st.caption("Connected-concept revision notes and atomic Anki cards built from your errors (PPR graph + structured explanations).")
+        att_df = store.load_attempts_df()
+        vault_df = store.load_vault_df()
+        today_str = date.today().isoformat()
+        wrong = att_df[att_df["outcome"].isin(["WRONG", "BLANK_PENALTY"])] if not att_df.empty else att_df
+        scope = st.segmented_control(
+            "Scope", ["Recent Errors", "Overdue & Repeated", "By Subject"],
+            default="Recent Errors", key="wp44_scope",
+        ) or "Recent Errors"
+        qids: List[str] = []
+        if scope == "Recent Errors":
+            days = st.selectbox("Days", [7, 14], index=1, key="wp44_days")
+            cutoff = (date.today() - timedelta(days=int(days))).isoformat()
+            recent = wrong[wrong["created_at"].astype(str).str[:10] >= cutoff] if not wrong.empty else wrong
+            ordered = recent.sort_values("created_at", ascending=False) if not recent.empty else recent
+            qids = list(dict.fromkeys(ordered["question_id"].astype(str)))[:12]
+        elif scope == "Overdue & Repeated":
+            due_ids: List[str] = []
+            if not vault_df.empty:
+                due = vault_df[(vault_df["review_stage"].astype(int) < 3)
+                               & (vault_df["next_review_date"].fillna("").astype(str) <= today_str)]
+                due_ids = due.sort_values("next_review_date")["question_id"].astype(str).tolist()
+            repeated = []
+            if not wrong.empty:
+                vc = wrong["question_id"].astype(str).value_counts()
+                repeated = vc[vc >= 2].index.tolist()
+            qids = list(dict.fromkeys(due_ids + repeated))[:12]
+        else:
+            subjects = sorted(bank_df["subject_id"].dropna().astype(str).unique().tolist()) if not bank_df.empty else []
+            subj = st.selectbox("Subject", subjects, key="wp44_subject",
+                                format_func=lambda s: s.replace("_", " ").title()) if subjects else ""
+            if subj and not wrong.empty and not bank_df.empty:
+                subj_map = dict(zip(bank_df["question_id"].astype(str), bank_df["subject_id"].astype(str)))
+                in_subj = wrong[wrong["question_id"].astype(str).map(subj_map) == subj]
+                ordered = in_subj.sort_values("created_at", ascending=False) if not in_subj.empty else in_subj
+                qids = list(dict.fromkeys(ordered["question_id"].astype(str)))[:12]
+
+        st.caption(f"{len(qids)} errored question(s) in scope")
+        if st.button("Generate Revision Notes & Anki Cards", type="primary",
+                     key="wp44_generate", disabled=not qids):
+            from backend.study_synthesizer import StudySynthesizer, artifact_cache_key
+            from core.practice.concept_graph import load_or_build, query_connected_concepts
+
+            cache_key = artifact_cache_key(qids)
+            cached = store.get_study_artifact(cache_key) if hasattr(store, "get_study_artifact") else None
+            if cached:
+                st.session_state["wp44_bundle"] = cached
+                st.session_state["wp44_bundle_from_cache"] = True
+            else:
+                graph = load_or_build(bank_df)
+                bank_by_id = {str(r["question_id"]): dict(r) for _, r in bank_df.iterrows()}
+                seed_rows = [bank_by_id[q] for q in qids if q in bank_by_id]
+                mastered = set()
+                if not vault_df.empty and "review_stage" in vault_df.columns:
+                    mastered = set(vault_df.loc[vault_df["review_stage"] >= 3, "question_id"].astype(str))
+                cluster = query_connected_concepts(
+                    graph, qids, attempts=att_df.to_dict("records") if not att_df.empty else [],
+                    attempted_ids=set(att_df["question_id"].astype(str)) if not att_df.empty else set(),
+                    mastered_ids=mastered,
+                )
+                error_tags = {}
+                if not vault_df.empty and "question_id" in vault_df.columns:
+                    for _, v in vault_df.iterrows():
+                        if str(v.get("error_tag") or "") not in ("", "NONE"):
+                            error_tags[str(v["question_id"])] = str(v.get("error_tag"))
+                bundle = StudySynthesizer().synthesize(seed_rows, cluster, bank_by_id, error_tags)
+                payload = bundle.model_dump()
+                payload["cache_key"] = cache_key
+                if hasattr(store, "put_study_artifact"):
+                    store.put_study_artifact(cache_key, payload)
+                st.session_state["wp44_bundle"] = payload
+                st.session_state["wp44_bundle_from_cache"] = False
+            st.rerun()
+
+        bundle = st.session_state.get("wp44_bundle")
+        if bundle:
+            from backend.anki_exporter import export_anki_apkg, export_notes_markdown
+            from backend.study_schemas import AtomicAnkiCard, RevisionNotePacket
+
+            packet = RevisionNotePacket.model_validate(bundle.get("packet") or {})
+            cards = [AtomicAnkiCard.model_validate(c) for c in (bundle.get("cards") or [])]
+            mode_label = bundle.get("generation_mode", "")
+            if st.session_state.get("wp44_bundle_from_cache"):
+                mode_label += " · cached"
+            st.caption(f"Generated via **{mode_label}** · {bundle.get('generated_at', '')} · {len(cards)} card(s)")
+            st.markdown(export_notes_markdown(packet))
+            if cards:
+                st.markdown("**Atomic Anki Cards (preview)**")
+                for card in cards:
+                    st.write(f"**{card.card_type}** · {card.front}")
+                    st.caption(card.back[:220])
+            notes_md = export_notes_markdown(packet)
+            st.download_button("Download Notes (.md)", data=notes_md, file_name="examforge-revision-notes.md",
+                               mime="text/markdown", key="wp44_dl_notes")
+            try:
+                apkg_bytes = export_anki_apkg(cards, deck_name="ExamForge Revision")
+                st.download_button("Download Anki Deck (.apkg)", data=apkg_bytes,
+                                   file_name="examforge-revision.apkg", mime="application/octet-stream",
+                                   key="wp44_dl_apkg")
+            except Exception as exc:
+                st.warning(f"Anki export unavailable: {type(exc).__name__}. Notes download still works.")
+
+
 @st.fragment
 def render_mistake_vault_page(
     bank_df: pd.DataFrame,
@@ -61,6 +170,8 @@ def render_mistake_vault_page(
         st.session_state["revision_tab"] = "Mistakes & Bookmarks"
     vault_df = store.load_vault_df()
     today_str = date.today().isoformat()
+
+    _render_notes_anki_studio(bank_df, store)
 
     if vault_df.empty:
         with st.container(border=True):

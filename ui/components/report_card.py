@@ -439,7 +439,8 @@ def render_report_card(
                 st.button(f"**{ok}.** {txt}{tag_str}", disabled=True, key=f"rc_opt_{sid_sess}_{qid}_{ok}", width="stretch")
 
         st.caption(f"Your answer · {sel or 'Blank'}     Correct answer · {cor_opt}")
-        solution(cur)
+        solution(cur, allow_practise=True,
+                 attempted_ids={str(q.get("question_id")) for q in qs})
 
         # Error Tag Pills & Personal Note
         n_col = st

@@ -587,6 +587,20 @@ class AttemptStore:
         self._doc["user_settings"]["_recent_draws_json"] = json.dumps(draws[-20:])
         self._commit_deferred(message="Record session question draws")
 
+    def get_study_artifact(self, cache_key: str) -> Optional[Dict[str, Any]]:
+        """WP44 study synthesis cache lookup (Postgres doc or GitHub JSON)."""
+        cache = self._doc.get("study_artifacts_cache") or {}
+        entry = cache.get(str(cache_key)) if isinstance(cache, dict) else None
+        return dict(entry) if isinstance(entry, dict) else None
+
+    def put_study_artifact(self, cache_key: str, payload: Dict[str, Any]) -> None:
+        cache = dict(self._doc.get("study_artifacts_cache") or {})
+        entry = dict(payload)
+        entry.setdefault("cached_at", datetime.now(timezone.utc).isoformat())
+        cache[str(cache_key)] = entry
+        self._doc["study_artifacts_cache"] = cache
+        self._commit_deferred(message="Cache study artifact")
+
     def load_recent_draws(self) -> List[List[str]]:
         try:
             draws = json.loads(self.get_setting("_recent_draws_json", "") or "[]")

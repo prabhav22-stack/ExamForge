@@ -27,6 +27,7 @@ def empty_ledger_doc() -> Dict[str, Any]:
         "user_settings": {},
         "ai_coach_cache": {},
         "user_classification_overrides": {},
+        "study_artifacts_cache": {},
     }
 
 
@@ -41,6 +42,8 @@ def normalize_ledger_doc(doc: Optional[Dict[str, Any]]) -> Dict[str, Any]:
         base["user_settings"] = {str(k): str(v) for k, v in doc["user_settings"].items()}
     if isinstance(doc.get("ai_coach_cache"), dict):
         base["ai_coach_cache"] = dict(doc["ai_coach_cache"])
+    if isinstance(doc.get("study_artifacts_cache"), dict):
+        base["study_artifacts_cache"] = dict(doc["study_artifacts_cache"])
     if isinstance(doc.get("user_classification_overrides"), dict):
         base["user_classification_overrides"] = {
             str(k): dict(v)
@@ -103,6 +106,8 @@ def merge_ledger_docs(remote_doc: Optional[Dict[str, Any]], local_doc: Optional[
         "user_settings": {**rem["user_settings"], **loc["user_settings"]},
         "ai_coach_cache": {**rem["ai_coach_cache"], **loc["ai_coach_cache"]},
         "user_classification_overrides": overrides_map,
+        # Immutable cache entries keyed by content hash: union, local wins.
+        "study_artifacts_cache": {**rem.get("study_artifacts_cache", {}), **loc.get("study_artifacts_cache", {})},
     }
 
 
