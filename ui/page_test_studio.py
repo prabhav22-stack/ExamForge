@@ -28,18 +28,50 @@ from ui.labels import cycle_label, subject_label, unit_label
 _new_quiz_state = new_quiz_state
 
 
-@st.cache_data(show_spinner=False)
-def _load_qb_bank_cached() -> pd.DataFrame:
+@st.cache_resource(show_spinner=False)
+def load_qb_bank_cached() -> pd.DataFrame:
     from core.practice.question_bank import load_qb_practice_bank
 
     return load_qb_practice_bank(Path(__file__).resolve().parent.parent)
 
 
-@st.cache_data(show_spinner=False)
+@st.cache_resource(show_spinner=False)
 def _load_qb_facts_cached() -> pd.DataFrame:
     from core.practice.question_bank import load_qb_facts
 
     return load_qb_facts(Path(__file__).resolve().parent.parent)
+
+
+@st.fragment
+def _qb_fact_browser():
+    with st.expander("Facts to Remember", key="qb_fact_panel", on_change="rerun") as panel:
+        if not panel.open:
+            return
+        facts = _load_qb_facts_cached()
+        if facts.empty:
+            st.info("No facts available.")
+            return
+        subject = st.selectbox("Fact subject", ["All", *sorted(facts.subject.dropna().unique())],
+                               key="qb_fact_subject")
+        query = st.text_input("Search facts", key="qb_fact_search", placeholder="Search by keyword").strip()
+        matches = facts if subject == "All" else facts[facts.subject.eq(subject)]
+        if query:
+            matches = matches[matches.fact.str.contains(query, case=False, regex=False, na=False)]
+        if matches.empty:
+            st.info("No matching facts. Try another subject or a shorter keyword.")
+            return
+        size = 20
+        pages = (len(matches) + size - 1) // size
+        page = st.selectbox("Fact page", range(pages), format_func=lambda i: f"{i+1} of {pages}",
+                            key=f"fact_page_{subject}_{query}") if pages > 1 else 0
+        start = page * size
+        st.caption(f"Showing {start+1}–{min(start+size,len(matches))} of {len(matches):,} facts")
+        items = []
+        for fact in matches.iloc[start:start+size].itertuples():
+            topic = html.escape(str(fact.heading or ""))
+            heading = f"<strong>{topic}</strong>" if topic and topic != "FACTS TO REMEMBER" else ""
+            items.append(f"<li>{heading}{html.escape(str(fact.fact))}</li>")
+        st.html(f'<ol class="ef-fact-list" start="{start+1}">' + "".join(items) + "</ol>")
 
 
 @st.fragment
@@ -120,8 +152,7 @@ def render_test_studio(
 
     def launch(mode, count, filters=None, feedback=True, penalty=False, unseen=default_unseen):
         filters = filters or {}
-        rows = select_questions(bank_df, attempts_df, vault_df, mode=mode, filters=filters,
-                                n_questions=count, unseen_first=unseen, seed=time.time_ns() % 2**32)
+        rows = None
         session_seed = None
         if mode in _SAMPLER_MODES and not filters.get("due_only"):
             from core.practice.random_sampler import sample_session_questions
@@ -145,6 +176,9 @@ def render_test_studio(
                     rows = sampled
                     if hasattr(store, "record_question_draws"):
                         store.record_question_draws(sampled["question_id"].astype(str).tolist())
+        if rows is None:
+            rows = select_questions(bank_df, attempts_df, vault_df, mode=mode, filters=filters,
+                                    n_questions=count, unseen_first=unseen, seed=time.time_ns() % 2**32)
         if rows.empty:
             st.warning("No eligible questions. Try a broader selection.")
             return
@@ -186,7 +220,12 @@ def render_test_studio(
         main, side = st.columns([2.15, 1], gap="medium")
     if pending:
         ids = [q["question_id"] for q in draft["questions"]]
-        valid = set(ids).issubset(set(bank_df["question_id"]))
+        draft_bank = bank_df
+        if any(str(qid).startswith("QB_") for qid in ids):
+            qb = load_qb_bank_cached()
+            if not qb.empty:
+                draft_bank = pd.concat([bank_df, qb[qb.question_id.isin(ids)]], ignore_index=True)
+        valid = set(ids).issubset(set(draft_bank["question_id"]))
         host = st if practice else main
         with host.container(border=True, key="resume"):
             st.html('<div class="ef-kicker">Continue studying</div>')
@@ -197,7 +236,12 @@ def render_test_studio(
                 st.warning("This draft contains unavailable questions. Discard it to start a new session.")
             resume, discard = st.columns(2, vertical_alignment="center")
             if resume.button("Resume session", type="primary", disabled=not valid):
-                draft["questions"] = bank_df.set_index("question_id").loc[ids].reset_index().to_dict("records")
+                from core.practice.random_sampler import apply_option_order
+
+                rows = draft_bank.set_index("question_id").loc[ids].reset_index().to_dict("records")
+                orders = draft.get("option_orders", {})
+                draft["questions"] = [apply_option_order(row, orders[row["question_id"]])
+                                      if row["question_id"] in orders else row for row in rows]
                 st.session_state["wp31_quiz"] = draft
                 st.rerun()
             if discard.button("Discard unfinished session", type="tertiary"):
@@ -319,26 +363,31 @@ def render_test_studio(
         # EduTeria question-bank practice (non-PYQ): separate pool so PYQ
         # pacing/coverage denominators stay untouched. Drawn through the
         # WP43.4 exposure-balanced sampler like Learn/Timed.
-        qb_bank = _load_qb_bank_cached()
+        qb_bank = load_qb_bank_cached()
         if qb_bank.empty:
             st.warning("QB practice bank not ingested yet — run `python scripts/ingest_qb_practice_bank.py`.")
             return
-        qb_subjects = sorted(qb_bank["subject_id"].dropna().astype(str).unique())
-        default_qb = [s for s in pair if s in qb_subjects] or qb_subjects[:2]
-        sel_subj = st.multiselect("Subjects", qb_subjects, default=default_qb,
-                                  format_func=lambda v: subject_label(v, master))
-        pool = qb_bank[qb_bank["subject_id"].isin(sel_subj)] if sel_subj else qb_bank
-        unit_options = sorted(pool["unit_id"].dropna().astype(str).unique())
-        sel_units = st.multiselect("Units", unit_options, format_func=lambda v: unit_label(v, briefs))
-        if sel_units:
-            pool = pool[pool["unit_id"].isin(sel_units)]
-        diff = st.selectbox("Difficulty", ["All", "easy", "medium", "hard"],
-                            format_func=lambda v: "All difficulties" if v == "All" else v.title())
-        if diff != "All" and "difficulty" in pool.columns:
-            pool = pool[pool["difficulty"].astype(str).str.lower() == diff]
-        n_q = st.select_slider("Questions", [5, 10, 20, 30, 50, 100], value=20)
+        with st.container(key="qb_builder", border=True):
+            st.subheader("Build a question set")
+            qb_subjects = sorted(qb_bank["subject_id"].dropna().astype(str).unique())
+            default_qb = [s for s in pair if s in qb_subjects] or qb_subjects[:2]
+            sel_subj = st.multiselect("Subjects", qb_subjects, default=default_qb,
+                                      format_func=lambda v: subject_label(v, master))
+            pool = qb_bank[qb_bank["subject_id"].isin(sel_subj)] if sel_subj else qb_bank
+            unit_options = sorted(pool["unit_id"].dropna().astype(str).unique())
+            sel_units = st.multiselect("Units", unit_options, format_func=lambda v: unit_label(v, briefs))
+            if sel_units:
+                pool = pool[pool["unit_id"].isin(sel_units)]
+            diff = st.selectbox("Difficulty", ["All", "easy", "medium", "hard"],
+                                format_func=lambda v: "All difficulties" if v == "All" else v.title())
+            if diff != "All" and "difficulty" in pool.columns:
+                pool = pool[pool["difficulty"].astype(str).str.lower() == diff]
+            n_q = st.select_slider("Questions", [5, 10, 20, 30, 50, 100], value=20)
         take = min(int(n_q), len(pool))
-        st.caption(f"{len(pool):,} QB questions match · EduTeria practice bank (not past papers) · fresh exposure-balanced draw every start")
+        if take:
+            st.caption(f"{take} questions this session · {len(pool):,} available with these filters")
+        else:
+            st.info("No questions match. Clear a unit or change the difficulty.")
         if st.button(f"Start QB Practice · {take} questions", type="primary", disabled=not take, key="btn_launch_qb"):
             from core.practice.random_sampler import maybe_shuffle_options, sample_session_questions
 
@@ -359,20 +408,7 @@ def render_test_studio(
             st.session_state["wp31_quiz"] = quiz
             st.session_state["active_session"] = quiz["session_id"]
             st.rerun()
-        facts = _load_qb_facts_cached()
-        if not facts.empty:
-            with st.expander(f"Facts to Remember ({len(facts):,} facts)"):
-                f_subjects = ["All"] + sorted(facts["subject"].dropna().astype(str).unique())
-                f_subj = st.selectbox("Fact subject", f_subjects, key="qb_fact_subject")
-                f_query = st.text_input("Search facts", key="qb_fact_search", placeholder="e.g. Kharavela, Article, monsoon…")
-                fpool = facts if f_subj == "All" else facts[facts["subject"].astype(str) == f_subj]
-                if f_query.strip():
-                    fpool = fpool[fpool["fact"].astype(str).str.contains(f_query.strip(), case=False, regex=False)]
-                st.caption(f"{len(fpool):,} fact(s) match")
-                for _, _fr in fpool.head(30).iterrows():
-                    st.markdown(f"- {_fr['fact']}")
-                    if str(_fr.get("heading") or "").strip() not in ("", "FACTS TO REMEMBER"):
-                        st.caption(str(_fr["heading"]))
+        _qb_fact_browser()
         return
     if kind == "Current affairs":
         scope = st.radio("Question source",["72nd Updated","Bihar CA","69th-71st"],horizontal=True)

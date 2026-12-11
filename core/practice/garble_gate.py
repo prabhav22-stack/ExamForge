@@ -89,6 +89,13 @@ def evaluate_question(row: Mapping[str, Any]) -> GateResult:
     substantive_e = _is_substantive_e(opts[4]) if len(opts) > 4 else False
     active_opts = opts[:4] + ([opts[4]] if substantive_e else [])
 
+    # These glyphs represent lost characters or PDF math delimiters decoded
+    # as Ethiopic letters in the English exam exports.
+    displayed = [stem, *active_opts, str(row.get("explanation_text") or ""),
+                 str(row.get("explanation_structured_json") or "")]
+    if any(re.search(r"[�ቀ-ቃቚ]", text) for text in displayed):
+        res.hard_errors.append("damaged_text_encoding")
+
     # --- Duplicate options (A–D, plus substantive E) ---
     seen: dict = {}
     for label, txt in zip("ABCDE", active_opts):

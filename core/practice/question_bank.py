@@ -13,6 +13,11 @@ import re
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
+try:
+    from ftfy import fix_text
+except ImportError:
+    fix_text = None
+
 import numpy as np
 import pandas as pd
 from sklearn.feature_extraction.text import TfidfVectorizer
@@ -62,12 +67,12 @@ def _clean_display_text(s: str) -> str:
     # line-break word splits — lowercase+lowercase joins without the hyphen
     # ("state- ments" -> "statements"); capitalised compounds keep it
     # ("Space- flight" -> "Space-flight").
-    try:
-        import ftfy  # type: ignore
+    if fix_text is not None:
+        try:
+            out = fix_text(out)
+        except Exception:
+            pass
 
-        out = ftfy.fix_text(out)
-    except Exception:
-        pass
     def _dehyphenate(m):
         word, rest = m.group(1), m.group(2)
         return f"{word}-{rest}" if word[:1].isupper() else f"{word}{rest}"

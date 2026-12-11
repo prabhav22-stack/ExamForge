@@ -204,10 +204,17 @@ def maybe_shuffle_options(question: Dict[str, Any], rng: random.Random) -> Dict[
     rng.shuffle(perm)
     if perm == [0, 1, 2, 3]:
         return out
-    new_opts = [""] * 4
-    for new_idx, old_idx in enumerate(perm):
-        new_opts[new_idx] = opts[old_idx]
-    for c, v in zip("abcd", new_opts):
-        out[f"option_{c}"] = v
-    out["correct_option"] = "ABCD"[perm.index("ABCD".index(ans))]
+    return apply_option_order(out, "".join("ABCD"[i] for i in perm))
+
+
+def apply_option_order(question: Dict[str, Any], order: str) -> Dict[str, Any]:
+    """Restore the displayed choices and key together from the original row."""
+    out = dict(question)
+    answer = str(question.get("correct_option") or "").upper()
+    if sorted(order) != list("ABCD") or answer not in list("ABCD"):
+        return out
+    for displayed, original in zip("abcd", order.lower()):
+        out[f"option_{displayed}"] = question[f"option_{original}"]
+    out["correct_option"] = "ABCD"[order.index(answer)]
+    out["option_order"] = order
     return out

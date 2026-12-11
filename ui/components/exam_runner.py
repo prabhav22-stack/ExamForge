@@ -74,6 +74,8 @@ def new_quiz_state(
         "feedback_mode": feedback,
         "enforce_blank": blank_pen,
         "questions": records,
+        "option_orders": {str(r["question_id"]): r["option_order"] for r in records
+                          if isinstance(r.get("option_order"), str)},
         "q_idx": 0,
         "visited": first_qid,
         "answers": {},
@@ -97,28 +99,11 @@ def new_quiz_state(
     }
 
 
-def resolve_palette_state(qid: str, qstate: Dict[str, Any]) -> str:
-    """
-    Resolves exact 5-state CBT palette state for a question ID:
-      - ANSWERED_MARKED
-      - MARKED
-      - ANSWERED
-      - UNANSWERED (visited & blank)
-      - NOT_VISITED
-    """
-    ans = str(qstate.get("answers", {}).get(qid, "") or "").strip()
-    if ans in {"SKIP", "UNATTEMPTED"}:
+def _question_state(answer, option_e, is_marked, is_visited):
+    ans = str(answer or "").strip()
+    if ans in {"SKIP", "UNATTEMPTED"} or (ans == "E" and not is_substantive_option_e(option_e)):
         return "SKIPPED"
-    if ans == "E":
-        question = next((q for q in qstate["questions"] if str(q["question_id"]) == qid), {})
-        if not is_substantive_option_e(question.get("option_e")):
-            return "SKIPPED"
-    is_answered = ans != ""
-    marked_set = set(str(x) for x in (qstate.get("marked") or qstate.get("flagged") or []))
-    is_marked = qid in marked_set
-    visited_set = set(str(x) for x in (qstate.get("visited") or []))
-    is_visited = qid in visited_set
-
+    is_answered = bool(ans)
     if is_answered and is_marked:
         return "ANSWERED_MARKED"
     if is_marked:
@@ -130,12 +115,26 @@ def resolve_palette_state(qid: str, qstate: Dict[str, Any]) -> str:
     return "NOT_VISITED"
 
 
+def _palette_states(questions, qstate):
+    marked = set(map(str, qstate.get("marked") or qstate.get("flagged") or []))
+    visited = set(map(str, qstate.get("visited") or []))
+    answers = qstate.get("answers", {})
+    for question in questions:
+        qid = str(question["question_id"])
+        yield _question_state(answers.get(qid), question.get("option_e"), qid in marked, qid in visited)
+
+
+def resolve_palette_state(qid: str, qstate: Dict[str, Any]) -> str:
+    question = next((q for q in qstate.get("questions", []) if str(q["question_id"]) == qid),
+                    {"question_id": qid})
+    return next(_palette_states([question], qstate))
+
+
 def palette_state_counts(qs: List[Dict[str, Any]], qstate: Dict[str, Any]) -> Dict[str, int]:
     """Counts questions across all 5 palette states."""
     counts = dict.fromkeys(PALETTE_CODE_MAP, 0)
-    for q in qs:
-        st_name = resolve_palette_state(str(q["question_id"]), qstate)
-        counts[st_name] += 1
+    for state in _palette_states(qs, qstate):
+        counts[state] += 1
     return counts
 
 
@@ -538,6 +537,20 @@ def render_exam_runner(
             elif sc["unanswered_blank"] > 0:
                 st.info(f"You have **{sc['unanswered_blank']}** unanswered question(s) (no blank penalty in this mode).")
 
+            def revisit(index):
+                qstate["reviewing"] = False
+                _go_to(index)
+
+            flagged = set(qstate.get("marked") or qstate.get("flagged") or [])
+            first_marked = next((i for i, q in enumerate(qs) if str(q["question_id"]) in flagged), None)
+            first_blank = next((i for i, q in enumerate(qs) if not qstate["answers"].get(str(q["question_id"]))), None)
+            if first_marked is not None or first_blank is not None:
+                with st.container(horizontal=True):
+                    if first_marked is not None:
+                        st.button(f"Review marked · Q{first_marked + 1}", on_click=revisit, args=(first_marked,))
+                    if first_blank is not None:
+                        st.button(f"Review blank · Q{first_blank + 1}", on_click=revisit, args=(first_blank,))
+
             b_conf, b_canc = st.columns(2)
             if b_conf.button("Confirm & Submit", type="primary", width="stretch", key=f"dlg_sub_{sid_sess}"):
                 _commit_submission()
@@ -702,16 +715,19 @@ def render_exam_runner(
 
                     opt_lbl = f"**{opt_k}.** " + (f"~~{txt}~~" if is_struck and not show_rev else txt)
                     if show_rev:
-                        opt_lbl += "  ✓ Correct" if opt_k == cor_opt else ("  ✕ Your answer" if is_sel else "")
-                    r_pick, r_strike = st.columns([.90, .10], vertical_alignment="center", gap="small", wrap=False) if not show_rev else (st.container(), None)
+                        status = "Correct answer" if opt_k == cor_opt else ("Your answer" if is_sel else "")
+                        tone = "correct" if opt_k == cor_opt else ("incorrect" if is_sel else "neutral")
+                        badge = f"<small>{status}</small>" if status else ""
+                        st.html(f'<div class="ef-reviewed {tone}"><b>{opt_k}</b>'
+                                f'<span>{html.escape(txt)}</span>{badge}</div>')
+                        continue
+                    r_pick, r_strike = st.columns([.90, .10], vertical_alignment="center", gap="small", wrap=False)
                     with r_pick:
                         with st.container(key=f"{'_'.join(state_tokens)}_{sid_sess}_{qid}_{opt_k}"):
                             st.button(
                                 opt_lbl,
                                 key=f"pick_{sid_sess}_{qid}_{opt_k}", disabled=show_rev,
                                 width="stretch", on_click=_select_option, args=(opt_k,))
-                    if show_rev:
-                        continue
                     with r_strike:
                         with st.container(key=f"opt_strike_btn_{sid_sess}_{qid}_{opt_k}"):
                             st.button(
@@ -896,13 +912,18 @@ def render_exam_runner(
         # RIGHT: 5-State Question Palette Rail (28%)
         # ------------------------------------------------------------------
         with col_rail, st.container(key="question_drawer"):
-            states = [resolve_palette_state(str(item["question_id"]), qstate) for item in qs]
+            states = list(_palette_states(qs, qstate))
             counts = Counter(states)
             answered = counts["ANSWERED"] + counts["ANSWERED_MARKED"]
             skipped = counts["SKIPPED"]
             marked_total = counts["MARKED"] + counts["ANSWERED_MARKED"]
             with st.expander(f"Question navigator · {idx + 1} / {n_tot}", expanded=default_pal_exp, key=f"navigator_{sid_sess}"):
                 st.progress((answered + skipped) / n_tot, text=f"{answered} answered · {skipped} skipped")
+                remaining = [i for i, state in enumerate(states) if state == "NOT_VISITED"]
+                if remaining:
+                    target = next((i for i in remaining if i > idx), remaining[0])
+                    st.button("Jump to next unvisited", icon=":material/arrow_forward:", key=f"next_unseen_{sid_sess}",
+                              help=f"Jump to question {target + 1}", on_click=_go_to, args=(target,))
                 category = st.selectbox("Show questions", ["All", "Blank", "Skipped", "Marked"], key=f"filter_{sid_sess}")
                 legend = [
                     ("#94a3b8", counts["NOT_VISITED"], "to visit"),

@@ -539,6 +539,22 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
     .st-key-question_drawer [data-testid="stProgress"] { display:block; }
     .st-key-pal_grid { max-height:38vh; }
 }
+.ef-fact-list {margin:0; padding-inline-start:2.65rem; max-width:82ch;}
+.ef-fact-list li {padding:.65rem .4rem; border-bottom:1px solid var(--st-border-color); line-height:1.55; overflow-wrap:anywhere;}
+.ef-fact-list li::marker {font-variant-numeric:tabular-nums; color:var(--st-primary-color); font-weight:650;}
+.ef-fact-list strong {display:block; font-size:.8rem; margin-bottom:.22rem; opacity:.8;}
+.st-key-exam_header {border-bottom:1px solid var(--st-border-color);}
+.st-key-exam_actions button:focus-visible,.st-key-practice_kind button:focus-visible {outline:3px solid var(--st-primary-color);outline-offset:2px;}
+.st-key-qb_builder {border-top:3px solid var(--st-primary-color); background:var(--st-secondary-background-color);}
+.st-key-question_card .ef-stem p {max-width:75ch;}
+.ef-palette-legend span {padding:.18rem .44rem;border:1px solid var(--st-border-color);border-radius:1rem;}
+.st-key-question_drawer summary {font-weight:650;}
+.ef-reviewed {display:flex; align-items:baseline; flex-wrap:wrap; gap:.65rem; padding:.65rem .85rem; border-inline-start:3px solid var(--st-border-color); background:var(--st-secondary-background-color); border-radius:.4rem;}
+.ef-reviewed span {flex:1 1 12rem; overflow-wrap:anywhere; white-space:pre-line;}
+.ef-reviewed b {font-size:.85rem; opacity:.8;}
+.ef-reviewed.correct {border-color:#10b981; background:color-mix(in srgb,#10b981 12%,var(--st-background-color));}
+.ef-reviewed.incorrect {border-color:#f87171;}
+.ef-reviewed small {font-weight:650;}
 </style>
 """
 

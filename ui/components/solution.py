@@ -92,47 +92,44 @@ def _connected_concepts_section(row, graph, attempted_ids, allow_practise: bool)
     except Exception:
         return
     if not cluster.direct_connected_pyqs and not cluster.possible_adjacent_angles:
+        st.caption("No connected questions available.")
         return
-    with st.expander("Connected Concepts & Possible 72nd Angles"):
-        if cluster.direct_connected_pyqs:
-            st.markdown("**Directly Connected PYQs**")
-            for d in cluster.direct_connected_pyqs:
-                reasons = " · ".join(_reason_label(r) for r in (d.get("edge_reasons") or []))
-                st.write(f"**{d['question_id']}** ({d.get('exam_cycle') or 'PYQ'}) — {reasons}")
-                if d.get("one_line_takeaway"):
-                    st.caption(d["one_line_takeaway"])
-            if allow_practise:
-                ids = [d["question_id"] for d in cluster.direct_connected_pyqs]
-                if st.button("Practise Connected Set", key=f"practise_connected_{qid}", width="stretch"):
-                    st.session_state["wp42_drill_ids"] = ids
-                    st.session_state["wp42_drill_label"] = f"Connected to {qid}"
-                    st.session_state.pop("wp31_quiz", None)
-                    st.session_state.pop("active_session", None)
-                    st.rerun()
-        if cluster.possible_adjacent_angles:
-            st.markdown("**Possible 72nd Angles**")
-            for a in cluster.possible_adjacent_angles[:5]:
-                st.markdown(f"- **{a.get('angle_title')}** — {a.get('why_likely')}")
+    if cluster.direct_connected_pyqs:
+        st.markdown("**Directly Connected PYQs**")
+        for d in cluster.direct_connected_pyqs:
+            reasons = " · ".join(_reason_label(r) for r in (d.get("edge_reasons") or []))
+            st.write(f"**{d['question_id']}** ({d.get('exam_cycle') or 'PYQ'}) — {reasons}")
+            if d.get("one_line_takeaway"):
+                st.caption(d["one_line_takeaway"])
+        if allow_practise:
+            ids = [d["question_id"] for d in cluster.direct_connected_pyqs]
+            if st.button("Practise Connected Set", key=f"practise_connected_{qid}", width="stretch"):
+                st.session_state["wp42_drill_ids"] = ids
+                st.session_state["wp42_drill_label"] = f"Connected to {qid}"
+                st.session_state.pop("wp31_quiz", None)
+                st.session_state.pop("active_session", None)
+                st.rerun()
+    if cluster.possible_adjacent_angles:
+        st.markdown("**Possible 72nd Angles**")
+        for a in cluster.possible_adjacent_angles[:5]:
+            st.markdown(f"- **{a.get('angle_title')}** — {a.get('why_likely')}")
 
 
 def solution(row, *, graph=None, store=None, attempted_ids=None, mastered_ids=None, allow_practise: bool = False):
     structured = structured_explanation(row)
     text = clean_text(row.get("explanation_text"))
     if structured:
-        st.markdown("**Explanation**")
         with st.container(border=True):
-            st.markdown("**Core Answer**")
+            st.markdown("#### Why this answer is correct")
             st.write(clean_text(structured.get("core_answer")))
         facts = [clean_text(f) for f in (structured.get("key_facts") or []) if clean_text(f)]
         if facts:
             st.markdown("**Key Exam Facts**")
-            for fact in facts:
-                st.markdown(f"- {fact}")
+            st.markdown("\n".join(f"- {fact}" for fact in facts))
         elim = [clean_text(e) for e in (structured.get("option_elimination") or []) if clean_text(e)]
         if elim:
-            st.markdown("**Option Breakdown**")
-            for entry in elim:
-                st.markdown(f"- {entry}")
+            with st.expander("Compare the other options"):
+                st.markdown("\n".join(f"- {entry}" for entry in elim))
         hook = clean_text(structured.get("memory_hook"))
         if hook:
             st.caption(f"🧠 Memory hook — {hook}")
@@ -143,6 +140,8 @@ def solution(row, *, graph=None, store=None, attempted_ids=None, mastered_ids=No
         if long:
             with st.expander("Read full explanation"):
                 st.write(text)
+    elif not row.get("distractor_explanation") and not row.get("key_takeaway"):
+        st.caption("The source provides an answer key only.")
     for key, label in [("distractor_explanation", "Why the other options are incorrect"),
                        ("key_takeaway", "Key takeaway")]:
         detail = clean_text(row.get(key))
@@ -150,9 +149,16 @@ def solution(row, *, graph=None, store=None, attempted_ids=None, mastered_ids=No
             with st.expander(label):
                 st.write(detail)
     # WP44: connected concepts (instant zero-LLM PPR; graph is cached).
-    _graph = graph if graph is not None else _cached_concept_graph()
-    if _graph is not None and str(row.get("question_id") or "") in getattr(_graph, "index_of", {}):
-        _connected_concepts_section(row, _graph, attempted_ids, allow_practise)
+    qid = str(row.get("question_id") or "")
+    if qid and not qid.startswith("QB_"):
+        with st.expander("Connected Concepts & Possible 72nd Angles", key=f"connections_{qid}",
+                         on_change="rerun") as panel:
+            if panel.open:
+                linked = graph if graph is not None else _cached_concept_graph()
+                if linked is None or qid not in getattr(linked, "index_of", {}):
+                    st.caption("No connected questions available.")
+                else:
+                    _connected_concepts_section(row, linked, attempted_ids, allow_practise)
     url = clean_text(row.get("ca_source_url"))
     try:
         source = urlsplit(url)
