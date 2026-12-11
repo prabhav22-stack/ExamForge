@@ -17,10 +17,6 @@ from core.practice.analytics import playable_questions
 from core.practice.question_bank import load_practice_bundle, load_question_bank
 from core.reporting.portal_loaders import build_tab_payloads, load_portal_bundle  # preserved for Stage 5 parity tests
 
-from ui.page_ledger import render_ledger_page
-from ui.page_mistake_vault import render_mistake_vault_page
-from ui.page_settings import render_settings_page
-from ui.page_syllabus_ref import render_syllabus_ref_page
 from ui.page_test_studio import render_test_studio
 from ui.components.exam_runner import render_exam_runner
 from ui.styles import inject_cockpit_css
@@ -70,10 +66,12 @@ PERSONAL = _personal_dir()
 MOCK_LOGS_PATH = PERSONAL / "mock_logs.csv"
 
 
-@st.cache_data
-def load_artifacts():
-    bundle = load_portal_bundle(ROOT)
-    return bundle.get("master"), bundle.get("corpus_df"), bundle
+@st.cache_data(show_spinner=False)
+def _load_forecast():
+    master_path = ROOT / "data" / "processed" / "72ND_BPSC_FORECAST_MASTER.json"
+    if master_path.exists():
+        return json.loads(master_path.read_bytes())
+    return None
 
 
 def _freeze_overrides(overrides: Optional[Dict[str, Any]]) -> str:
@@ -83,7 +81,7 @@ def _freeze_overrides(overrides: Optional[Dict[str, Any]]) -> str:
     return json.dumps(overrides, sort_keys=True, default=str)
 
 
-@st.cache_data
+@st.cache_data(max_entries=4, show_spinner=False)
 def load_practice_bank_cached(overrides_key: str = "") -> pd.DataFrame:
     overrides = json.loads(overrides_key) if overrides_key else None
     return playable_questions(load_question_bank(ROOT, classification_overrides=overrides))
@@ -128,8 +126,11 @@ if _in_streamlit_runtime():
         initial_sidebar_state="collapsed",
     )
 
-    master, corpus_df, _portal_bundle = load_artifacts()
-    if master is None or corpus_df is None:
+    master = st.session_state.get("forecast_master")
+    if master is None:
+        master = _load_forecast()
+        st.session_state.forecast_master = master
+    if master is None:
         st.error("Forecast artifacts not found. Run `python scripts/run_pipeline.py` first.")
         st.stop()
 
@@ -143,7 +144,14 @@ if _in_streamlit_runtime():
             database_url="" if PREVIEW else None,
         )
     store = st.session_state["wp31_store"]
-    bank_df = load_practice_bank_cached(_freeze_overrides(store.get_classification_overrides()))
+    def _practice_bank():
+        overrides_key = _freeze_overrides(store.get_classification_overrides())
+        cached = st.session_state.get("_practice_bank")
+        if cached is None or cached[0] != overrides_key:
+            cached = (overrides_key, load_practice_bank_cached(overrides_key))
+            st.session_state["_practice_bank"] = cached
+        return cached[1]
+
     if PREVIEW:
         st.html('<div class="ef-preview" title="Separate practice history">Local preview</div>')
     try:
@@ -156,22 +164,30 @@ if _in_streamlit_runtime():
     )
 
     def _p_studio():
-        render_test_studio(bank_df, store, master, MOCK_LOGS_PATH)
+        render_test_studio(_practice_bank(), store, master, MOCK_LOGS_PATH)
 
     def _p_practice():
-        render_test_studio(bank_df, store, master, MOCK_LOGS_PATH, practice=True)
+        render_test_studio(_practice_bank(), store, master, MOCK_LOGS_PATH, practice=True)
 
     def _p_ledger():
-        render_ledger_page(store, master, MOCK_LOGS_PATH, bank_df=bank_df, test_studio_page=pg_studio, root_dir=ROOT)
+        from ui.page_ledger import render_ledger_page
+
+        render_ledger_page(store, master, MOCK_LOGS_PATH, bank_df=_practice_bank(), test_studio_page=pg_studio, root_dir=ROOT)
 
     def _p_vault():
-        render_mistake_vault_page(bank_df, store, test_studio_page=pg_studio)
+        from ui.page_mistake_vault import render_mistake_vault_page
+
+        render_mistake_vault_page(_practice_bank(), store, test_studio_page=pg_studio)
 
     def _p_syllabus():
-        render_syllabus_ref_page(bank_df, store.load_attempts_df(), master, ROOT, pg_studio)
+        from ui.page_syllabus_ref import render_syllabus_ref_page
+
+        render_syllabus_ref_page(_practice_bank(), store.load_attempts_df(), master, ROOT, pg_studio)
 
     def _p_settings():
-        render_settings_page(bank_df, store, MOCK_LOGS_PATH)
+        from ui.page_settings import render_settings_page
+
+        render_settings_page(_practice_bank(), store, MOCK_LOGS_PATH)
 
     # The default page must use url_path="" — with "studio" Streamlit serves
     # "Page not found" on a direct/cold load of the app root.
@@ -222,45 +238,51 @@ if _in_streamlit_runtime():
     else:
         from datetime import date
 
-        vault = store.load_vault_df()
-        due = int(((vault.review_stage < 3) &
-                   vault.next_review_date.fillna("").le(date.today().isoformat())).sum()) if len(vault) else 0
-        with st.container(key="study_nav"):
-            with st.container(key="brand", horizontal=True, vertical_alignment="center"):
-                st.image(brand_icon(), width=34)
-                st.markdown("**ExamForge**")
-            # Primary links only; Syllabus/Settings live solely under "More"
-            # (no duplicated links hidden/shown via CSS column selectors).
-            primary = [pg_studio, pg_practice, pg_ledger, pg_vault]
-            columns = st.columns(len(primary) + 1, gap="small", wrap=False)
-            for col, page in zip(columns, primary):
-                title = page.title
-                if page == pg_vault and due:
-                    title += f" · {due}"
-                col.page_link(page, label=title, icon=page.icon)
-            more_label = "More"
-            if getattr(nav, "url_path", "") in ("syllabus", "settings"):
-                more_label = f"More · {nav.title}" if getattr(nav, "title", None) else "More"
-            with columns[-1].popover(more_label, icon=":material/more_horiz:", width="stretch"):
-                for page in (pg_syllabus, pg_settings):
-                    st.page_link(page, label=page.title, icon=page.icon)
-            with st.container(key="shortcuts"):
-                st.caption("QUICK ACCESS")
-                for label, icon, page in [
-                    ("Mock tests", "timer", pg_practice), ("Past papers", "history_edu", pg_practice),
-                    ("Bookmarked", "bookmark", pg_vault), ("Personal notes", "sticky_note_2", pg_vault)
-                ]:
-                    if st.button(label, icon=f":material/{icon}:", type="tertiary", key=f"jump_{icon}"):
-                        st.session_state["quick_view"] = label
-                        st.switch_page(page)
-                if st.button("Expand" if st.session_state.get("compact_nav") else "Collapse",
-                             icon=":material/dock_to_right:", key="fold_nav", type="tertiary"):
-                    st.session_state.compact_nav = not st.session_state.get("compact_nav", False)
-                    st.rerun()
-                if st.session_state.get("compact_nav"):
-                    st.html('<span class="ef-compact" hidden></span>')
-                else:
-                    st.caption(store.get_setting("display_name", "") or "72nd BPSC Prelims")
+        @st.fragment
+        def _study_navigation():
+            vault = store.load_vault_df()
+            due = int(((vault.review_stage < 3) &
+                       vault.next_review_date.fillna("").le(date.today().isoformat())).sum()) if len(vault) else 0
+            with st.container(key="study_nav"):
+                with st.container(key="brand", horizontal=True, vertical_alignment="center"):
+                    st.image(brand_icon(), width=34)
+                    st.markdown("**ExamForge**")
+                # Primary links only; Syllabus/Settings live solely under "More"
+                # (no duplicated links hidden/shown via CSS column selectors).
+                primary = [pg_studio, pg_practice, pg_ledger, pg_vault]
+                columns = st.columns(len(primary) + 1, gap="small", wrap=False)
+                for col, page in zip(columns, primary):
+                    title = page.title
+                    if page == pg_vault and due:
+                        title += f" · {due}"
+                    col.page_link(page, label=title, icon=page.icon)
+                more_label = "More"
+                if getattr(nav, "url_path", "") in ("syllabus", "settings"):
+                    more_label = f"More · {nav.title}" if getattr(nav, "title", None) else "More"
+                with columns[-1].popover(more_label, icon=":material/more_horiz:", width="stretch"):
+                    for page in (pg_syllabus, pg_settings):
+                        st.page_link(page, label=page.title, icon=page.icon)
+                with st.container(key="shortcuts"):
+                    st.caption("QUICK ACCESS")
+                    for label, icon, page in [
+                        ("Mock tests", "timer", pg_practice), ("Past papers", "history_edu", pg_practice),
+                        ("Bookmarked", "bookmark", pg_vault), ("Personal notes", "sticky_note_2", pg_vault)
+                    ]:
+                        if st.button(label, icon=f":material/{icon}:", type="tertiary", key=f"jump_{icon}"):
+                            st.session_state["quick_view"] = label
+                            st.switch_page(page)
+
+                    def _toggle_navigation():
+                        st.session_state.compact_nav = not st.session_state.get("compact_nav", False)
+
+                    st.button("Expand" if st.session_state.get("compact_nav") else "Collapse",
+                                 icon=":material/dock_to_right:", key="fold_nav", type="tertiary", on_click=_toggle_navigation)
+                    if st.session_state.get("compact_nav"):
+                        st.html('<span class="ef-compact" hidden></span>')
+                    else:
+                        st.caption(store.get_setting("display_name", "") or "72nd BPSC Prelims")
+
+        _study_navigation()
         if quiz and quiz.get("submitted") and nav.url_path != st.session_state.get("results_page"):
             st.session_state.pop("wp31_quiz", None)
             st.session_state.pop("active_session", None)

@@ -15,7 +15,7 @@ from core.practice.analytics import (
     CA_ARCHETYPE_UNITS,
     compute_daily_routine_plan,
     compute_optimal_daily_target,
-    compute_streak_and_coverage,
+    activity_streak,
     compute_today_split_progress,
     select_questions,
 )
@@ -28,6 +28,7 @@ from ui.labels import cycle_label, subject_label, unit_label
 _new_quiz_state = new_quiz_state
 
 
+@st.fragment
 def render_test_studio(
     bank_df: pd.DataFrame,
     store: AttemptStore,
@@ -76,11 +77,6 @@ def render_test_studio(
 
     attempts_df = store.load_attempts_df()
     vault_df = store.load_vault_df()
-    sessions_df = store.load_sessions_df()
-
-    opt = compute_optimal_daily_target(bank_df, attempts_df, vault_df)
-    raw_target = store.get_setting("daily_q_target", "")
-    daily_target = int(raw_target) if raw_target.isdigit() else opt["recommended_daily_qs"]
     default_unseen = store.get_setting("default_unseen_first", "1") == "1"
     default_blank = store.get_setting("default_blank_penalty", "0") == "1"
 
@@ -91,9 +87,6 @@ def render_test_studio(
         exam = date.fromisoformat(str((master.get("target_exam") or {}).get("exam_date") or "2027-01-17"))
     except ValueError:
         exam = date(2027, 1, 17)
-    plan = compute_daily_routine_plan(exam_date=exam, optimal_daily_qs=daily_target)
-    split = compute_today_split_progress(sessions_df, attempts_df)
-    sc = compute_streak_and_coverage(bank_df, attempts_df, daily_target=daily_target)
     if bank_df.empty:
         st.warning("No complete questions are available.")
         return
@@ -105,10 +98,6 @@ def render_test_studio(
     subjects = sorted(bank_df["subject_id"].dropna().unique())
     saved = [v for v in store.get_setting("today_subjects", "HISTORY,POLITY").split(",") if v in subjects]
     pair = saved[:2] if len(saved) >= 2 else subjects[:2]
-    due = select_questions(bank_df, attempts_df, vault_df, mode="MISTAKE_REDRILL",
-                           filters={"due_only": True}, n_questions=len(bank_df))
-    seen = set(attempts_df["question_id"])
-
     def launch(mode, count, filters=None, feedback=True, penalty=False, unseen=default_unseen):
         filters = filters or {}
         rows = select_questions(bank_df, attempts_df, vault_df, mode=mode, filters=filters,
@@ -163,15 +152,27 @@ def render_test_studio(
         if practice:
             return
 
-    mixed = plan["mixed_target"]
     if not practice:
+        sessions_df = store.load_sessions_df()
+        raw_target = store.get_setting("daily_q_target", "")
+        daily_target = int(raw_target) if raw_target.isdigit() else compute_optimal_daily_target(
+            bank_df, attempts_df, vault_df
+        )["recommended_daily_qs"]
+        plan = compute_daily_routine_plan(exam_date=exam, optimal_daily_qs=daily_target)
+        split = compute_today_split_progress(sessions_df, attempts_df)
+        streak = activity_streak(attempts_df.created_at.astype(str).str[:10], date.today())
+        due = select_questions(bank_df, attempts_df, vault_df, mode="MISTAKE_REDRILL",
+                               filters={"due_only": True}, n_questions=len(bank_df))
+        seen = set(attempts_df["question_id"])
+
+        mixed = plan["mixed_target"]
         # Past-paper scores only headline the average; reconstructed mocks are
         # a random mixed-year sample and are reported separately (see below).
         mocks = sessions_df[sessions_df["mode"].isin(["FULL_150_MOCK", "FULL_MOCK"])]
         reconstructed = sessions_df[sessions_df["mode"].eq("RECONSTRUCTED_MOCK")]
         average = mocks.tail(5)["scaled_150_score"].mean() if len(mocks) else None
         with side, st.container(border=True, key="plan"):
-            goal(split["total_done"], daily_target, sc["streak_days"], len(due))
+            goal(split["total_done"], daily_target, streak, len(due))
         remaining = max(0, plan["same_day_target"] - split["same_day_done"])
         mix_left = max(0, mixed - split["mixed_done"])
         if not pending:
@@ -215,8 +216,12 @@ def render_test_studio(
                 activity(attempts_df, daily_target)
             if not attempts_df.empty:
                 with st.container(border=True):
-                    view = st.segmented_control("Progress", ["Accuracy","Subjects"], default="Accuracy")
-                    trend(attempts_df, master, "today_trend", view or "Accuracy")
+                    @st.fragment
+                    def _progress_chart():
+                        view = st.segmented_control("Progress", ["Accuracy","Subjects"], default="Accuracy")
+                        trend(attempts_df, master, "today_trend", view or "Accuracy")
+
+                    _progress_chart()
             if not sessions_df.empty:
                 st.subheader("Recent sessions")
                 for row in sessions_df.sort_values("completed_at", ascending=False).head(4).itertuples():

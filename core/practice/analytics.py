@@ -262,6 +262,17 @@ def compute_score_summary(
     }
 
 
+def activity_streak(attempt_dates: pd.Series, today: date) -> int:
+    """Consecutive study days ending today or yesterday, using ISO date strings."""
+    active_dates = set(attempt_dates.unique())
+    streak = 0
+    cur = today if today.isoformat() in active_dates else (today - timedelta(days=1))
+    while cur.isoformat() in active_dates:
+        streak += 1
+        cur -= timedelta(days=1)
+    return streak
+
+
 def compute_streak_and_coverage(
     bank_df: pd.DataFrame,
     attempts_df: pd.DataFrame,
@@ -281,12 +292,7 @@ def compute_streak_and_coverage(
     dates_col = attempts_df["created_at"].astype(str).str.slice(0, 10)
     today_qs = int((dates_col == today_str).sum())
 
-    active_dates = set(dates_col.unique().tolist())
-    streak = 0
-    cur = d_today if today_str in active_dates else (d_today - timedelta(days=1))
-    while cur.isoformat() in active_dates:
-        streak += 1
-        cur -= timedelta(days=1)
+    streak = activity_streak(dates_col, d_today)
 
     solved_qids = set(attempts_df["question_id"].astype(str).unique().tolist())
     subj_cov: Dict[str, Dict[str, Any]] = {}

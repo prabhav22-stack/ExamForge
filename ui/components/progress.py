@@ -97,6 +97,7 @@ def trend(attempts, master, key, panel="Accuracy"):
         st.caption(f"Each point is one session · Median pace {pace.seconds.median():.1f} seconds per answer.")
 
 
+@st.fragment
 def insights(attempts, sessions, bank, master):
     panel = st.selectbox("Explore performance", ["Accuracy", "Subjects", "Pace", "Mistakes",
                                                 "Penalties", "Coverage", "Mocks"])

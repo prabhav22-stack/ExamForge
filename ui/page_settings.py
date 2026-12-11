@@ -22,6 +22,7 @@ from ui.labels import subject_label
 _REPO_ROOT = Path(__file__).resolve().parent.parent
 
 
+@st.fragment
 def render_settings_page(
     bank_df: pd.DataFrame,
     store: AttemptStore,
@@ -72,7 +73,8 @@ def render_settings_page(
                     st.success(f"Synced to `{store.backend_label}` at {now_lbl}.")
             c2.download_button(
                 "Download Full Backup (.json)",
-                data=store.export_full_ledger_json_bytes(),
+                data=store.export_full_ledger_json_bytes,
+                on_click="ignore",
                 file_name="pyq_ledger_backup.json",
                 mime="application/json",
                 width="stretch",
@@ -94,13 +96,17 @@ def render_settings_page(
             raw_saved = store.get_setting("daily_q_target", "")
             cur_target = int(raw_saved) if raw_saved.isdigit() else rec_target
             p1, p2 = st.columns([1.8, 1.2], vertical_alignment="bottom")
-            new_target = p1.number_input("Daily Target (Qs)", min_value=10, max_value=150, value=cur_target, step=5)
-            if int(new_target) != cur_target:
-                store.set_setting("daily_q_target", str(int(new_target)))
-                st.rerun()
-            if p2.button(f"Reset to Optimum ({rec_target})", disabled=(cur_target == rec_target), width="stretch"):
-                store.set_setting("daily_q_target", str(rec_target))
-                st.rerun()
+            def _save_target():
+                store.set_setting("daily_q_target", str(int(st.session_state.daily_target_input)))
+
+            def _reset_target():
+                st.session_state.daily_target_input = rec_target
+                _save_target()
+
+            p1.number_input("Daily Target (Qs)", min_value=10, max_value=150, value=cur_target,
+                            step=5, key="daily_target_input", on_change=_save_target)
+            p2.button(f"Reset to Optimum ({rec_target})", disabled=(cur_target == rec_target),
+                      width="stretch", on_click=_reset_target)
 
     row2_l, row2_r = st.columns(2, gap="large")
 
@@ -148,7 +154,8 @@ def render_settings_page(
             name = st.text_input("Display name", value=store.get_setting("display_name", ""), max_chars=36)
             if st.button("Save profile"):
                 store.set_setting("display_name", name.strip())
-                st.success("Profile saved")
+                st.toast("Profile saved")
+                st.rerun()
             st.caption("Use the top-right menu → Settings → Theme to switch between light and dark.")
 
         with st.container(border=True):
@@ -219,7 +226,10 @@ def render_settings_page(
 
     # 5. Question-bank quality checks — developer telemetry, kept out of the
     #    everyday settings path behind an expander.
-    with st.expander("Advanced: question-bank quality checks (reference only)", expanded=False):
+    with st.expander("Advanced: question-bank quality checks (reference only)", expanded=False,
+                     key="bank_quality", on_change="rerun") as quality:
+        if not quality.open:
+            return
         st.caption("These numbers describe how questions were sorted into the syllabus. You don't need them to study.")
         summary = load_bank_quality_summary()
         if summary is None:

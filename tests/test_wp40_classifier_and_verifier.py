@@ -697,7 +697,9 @@ def test_wp40_ui_badges_popover_and_page_settings_headless(tmp_path: Path, monke
         "store = AttemptStore(json_path=lp, github_token='', github_repo='')\n"
         "ps.render_settings_page(pd.DataFrame(), store, ml)\n"
     )
-    at_cold = AppTest.from_string(cold_src, default_timeout=20).run()
+    at_cold = AppTest.from_string(cold_src, default_timeout=20)
+    at_cold.session_state["bank_quality"] = True
+    at_cold.run()
     assert len(at_cold.exception) == 0, f"page_settings cold raised: {at_cold.exception}"
     assert any("No WP40 verification report found" in i.value for i in at_cold.info)
 
@@ -717,7 +719,9 @@ def test_wp40_ui_badges_popover_and_page_settings_headless(tmp_path: Path, monke
         "human_review_count": 14,
     }
     monkeypatch.setattr(page_settings, "load_bank_quality_summary", lambda _root=None: wp40_mock)
-    at_pop = AppTest.from_string(cold_src, default_timeout=20).run()
+    at_pop = AppTest.from_string(cold_src, default_timeout=20)
+    at_pop.session_state["bank_quality"] = True
+    at_pop.run()
     assert len(at_pop.exception) == 0, f"page_settings populated raised: {at_pop.exception}"
     assert any("WP41 Dawid-Skene Reconciliation" in c.value for c in at_pop.caption)
 
