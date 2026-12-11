@@ -55,6 +55,26 @@ def test_gate_passes_clean_match_and_statement_rows():
                               "option_c": "z", "option_d": "w", "option_e": ""}).hard_errors != []
 
 
+def test_qb_practice_bank_ingested_clean_and_mapped():
+    from pathlib import Path
+
+    from core.practice.question_bank import load_qb_facts, load_qb_practice_bank
+
+    root = Path(__file__).resolve().parent.parent
+    qb = load_qb_practice_bank(root)
+    assert len(qb) >= 7000
+    assert set(qb["question_id"].astype(str).str[:6]) == {"QB_ET-"}
+    assert {"POLITY", "HISTORY", "SCIENCE", "GEOGRAPHY", "ECONOMY", "BIHAR_SPECIAL"} <= set(
+        qb["subject_id"].astype(str)
+    )
+    assert set(qb["correct_option"].astype(str)) <= {"A", "B", "C", "D"}
+    assert (qb["option_e"].astype(str).str.startswith("Skip")).all()
+    bad = [str(r["question_id"]) for _, r in qb.iterrows() if evaluate_question(r.to_dict()).hard_errors]
+    assert bad == []
+    facts = load_qb_facts(root)
+    assert len(facts) > 2000 and {"fact", "subject", "subtopic"} <= set(facts.columns)
+
+
 def test_gate_zero_hard_defects_in_playable_bank():
     from pathlib import Path
 

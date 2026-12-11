@@ -4,6 +4,14 @@ All notable modifications to the repository are recorded here chronologically.
 
 ---
 
+## [QB Practice] — 2026-12-11 — EduTeria Question-Bank Practice Section
+
+### Added
+- **QB Practice segment** between Mock and Current affairs on Practice: subject/unit/difficulty filters over the EduTeria question bank, exposure-balanced sampler draws, optional safe option shuffling, and a searchable **Facts to Remember** companion panel (2,176 facts).
+- `scripts/ingest_qb_practice_bank.py` → `data/processed/qb_practice_bank.parquet` (**7,094 questions** after dropping 20 answer-conflicts, 10 outdated-CA, 100 duplicate stems, 86 garble-gate hard fails) + `qb_facts.parquet` (2,176 facts). Subjects map onto the existing taxonomy; QB pool is kept separate from PYQ denominators (pacing/coverage/diagnostics stay PYQ-only) while Revision lookup includes QB rows so QB mistakes render and re-drill correctly.
+
+---
+
 ## [WP44] — 2026-12-11 — Connected-Concept PPR Knowledge Graph, Mistake-Driven Notes & Atomic Anki Synthesizer
 
 ### Added

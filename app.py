@@ -175,9 +175,14 @@ if _in_streamlit_runtime():
         render_ledger_page(store, master, MOCK_LOGS_PATH, bank_df=_practice_bank(), test_studio_page=pg_studio, root_dir=ROOT)
 
     def _p_vault():
+        from core.practice.question_bank import load_qb_practice_bank
         from ui.page_mistake_vault import render_mistake_vault_page
 
-        render_mistake_vault_page(_practice_bank(), store, test_studio_page=pg_studio)
+        # Revision lookup includes QB questions so QB mistakes render stems
+        # and can be re-drilled (PYQ denominators elsewhere stay PYQ-only).
+        _qb = load_qb_practice_bank(ROOT)
+        _combined = pd.concat([_practice_bank(), _qb], ignore_index=True) if not _qb.empty else _practice_bank()
+        render_mistake_vault_page(_combined, store, test_studio_page=pg_studio)
 
     def _p_syllabus():
         from ui.page_syllabus_ref import render_syllabus_ref_page

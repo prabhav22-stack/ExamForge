@@ -28,6 +28,20 @@ from ui.labels import cycle_label, subject_label, unit_label
 _new_quiz_state = new_quiz_state
 
 
+@st.cache_data(show_spinner=False)
+def _load_qb_bank_cached() -> pd.DataFrame:
+    from core.practice.question_bank import load_qb_practice_bank
+
+    return load_qb_practice_bank(Path(__file__).resolve().parent.parent)
+
+
+@st.cache_data(show_spinner=False)
+def _load_qb_facts_cached() -> pd.DataFrame:
+    from core.practice.question_bank import load_qb_facts
+
+    return load_qb_facts(Path(__file__).resolve().parent.parent)
+
+
 @st.fragment
 def render_test_studio(
     bank_df: pd.DataFrame,
@@ -284,7 +298,7 @@ def render_test_studio(
 
     if quick in ("Mock tests", "Past papers"):
         st.session_state["practice_kind"] = "Mock"
-    kind = st.segmented_control("Session", ["Learn", "Timed", "Mock", "Current affairs"],
+    kind = st.segmented_control("Session", ["Learn", "Timed", "Mock", "QB Practice", "Current affairs"],
                                 key="practice_kind", default=None if "practice_kind" in st.session_state else "Learn") or "Learn"
     if kind == "Mock":
         papers = bank_df[~bank_df.is_pre_66th.astype(bool) & ~bank_df.is_72nd_ca_counterpart.astype(bool)]
@@ -300,6 +314,65 @@ def render_test_studio(
         st.write("Practice scoring · +1 correct · −⅓ wrong or blank · Explicit skip scores zero")
         if st.button("Start mock",type="primary",disabled=not n):
             launch(mode,n,filters,False,True)
+        return
+    if kind == "QB Practice":
+        # EduTeria question-bank practice (non-PYQ): separate pool so PYQ
+        # pacing/coverage denominators stay untouched. Drawn through the
+        # WP43.4 exposure-balanced sampler like Learn/Timed.
+        qb_bank = _load_qb_bank_cached()
+        if qb_bank.empty:
+            st.warning("QB practice bank not ingested yet — run `python scripts/ingest_qb_practice_bank.py`.")
+            return
+        qb_subjects = sorted(qb_bank["subject_id"].dropna().astype(str).unique())
+        default_qb = [s for s in pair if s in qb_subjects] or qb_subjects[:2]
+        sel_subj = st.multiselect("Subjects", qb_subjects, default=default_qb,
+                                  format_func=lambda v: subject_label(v, master))
+        pool = qb_bank[qb_bank["subject_id"].isin(sel_subj)] if sel_subj else qb_bank
+        unit_options = sorted(pool["unit_id"].dropna().astype(str).unique())
+        sel_units = st.multiselect("Units", unit_options, format_func=lambda v: unit_label(v, briefs))
+        if sel_units:
+            pool = pool[pool["unit_id"].isin(sel_units)]
+        diff = st.selectbox("Difficulty", ["All", "easy", "medium", "hard"],
+                            format_func=lambda v: "All difficulties" if v == "All" else v.title())
+        if diff != "All" and "difficulty" in pool.columns:
+            pool = pool[pool["difficulty"].astype(str).str.lower() == diff]
+        n_q = st.select_slider("Questions", [5, 10, 20, 30, 50, 100], value=20)
+        take = min(int(n_q), len(pool))
+        st.caption(f"{len(pool):,} QB questions match · EduTeria practice bank (not past papers) · fresh exposure-balanced draw every start")
+        if st.button(f"Start QB Practice · {take} questions", type="primary", disabled=not take, key="btn_launch_qb"):
+            from core.practice.random_sampler import maybe_shuffle_options, sample_session_questions
+
+            sampled, sess_seed = sample_session_questions(
+                pool, take, attempts_df=attempts_df,
+                recent_draws=store.load_recent_draws() if hasattr(store, "load_recent_draws") else [],
+            )
+            if store.get_setting("shuffle_options", "0") == "1":
+                import random as _random
+
+                _rng = _random.Random(sess_seed)
+                sampled = pd.DataFrame([maybe_shuffle_options(r, _rng) for r in sampled.to_dict("records")])
+            if hasattr(store, "record_question_draws"):
+                store.record_question_draws(sampled["question_id"].astype(str).tolist())
+            quiz = new_quiz_state("QB_PRACTICE", ",".join(sel_subj) or "ALL", sampled,
+                                  feedback=True, blank_pen=default_blank)
+            quiz["session_seed"] = sess_seed
+            st.session_state["wp31_quiz"] = quiz
+            st.session_state["active_session"] = quiz["session_id"]
+            st.rerun()
+        facts = _load_qb_facts_cached()
+        if not facts.empty:
+            with st.expander(f"Facts to Remember ({len(facts):,} facts)"):
+                f_subjects = ["All"] + sorted(facts["subject"].dropna().astype(str).unique())
+                f_subj = st.selectbox("Fact subject", f_subjects, key="qb_fact_subject")
+                f_query = st.text_input("Search facts", key="qb_fact_search", placeholder="e.g. Kharavela, Article, monsoon…")
+                fpool = facts if f_subj == "All" else facts[facts["subject"].astype(str) == f_subj]
+                if f_query.strip():
+                    fpool = fpool[fpool["fact"].astype(str).str.contains(f_query.strip(), case=False, regex=False)]
+                st.caption(f"{len(fpool):,} fact(s) match")
+                for _, _fr in fpool.head(30).iterrows():
+                    st.markdown(f"- {_fr['fact']}")
+                    if str(_fr.get("heading") or "").strip() not in ("", "FACTS TO REMEMBER"):
+                        st.caption(str(_fr["heading"]))
         return
     if kind == "Current affairs":
         scope = st.radio("Question source",["72nd Updated","Bihar CA","69th-71st"],horizontal=True)

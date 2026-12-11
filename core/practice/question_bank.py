@@ -766,6 +766,26 @@ def load_question_bank(
     )
 
 
+def load_qb_practice_bank(root_dir: Optional[Path] = None) -> pd.DataFrame:
+    """EduTeria QB practice bank (non-PYQ), kept separate from the PYQ bank so
+    pacing/coverage/diagnostics denominators stay PYQ-only. Built by
+    scripts/ingest_qb_practice_bank.py; empty frame if not ingested yet."""
+    base = root_dir or Path(__file__).resolve().parents[2]
+    path = base / "data" / "processed" / "qb_practice_bank.parquet"
+    if not path.exists():
+        return pd.DataFrame()
+    return pd.read_parquet(path)
+
+
+def load_qb_facts(root_dir: Optional[Path] = None) -> pd.DataFrame:
+    """Facts-to-remember reference list companion to the QB practice bank."""
+    base = root_dir or Path(__file__).resolve().parents[2]
+    path = base / "data" / "processed" / "qb_facts.parquet"
+    if not path.exists():
+        return pd.DataFrame()
+    return pd.read_parquet(path)
+
+
 def load_practice_bundle(
     root_dir: Path,
     ledger_path: Optional[Path] = None,

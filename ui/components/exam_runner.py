@@ -37,6 +37,7 @@ MODE_TITLES = {
     "CA_PATTERN_LAB": "72nd CA Pattern Lab",
     "FULL_150_MOCK": "Past paper",
     "RECONSTRUCTED_MOCK": "Reconstructed mock",
+    "QB_PRACTICE": "QB Practice",
     "MISTAKE_REDRILL": "Mistake Vault Re-Drill",
     "WEAK_UNIT_SNIPER": "Weak-Unit Sniper",
     "DISTRACTOR_WATCHLIST": "Distractor Watchlist",

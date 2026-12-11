@@ -421,6 +421,41 @@ def test_ca_topics_only_offer_units_present_in_source(tmp_path: Path, monkeypatc
     assert start and not start[0].disabled and "0 questions" not in start[0].label
 
 
+def test_qb_practice_segment_between_mock_and_current_affairs(tmp_path: Path, monkeypatch):
+    monkeypatch.setenv("EXAMFORGE_PERSONAL_DIR", str(tmp_path / "personal"))
+    from streamlit.testing.v1 import AppTest
+
+    harness = tmp_path / "qb_harness.py"
+    harness.write_text(
+        "import sys\n"
+        f"sys.path.insert(0, {str(REPO_ROOT)!r})\n"
+        "from pathlib import Path\n"
+        "import app as _app\n"
+        "from core.practice.attempt_store import AttemptStore\n"
+        "from ui.page_test_studio import render_test_studio\n"
+        "_payload = _app.build_studio_payloads(_app.ROOT)\n"
+        "_store = _payload['store'] or AttemptStore(json_path=Path('harness_ledger.json'), github_token='', github_repo='', database_url='')\n"
+        "render_test_studio(_payload['bank_df'], _store, _payload['master'], Path('mock_logs.csv'), practice=True)\n",
+        encoding="utf-8",
+    )
+    at = AppTest.from_file(str(harness), default_timeout=90).run()
+    assert len(at.exception) == 0, f"qb harness raised: {at.exception}"
+    seg = [s for s in at.segmented_control if "QB Practice" in (s.options or [])]
+    assert seg, "QB Practice segment not found"
+    opts = list(seg[0].options)
+    assert opts.index("Mock") < opts.index("QB Practice") < opts.index("Current affairs")
+    seg[0].set_value("QB Practice").run()
+    assert len(at.exception) == 0, f"qb practice raised: {at.exception}"
+    start = [b for b in at.button if "Start QB Practice" in (b.label or "")]
+    assert start and not start[0].disabled
+    start[0].click().run()
+    assert len(at.exception) == 0, f"qb launch raised: {at.exception}"
+    quiz = at.session_state["wp31_quiz"]
+    assert quiz["mode"] == "QB_PRACTICE"
+    assert quiz["questions"] and all(str(q["question_id"]).startswith("QB_") for q in quiz["questions"])
+    assert quiz.get("session_seed")
+
+
 def test_wp38_five_state_palette_transitions():
     qdf = _sample_questions_df()
     qs = new_quiz_state("DAILY_MIXED_CAPSULE", "ALL", qdf, feedback=False, blank_pen=True)
