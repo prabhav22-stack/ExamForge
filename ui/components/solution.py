@@ -115,6 +115,18 @@ def _connected_concepts_section(row, graph, attempted_ids, allow_practise: bool)
             st.markdown(f"- **{a.get('angle_title')}** — {a.get('why_likely')}")
 
 
+@st.cache_data(show_spinner=False)
+def _correction_sources():
+    from pathlib import Path
+    import json
+
+    path = Path(__file__).resolve().parents[2] / "data/registry/correction_history.jsonl"
+    if not path.exists():
+        return {}
+    return {item["question_id"]: item["source"] for item in
+            (json.loads(line) for line in path.read_text("utf8").splitlines() if line)}
+
+
 def solution(row, *, graph=None, store=None, attempted_ids=None, mastered_ids=None, allow_practise: bool = False):
     structured = structured_explanation(row)
     text = clean_text(row.get("explanation_text"))
@@ -182,7 +194,7 @@ def solution(row, *, graph=None, store=None, attempted_ids=None, mastered_ids=No
                     st.caption("No connected questions available.")
                 else:
                     _connected_concepts_section(row, linked, attempted_ids, allow_practise)
-    url = clean_text(row.get("ca_source_url"))
+    url = clean_text(row.get("ca_source_url")) or _correction_sources().get(qid, "")
     try:
         source = urlsplit(url)
         if source.scheme in {"http", "https"} and source.hostname:

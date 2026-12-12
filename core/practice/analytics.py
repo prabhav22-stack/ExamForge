@@ -711,7 +711,7 @@ def fresh_ca_mask(frame: pd.DataFrame, today=None) -> pd.Series:
 
     event, checked = day("ca_event_date"), day("verified_as_of")
     trusted = field("ca_source_url").astype(str).str.match(
-        r"https://(?:www\.)?(?:pib\.gov\.in|isro\.gov\.in|asean\.org|mospi\.gov\.in)/[^/]+"
+        r"https://(?:www\.)?(?:pib\.gov\.in|isro\.gov\.in|asean\.org|rbi\.org\.in|(?:beta)?state\.bihar\.gov\.in|mospi\.gov\.in)/[^/]+"
     )
     return (field("subject_id").eq("CURRENT_AFFAIRS")
             & field("is_active_practice", True).eq(True)

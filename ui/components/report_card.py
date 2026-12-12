@@ -474,7 +474,15 @@ def _explorer(qstate, store, master):
                                   language=qstate.get("languages", {}).get(qid, "English"),
                                   order=qstate.get("option_orders", {}).get(qid, "ABCD") + ("E" if sub_e else ""), options=[choice(k) for k in opt_keys],
                                   field=field, problem=problem, key=cor_opt)
-                    store.set_setting(f"issue_{sid_sess}_{qid}_{field}", json.dumps(report, default=str))
+                    from datetime import datetime, timezone
+                    from uuid import uuid4
+
+                    report.update(issue_id=uuid4().hex, status="open",
+                                  reported_at=datetime.now(timezone.utc).isoformat(),
+                                  source=cur.get("ca_source_url") or cur.get("booklet_refs"),
+                                  stem=cur.get("stem_en"))
+                    store.set_setting(f"issue_{sid_sess}_{qid}_{field}_{report['issue_id']}",
+                                      json.dumps(report, default=str))
                     st.success("Report recorded in your ledger")
         if not sel:
             reason_key = f"reason_{sid_sess}_{qid}"

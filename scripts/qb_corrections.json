@@ -122,7 +122,7 @@
     ],
     "changes": {
       "correct_option": "A",
-      "explanation_text": "Surface tension is force per unit length. The SI unit is therefore newton per metre.",
+      "explanation_text": "Surface tension is force per unit length, so its SI unit is the newton per metre.",
       "option_a": "N/m",
       "option_b": "N/m²",
       "option_c": "N·m",
@@ -207,7 +207,7 @@
     ],
     "changes": {
       "correct_option": "C",
-      "explanation_text": "Capacitance is charge divided by potential difference. One farad equals one coulomb per volt.",
+      "explanation_text": "One farad is the capacitance that stores one coulomb at a potential difference of one volt.",
       "option_a": "Ampere",
       "option_b": "Volt",
       "option_c": "Farad",
@@ -448,6 +448,1285 @@
     "changes": {
       "stem_en": "Which national highway connects Srinagar to Kanyakumari under India’s renumbered highway system?",
       "explanation_text": "NH 44 runs from Srinagar to Kanyakumari. Older references to NH 7 refer to only part of this route."
+    }
+  },
+  "QB_ET-2557": {
+    "original_stem": "What is the unit of the distance between stars?",
+    "original_choices": [
+      "Stealer Mile",
+      "Cosmic Kilometer",
+      "Galactic Unit",
+      "Light Year"
+    ],
+    "changes": {
+      "correct_option": "D",
+      "stem_en": "Which of these is a standard astronomical distance unit used for distances between stars?",
+      "option_a": "Stellar magnitude",
+      "option_b": "Angular degree",
+      "option_c": "Solar mass",
+      "explanation_text": "A light-year measures the distance light travels in a vacuum in one year. Astronomers use it for distances between stars."
+    }
+  },
+  "QB_ET-2697": {
+    "original_stem": "Which of the following is a unit of energy?",
+    "original_choices": [
+      "Erg",
+      "Joule",
+      "Joule / s.",
+      "Newton / m."
+    ],
+    "changes": {
+      "stem_en": "Which of the following is the SI unit of energy?",
+      "explanation_text": "The joule is the SI unit of energy. The erg is also an energy unit, but belongs to the CGS system."
+    }
+  },
+  "QB_ET-2781": {
+    "original_stem": "The unit of electric capacity is -",
+    "original_choices": [
+      "Faraday",
+      "Coulomb",
+      "Volt",
+      "Ampere"
+    ],
+    "changes": {
+      "stem_en": "Which SI unit measures electrical capacitance?",
+      "option_a": "Farad",
+      "explanation_text": "Capacitance is charge divided by voltage. One farad equals one coulomb per volt."
+    }
+  },
+  "QB_ET-2902": {
+    "original_stem": "The unit of momentum is -",
+    "original_choices": [
+      "Kg m / sec",
+      "Kg m2/s",
+      "Kg m2/s2",
+      "Kg2 m/s"
+    ],
+    "changes": {
+      "option_a": "kg·m/s",
+      "option_b": "kg·m²/s",
+      "option_c": "kg·m²/s²",
+      "option_d": "kg²·m/s",
+      "explanation_text": "Momentum equals mass times velocity, giving kilograms times metres per second."
+    }
+  },
+  "QB_ET-3072": {
+    "original_stem": "The unit of work is -",
+    "original_choices": [
+      "Kg m2/s2",
+      "Newton - meter",
+      "Joule",
+      "All of the above"
+    ],
+    "changes": {
+      "option_a": "kg·m²/s²",
+      "option_b": "Newton metre",
+      "explanation_text": "Work is force times displacement along the force. One joule equals one newton metre, or one kg·m²/s²."
+    }
+  },
+  "QB_ET-3876": {
+    "original_stem": "Which of the following is the unit of electric motion?",
+    "original_choices": [
+      "Volt",
+      "Joule",
+      "Ampere",
+      "Watt"
+    ],
+    "changes": {
+      "stem_en": "Which of the following is the SI unit of electric current?",
+      "explanation_text": "Electric current is the rate of flow of charge. One ampere corresponds to one coulomb per second."
+    }
+  },
+  "QB_ET-3951": {
+    "original_stem": "The unit of electrical conductivity is-",
+    "original_choices": [
+      "Mho",
+      "Om (Ohm)",
+      "Ampere",
+      "None of the above"
+    ],
+    "changes": {
+      "stem_en": "What is the SI unit of electrical conductivity?",
+      "option_a": "Siemens per metre",
+      "option_b": "Ohm metre",
+      "explanation_text": "Conductivity is the reciprocal of resistivity. Its unit is S/m, whereas the siemens alone measures conductance."
+    }
+  },
+  "QB_ET-4259": {
+    "original_stem": "The SI unit of magnetic field is-",
+    "original_choices": [
+      "Gauss",
+      "Weber",
+      "Tesla",
+      "None of the above"
+    ],
+    "changes": {
+      "stem_en": "What is the SI unit of magnetic flux density B?",
+      "explanation_text": "Magnetic flux density is magnetic flux per perpendicular area. One tesla is one weber per square metre."
+    }
+  },
+  "QB_ET-4637": {
+    "original_stem": "The unit of power is -",
+    "original_choices": [
+      "Watt",
+      "Joule",
+      "Newton/m",
+      "Newton/m2"
+    ],
+    "changes": {
+      "explanation_text": "Power is energy transferred per unit time. A watt is a joule per second."
+    }
+  },
+  "QB_ET-4732": {
+    "original_stem": "Which of the following is the minimum unit of length?",
+    "original_choices": [
+      "Angstrom",
+      "Fermimeter",
+      "Nanometer",
+      "Micron"
+    ],
+    "changes": {
+      "option_b": "Femtometre",
+      "stem_en": "Which of the following units represents the shortest length?",
+      "explanation_text": "A femtometre is 10⁻¹⁵ m, smaller than an angstrom (10⁻¹⁰ m), a nanometre (10⁻⁹ m) or a micrometre (10⁻⁶ m)."
+    }
+  },
+  "QB_ET-4839": {
+    "original_stem": "What is the unit of inductance?",
+    "original_choices": [
+      "Ohm",
+      "Inductive-Reactance",
+      "Inductor",
+      "Henry"
+    ],
+    "changes": {
+      "explanation_text": "The henry measures inductance. An inductor of one henry develops one volt in magnitude for a current change of one ampere per second."
+    }
+  },
+  "QB_ET-5394": {
+    "original_stem": "What is the unit of momentum?",
+    "original_choices": [
+      "Kilogramm/s2",
+      "Kilogramm2/s",
+      "Kilogramm/s",
+      "Kilogramm2/s2"
+    ],
+    "changes": {
+      "option_a": "kg·m/s²",
+      "option_b": "kg·m²/s",
+      "option_c": "kg·m/s",
+      "option_d": "kg·m²/s²",
+      "explanation_text": "Linear momentum equals mass multiplied by velocity. Its SI unit is kg·m/s, equivalent to a newton second."
+    }
+  },
+  "QB_ET-5551": {
+    "original_stem": "The SI unit of temperature is-",
+    "original_choices": [
+      "Celsius",
+      "Fahrenheit",
+      "Kelvin",
+      "Joule"
+    ],
+    "changes": {
+      "stem_en": "Which is the SI base unit of thermodynamic temperature?",
+      "explanation_text": "The kelvin is the SI base unit of thermodynamic temperature. Its symbol is K."
+    }
+  },
+  "QB_ET-6606": {
+    "original_stem": "What is the unit of weight?",
+    "original_choices": [
+      "Newton / m3",
+      "Newton",
+      "Newton / m",
+      "Newton / m2"
+    ],
+    "changes": {
+      "stem_en": "What is the SI unit of weight?",
+      "explanation_text": "Weight is a gravitational force. Multiplying mass by gravitational acceleration gives kg·m/s², or newtons."
+    }
+  },
+  "QB_ET-7020": {
+    "original_stem": "Which of the following has the same unit as the unit of energy?",
+    "original_choices": [
+      "Power",
+      "Density",
+      "Work",
+      "Force"
+    ],
+    "changes": {
+      "explanation_text": "Work transfers energy. Both work and energy are measured in joules."
+    }
+  },
+  "QB_ET-7275": {
+    "original_stem": "Which of the following is a unit of the gravitational constant?",
+    "original_choices": [
+      "Nm2 / kg2",
+      "Nkg2 / m2",
+      "Nm/Kg2",
+      "Nm/Kg"
+    ],
+    "changes": {
+      "option_a": "N·m²/kg²",
+      "option_b": "N·kg²/m²",
+      "option_c": "N·m/kg²",
+      "option_d": "N·m/kg",
+      "explanation_text": "Rearranging the gravitational force law gives G = Fr²/(m₁m₂), so its unit is N·m²/kg²."
+    }
+  },
+  "QB_ET-0822": {
+    "original_stem": "Which of the following was a paramilitary force of the Nizam of Hyderabad?",
+    "original_choices": [
+      "Ansar",
+      "Razakars",
+      "Mujahideen",
+      "Hizbul"
+    ],
+    "changes": {
+      "subject_id": "HISTORY",
+      "unit_id": "inc_freedom_struggle",
+      "subtopic_id": "inc_freedom_struggle",
+      "source_subject": "Modern History",
+      "booklet_refs": "[]"
+    }
+  },
+  "QB_ET-1119": {
+    "original_stem": "Which of the following countries is not a part of Ganga-Mekong Cooperation?",
+    "original_choices": [
+      "Myanmar",
+      "Laos",
+      "Indonesia",
+      "Cambodia"
+    ],
+    "changes": {
+      "subject_id": "STATIC_GK",
+      "unit_id": "international_orgs_hq",
+      "subtopic_id": "international_orgs_hq",
+      "source_subject": "Static GK & Misc",
+      "booklet_refs": "[]"
+    }
+  },
+  "QB_ET-5529": {
+    "original_stem": "Which of the following are the member countries of G7?",
+    "original_choices": [
+      "Brazil",
+      "India",
+      "Italy",
+      "Australia"
+    ],
+    "changes": {
+      "subject_id": "STATIC_GK",
+      "unit_id": "international_orgs_hq",
+      "subtopic_id": "international_orgs_hq",
+      "source_subject": "Static GK & Misc",
+      "booklet_refs": "[]"
+    }
+  },
+  "QB_ET-6558": {
+    "original_stem": "Canterbury grassland is found in which of the following country?",
+    "original_choices": [
+      "Australia",
+      "Hungary",
+      "Brazil",
+      "New Zealand"
+    ],
+    "changes": {
+      "subject_id": "GEOGRAPHY",
+      "unit_id": "world_continents_rivers_mountains",
+      "subtopic_id": "world_continents_rivers_mountains",
+      "source_subject": "World & Physical Geography",
+      "booklet_refs": "[]"
+    }
+  },
+  "QB_ET-7009": {
+    "original_stem": "By what name is the Parliament of Nepal known?",
+    "original_choices": [
+      "National Assembly",
+      "Federal Assembly",
+      "Caste Parliament",
+      "National Panchayat"
+    ],
+    "changes": {
+      "subject_id": "STATIC_GK",
+      "unit_id": "world_history_firsts_superlatives",
+      "subtopic_id": "world_history_firsts_superlatives",
+      "source_subject": "Static GK & Misc",
+      "booklet_refs": "[]",
+      "option_b": "Federal Parliament",
+      "stem_en": "What is the national legislature under Nepal’s 2015 Constitution called?",
+      "correct_option": "B",
+      "explanation_text": "The Federal Parliament comprises the House of Representatives and the National Assembly. The National Assembly alone is the upper house."
+    }
+  },
+  "QB_ET-3113": {
+    "original_stem": "Which of the following Acts provided for separate elections for the Sikhs?",
+    "original_choices": [
+      "By the Act of 1892",
+      "By the Act of 1909",
+      "By the Government of India Act 1919",
+      "By the Government of India Act 1935"
+    ],
+    "changes": {
+      "subject_id": "HISTORY",
+      "unit_id": "acts_commissions_governors",
+      "subtopic_id": "acts_commissions_governors",
+      "source_subject": "Modern History",
+      "booklet_refs": "[]"
+    }
+  },
+  "QB_ET-1062": {
+    "original_stem": "Identify the wrong pair from the following-",
+    "original_choices": [
+      "Panchasheel - Jawaharlal Nehru",
+      "Look West Policy - Manmohan Singh",
+      "Central Asia Policy - Manmohan Singh",
+      "Look East Policy - Narendra Modi"
+    ],
+    "changes": {
+      "subject_id": "STATIC_GK",
+      "unit_id": "international_orgs_hq",
+      "subtopic_id": "international_orgs_hq",
+      "source_subject": "Static GK & Misc",
+      "booklet_refs": "[]"
+    }
+  },
+  "QB_ET-3917": {
+    "original_stem": "What is the colour of the 'Dharma Chakra' located at the center of our national flag?",
+    "original_choices": [
+      "Dark blue",
+      "Ocean blue",
+      "Black",
+      "White"
+    ],
+    "changes": {
+      "subject_id": "STATIC_GK",
+      "unit_id": "world_history_firsts_superlatives",
+      "subtopic_id": "world_history_firsts_superlatives",
+      "source_subject": "Static GK & Misc",
+      "booklet_refs": "[]"
+    }
+  },
+  "QB_ET-6304": {
+    "original_stem": "What is meant by Ad-hoc?",
+    "original_choices": [
+      "Same as before",
+      "In same period",
+      "Arrangements in addition to the previous",
+      "None of the above"
+    ],
+    "changes": {
+      "subject_id": "STATIC_GK",
+      "unit_id": "world_history_firsts_superlatives",
+      "subtopic_id": "world_history_firsts_superlatives",
+      "source_subject": "Static GK & Misc",
+      "booklet_refs": "[]"
+    }
+  },
+  "QB_ET-6759": {
+    "original_stem": "Which of the following natural region is known as 'Land of Big Games'?",
+    "original_choices": [
+      "Temperate grassland",
+      "Tropical Monsoon Region",
+      "Hot desert region",
+      "Tropical Savannah Region"
+    ],
+    "changes": {
+      "subject_id": "GEOGRAPHY",
+      "unit_id": "world_continents_rivers_mountains",
+      "subtopic_id": "world_continents_rivers_mountains",
+      "source_subject": "World & Physical Geography",
+      "booklet_refs": "[]"
+    }
+  },
+  "QB_ET-2355": {
+    "original_stem": "The ruins of Hampi were brought to light by whichof the following British officers?",
+    "original_choices": [
+      "Colonel Colin Mackenzie",
+      "James Prinsep",
+      "William Jones",
+      "James Rennell"
+    ],
+    "changes": {
+      "stem_en": "The ruins of Hampi were brought to light by which of the following British officers?"
+    }
+  },
+  "QB_ET-3983": {
+    "original_stem": "Geothermal energy sources are not found in whichof the following regions of India?",
+    "original_choices": [
+      "Godavari delta",
+      "Ganga delta",
+      "Himalayas",
+      "West Coast"
+    ],
+    "changes": {
+      "stem_en": "Geothermal energy sources are not found in which of the following regions of India?"
+    }
+  },
+  "QB_ET-3199": {
+    "original_stem": "Who among the following was a contemporary of Alexander?",
+    "original_choices": [
+      "Ajatashatru",
+      "Kalashoka",
+      "Udayan",
+      "Dhanananda `"
+    ],
+    "changes": {
+      "option_d": "Dhanananda"
+    }
+  },
+  "QB_ET-0141": {
+    "original_stem": "When was the Environmental Performance Index first released?",
+    "original_choices": [
+      "2002 A.D.",
+      "2003 A.D.",
+      "2004 A.D.",
+      "2010 A.D."
+    ],
+    "changes": {
+      "option_a": "2006",
+      "option_b": "2003",
+      "option_c": "2004",
+      "option_d": "2010",
+      "stem_en": "In which year was the Yale-led Pilot Environmental Performance Index published?",
+      "correct_option": "A",
+      "explanation_text": "The pilot EPI was published in 2006. Earlier Environmental Sustainability Index releases measured a different set of indicators."
+    }
+  },
+  "QB_ET-0227": {
+    "original_stem": "Confirmation of the presence of ‘Higgs Boson’ will justify",
+    "original_choices": [
+      "Both the standard model and the supercritical theory",
+      "Unification of all the four fundamental forces",
+      "The steady state model of the universe",
+      "The mass of the fundamental particles"
+    ],
+    "changes": {
+      "option_a": "The absence of a Higgs field",
+      "option_d": "A mechanism by which elementary particles acquire mass",
+      "stem_en": "What did the discovery of the Higgs boson in 2012 support?",
+      "correct_option": "D",
+      "explanation_text": "The discovery confirmed the Higgs field associated with the masses of elementary particles such as electrons. It did not establish a cosmological model."
+    }
+  },
+  "QB_ET-0847": {
+    "original_stem": "Who used the terms ‘microeconomics’ and ‘macroeconomics’?",
+    "original_choices": [
+      "Alfred Marshall",
+      "Ragnar Nax",
+      "Ragnar Frisch",
+      "J.M. Keynes"
+    ],
+    "changes": {
+      "option_b": "David Ricardo",
+      "stem_en": "Who distinguished microdynamics from macrodynamics in a 1933 contribution to economics?",
+      "correct_option": "C",
+      "explanation_text": "Ragnar Frisch distinguished the dynamics of individual parts of the economy from those of the economy as a whole."
+    }
+  },
+  "QB_ET-2136": {
+    "original_stem": "Where was India's first onshore steel plant set up?",
+    "original_choices": [
+      "Odisha",
+      "Andhra Pradesh",
+      "Tamil Nadu",
+      "West Bengal"
+    ],
+    "changes": {
+      "stem_en": "In which state is India’s first shore-based integrated steel plant located?",
+      "correct_option": "B",
+      "explanation_text": "Visakhapatnam Steel Plant, operated by RINL, is located in Andhra Pradesh on India’s east coast."
+    }
+  },
+  "QB_ET-2364": {
+    "original_stem": "Between which two countries was the Treaty of Lausanne signed?",
+    "original_choices": [
+      "Turkey and France",
+      "Turkey and Britain",
+      "Turkey and Allied Powers",
+      "Turkey and Hungary"
+    ],
+    "changes": {
+      "option_a": "Turkey and France alone",
+      "option_b": "Turkey and Britain alone",
+      "option_c": "Turkey and the Allied powers",
+      "option_d": "Turkey and Hungary alone",
+      "stem_en": "Which parties were on opposite sides of the multilateral Treaty of Lausanne of 24 July 1923?",
+      "correct_option": "C",
+      "explanation_text": "Turkey signed with several Allied powers. France and Britain were among the signatories, so a bilateral description is incomplete."
+    }
+  },
+  "QB_ET-2371": {
+    "original_stem": "Labour force participation rate is defined as:",
+    "original_choices": [
+      "Ratio of labour force to unemployed population",
+      "Ratio of employed and willing to be employed to working age population",
+      "Ratio of employed to unemployed population",
+      "Ratio of labour force to employable age group population, excluding disguised unemployment"
+    ],
+    "changes": {
+      "option_a": "Labour force divided by unemployed people × 100",
+      "option_b": "Labour force divided by working-age population × 100",
+      "option_c": "Employed people divided by unemployed people × 100",
+      "option_d": "Unemployed people divided by labour force × 100",
+      "stem_en": "How is the labour force participation rate calculated for a specified working-age population?",
+      "correct_option": "B",
+      "explanation_text": "The labour force includes employed and unemployed people. Divide it by the working-age population and multiply by 100."
+    }
+  },
+  "QB_ET-2526": {
+    "original_stem": "Who used the word 'Industrial Revolution' for the first time in English?",
+    "original_choices": [
+      "George Michelet",
+      "Oliver goldsmith",
+      "Frederick Angles",
+      "Arnold tymby"
+    ],
+    "changes": {
+      "option_a": "Jules Michelet",
+      "option_b": "Oliver Goldsmith",
+      "option_c": "Friedrich Engels",
+      "option_d": "Arnold Toynbee",
+      "stem_en": "Who wrote Lectures on the Industrial Revolution in England, published in 1884?",
+      "correct_option": "D",
+      "explanation_text": "Arnold Toynbee’s lectures were published in 1884. The date refers to publication, not the first use of the term."
+    }
+  },
+  "QB_ET-3068": {
+    "original_stem": "Who is the author of the book First War of Indian Independence?",
+    "original_choices": [
+      "Ashok Mehta",
+      "B. D. Savarkar",
+      "RC Majumdar",
+      "None of these"
+    ],
+    "changes": {
+      "option_b": "V. D. Savarkar",
+      "stem_en": "Who wrote The Indian War of Independence, 1857?",
+      "correct_option": "B",
+      "explanation_text": "The author was Vinayak Damodar Savarkar, whose initials are V. D."
+    }
+  },
+  "QB_ET-3973": {
+    "original_stem": "Which planet is special for its property of having magnetic field?",
+    "original_choices": [
+      "Mars",
+      "Mercury",
+      "Venus",
+      "Saturn"
+    ],
+    "changes": {
+      "stem_en": "Which is the smallest planet in the Solar System and the closest one to the Sun?",
+      "correct_option": "B",
+      "explanation_text": "Mercury is the smallest of the eight planets and has the innermost orbit. A magnetic field alone would not identify it uniquely."
+    }
+  },
+  "QB_ET-4006": {
+    "original_stem": "What is the period of revolution of an equalizer satellite?",
+    "original_choices": [
+      "24 hrs",
+      "36 hrs",
+      "30 days",
+      "365 days"
+    ],
+    "changes": {
+      "stem_en": "Approximately how long does a geostationary satellite take to complete one orbit around Earth?",
+      "correct_option": "A",
+      "explanation_text": "A geostationary satellite matches Earth’s rotation relative to the stars, taking about 23 hours and 56 minutes per orbit."
+    }
+  },
+  "QB_ET-4124": {
+    "original_stem": "The accounting year of R.B.I is",
+    "original_choices": [
+      "1st July – 30th June",
+      "1st June – 30th July",
+      "1st March – 30th April",
+      "1st April – 31st March"
+    ],
+    "changes": {
+      "stem_en": "What accounting year did the RBI adopt for full years after the July 2020–March 2021 transition?",
+      "correct_option": "D",
+      "explanation_text": "The RBI aligned its accounting year to April–March. The nine months ending March 2021 formed the transition period."
+    }
+  },
+  "QB_ET-4122": {
+    "original_stem": "Which of the following statement is correct? 1. The Reserve Bank of India was nationalized on January 1, 1950. 2. The accounting year of Reserve Bank of India is April-March. Code:-",
+    "original_choices": [
+      "Only 1",
+      "Only 2",
+      "Both 1 and 2",
+      "Neither 1 nor 2"
+    ],
+    "changes": {
+      "stem_en": "Consider these statements.\n1. The Reserve Bank of India was nationalised on 1 January 1950.\n2. For 2021–22, its accounting year ran from April to March.\nWhich statements are correct?",
+      "correct_option": "B",
+      "explanation_text": "Nationalisation took effect on 1 January 1949. After the nine-month transition ending March 2021, RBI used April–March. Only statement 2 is correct."
+    }
+  },
+  "QB_ET-4501": {
+    "original_stem": "Monaloa is an example of which of the following?",
+    "original_choices": [
+      "Active volcano",
+      "Dormant volcano",
+      "Dead volcano",
+      "Plateau in the volcanic zone"
+    ],
+    "changes": {
+      "stem_en": "How is Mauna Loa in Hawaii classified by volcanic activity?",
+      "correct_option": "A",
+      "explanation_text": "Mauna Loa is an active shield volcano. A period without an eruption does not make it extinct."
+    }
+  },
+  "QB_ET-4600": {
+    "original_stem": "Wage fund theory was propounded by?",
+    "original_choices": [
+      "J. M. Keyenes",
+      "J.B. Say .",
+      "J. R. Hicks",
+      "J.S.Minhas"
+    ],
+    "changes": {
+      "option_a": "J. M. Keynes",
+      "option_b": "J. B. Say",
+      "option_d": "J. S. Mill",
+      "stem_en": "Which economist reassessed the wages-fund doctrine in an April 1869 letter to John Cairnes?",
+      "correct_option": "D",
+      "explanation_text": "John Stuart Mill acknowledged that his earlier discussion of the wages fund in Political Economy needed revision."
+    }
+  },
+  "QB_ET-5579": {
+    "original_stem": "The world's largest botanical garden is located at-",
+    "original_choices": [
+      "Que (England)",
+      "Paris (France)",
+      "Howrah (India)",
+      "Tokyo (Japan)"
+    ],
+    "changes": {
+      "option_a": "Richmond, London, England",
+      "stem_en": "Where is the Kew Gardens site of the Royal Botanic Gardens, Kew?",
+      "correct_option": "A",
+      "explanation_text": "The Kew Gardens site is in Richmond, London, England. The institution also manages Wakehurst in Sussex."
+    }
+  },
+  "QB_ET-6705": {
+    "original_stem": "“Maternal Mortality Rate” is-",
+    "original_choices": [
+      "Number of deaths of mothers per one lakh live births",
+      "Number of deaths of mothers per thousand live births",
+      "Number of deaths of mothers per ten thousand live births",
+      "None of the above"
+    ],
+    "changes": {
+      "option_a": "100,000 live births",
+      "option_b": "1,000 live births",
+      "option_c": "10,000 live births",
+      "option_d": "100,000 women of reproductive age",
+      "stem_en": "What denominator is used to report the maternal mortality ratio (MMR)?",
+      "correct_option": "A",
+      "explanation_text": "The ratio compares maternal deaths to live births in the same period, expressed per 100,000 live births."
+    }
+  },
+  "QB_ET-6731": {
+    "original_stem": "'Bose indicus' is the scientific name of which of the following?",
+    "original_choices": [
+      "Buffalo",
+      "Cat",
+      "Cow",
+      "Frog"
+    ],
+    "changes": {
+      "option_c": "Zebu cattle",
+      "stem_en": "Which animal is represented by the scientific name Bos indicus?",
+      "correct_option": "C",
+      "explanation_text": "Bos indicus refers to zebu cattle, including Indian breeds such as Sahiwal. Buffalo belong to a different genus."
+    }
+  },
+  "QB_ET-6795": {
+    "original_stem": "Ficus beghalensis is the scientific name of which tree?",
+    "original_choices": [
+      "Peepal",
+      "Neem",
+      "Banyan",
+      "Mango"
+    ],
+    "changes": {
+      "stem_en": "Which tree has the scientific name Ficus benghalensis?",
+      "correct_option": "C",
+      "explanation_text": "Ficus benghalensis is the Indian banyan. Peepal is a different species, Ficus religiosa."
+    }
+  },
+  "QB_ET-7070": {
+    "original_stem": "In which type of forest do parasitic plants like orchids and bromeliads grow?",
+    "original_choices": [
+      "Rain Forest",
+      "Monsoon Forest",
+      "Mediterranean Forest",
+      "Coniferous Forest"
+    ],
+    "changes": {
+      "option_a": "Epiphytes",
+      "option_b": "Root parasites",
+      "option_c": "Stem parasites",
+      "option_d": "Decomposers",
+      "stem_en": "How are orchids and bromeliads that grow on trees for support without parasitising them classified?",
+      "correct_option": "A",
+      "explanation_text": "Epiphytes use other plants as physical support. They do not obtain nutrients by parasitising their hosts."
+    }
+  },
+  "QB_ET-0638": {
+    "original_stem": "Under which of the following Acts, Lord Cornwallis got the right to cancel the decisions of his council?",
+    "original_choices": [
+      "Regulating Act of 1773",
+      "Act of 1786",
+      "Act of 1793",
+      "Act of 1813"
+    ],
+    "changes": {
+      "subject_id": "HISTORY",
+      "unit_id": "acts_commissions_governors",
+      "subtopic_id": "acts_commissions_governors",
+      "source_subject": "Modern History",
+      "booklet_refs": "[]"
+    }
+  },
+  "QB_ET-1109": {
+    "original_stem": "Through which Act, a fourth member was included as 'Law Member' in the Council of Governor- General for legal advice?",
+    "original_choices": [
+      "Charter Act of 1813",
+      "Pitts India Act 1784",
+      "Charter Act of 1833",
+      "None of the above"
+    ],
+    "changes": {
+      "subject_id": "HISTORY",
+      "unit_id": "acts_commissions_governors",
+      "subtopic_id": "acts_commissions_governors",
+      "source_subject": "Modern History",
+      "booklet_refs": "[]"
+    }
+  },
+  "QB_ET-1218": {
+    "original_stem": "Who propounded the concept of geosyncitve?",
+    "original_choices": [
+      "Holmes",
+      "James Hutton",
+      "Hall and Dane",
+      "J. W. Powell"
+    ],
+    "changes": {
+      "stem_en": "Which pair developed the classical geosyncline concept in North American geology?",
+      "option_c": "James Hall and James Dwight Dana"
+    }
+  },
+  "QB_ET-0171": {
+    "original_stem": "In which article has reservation for Scheduled Castes and Scheduled Tribes been provided in Panchayati Raj Institutions?",
+    "original_choices": [
+      "243",
+      "243(D)",
+      "243(E)",
+      "243(G)"
+    ],
+    "changes": {
+      "correct_option": "B",
+      "explanation_text": "Article 243D. Panchayat seats are reserved for Scheduled Castes and Scheduled Tribes in proportion to their local populations.",
+      "option_b": "243D",
+      "option_c": "243E",
+      "option_d": "243G"
+    }
+  },
+  "QB_ET-0371": {
+    "original_stem": "Which of the following articles of the Indian Constitution deals with the expenditure of Public Service Commissions?",
+    "original_choices": [
+      "Article 320",
+      "Article 321",
+      "Article 322",
+      "Article 323"
+    ],
+    "changes": {
+      "correct_option": "C",
+      "explanation_text": "Article 322. Public Service Commission expenses are charged on the appropriate consolidated fund."
+    }
+  },
+  "QB_ET-0656": {
+    "original_stem": "In which article of the Constitution is it said that the short name of the Indian Constitution is ‘Constitution of India’?",
+    "original_choices": [
+      "Article - 392",
+      "Article - 393",
+      "Article - 394",
+      "Article – 395"
+    ],
+    "changes": {
+      "correct_option": "B",
+      "explanation_text": "Article 393. The short title provision names the document the Constitution of India."
+    }
+  },
+  "QB_ET-1358": {
+    "original_stem": "Under which of the following articles is the provision of Speaker and Deputy Speaker of the Legislative Assembly contained?",
+    "original_choices": [
+      "Article - 178",
+      "Article - 182",
+      "Article - 188",
+      "Article – 192"
+    ],
+    "changes": {
+      "correct_option": "A",
+      "explanation_text": "Article 178. A state Legislative Assembly elects a Speaker and a Deputy Speaker from its members."
+    }
+  },
+  "QB_ET-2203": {
+    "original_stem": "In which article of the constitution is the appropriation bill mentioned?",
+    "original_choices": [
+      "Article-112",
+      "Article-113",
+      "Article-114",
+      "Article-115"
+    ],
+    "changes": {
+      "correct_option": "C",
+      "explanation_text": "Article 114. An Appropriation Bill authorises withdrawal from the Consolidated Fund of India for the expenditure specified."
+    }
+  },
+  "QB_ET-2247": {
+    "original_stem": "In which Article is the Legislative Secretariat mentioned?",
+    "original_choices": [
+      "Article-185",
+      "Article-186",
+      "Article-187",
+      "Article-189"
+    ],
+    "changes": {
+      "correct_option": "C",
+      "explanation_text": "Article 187. Each House of a state legislature has separate secretarial staff, with provision for common posts.",
+      "stem_en": "Which article deals with the secretariat of a state legislature?"
+    }
+  },
+  "QB_ET-2449": {
+    "original_stem": "Which of the following articles provides that “The Directive Principles of State Policy cannot be enforced by the court”?",
+    "original_choices": [
+      "Article - 37",
+      "Article - 38",
+      "Article - 36",
+      "More than one of the above"
+    ],
+    "changes": {
+      "correct_option": "A",
+      "explanation_text": "Article 37. Directive Principles are fundamental in governance but courts cannot enforce them directly."
+    }
+  },
+  "QB_ET-2533": {
+    "original_stem": "In which article provision has been made for the enforcement of Directive Principles of State Policy?",
+    "original_choices": [
+      "Article - 37",
+      "Article - 38",
+      "Article - 39",
+      "None of these"
+    ],
+    "changes": {
+      "correct_option": "A",
+      "explanation_text": "Article 37. Directive Principles guide lawmaking even though the courts cannot enforce them directly.",
+      "stem_en": "Which article states that Directive Principles are not enforceable by any court?"
+    }
+  },
+  "QB_ET-2639": {
+    "original_stem": "In which article of the constitution provision has been made for just and humane working conditions and maternity assistance?",
+    "original_choices": [
+      "Article - 39",
+      "Article - 41",
+      "Article - 42",
+      "Article - 43"
+    ],
+    "changes": {
+      "correct_option": "C",
+      "explanation_text": "Article 42. The State is directed to provide humane working conditions and maternity relief."
+    }
+  },
+  "QB_ET-2749": {
+    "original_stem": "Which of the following Article gives the status of Court of records to the High Court?",
+    "original_choices": [
+      "Article – 214",
+      "Article – 215",
+      "Article – 216",
+      "Article – 217"
+    ],
+    "changes": {
+      "correct_option": "B",
+      "explanation_text": "Article 215. Every High Court is a court of record and can punish contempt of itself."
+    }
+  },
+  "QB_ET-2886": {
+    "original_stem": "Under which Article of the Constitution, the Supreme Court issues writs?",
+    "original_choices": [
+      "Article - 32",
+      "Article - 132",
+      "Article - 129",
+      "Article - 141"
+    ],
+    "changes": {
+      "correct_option": "A",
+      "explanation_text": "Article 32. People can approach the Supreme Court to enforce fundamental rights, including through writs."
+    }
+  },
+  "QB_ET-2977": {
+    "original_stem": "Under which article of the Constitution the laws inconsistent with the Fundamental Rights are declare void?",
+    "original_choices": [
+      "Article - 13",
+      "Article - 19",
+      "Article - 21",
+      "Article - 37"
+    ],
+    "changes": {
+      "correct_option": "A",
+      "explanation_text": "Article 13. A law inconsistent with fundamental rights is void to the extent of that inconsistency.",
+      "stem_en": "Which article makes laws inconsistent with fundamental rights void to the extent of that inconsistency?"
+    }
+  },
+  "QB_ET-3152": {
+    "original_stem": "Under which article of the Indian Constitution is it the responsibility of the Government of India to protect the states from external aggression and internal disturbance?",
+    "original_choices": [
+      "Article - 352",
+      "Article - 355",
+      "Article - 356",
+      "Article - 359"
+    ],
+    "changes": {
+      "correct_option": "B",
+      "explanation_text": "Article 355. The Union must protect states against external aggression and internal disturbance."
+    }
+  },
+  "QB_ET-3255": {
+    "original_stem": "In which article of the Constitution the Supreme Court is referred to as the Court of Records?",
+    "original_choices": [
+      "Article - 129",
+      "Article - 215",
+      "Article - 124",
+      "Article - 214"
+    ],
+    "changes": {
+      "correct_option": "A",
+      "explanation_text": "Article 129. The Supreme Court is a court of record with power to punish contempt of itself."
+    }
+  },
+  "QB_ET-3364": {
+    "original_stem": "In which article of the Constitution is the special procedure with respect to Money Bills described?",
+    "original_choices": [
+      "Article - 109",
+      "Article - 110",
+      "Article - 112",
+      "Article - 280"
+    ],
+    "changes": {
+      "correct_option": "A",
+      "explanation_text": "Article 109. A Money Bill originates in the Lok Sabha and the Rajya Sabha may recommend changes within fourteen days."
+    }
+  },
+  "QB_ET-4871": {
+    "original_stem": "Under which Article of the Constitution, Parliament can change the areas, boundaries or names of existing states?",
+    "original_choices": [
+      "Article-1",
+      "Article-2",
+      "Article-3",
+      "Article-13"
+    ],
+    "changes": {
+      "correct_option": "C",
+      "explanation_text": "Article 3. Parliament can change the area, boundaries or name of a state by law under the prescribed procedure."
+    }
+  },
+  "QB_ET-4951": {
+    "original_stem": "Which Article of the Constitution of India contains the provisions for the creation and dissolution of the Legislative Council?",
+    "original_choices": [
+      "Article - 171",
+      "Article - 169",
+      "Article - 356",
+      "Article - 182"
+    ],
+    "changes": {
+      "correct_option": "B",
+      "explanation_text": "Article 169. Parliament may create or abolish a state Legislative Council after a qualifying Assembly resolution."
+    }
+  },
+  "QB_ET-5121": {
+    "original_stem": "In which article of the Constitution is the office of the Advocate General mentioned?",
+    "original_choices": [
+      "Article-161",
+      "Article-164",
+      "Article-165",
+      "Article-177"
+    ],
+    "changes": {
+      "correct_option": "C",
+      "explanation_text": "Article 165. The Governor appoints an Advocate General qualified to be a High Court judge."
+    }
+  },
+  "QB_ET-5428": {
+    "original_stem": "The review power of the Supreme Court is described in which of the following articles?",
+    "original_choices": [
+      "Article 131",
+      "Article 132",
+      "Article - 136",
+      "Article - 137"
+    ],
+    "changes": {
+      "correct_option": "D",
+      "explanation_text": "Article 137. The Supreme Court may review its judgments or orders subject to applicable law and rules."
+    }
+  },
+  "QB_ET-5457": {
+    "original_stem": "In which of the following Articles, the qualifications for re-election of the President are mentioned?",
+    "original_choices": [
+      "Article 55",
+      "Article 56",
+      "Article 57",
+      "Article 58"
+    ],
+    "changes": {
+      "correct_option": "C",
+      "explanation_text": "Article 57. A person who holds or has held office as President may stand for re-election subject to the Constitution."
+    }
+  },
+  "QB_ET-5559": {
+    "original_stem": "Which article of the constitution is related to adjudication of inter-state water disputes?",
+    "original_choices": [
+      "Article - 262",
+      "Article - 261",
+      "Article - 263",
+      "Article - 265"
+    ],
+    "changes": {
+      "correct_option": "A",
+      "explanation_text": "Article 262. Parliament may legislate for adjudication of disputes over water in inter-State rivers or river valleys."
+    }
+  },
+  "QB_ET-5586": {
+    "original_stem": "Under which Article of the Constitution, provision has been made for reservation for Scheduled Castes and Scheduled Tribes in the Legislative Assembly of a state?",
+    "original_choices": [
+      "Article - 330",
+      "Article - 331",
+      "Article - 332",
+      "Article - 333"
+    ],
+    "changes": {
+      "correct_option": "C",
+      "explanation_text": "Article 332. Seats in state Legislative Assemblies are reserved for Scheduled Castes and Scheduled Tribes."
+    }
+  },
+  "QB_ET-5695": {
+    "original_stem": "According to which article of the Indian Constitution, the Legislative Assembly is constituted?",
+    "original_choices": [
+      "Article 160",
+      "Article 172",
+      "Article 170",
+      "Article 156"
+    ],
+    "changes": {
+      "correct_option": "C",
+      "explanation_text": "Article 170. This provision deals with the composition of state Legislative Assemblies."
+    }
+  },
+  "QB_ET-5814": {
+    "original_stem": "'The Prime Minister shall be appointed by the President and the other Ministers shall be appointed by the President on the advice of the Prime Minister' The above mention is from the following Article of the Constitution",
+    "original_choices": [
+      "Article 53",
+      "Article 54",
+      "Article 74",
+      "Article 75"
+    ],
+    "changes": {
+      "correct_option": "D",
+      "explanation_text": "Article 75. The President appoints the Prime Minister and appoints other ministers on the Prime Minister’s advice."
+    }
+  },
+  "QB_ET-5866": {
+    "original_stem": "Under which Article of the Constitution, the executive powers of the state are vested in the Governor?",
+    "original_choices": [
+      "Article 153",
+      "Article 154",
+      "Article 163",
+      "Article 164"
+    ],
+    "changes": {
+      "correct_option": "B",
+      "explanation_text": "Article 154. State executive power is vested in the Governor and exercised in accordance with the Constitution."
+    }
+  },
+  "QB_ET-6021": {
+    "original_stem": "In which article of the constitution the provision for 'All India Services' has been made?",
+    "original_choices": [
+      "Article-308",
+      "Article-309",
+      "Article-312",
+      "Article-315"
+    ],
+    "changes": {
+      "correct_option": "C",
+      "explanation_text": "Article 312. A qualifying Rajya Sabha resolution in the national interest permits Parliament to create an All India Service by law."
+    }
+  },
+  "QB_ET-6230": {
+    "original_stem": "Through which article the participation of workers in management was ensured by the 42nd Constitutional Amendment?",
+    "original_choices": [
+      "Article - 38",
+      "Article - 39A",
+      "Article - 45",
+      "Article - 43A"
+    ],
+    "changes": {
+      "correct_option": "D",
+      "explanation_text": "Article 43A. The State is directed to promote participation of workers in the management of industries."
+    }
+  },
+  "QB_ET-6459": {
+    "original_stem": "Under which article, the state will try to raise the level of nutrition and the standard of living?",
+    "original_choices": [
+      "Article - 46",
+      "Article - 47",
+      "Article - 48",
+      "Article - 49"
+    ],
+    "changes": {
+      "correct_option": "B",
+      "explanation_text": "Article 47. Improving nutrition, living standards and public health is a primary duty of the State."
+    }
+  },
+  "QB_ET-6493": {
+    "original_stem": "President can be removed from office by impeachment for violation of the constitution. Under which article of the constitution this is done?",
+    "original_choices": [
+      "Article 60",
+      "Article 61",
+      "Article 71",
+      "Article 72"
+    ],
+    "changes": {
+      "correct_option": "B",
+      "explanation_text": "Article 61. Either House of Parliament may initiate impeachment of the President for violation of the Constitution."
+    }
+  },
+  "QB_ET-6775": {
+    "original_stem": "The concept of welfare state under the Indian Constitution is described in which of the following articles?",
+    "original_choices": [
+      "Article 35",
+      "Article 36",
+      "Article 38",
+      "Article 49"
+    ],
+    "changes": {
+      "correct_option": "C",
+      "explanation_text": "Article 38. The State must promote welfare through a social order informed by justice and strive to minimise inequalities."
+    }
+  },
+  "QB_ET-7198": {
+    "original_stem": "In which article of the Indian Constitution is the provision for the formation of the Inter-State Council described?",
+    "original_choices": [
+      "Article - 262",
+      "Article - 263",
+      "Article - 266",
+      "Article - 267"
+    ],
+    "changes": {
+      "correct_option": "B",
+      "explanation_text": "Article 263. The President may establish an Inter-State Council if it serves the public interest."
+    }
+  },
+  "QB_ET-7247": {
+    "original_stem": "In which article of the Indian Constitution, international peace and security and foreign policy of India have been described?",
+    "original_choices": [
+      "Article - 44",
+      "Article - 48A",
+      "Article - 49",
+      "Article - 51"
+    ],
+    "changes": {
+      "correct_option": "D",
+      "explanation_text": "Article 51. The State is directed to promote international peace and security and encourage arbitration."
+    }
+  },
+  "QB_ET-6529": {
+    "original_stem": "Under which of the following articles the Governor reserves a bill for the President?",
+    "original_choices": [
+      "Article - 200",
+      "Article - 201",
+      "Article - 202",
+      "Article - 205"
+    ],
+    "changes": {
+      "correct_option": "A",
+      "explanation_text": "Article 200. The Governor can reserve a state bill for presidential consideration. Article 201 concerns the President’s action after reservation.",
+      "stem_en": "Which article empowers a Governor to reserve a state bill for the consideration of the President?"
+    }
+  },
+  "QB_ET-1680": {
+    "original_stem": "In which article is the international river water dispute mentioned?",
+    "original_choices": [
+      "Article-249",
+      "Article-252",
+      "Article-262",
+      "Article-263"
+    ],
+    "changes": {
+      "correct_option": "C",
+      "explanation_text": "Article 262. The provision deals with inter-State river disputes within India, rather than disputes between countries.",
+      "stem_en": "Which article deals with adjudication of disputes over the waters of inter-State rivers or river valleys?"
+    }
+  },
+  "QB_ET-4654": {
+    "original_stem": "Which Article of the Constitution gives the power to make laws to the Parliament?",
+    "original_choices": [
+      "Article - 249",
+      "Article - 250",
+      "Article - 252",
+      "Article - 253"
+    ],
+    "changes": {
+      "correct_option": "D",
+      "explanation_text": "Article 253. Parliament can legislate to implement treaties and international agreements even on matters normally within state competence.",
+      "stem_en": "Which article empowers Parliament to legislate for implementing international treaties and agreements?"
+    }
+  },
+  "QB_ET-0540": {
+    "original_stem": "Under which of the following articles of the Indian Constitution does the Central Government provide plan assistance to the State Governments?",
+    "original_choices": [
+      "Article - 275",
+      "Article - 282",
+      "Article – 293",
+      "Article – 294"
+    ],
+    "changes": {
+      "correct_option": "A",
+      "explanation_text": "Article 275. Parliament may provide grants-in-aid charged on the Consolidated Fund of India for states in need of assistance.",
+      "stem_en": "Which article provides for grants-in-aid to states in need of assistance, charged on the Consolidated Fund of India?"
+    }
+  },
+  "QB_ET-2245": {
+    "original_stem": "Plasma membrane is made up of?",
+    "original_choices": [
+      "Organic molecules",
+      "Inorganic molecules",
+      "Lipids and carbohydrates",
+      "Fats and lipids"
+    ],
+    "changes": {
+      "stem_en": "Which two classes of molecules form the main structural components of the plasma membrane?",
+      "option_a": "Cellulose and starch",
+      "option_b": "DNA and RNA",
+      "option_c": "Lipids and proteins",
+      "option_d": "Glycogen and cellulose",
+      "explanation_text": "Proteins are embedded in or associated with a lipid bilayer. Some membrane components carry carbohydrates, but these do not replace the proteins."
+    }
+  },
+  "QB_ET-6538": {
+    "original_stem": "Plasma membrane present in the cell is made up of which of the following?",
+    "original_choices": [
+      "Protein",
+      "Fat",
+      "Lipids",
+      "Both A and C"
+    ],
+    "changes": {
+      "stem_en": "Which arrangement best describes the basic structure of an animal cell’s plasma membrane?",
+      "option_a": "A single layer of proteins",
+      "option_b": "A cellulose lattice",
+      "option_c": "A double layer of DNA",
+      "option_d": "A lipid bilayer with associated proteins",
+      "explanation_text": "Amphipathic lipids form a bilayer. Membrane proteins perform functions such as transport and signalling."
     }
   }
 }

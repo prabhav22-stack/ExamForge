@@ -1,0 +1,52 @@
+name: Question quality
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+  schedule:
+    - cron: "30 2 1 * *"
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -r requirements.txt
+      - run: python -m pytest -q tests/test_content_audit.py tests/test_ca_freshness.py
+      - name: Require reviewed changes or check entire release
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          if [[ -n "$BASE" && "$BASE" != 0000000000000000000000000000000000000000 ]]; then
+            python -m scripts.content_audit --base "$BASE"
+          else
+            python -m scripts.content_audit --strict
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: content-audit
+          path: outputs/content_audit.csv
+  collect:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install requests beautifulsoup4
+      - run: python -m scripts.monthly_ca
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: monthly-ca-review
+          path: outputs/ca_review_queue.jsonl
+          retention-days: 90
