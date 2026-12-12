@@ -170,6 +170,8 @@ if _in_streamlit_runtime():
     inject_cockpit_css(
         font_scale=_font_scale,
         focus_mode=(store.get_setting("focus_mode", "0") == "1" and bool(st.session_state.get("wp31_quiz"))),
+        appearance=store.get_setting("reading_appearance", "System"),
+        density=store.get_setting("exam_density", "Comfortable"),
     )
 
     def _p_studio():

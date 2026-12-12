@@ -318,7 +318,35 @@ def render_report_card(
     blanks = sum(not qstate["answers"].get(str(q["question_id"])) for q in qs)
     explicit = len(filter_solution_indices(qs, qstate, "Explicitly skipped"))
     m4.metric("Incorrect / Explicitly skipped", f"{wrg} / {explicit}", delta=f"{blanks} left blank", delta_color="off")
-    m5.metric("Penalty marks", f"-{bleed:.2f}", delta=f"{avg_sec:.1f}s / Q")
+    m5.metric("Penalty marks", f"−{bleed:.2f}" if bleed else "0.00", delta=f"{avg_sec:.1f}s / Q")
+    if wrg or blk:
+        penalties = []
+        if wrg:
+            penalties.append(f"Incorrect answers −{wrg * NEG_PENALTY:.2f}")
+        if blk:
+            penalties.append(f"Penalized blanks −{blk * NEG_PENALTY:.2f}")
+        st.caption(" · ".join(penalties))
+
+    first_picks = qstate.get("first_answers", {})
+    if first_picks:
+        improved = worsened = same_score = 0
+        for question in qs:
+            question_id = str(question["question_id"])
+            first = first_picks.get(question_id)
+            final = qstate["answers"].get(question_id, "")
+            if first is None or first == final:
+                continue
+            scoring = {
+                "enforce_blank_penalty": qstate.get("enforce_blank", False),
+                "option_e_is_substantive": is_substantive_option_e(question.get("option_e", "")),
+            }
+            _, before = score_response(first, question["correct_option"], **scoring)
+            _, after = score_response(final, question["correct_option"], **scoring)
+            improved += int(after > before)
+            worsened += int(after < before)
+            same_score += int(after == before)
+        if improved or worsened or same_score:
+            st.caption(f"First to final response · {improved} improved · {worsened} lost marks · {same_score} kept the same score")
 
     c_tbl, c_ai = st.columns([1.45, 1.0], gap="large")
     with c_tbl:
@@ -449,6 +477,22 @@ def _explorer(qstate, store, master):
         def choice(letter):
             return f"{letter} · {cur.get('option_' + letter.lower(), '')}"
 
+        retrying = st.toggle("Try again with the solution hidden", key=f"blind_mode_{sid_sess}")
+        if retrying:
+            with st.form(f"blind_retry_{sid_sess}_{qid}"):
+                pick = st.radio("Your retry answer", opt_keys, format_func=choice, index=None)
+                checked = st.form_submit_button("Check retry")
+            retry_key = f"blind_result_{sid_sess}_{qid}"
+            if checked and pick is not None:
+                st.session_state[retry_key] = pick
+            picked = st.session_state.get(retry_key)
+            if picked is None:
+                return
+            st.caption(f"Retry · {choice(picked)} · {'Correct' if picked == cor_opt else 'Incorrect'}")
+            if st.button("Clear retry", key=f"clear_retry_{sid_sess}_{qid}"):
+                st.session_state.pop(retry_key, None)
+                st.rerun(scope="fragment")
+
         st.markdown(f"**{result}** · {delta_v:+.2f} marks")
         left, right = st.columns(2)
         left.caption("Your response")
@@ -456,9 +500,12 @@ def _explorer(qstate, store, master):
         right.caption("Keyed answer")
         right.write(choice(cor_opt))
         solution(cur, allow_practise=True, attempted_ids=set(qstate["answers"]))
-        with st.expander(f"View all {len(opt_keys)} options"):
-            for letter in opt_keys:
-                st.write(choice(letter))
+        with st.expander(f"View all {len(opt_keys)} options", on_change="rerun",
+                         key=f"review_options_{sid_sess}_{qid}") as options_panel:
+            if options_panel.open:
+                for letter in opt_keys:
+                    st.write(choice(letter))
+        with st.expander("Attempt details"):
             st.caption(f"Time spent · {time_s:.1f} seconds")
         if st.button("Save for revision", key=f"save_review_{sid_sess}_{qid}"):
             store.upsert_vault_item(qid, bookmarked=True)

@@ -777,6 +777,15 @@ def render_ledger_page(
     # ------------------------------------------------------------------
     if t_history.open:
         with t_history:
+            recent = mocks.sort_values("completed_at").tail(10)
+            scores = pd.to_numeric(recent["scaled_150_score"], errors="coerce").dropna()
+            if len(scores) >= 5:
+                st.markdown("##### Recent past-paper scores")
+                median, spread, total = st.columns(3)
+                median.metric("Median / 150", f"{scores.median():.1f}")
+                spread.metric("Middle half / 150", f"{scores.quantile(.25):.1f}–{scores.quantile(.75):.1f}")
+                total.metric("Best / 150", f"{scores.max():.1f}")
+                st.caption(f"Based on {len(scores)} recent completed past-paper mocks.")
             b1, b2 = st.columns(2)
             if b1.button("Sync Ledger & `mock_logs.csv`", type="primary", width="stretch"):
                 try:

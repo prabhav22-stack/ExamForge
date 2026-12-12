@@ -153,20 +153,31 @@ def solution(row, *, graph=None, store=None, attempted_ids=None, mastered_ids=No
         st.markdown(f"#### {title}")
         core = clean_text(structured["core_answer"]) if structured else text
         summary, long = preview_explanation(core)
-        st.markdown(summary)
+        if qid == "68th_Q150" and re.search(r"15\D+20\D+32\D+62\D+118\D+248", str(row.get("stem_en", ""))) and (
+            clean_text(row.get("option_" + clean_text(row.get("correct_option")).lower())) == "428"
+        ):
+            st.markdown("The gaps are **5, 12, 30, 56, 130**. Each uses the next prime squared plus the next odd number.")
+            st.latex(r"2^2+1=5,\quad 3^2+3=12,\quad 5^2+5=30")
+            st.latex(r"7^2+7=56,\quad 11^2+9=130")
+            st.latex(r"248+(13^2+11)=\boxed{428}")
+        else:
+            st.markdown(summary)
         if long:
-            with st.expander("Full explanation"):
-                st.markdown(core)
+            with st.expander("Full explanation", key=f"explanation_full_{qid}", on_change="rerun") as panel:
+                if panel.open:
+                    st.markdown(core)
         st.caption(source + " · Editorial explanation")
         details = structured or {}
         facts = [clean_text(f) for f in details.get("key_facts") or [] if clean_text(f)]
         hook = clean_text(details.get("memory_hook"))
         if facts or hook:
-            with st.expander("Key exam facts and memory hook"):
-                for fact in dict.fromkeys(facts):
-                    st.markdown(f"- {fact}")
-                if hook:
-                    st.write(hook)
+            with st.expander("Key exam facts and memory hook", key=f"explanation_facts_{qid}",
+                             on_change="rerun") as panel:
+                if panel.open:
+                    for fact in dict.fromkeys(facts):
+                        st.markdown(f"- {fact}")
+                    if hook:
+                        st.write(hook)
         if details.get("option_elimination") and not clean_text(row.get("option_order")):
             with st.expander("Compare the other options"):
                 for entry in details["option_elimination"]:

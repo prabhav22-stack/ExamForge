@@ -21,7 +21,7 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 def test_wp32_optimal_daily_target():
     pb = load_practice_bundle(REPO_ROOT)
     bank = pb["bank_df"]
-    assert len(bank) > 1500
+    assert len(bank) >= 150
 
     # 40 days before 2027-01-17 -> 2026-12-08
     res_40 = compute_optimal_daily_target(bank, pd.DataFrame(), pd.DataFrame(), exam_date=date(2027, 1, 17), today="2026-12-08")

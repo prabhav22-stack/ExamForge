@@ -25,7 +25,7 @@ def test_freshness_fails_closed():
     assert not fresh_ca_mask(example, "2027-03-13").any()
 
 
-def test_archives_are_opt_in_and_expiry_does_not_backfill():
+def test_retired_questions_stay_out_of_mocks_and_legacy_filters():
     frame = pd.read_parquet(ROOT / "practice_bank_curated.parquet")
     bank = frame[frame.is_active_practice & ~frame.wp43_quarantined]
     assert bank.set_index("question_id").at["71st_Q129", "subject_id"] == "SCIENCE"
@@ -41,7 +41,7 @@ def test_archives_are_opt_in_and_expiry_does_not_backfill():
     bihar = draw(ca_scope="Bihar")
     assert len(bihar) >= 3 and bihar.is_bihar_context.all()
     archive = draw(ca_recency="All Cycles")
-    assert len(archive) and not archive.is_72nd_ca_counterpart.any()
+    assert set(archive.question_id) == set(recent.question_id)
     assert draw("2028-01-01").empty
     assert not draw("2028-01-01", "DAILY_SUBJECT_DRILL").subject_id.eq("CURRENT_AFFAIRS").any()
-    assert draw(mode="FULL_MOCK", exam_cycle="71st").subject_id.eq("CURRENT_AFFAIRS").any()
+    assert not draw(mode="FULL_MOCK", exam_cycle="71st").subject_id.eq("CURRENT_AFFAIRS").any()

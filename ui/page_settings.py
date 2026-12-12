@@ -192,9 +192,25 @@ def render_settings_page(
             )
             if _new_lang and _new_lang != _cur_lang:
                 store.set_setting("stem_language", _new_lang)
+            native_controls = store.get_setting("exam_controls", "interactive") == "native"
+            if st.toggle("Use standard Streamlit exam controls", value=native_controls) != native_controls:
+                store.set_setting("exam_controls", "interactive" if native_controls else "native")
+            for setting, label, options in (
+                ("reading_appearance", "Reading appearance", ["System", "Warm reading", "High contrast"]),
+                ("exam_density", "Question layout", ["Comfortable", "Compact"]),
+            ):
+                current = store.get_setting(setting, options[0])
+                chosen = st.selectbox(label, options, index=options.index(current) if current in options else 0,
+                                      key=f"appearance_{setting}")
+                if chosen != current:
+                    store.set_setting(setting, chosen)
+                    st.rerun()
             shortcuts = store.get_setting("shortcuts", "1") == "1"
             if st.toggle("Keyboard shortcuts", value=shortcuts) != shortcuts:
                 store.set_setting("shortcuts", "0" if shortcuts else "1")
+            pace = store.get_setting("practice_pace", "0") == "1"
+            if st.toggle("Show pace guidance in timed practice", value=pace) != pace:
+                store.set_setting("practice_pace", "0" if pace else "1")
             _cur_focus = store.get_setting("focus_mode", "0") == "1"
             _new_focus = st.toggle(
                 "Focus mode · hide confidence controls and badges", value=_cur_focus,

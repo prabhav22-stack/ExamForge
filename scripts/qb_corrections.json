@@ -194,7 +194,8 @@
     "changes": {
       "correct_option": "D",
       "explanation_text": "Droupadi Murmu was India’s 15th President and Jagdeep Dhankhar its 14th Vice-President in December 2022.",
-      "stem_en": "What were the ordinal numbers of the President and Vice-President of India in December 2022, respectively?"
+      "stem_en": "What were the ordinal numbers of the President and Vice-President of India in December 2022, respectively?",
+      "is_active_practice": false
     }
   },
   "QB_ET-4331": {
@@ -3045,6 +3046,86 @@
       "stem_en": "How many schedules does the Wild Life (Protection) Act, 1972 have under the revised structure introduced by the 2022 amendment?",
       "correct_option": "A",
       "explanation_text": "The 2022 amendment reduced the number of schedules from six to four. The earlier six-schedule structure explains why older study material gives a different answer."
+    }
+  },
+  "QB_ET-1349": {
+    "original_stem": "Match List-I with List-II and select the correct answer using the code given below- List-I (Schemes) List-II (Starting Year) (a) Pradhan Mantri Garib 1. 2014 Kalyan Package (b) Muskan Scheme 2. 2016 (c) Mission Indradhanush 3. 2018 (d) Pradhan Mantri Jan 4. 2022 Arogya Yojana Code: abc d",
+    "original_choices": [
+      "2 4 1 3",
+      "3 1 4 2",
+      "4 3 2 1",
+      "1 2 3 4"
+    ],
+    "changes": {
+      "is_active_practice": false
+    }
+  },
+  "QB_ET-6755": {
+    "original_stem": "What is the current base year of Wholesale Price Index?",
+    "original_choices": [
+      "2010 – 11",
+      "2011 – 12",
+      "2014 – 15",
+      "2015 – 16"
+    ],
+    "changes": {
+      "is_active_practice": false
+    }
+  },
+  "QB_ET-4174": {
+    "original_stem": "Which of the following is an electromagnetic wave?",
+    "original_choices": [
+      "Ultrasonic waves",
+      "β rays",
+      "Cathode rays",
+      "X-waves"
+    ],
+    "changes": {
+      "option_d": "X-rays",
+      "explanation_text": "X-rays are electromagnetic radiation. Ultrasound is a mechanical wave, while beta and cathode rays consist of particles."
+    }
+  },
+  "QB_ET-6586": {
+    "original_stem": "Which of the following is not a landlocked country?",
+    "original_choices": [
+      "Slovakia",
+      "Mongolia",
+      "Swaziland",
+      "Namibia"
+    ],
+    "changes": {
+      "option_c": "Eswatini",
+      "explanation_text": "Namibia has a coastline on the Atlantic Ocean. Slovakia, Mongolia and Eswatini are landlocked."
+    }
+  },
+  "QB_ET-6822": {
+    "original_stem": "Who is the author of the book \"How Democracy Die\" which presents the current state of democracy in the world?",
+    "original_choices": [
+      "Steven Levitsky",
+      "Pankaj Mishra",
+      "Amartya Sen",
+      "Shashi Tharoor"
+    ],
+    "changes": {
+      "stem_en": "Who co-authored How Democracies Die with Daniel Ziblatt?",
+      "explanation_text": "Steven Levitsky and Daniel Ziblatt jointly wrote How Democracies Die."
+    }
+  },
+  "QB_ET-7036": {
+    "original_stem": "Frictional force works.................... .",
+    "original_choices": [
+      "Perpendicular to the direction of the force",
+      "In the direction of the force",
+      "Opposite to the direction of the force",
+      "At an angle to the direction of the force"
+    ],
+    "changes": {
+      "stem_en": "In which direction does kinetic friction act on an object sliding across a stationary surface?",
+      "option_a": "Perpendicular to the surface",
+      "option_b": "Along the direction of sliding",
+      "option_c": "Opposite to the direction of sliding",
+      "option_d": "Vertically upward in all cases",
+      "explanation_text": "Kinetic friction acts parallel to the contact surface and opposes relative sliding. The applied force can point in a different direction."
     }
   }
 }

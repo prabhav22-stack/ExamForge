@@ -62,6 +62,7 @@ div[data-testid="stMetric"] {
     background: rgba(99, 102, 241, 0.10);
     color: var(--st-text-color, inherit);
 }
+.ef-timer-pace { font-size: .75rem; margin-top: .25rem; line-height: 1.25; }
 .ef-timer-warn {
     background: rgba(245, 158, 11, 0.16);
     border-color: rgba(245, 158, 11, 0.55);
@@ -589,7 +590,8 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 """
 
 
-def inject_cockpit_css(font_scale: float = 1.0, focus_mode: bool = False) -> None:
+def inject_cockpit_css(font_scale: float = 1.0, focus_mode: bool = False, appearance: str = "System",
+                       density: str = "Comfortable") -> None:
     """Inject the design-system CSS, optionally scaled for reader comfort.
 
     ``font_scale`` (0.9 / 1.0 / 1.15) enlarges question stems and option text
@@ -599,11 +601,27 @@ def inject_cockpit_css(font_scale: float = 1.0, focus_mode: bool = False) -> Non
     # Native Streamlit widgets do not always publish the theme CSS variables.
     light = st.context.theme.get("type") == "light"
     colors = (("#F8FAFC", "#FFFFFF", "#0F172A", "#CBD5E1", "#4F46E5") if light else
-              ("#090D16", "#121A2B", "#F1F5F9", "#29354A", "#6366F1"))
+              ("#090D16", "#101725", "#F1F5F9", "#29354A", "#818CF8"))
+    if appearance == "Warm reading":
+        colors = ("#F5EFE3", "#FFF9EE", "#2E241A", "#9B846B", "#6240A0")
+    elif appearance == "High contrast":
+        colors = ("#000000", "#101010", "#FFFFFF", "#B8B8B8", "#C6CFFF")
     tokens = ("background-color", "secondary-background-color", "text-color", "border-color", "primary-color")
     overrides = "".join(f"--st-{key}:{value};" for key, value in zip(tokens, colors))
     css = COCKPIT_CSS.replace("<style>", "<style>.stApp {" + overrides + "}")
-    extra = ""
+    extra = """
+    @media (prefers-reduced-motion: reduce) {
+        .stApp *, .stApp *::before, .stApp *::after {
+            animation-duration: 0.01ms !important;
+            transition-duration: 0.01ms !important;
+            scroll-behavior: auto !important;
+        }
+        .stApp button:active { transform: none !important; }
+    }
+    .st-key-question_card :is(.ef-stem,.ef-stem-hi,.st-key-stem_table) {
+        scroll-margin-block-start: 6rem;
+    }
+    """
     try:
         scale = float(font_scale)
     except (TypeError, ValueError):
@@ -612,9 +630,12 @@ def inject_cockpit_css(font_scale: float = 1.0, focus_mode: bool = False) -> Non
         extra += (
             f".ef-stem, .ef-stem-hi {{ font-size: {1.22 * scale:.3f}rem !important; }}"
             f"[class*='st-key-opt_row_'] [data-testid='stButton'] button p {{ font-size: {1.08 * scale:.2f}rem !important; }}\n"
+            f".ef-browser-controls .ef-choice, .ef-reviewed {{ font-size: {1.08 * scale:.2f}rem; }}\n"
         )
     if focus_mode:
         extra += ".ef-badge-row { display: none !important; }\n"
+    if density == "Compact":
+        extra += ".ef-browser-controls { gap: .35rem; } .ef-browser-controls .ef-choice { padding-block: .43rem; }"
     if extra:
         css = css.replace("</style>", f"{extra}</style>")
     # st.markdown (not st.html): on newer Streamlit, st.html renders into an

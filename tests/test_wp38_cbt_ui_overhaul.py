@@ -102,7 +102,7 @@ def test_practice_eligibility_and_mock_duration():
     assert resolve_palette_state("66th_Q2", quiz) == "ANSWERED"
 
 
-def test_current_affairs_sources_do_not_overlap():
+def test_legacy_current_affairs_source_uses_fresh_pool():
     bank = _sample_questions_df()
     bank["subject_id"] = "CURRENT_AFFAIRS"
     bank["q_num"] = [1, 2, 3]
@@ -111,7 +111,7 @@ def test_current_affairs_sources_do_not_overlap():
     bank["ca_event_date"] = "2026-11-15"
     bank["verified_as_of"] = "2026-12-01"
     bank["ca_source_url"] = "https://asean.org/example"
-    for source, expected in [("72nd Updated", [2]), ("69th-71st", [1, 3])]:
+    for source, expected in [("72nd Updated", [2]), ("69th-71st", [2])]:
         rows = select_questions(bank, pd.DataFrame(), mode="CA_PATTERN_LAB",
                                 filters={"ca_recency": source}, today="2026-12-12")
         assert rows.q_num.tolist() == expected

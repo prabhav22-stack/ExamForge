@@ -431,7 +431,7 @@ def playable_questions(bank: pd.DataFrame) -> pd.DataFrame:
     usable &= key.isin(list("ABCD")) | (key.eq("E") & real_e)
     if "garble_quarantined" in bank:
         usable &= ~bank["garble_quarantined"].fillna(False).astype(bool)
-    return bank.loc[usable].reset_index(drop=True)
+    return eligible_questions(bank.loc[usable]).reset_index(drop=True)
 
 
 def select_questions(
@@ -454,14 +454,9 @@ def select_questions(
     today_str = today[:10] if today else date.today().isoformat()
     solved_qids = set(attempts_df["question_id"].astype(str).tolist()) if not attempts_df.empty else set()
 
-    if m in {"RECONSTRUCTED_MOCK", "DAILY_MIXED_CAPSULE", "DAILY_SUBJECT_DRILL",
-             "SAME_DAY_TWO_SUBJECT", "WEAK_UNIT_SNIPER", "WEAK_UNIT_DRILL",
-             "TOPIC_PRACTICE", "DISTRACTOR_WATCHLIST"}:
-        ca = bank_df["subject_id"].eq("CURRENT_AFFAIRS")
-        if ca.any():
-            bank_df = bank_df[~ca | fresh_ca_mask(bank_df, today_str)]
-            if bank_df.empty:
-                return bank_df.copy()
+    bank_df = eligible_questions(bank_df, today_str)
+    if bank_df.empty:
+        return bank_df.copy()
 
     if m == "RECONSTRUCTED_MOCK":
         pool = bank_df[~bank_df["is_pre_66th"].astype(bool)].copy()
@@ -721,6 +716,25 @@ def fresh_ca_mask(frame: pd.DataFrame, today=None) -> pd.Series:
             & checked.between(now - pd.Timedelta(days=90), now))
 
 
+def eligible_questions(bank, today=None):
+    """Apply retirement and expiry to all draws, including mocks and revision."""
+    if bank.empty:
+        return bank
+    keep = pd.Series(True, index=bank.index)
+    for field in ("wp43_quarantined", "garble_quarantined"):
+        if field in bank:
+            keep &= ~bank[field].eq(True)
+    if "is_active_practice" in bank:
+        keep &= ~bank["is_active_practice"].eq(False)
+    if "subject_id" in bank:
+        ca = bank["subject_id"].eq("CURRENT_AFFAIRS")
+        if "is_72nd_ca_counterpart" in bank:
+            ca |= bank["is_72nd_ca_counterpart"].eq(True)
+        if ca.any():
+            keep.loc[ca] &= fresh_ca_mask(bank.loc[ca], today)
+    return bank.loc[keep]
+
+
 def select_ca_pattern_questions(
     bank_df: pd.DataFrame,
     attempts_df: pd.DataFrame,
@@ -733,7 +747,7 @@ def select_ca_pattern_questions(
     today: Optional[str] = None,
 ) -> pd.DataFrame:
     """
-    Select reviewed events by default. Only explicit archives include past papers.
+    Legacy recency settings also use the current verified pool.
     """
     if bank_df.empty:
         return bank_df.copy()
@@ -748,12 +762,7 @@ def select_ca_pattern_questions(
     else:
         sub["_is_72_cp"] = 0
 
-    if recency == "69th-71st":
-        sub = sub[sub["_cyc_num"].between(69, 71) & sub["_is_72_cp"].eq(0)]
-    elif recency in {"All Cycles", "All Cycles (47th-71st)"}:
-        sub = sub[sub["_is_72_cp"].eq(0)]
-    else:
-        sub = sub[fresh_ca_mask(sub, today)]
+    sub = sub[fresh_ca_mask(sub, today)]
 
     sc_low = str(scope).lower()
     if "bihar" in sc_low:

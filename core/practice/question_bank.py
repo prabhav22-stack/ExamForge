@@ -764,6 +764,14 @@ def load_question_bank(
     base = root_dir or Path(__file__).resolve().parents[2]
     proc = base / "data" / "processed"
     wl_p = base / "outputs" / "72nd_distractor_watchlist.csv"
+    if include_pre66 and not include_obsolete_ca:
+        from core.practice.precompiled_bank import read_precompiled_bank
+
+        prepared = read_precompiled_bank(base)
+        if prepared is not None:
+            return _apply_classification_overrides(
+                prepared, classification_overrides, proc / "72ND_BPSC_FORECAST_MASTER.json"
+            )
     return load_unified_question_bank(
         corpus_csv_path=proc / "bpsc_classified_corpus.csv",
         eduteria_parquet_path=proc / "eduteria_pyq_reference.parquet",
@@ -784,7 +792,8 @@ def load_qb_practice_bank(root_dir: Optional[Path] = None) -> pd.DataFrame:
     path = base / "data" / "processed" / "qb_practice_bank.parquet"
     if not path.exists():
         return pd.DataFrame()
-    return pd.read_parquet(path)
+    from core.practice.analytics import eligible_questions
+    return eligible_questions(pd.read_parquet(path)).reset_index(drop=True)
 
 
 def load_qb_facts(root_dir: Optional[Path] = None) -> pd.DataFrame:

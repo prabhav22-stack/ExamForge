@@ -69,7 +69,7 @@ def test_wp33_ca_pattern_lab_and_ledger_hygiene(tmp_path: Path):
     ca_all = select_ca_pattern_questions(
         bank_df=bank,
         attempts_df=pd.DataFrame(),
-        recency="All Cycles (47th-71st)",
+        recency="All Cycles (47th-71st)", today="2026-12-12",
         scope="All CA",
         n_questions=25,
     )
@@ -82,7 +82,7 @@ def test_wp33_ca_pattern_lab_and_ledger_hygiene(tmp_path: Path):
     ca_bih = select_ca_pattern_questions(
         bank_df=bank,
         attempts_df=pd.DataFrame(),
-        recency="All Cycles (47th-71st)",
+        recency="All Cycles (47th-71st)", today="2026-12-12",
         scope="Bihar-Context CA Only",
         ca_units=["CA_BIHAR_STATE"],
         n_questions=15,
@@ -125,8 +125,8 @@ def test_wp33_ca_pattern_lab_and_ledger_hygiene(tmp_path: Path):
     assert synced.empty
 
     split = compute_today_split_progress(sess_df, store.load_attempts_df())
-    assert split["ca_lab_done"] == 5
-    assert split["total_done"] == 5
+    assert split["ca_lab_done"] == len(ca_rows)
+    assert split["total_done"] == len(ca_rows)
 
 
 def test_wp33_backward_compatible_old_ledger_and_apptest(tmp_path: Path, monkeypatch):

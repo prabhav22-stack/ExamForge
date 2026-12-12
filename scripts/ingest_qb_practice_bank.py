@@ -98,6 +98,7 @@ def build_qb_bank(source_dir: Path) -> pd.DataFrame:
         row = {
             "question_id": f"QB_{r.get('qid')}",
             "exam_cycle": "QB_PRACTICE",
+            "is_active_practice": True,
             "q_num": 0,
             "is_pre_66th": False,
             "subject_id": subject_id,

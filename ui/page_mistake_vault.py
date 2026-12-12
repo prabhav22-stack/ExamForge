@@ -284,6 +284,14 @@ def render_mistake_vault_page(
                 q_low = f_q.strip().lower()
                 view = view[view["stem_en"].fillna("").astype(str).str.lower().str.contains(q_low, regex=False)]
 
+            if f_due == "Personal notes" and not view.empty:
+                entries = ["# ExamForge revision notes"]
+                for item in view[["question_id", "stem_en", "personal_note"]].itertuples(index=False):
+                    entries.extend((f"## {item.question_id}", str(item.stem_en), str(item.personal_note)))
+                st.download_button("Download these notes", "\n\n".join(entries) + "\n",
+                                   file_name="examforge-revision-notes.md", mime="text/markdown",
+                                   on_click="ignore")
+
             order, pages = st.columns(2)
             sort = order.selectbox("Sort by",["Due date","Recent activity","Most mistakes"])
             view = view.assign(misses=view.question_id.map(repeated).fillna(0))

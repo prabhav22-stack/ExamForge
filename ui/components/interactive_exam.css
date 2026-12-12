@@ -1,0 +1,67 @@
+.ef-browser-controls {
+    color: var(--st-text-color);
+    display: grid;
+    gap: .55rem;
+}
+.ef-stem::highlight(examforge-stem),
+.ef-stem-hi::highlight(examforge-stem),
+.st-key-stem_table::highlight(examforge-stem) {
+    color: #211700;
+    background-color: #f5cf75;
+}
+.ef-browser-controls button, .ef-browser-controls select {
+    background: var(--st-secondary-background-color);
+    border: 1px solid color-mix(in srgb, currentColor 22%, transparent);
+    border-radius: .65rem;
+    color: inherit;
+    cursor: pointer;
+    font: inherit;
+    min-height: 44px;
+    padding: .45rem .65rem;
+}
+.ef-browser-controls button:hover { border-color: var(--st-primary-color); }
+.ef-browser-controls button:active { background: color-mix(in srgb, var(--st-primary-color) 22%, var(--st-background-color)); }
+.ef-browser-controls button:focus-visible, .ef-browser-controls select:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 2px;
+}
+.ef-browser-controls button[aria-pressed="true"] {
+    background: color-mix(in srgb, var(--st-primary-color) 17%, var(--st-background-color));
+    border-color: var(--st-primary-color);
+}
+.ef-browser-controls .ef-choice-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .4rem; }
+.ef-browser-controls .ef-choice {
+    display: grid;
+    grid-template-columns: 1.75rem minmax(0, 1fr);
+    align-items: start;
+    gap: .65rem;
+    padding: .65rem .8rem;
+    text-align: start;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+.ef-browser-controls .ef-choice[data-struck="true"] span { text-decoration: line-through; }
+.ef-browser-controls .ef-strike { min-width: 44px; }
+.ef-browser-controls .ef-skip { justify-self: start; }
+.ef-browser-controls details textarea {
+    background: var(--st-secondary-background-color);
+    border: 1px solid color-mix(in srgb, currentColor 25%, transparent);
+    border-radius: .65rem;
+    color: inherit;
+    font: inherit;
+    margin-top: .5rem;
+    padding: .65rem;
+    width: 100%;
+}
+.ef-browser-controls .ef-filters { display: flex; flex-wrap: wrap; gap: .35rem; }
+.ef-browser-controls .ef-tiles {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(46px, 1fr));
+    gap: .45rem;
+    padding: .2rem;
+}
+.ef-browser-controls .ef-tiles button { padding: .25rem; font-variant-numeric: tabular-nums; }
+.ef-browser-controls [data-status^="ANSWERED"] { border-color: #34b899; }
+.ef-browser-controls [data-status="SKIPPED"] { border-style: dashed; }
+.ef-browser-controls [aria-current="step"] { outline: 2px solid var(--st-primary-color); outline-offset: 1px; }
+.ef-browser-controls .ef-tile-icons { display: block; font-size: .76em; min-height: 1.1em; }
