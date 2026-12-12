@@ -87,6 +87,15 @@ def load_practice_bank_cached(overrides_key: str = "") -> pd.DataFrame:
     return playable_questions(load_question_bank(ROOT, classification_overrides=overrides))
 
 
+@st.cache_data(show_spinner=False)
+def load_qb_bank_cached() -> pd.DataFrame:
+    """QB practice bank via the core loader (app-local, so the Revision page
+    never depends on a helper name living in ui.page_test_studio)."""
+    from core.practice.question_bank import load_qb_practice_bank
+
+    return load_qb_practice_bank(ROOT)
+
+
 def build_studio_payloads(root_dir: Path = ROOT) -> Dict[str, Any]:
     """Headless helper verifying all 6 studio pages can load their required artifacts."""
     portal = load_portal_bundle(root_dir)
@@ -175,7 +184,6 @@ if _in_streamlit_runtime():
         render_ledger_page(store, master, MOCK_LOGS_PATH, bank_df=_practice_bank(), test_studio_page=pg_studio, root_dir=ROOT)
 
     def _p_vault():
-        from ui.page_test_studio import load_qb_bank_cached
         from ui.page_mistake_vault import render_mistake_vault_page
 
         # Revision lookup includes QB questions so QB mistakes render stems

@@ -35,6 +35,10 @@ def load_qb_bank_cached() -> pd.DataFrame:
     return load_qb_practice_bank(Path(__file__).resolve().parent.parent)
 
 
+# Back-compat alias (earlier builds imported the underscored name).
+_load_qb_bank_cached = load_qb_bank_cached
+
+
 @st.cache_resource(show_spinner=False)
 def _load_qb_facts_cached() -> pd.DataFrame:
     from core.practice.question_bank import load_qb_facts

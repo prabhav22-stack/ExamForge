@@ -456,6 +456,21 @@ def test_qb_practice_segment_between_mock_and_current_affairs(tmp_path: Path, mo
     assert quiz.get("session_seed")
 
 
+def test_vault_qb_loader_is_app_local_and_aliased():
+    # Regression (deployed ImportError): _p_vault imported load_qb_bank_cached
+    # from ui.page_test_studio, which broke when the deployed module only had
+    # the underscored name during a mixed rollout. The loader now lives in
+    # app.py itself, and page_test_studio exposes both names.
+    app_src = (REPO_ROOT / "app.py").read_text(encoding="utf-8")
+    assert "from ui.page_test_studio import load_qb_bank_cached" not in app_src
+    assert "def load_qb_bank_cached" in app_src
+    studio_src = (REPO_ROOT / "ui" / "page_test_studio.py").read_text(encoding="utf-8")
+    assert "def load_qb_bank_cached" in studio_src
+    assert "_load_qb_bank_cached = load_qb_bank_cached" in studio_src
+    qb = app.load_qb_bank_cached()
+    assert not qb.empty and str(qb.iloc[0]["question_id"]).startswith("QB_")
+
+
 def test_wp38_five_state_palette_transitions():
     qdf = _sample_questions_df()
     qs = new_quiz_state("DAILY_MIXED_CAPSULE", "ALL", qdf, feedback=False, blank_pen=True)
