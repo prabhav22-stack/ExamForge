@@ -846,7 +846,8 @@
       "James Rennell"
     ],
     "changes": {
-      "stem_en": "The ruins of Hampi were brought to light by which of the following British officers?"
+      "stem_en": "The ruins of Hampi were brought to light by which of the following British officers?",
+      "explanation_text": "Colin Mackenzie documented the ruins of Hampi in 1800. Hampi was the capital of the Vijayanagara Empire.\n\n*Revision booklet · 72nd BPSC UDAAN - Medieval (English) · PDF pp. 30–35*"
     }
   },
   "QB_ET-3983": {
@@ -1727,6 +1728,1323 @@
       "option_c": "A double layer of DNA",
       "option_d": "A lipid bilayer with associated proteins",
       "explanation_text": "Amphipathic lipids form a bilayer. Membrane proteins perform functions such as transport and signalling."
+    }
+  },
+  "QB_ET-2821": {
+    "original_stem": "Under which article the provision of State Election Commission has been made?",
+    "original_choices": [
+      "Article - 243 (I)",
+      "Article - 243 (J)",
+      "Article - 243 (K)",
+      "Article - 243 (H)"
+    ],
+    "changes": {
+      "explanation_text": "Article 243K places the supervision of Panchayat elections with the State Election Commission. Article 324 deals with the Election Commission of India.\n\n*Revision booklet · 72nd BPSC UDAAN - Polity (English) · PDF pp. 125–128*",
+      "stem_en": "Which article of the Constitution provides for the State Election Commission?",
+      "option_a": "Article 243I",
+      "option_b": "Article 243J",
+      "option_c": "Article 243K",
+      "option_d": "Article 243H"
+    }
+  },
+  "QB_ET-3064": {
+    "original_stem": "The full form of SEBI is –",
+    "original_choices": [
+      "Securities and Economic Board of India",
+      "Securities and Exchange Bank of India",
+      "Securities and Exchange Board of India",
+      "Securities and Economic Bank of India"
+    ],
+    "changes": {
+      "explanation_text": "SEBI stands for Securities and Exchange Board of India. It regulates the securities market and protects investors.\n\n*Revision booklet · 8.72nd BPSC Economy Prelims QRB (English) · PDF pp. 72–78*"
+    }
+  },
+  "QB_ET-3632": {
+    "original_stem": "Which article is related to the Secretariat of Parliament?",
+    "original_choices": [
+      "Article - 100",
+      "Article - 112",
+      "Article - 101",
+      "Article - 98"
+    ],
+    "changes": {
+      "explanation_text": "Article 98 provides for the secretarial staff of Parliament. Article 187 covers state legislatures.\n\n*Revision booklet · 72nd BPSC UDAAN - Polity (English) · PDF pp. 92*"
+    }
+  },
+  "QB_ET-5390": {
+    "original_stem": "What is the scale for measuring hydrogen ion concentration in a solution?",
+    "original_choices": [
+      "pH scale",
+      "OH scale",
+      "Hydrogen scale",
+      "dB scale"
+    ],
+    "changes": {
+      "explanation_text": "The pH scale expresses acidity logarithmically. In a dilute solution, a tenfold rise in hydrogen ion concentration lowers pH by about one unit.\n\n*Revision booklet · 72nd BPSC UDAAN - General Science (English) · PDF pp. 64–65*"
+    }
+  },
+  "QB_ET-6953": {
+    "original_stem": "In the center of the reflecting surface of a spherical mirror there is a point called ..........",
+    "original_choices": [
+      "Pole",
+      "Radius",
+      "Focus",
+      "Door"
+    ],
+    "changes": {
+      "explanation_text": "The pole is the centre of the reflecting surface. The centre of curvature is the centre of the sphere from which the mirror is formed.\n\n*Revision booklet · 72nd BPSC UDAAN - General Science (English) · PDF pp. 21–22*",
+      "stem_en": "What is the centre of the reflecting surface of a spherical mirror called?",
+      "option_a": "Pole",
+      "option_b": "Radius of curvature",
+      "option_c": "Principal focus",
+      "option_d": "Centre of curvature"
+    }
+  },
+  "QB_ET-0701": {
+    "original_stem": "Through which the first Law Commission was established under the chairmanship of Lord Macaulay?",
+    "original_choices": [
+      "Government of India Act - 1935",
+      "Charter Act - 1833",
+      "Law Commission Act - 1867",
+      "Government of India Act - 1919"
+    ],
+    "changes": {
+      "explanation_text": "The Charter Act of 1833 authorised the commission. It was constituted in 1834 with Macaulay as chairman.\n\n*Revision booklet · 72nd BPSC UDAAN - Polity (English) · PDF pp. 149–151*",
+      "stem_en": "Under which Act was the first Law Commission chaired by Macaulay established?"
+    }
+  },
+  "QB_ET-0337": {
+    "original_stem": "...........controls the amount of light entering the eye,",
+    "original_choices": [
+      "Retina",
+      "Ciliary muscle",
+      "Cornea",
+      "Pupil"
+    ],
+    "changes": {
+      "explanation_text": "Light enters through the pupil. The iris changes the size of this opening to regulate how much light reaches the retina.\n\n*Revision booklet · 72nd BPSC UDAAN - General Science (English) · PDF pp. 28*",
+      "stem_en": "Through which opening does light enter the eye?"
+    }
+  },
+  "QB_ET-7196": {
+    "original_stem": "Teflon is a polymer of which of the following?",
+    "original_choices": [
+      "Tetrafluoroethylene",
+      "Vinyl chloride",
+      "Chloroprene",
+      "Acetylene Dichloride"
+    ],
+    "changes": {
+      "explanation_text": "Tetrafluoroethylene molecules join by addition polymerisation to form polytetrafluoroethylene (PTFE), commonly called Teflon.\n\n*Revision booklet · 72nd BPSC UDAAN - General Science (English) · PDF pp. 87–88*"
+    }
+  },
+  "QB_ET-1129": {
+    "original_stem": "Which of the following is a thermosetting polymer?",
+    "original_choices": [
+      "Neoprene",
+      "PVC",
+      "Nylon",
+      "Bakelite"
+    ],
+    "changes": {
+      "explanation_text": "Bakelite develops a cross-linked structure during curing. Once set, it cannot be softened and reshaped by heating like PVC.\n\n*Revision booklet · 72nd BPSC UDAAN - General Science (English) · PDF pp. 87–88*"
+    }
+  },
+  "QB_ET-1934": {
+    "original_stem": "On subtracting grants for creation of capital assets from revenue deficit, we get-",
+    "original_choices": [
+      "Budgetary deficit",
+      "Fiscal deficit",
+      "Primary deficit",
+      "Effective revenue deficit"
+    ],
+    "changes": {
+      "explanation_text": "Effective revenue deficit removes grants used to create capital assets from the revenue deficit, even though those grants appear as revenue expenditure.\n\n*Revision booklet · 8.72nd BPSC Economy Prelims QRB (English) · PDF pp. 57–61*"
+    }
+  },
+  "QB_ET-0463": {
+    "original_stem": "Where does complete digestion of carbohydrates, proteins and fats take place?",
+    "original_choices": [
+      "Stomach",
+      "Large intestine",
+      "Small intestine",
+      "Esophagus"
+    ],
+    "changes": {
+      "explanation_text": "Pancreatic enzymes and intestinal enzymes complete the breakdown of carbohydrates, proteins and fats in the small intestine.\n\n*Revision booklet · 72nd BPSC UDAAN - General Science (English) · PDF pp. 121–122*"
+    }
+  },
+  "QB_ET-4376": {
+    "original_stem": "Who among the following presides over the joint sitting of both the houses?",
+    "original_choices": [
+      "President",
+      "Speaker of Lok Sabha",
+      "Vice President",
+      "Senior member of Lok Sabha appointed by the President"
+    ],
+    "changes": {
+      "explanation_text": "The Lok Sabha Speaker ordinarily presides over a joint sitting. The President summons the sitting.\n\n*Revision booklet · 72nd BPSC UDAAN - Polity (English) · PDF pp. 97–98*",
+      "stem_en": "Who ordinarily presides over a joint sitting of the two Houses of the Indian Parliament?"
+    }
+  },
+  "QB_ET-0314": {
+    "original_stem": "At which place was the Anushilan Samiti established by Sachindra Nath Sanyal in 1913?",
+    "original_choices": [
+      "Purnia",
+      "Bhagalpur",
+      "Patna",
+      "Jehanabad"
+    ],
+    "changes": {
+      "explanation_text": "Sachindra Nath Sanyal established the Patna branch in 1913. The question concerns the Bihar branch of the revolutionary organisation.\n\n*Revision booklet · 7.72nd BPSC Bihar Special Prelims QRB (English) · PDF pp. 33–37*"
+    }
+  },
+  "QB_ET-5458": {
+    "original_stem": "The custodian of the Constitution of India is-",
+    "original_choices": [
+      "President",
+      "Prime Minister",
+      "Parliament",
+      "Supreme Court"
+    ],
+    "changes": {
+      "explanation_text": "The Supreme Court safeguards constitutional limits through judicial review. It can invalidate laws that conflict with the Constitution.\n\n*Revision booklet · 72nd BPSC UDAAN - Polity (English) · PDF pp. 112–115*"
+    }
+  },
+  "QB_ET-0550": {
+    "original_stem": "............ is the third most abundant gas in the earth’s atmosphere.",
+    "original_choices": [
+      "Argon",
+      "Sulphur dioxide",
+      "Carbon dioxide",
+      "Nitrogen"
+    ],
+    "changes": {
+      "explanation_text": "Argon ranks third by volume in dry air, after nitrogen and oxygen. It makes up about 0.93% of dry air.\n\n*Revision booklet · 6.72nd BPSC Geography Prelims QRB (English) · PDF pp. 32*"
+    }
+  },
+  "QB_ET-6385": {
+    "original_stem": "Article 243 (K) of the Constitution deals with whichof the following?",
+    "original_choices": [
+      "State Finance Commission",
+      "State Election Commission",
+      "District Planning Committee",
+      "Metropolitan Planning Committee"
+    ],
+    "changes": {
+      "explanation_text": "Article 243K assigns control of Panchayat elections to the State Election Commission. Article 243ZA extends its role to municipal elections.\n\n*Revision booklet · 72nd BPSC UDAAN - Polity (English) · PDF pp. 125–128*",
+      "stem_en": "Which institution supervises Panchayat elections under Article 243K?"
+    }
+  },
+  "QB_ET-6553": {
+    "original_stem": "The process of coating any other desired metal over any other material by means of electricity is called",
+    "original_choices": [
+      "Electroplating",
+      "Electromagnet",
+      "Electrode",
+      "Electro conductor"
+    ],
+    "changes": {
+      "explanation_text": "An electric current causes metal ions in solution to deposit as a thin coating on the object connected as the cathode.\n\n*Revision booklet · 72nd BPSC UDAAN - General Science (English) · PDF pp. 34–35*"
+    }
+  },
+  "QB_ET-6063": {
+    "original_stem": "Who among the following is the ex-officio chairman of the Civil Services Board?",
+    "original_choices": [
+      "Prime Minister",
+      "Home Minister",
+      "President",
+      "Cabinet Secretary"
+    ],
+    "changes": {
+      "explanation_text": "The Cabinet Secretary heads the Cabinet Secretariat and chairs the Civil Services Board by virtue of that office.\n\n*Revision booklet · 72nd BPSC UDAAN - Polity (English) · PDF pp. 104–105*"
+    }
+  },
+  "QB_ET-3279": {
+    "original_stem": "Hot and dry winds blowing in the northern plains, which intensify between Punjab to Bihar and Delhi to Patna -",
+    "original_choices": [
+      "Purvaiya",
+      "Norwester",
+      "Mango Shower",
+      "Loo"
+    ],
+    "changes": {
+      "explanation_text": "The loo is a hot, dry summer wind over the northern plains. Its low humidity distinguishes it from moisture-bearing monsoon winds.\n\n*Revision booklet · 6.72nd BPSC Geography Prelims QRB (English) · PDF pp. 92–98*",
+      "stem_en": "What is the hot, dry summer wind that blows across the northern plains of India called?"
+    }
+  },
+  "QB_ET-1817": {
+    "original_stem": "International Date Line is called:-",
+    "original_choices": [
+      "0° longitude",
+      "180° longitude",
+      "82° longitude",
+      "0° latitude"
+    ],
+    "changes": {
+      "explanation_text": "The International Date Line broadly follows the 180° meridian. It bends around some territories to keep them on the same calendar date.\n\n*Revision booklet · 6.72nd BPSC Geography Prelims QRB (English) · PDF pp. 10–13*",
+      "stem_en": "Which line of longitude does the International Date Line approximately follow?"
+    }
+  },
+  "QB_ET-6169": {
+    "original_stem": "Who is called the \"Father of Local Self- Government\" in India?",
+    "original_choices": [
+      "Lord Cornwallis",
+      "Lord Dalhousie",
+      "Lord Lytton",
+      "Lord Ripon"
+    ],
+    "changes": {
+      "explanation_text": "Lord Ripon’s 1882 resolution promoted local self-government and greater participation by elected representatives.\n\n*Revision booklet · 72nd BPSC UDAAN - Polity (English) · PDF pp. 128–129*"
+    }
+  },
+  "QB_ET-1943": {
+    "original_stem": "Objects which emit light themselves are called -",
+    "original_choices": [
+      "luminous",
+      "non-luminous",
+      "transparent",
+      "opaque"
+    ],
+    "changes": {
+      "explanation_text": "Luminous objects produce their own light. The Sun is luminous, while the Moon shines by reflecting sunlight.\n\n*Revision booklet · 72nd BPSC UDAAN - General Science (English) · PDF pp. 21*"
+    }
+  },
+  "QB_ET-6718": {
+    "original_stem": "Whose work is 'Bandi Jeevan'?",
+    "original_choices": [
+      "Aurobindo Ghosh",
+      "Barindra Kumar Ghosh",
+      "B G Tilak",
+      "Sachindra Nath Sanyal"
+    ],
+    "changes": {
+      "explanation_text": "Sachindra Nath Sanyal wrote Bandi Jeevan about his experiences as a revolutionary and political prisoner.\n\n*Revision booklet · 72nd BPSC UDAAN- Modern (English) · PDF pp. 31–32*"
+    }
+  },
+  "QB_ET-1257": {
+    "original_stem": "Flexibility in plants is due to which tissue?",
+    "original_choices": [
+      "Collenchyma",
+      "Parenchyma",
+      "Sclerenchyma",
+      "Aerenchyma"
+    ],
+    "changes": {
+      "explanation_text": "Collenchyma cells have unevenly thickened walls. They support young plant parts while allowing them to bend without breaking.\n\n*Revision booklet · 72nd BPSC UDAAN - General Science (English) · PDF pp. 93–95*"
+    }
+  },
+  "QB_ET-6173": {
+    "original_stem": "To be appointed a judge in the Supreme Court, at least how many years a person should be an advocate of the High Court?",
+    "original_choices": [
+      "20 years",
+      "10 years",
+      "5 years",
+      "15 years"
+    ],
+    "changes": {
+      "explanation_text": "Under Article 124, the advocate route requires at least ten years of practice in one or more High Courts in succession. There are separate routes for judges and distinguished jurists.\n\n*Revision booklet · 72nd BPSC UDAAN - Polity (English) · PDF pp. 112–115*",
+      "stem_en": "Under the advocate qualification in Article 124, what is the minimum period of High Court practice for appointment as a Supreme Court judge?"
+    }
+  },
+  "QB_ET-5013": {
+    "original_stem": "The power to increase the number of judges in the Supreme Court of India is vested in",
+    "original_choices": [
+      "President",
+      "Parliament",
+      "Chief Justice",
+      "Law Commission"
+    ],
+    "changes": {
+      "explanation_text": "Article 124 allows Parliament to prescribe the number of Supreme Court judges by law. The 2019 amendment raised the sanctioned strength to 34 including the Chief Justice.\n\n*Revision booklet · 72nd BPSC UDAAN - Polity (English) · PDF pp. 112–115*"
+    }
+  },
+  "QB_ET-7099": {
+    "original_stem": "Who is the constitutional head of the state governments?",
+    "original_choices": [
+      "Chief Minister",
+      "Governor",
+      "Judge of the High Court",
+      "Speaker of the Assembly"
+    ],
+    "changes": {
+      "explanation_text": "The Governor is the constitutional head of a state. The Chief Minister leads the Council of Ministers.\n\n*Revision booklet · 72nd BPSC UDAAN - Polity (English) · PDF pp. 41–42*"
+    }
+  },
+  "QB_ET-4535": {
+    "original_stem": "In which article of the constitution the protection of the interests of the minorities is mentioned?",
+    "original_choices": [
+      "Article - 27",
+      "Article - 29",
+      "Article - 30",
+      "Article - 33"
+    ],
+    "changes": {
+      "explanation_text": "Article 29 protects the interests of minorities. Its first clause allows any section of citizens with a distinct language, script or culture to conserve it.\n\n*Revision booklet · 72nd BPSC UDAAN - Polity (English) · PDF pp. 55*"
+    }
+  },
+  "QB_ET-6720": {
+    "original_stem": "Which of the following organization was founded by Surendra Nath Banerjee?",
+    "original_choices": [
+      "Bombay Association",
+      "Madras Native Association",
+      "Indian Association",
+      "National Indian Association"
+    ],
+    "changes": {
+      "explanation_text": "Surendranath Banerjee and Ananda Mohan Bose founded the Indian Association in Calcutta in 1876 to encourage political participation.\n\n*Revision booklet · 72nd BPSC UDAAN- Modern (English) · PDF pp. 104–110*"
+    }
+  },
+  "QB_ET-4856": {
+    "original_stem": "In which case Aurbindo Ghosh was arrested?",
+    "original_choices": [
+      "Alipore bomb case",
+      "Kolhapur bomb case",
+      "Lahore conspiracy",
+      "Kakori incident"
+    ],
+    "changes": {
+      "explanation_text": "Aurobindo Ghose was arrested in 1908 in connection with the Alipore Bomb Case and was subsequently acquitted.\n\n*Revision booklet · 72nd BPSC UDAAN- Modern (English) · PDF pp. 131–139*",
+      "stem_en": "In connection with which case was Aurobindo Ghose arrested in 1908?"
+    }
+  },
+  "QB_ET-1881": {
+    "original_stem": "The process of taking a permanent form and shape to perform a specific function is called-",
+    "original_choices": [
+      "Combination",
+      "Transformation",
+      "Differentiation",
+      "Dissociation"
+    ],
+    "changes": {
+      "explanation_text": "Differentiation occurs when cells acquire a specialised structure and function. In plants, dividing meristematic cells can develop into permanent tissues this way.\n\n*Revision booklet · 72nd BPSC UDAAN - General Science (English) · PDF pp. 93–95*"
+    }
+  },
+  "QB_ET-2161": {
+    "original_stem": "Which of the following is the correct description of the term sex ratio used in the context of census?",
+    "original_choices": [
+      "Number of males per thousand females",
+      "Number of females per thousand males",
+      "Number of females per thousand individuals",
+      "Number of females in a sample of 1000 individuals"
+    ],
+    "changes": {
+      "explanation_text": "The Indian Census expresses the sex ratio as the number of females per 1,000 males. Divide the female population by the male population and multiply by 1,000.\n\n*Revision booklet · 6.72nd BPSC Geography Prelims QRB (English) · PDF pp. 133–138*"
+    }
+  },
+  "QB_ET-2929": {
+    "original_stem": "What is the pH value of rain water, when we call it as acid rain?",
+    "original_choices": [
+      "5.5 or more",
+      "5.5 or less",
+      "6 or more",
+      "3.5 or less"
+    ],
+    "changes": {
+      "explanation_text": "Ordinary rain is mildly acidic because dissolved carbon dioxide forms carbonic acid. A pH below 5.6 is the usual threshold for acid rain.\n\n*Revision booklet · 72nd BPSC UDAAN - General Science (English) · PDF pp. 65*",
+      "stem_en": "Which pH range is conventionally used to define acid rain?",
+      "option_a": "Above 7.0",
+      "option_b": "Below 5.6",
+      "option_c": "Exactly 7.0",
+      "option_d": "Between 6.0 and 6.5"
+    }
+  },
+  "QB_ET-1320": {
+    "original_stem": "Guttenberg discontinuity is found between?",
+    "original_choices": [
+      "Crust and mantle",
+      "Lower mantle and outer core",
+      "Upper mantle and lower mantle",
+      "Upper core and lower core"
+    ],
+    "changes": {
+      "explanation_text": "The Gutenberg discontinuity separates the solid lower mantle from the liquid outer core. Seismic S waves cannot travel through the liquid core.\n\n*Revision booklet · 6.72nd BPSC Geography Prelims QRB (English) · PDF pp. 14–15*",
+      "stem_en": "Which layers of Earth does the Gutenberg discontinuity separate?"
+    }
+  },
+  "QB_ET-2420": {
+    "original_stem": "Khusro Committee is related to what?",
+    "original_choices": [
+      "Agricultural Credit",
+      "National Income",
+      "Textile Policy",
+      "Sugar Industry"
+    ],
+    "changes": {
+      "explanation_text": "The Khusro Committee was the Agricultural Credit Review Committee. Its focus was the provision of credit to agriculture.\n\n*Revision booklet · 8.72nd BPSC Economy Prelims QRB (English) · PDF pp. 22–25*"
+    }
+  },
+  "QB_ET-6748": {
+    "original_stem": "In humans involuntary actions such as blood pressure, salivation and vomiting are controlled by?",
+    "original_choices": [
+      "Medulla",
+      "Spinal card",
+      "Hypothalamus",
+      "None of the above"
+    ],
+    "changes": {
+      "explanation_text": "The medulla is part of the hindbrain. It regulates involuntary functions such as blood pressure and reflexes such as vomiting.\n\n*Revision booklet · 72nd BPSC UDAAN - General Science (English) · PDF pp. 127–129*",
+      "option_a": "Medulla",
+      "option_b": "Spinal cord",
+      "option_c": "Hypothalamus",
+      "option_d": "None of the above"
+    }
+  },
+  "QB_ET-4188": {
+    "original_stem": "Who was elected as the President of Congress after the Tripuri crisis?",
+    "original_choices": [
+      "Abul Kalam Azad",
+      "Jawaharlal Nehru",
+      "Rajendra Prasad",
+      "Sardar Patel"
+    ],
+    "changes": {
+      "explanation_text": "After Subhas Chandra Bose resigned following the 1939 Tripuri crisis, Rajendra Prasad succeeded him as Congress president.\n\n*Revision booklet · 72nd BPSC UDAAN - Polity (English) · PDF pp. 16–17*"
+    }
+  },
+  "QB_ET-4977": {
+    "original_stem": "In which country is Mount Kilimanjaro located?",
+    "original_choices": [
+      "Ghana",
+      "Kenya",
+      "Tanzania",
+      "Namibia"
+    ],
+    "changes": {
+      "explanation_text": "Mount Kilimanjaro lies in northeastern Tanzania near the Kenyan border. The proximity of the border can make Kenya a tempting choice.\n\n*Revision booklet · 6.72nd BPSC Geography Prelims QRB (English) · PDF pp. 20–23*"
+    }
+  },
+  "QB_ET-5547": {
+    "original_stem": "The image formed by a plane mirror is?",
+    "original_choices": [
+      "Real",
+      "Virtual",
+      "Smaller than the object",
+      "Larger than the object"
+    ],
+    "changes": {
+      "explanation_text": "Reflected rays only appear to meet behind a plane mirror. The resulting image is virtual and cannot be projected onto a screen.\n\n*Revision booklet · 72nd BPSC UDAAN - General Science (English) · PDF pp. 21*"
+    }
+  },
+  "QB_ET-4005": {
+    "original_stem": "Which of the following is also known as solution?",
+    "original_choices": [
+      "Compound",
+      "Homogeneous mixture",
+      "Heterogeneous mixture",
+      "Suspension"
+    ],
+    "changes": {
+      "explanation_text": "A solution has a uniform composition throughout because its solute is dispersed at the molecular or ionic level.\n\n*Revision booklet · 72nd BPSC UDAAN - General Science (English) · PDF pp. 48–49*"
+    }
+  },
+  "QB_ET-7195": {
+    "original_stem": "Bakelite is formed by the condensation of which of the following?",
+    "original_choices": [
+      "Urea and Formaldehyde",
+      "Phenol and Acetaldehyde",
+      "Melamine and Formaldehyde",
+      "Phenol and Formaldehyde"
+    ],
+    "changes": {
+      "explanation_text": "Phenol and formaldehyde undergo condensation polymerisation. Further cross-linking produces the rigid thermosetting resin Bakelite.\n\n*Revision booklet · 72nd BPSC UDAAN - General Science (English) · PDF pp. 87–88*"
+    }
+  },
+  "QB_ET-6019": {
+    "original_stem": "Which one of the following departments is responsible for the preparation and presentation of the Union Budget in the Parliament?",
+    "original_choices": [
+      "Revenue Department",
+      "Department of Economic Affairs",
+      "Department of Financial Services",
+      "Department of Expenditure"
+    ],
+    "changes": {
+      "explanation_text": "The Budget Division of the Department of Economic Affairs coordinates preparation of the Union Budget. The Finance Minister presents it to Parliament.\n\n*Revision booklet · 8.72nd BPSC Economy Prelims QRB (English) · PDF pp. 55–56*",
+      "stem_en": "Which department coordinates preparation of the Union Budget through its Budget Division?"
+    }
+  },
+  "QB_ET-3341": {
+    "original_stem": "The ratio of the total amount of solute in a solution to the total amount of solute mixed is called?",
+    "original_choices": [
+      "The concentration of the solution",
+      "The viscosity of the solution",
+      "Purity of solution",
+      "Boiling point of solution"
+    ],
+    "changes": {
+      "explanation_text": "Concentration expresses the amount of solute relative to a specified amount of solution. For mass fraction, both quantities are measured by mass.\n\n*Revision booklet · 72nd BPSC UDAAN - General Science (English) · PDF pp. 48–49*",
+      "stem_en": "What does the amount of solute per unit amount of solution describe?"
+    }
+  },
+  "QB_ET-6324": {
+    "original_stem": "Which of the following gland secretes growth hormone?",
+    "original_choices": [
+      "Adrenal gland",
+      "Pituitary gland",
+      "Genital gland",
+      "Pancreas"
+    ],
+    "changes": {
+      "explanation_text": "The anterior pituitary secretes growth hormone, which promotes growth of bones and other tissues.\n\n*Revision booklet · 72nd BPSC UDAAN - General Science (English) · PDF pp. 129–131*",
+      "stem_en": "Which gland secretes growth hormone?"
+    }
+  },
+  "QB_ET-5734": {
+    "original_stem": "The President declares National Emergency-",
+    "original_choices": [
+      "Only on the recommendation of the Parliament",
+      "Only on the recommendation of the Lok Sabha",
+      "Only on the written recommendation of the Council of Ministers",
+      "Only on the written recommendation of the Cabinet"
+    ],
+    "changes": {
+      "explanation_text": "Article 352 requires the Union Cabinet’s decision to be communicated to the President in writing before a national emergency is proclaimed.\n\n*Revision booklet · 72nd BPSC UDAAN - Polity (English) · PDF pp. 24–28*"
+    }
+  },
+  "QB_ET-4342": {
+    "original_stem": "To whom is the Council of Ministers collectively responsible?",
+    "original_choices": [
+      "President",
+      "Prime Minister",
+      "Lok Sabha",
+      "Parliament"
+    ],
+    "changes": {
+      "explanation_text": "Article 75(3) makes the Union Council of Ministers collectively responsible to the Lok Sabha. The ministry must retain the confidence of that House.\n\n*Revision booklet · 72nd BPSC UDAAN - Polity (English) · PDF pp. 83–85*",
+      "stem_en": "To which House is the Union Council of Ministers collectively responsible?"
+    }
+  },
+  "QB_ET-1603": {
+    "original_stem": "Which Viceroy of India is considered the father of ‘local self government’ in India?",
+    "original_choices": [
+      "Lord Dufferin",
+      "Lord Dalhousie",
+      "Lord Canning",
+      "Lord Ripon"
+    ],
+    "changes": {
+      "explanation_text": "The 1882 resolution associated with Lord Ripon expanded participation in local bodies and earned him this designation.\n\n*Revision booklet · 72nd BPSC UDAAN - Polity (English) · PDF pp. 128–129*"
+    }
+  },
+  "QB_ET-3308": {
+    "original_stem": "Who is the executive head / constitutional head of the state government?",
+    "original_choices": [
+      "Governor",
+      "Chief Minister",
+      "Chief Justice of High Court",
+      "Chief Secretary"
+    ],
+    "changes": {
+      "explanation_text": "Article 154 vests state executive power in the Governor. The Chief Minister heads the elected government.\n\n*Revision booklet · 72nd BPSC UDAAN - Polity (English) · PDF pp. 41–42*",
+      "stem_en": "Who is the constitutional head of an Indian state?"
+    }
+  },
+  "QB_ET-2513": {
+    "original_stem": "Under whose chairmanship the first Law Commission was constituted under the Charter Act of 1833?",
+    "original_choices": [
+      "Lord William Bentinck",
+      "Lord Macaulay",
+      "Satyendra Prasad Sinha",
+      "Lord minto"
+    ],
+    "changes": {
+      "explanation_text": "The Charter Act of 1833 provided for a Law Commission. Macaulay chaired the first commission when it was set up in 1834.\n\n*Revision booklet · 72nd BPSC UDAAN - Polity (English) · PDF pp. 149–151*"
+    }
+  },
+  "QB_ET-5518": {
+    "original_stem": "Which of the following was the first Indian product to get GI tag?",
+    "original_choices": [
+      "Indian rubber",
+      "Basmati rice",
+      "Malabar Coffee",
+      "Darjeeling Tea"
+    ],
+    "changes": {
+      "explanation_text": "Darjeeling Tea was the first product registered in India under the geographical indications system. The designation links the tea to its region of origin.\n\n*Revision booklet · 7.72nd BPSC Bihar Special Prelims QRB (English) · PDF pp. 58–59*"
+    }
+  },
+  "QB_ET-6842": {
+    "original_stem": "Which pass of India has been renamed as Atal Tunnel?",
+    "original_choices": [
+      "Zojila Pass",
+      "Shipkila Pass",
+      "Jawahar Tunnel",
+      "Rohtang Pass"
+    ],
+    "changes": {
+      "explanation_text": "The Atal Tunnel passes beneath the Rohtang Pass and improves road access to Lahaul. The pass and the tunnel are distinct geographical features.\n\n*Revision booklet · 6.72nd BPSC Geography Prelims QRB (English) · PDF pp. 74–83*",
+      "stem_en": "Which Himalayan pass does the Atal Tunnel bypass?"
+    }
+  },
+  "QB_ET-5552": {
+    "original_stem": "Which of the following vitamins is responsible for blood clotting?",
+    "original_choices": [
+      "Vitamin - A",
+      "Vitamin - B",
+      "Vitamin - D",
+      "Vitamin - K"
+    ],
+    "changes": {
+      "explanation_text": "Vitamin K helps activate several clotting factors in the liver. A deficiency can impair clot formation and prolong bleeding.\n\n*Revision booklet · 72nd BPSC UDAAN - General Science (English) · PDF pp. 113–115*"
+    }
+  },
+  "QB_ET-4556": {
+    "original_stem": "When was the Second Round Table Conference organized?",
+    "original_choices": [
+      "7 September 1931",
+      "8 November 1931",
+      "12 November 1931",
+      "24 September 1931"
+    ],
+    "changes": {
+      "explanation_text": "The Second Round Table Conference opened in London on 7 September 1931 and ended on 1 December 1931.\n\n*Revision booklet · 72nd BPSC UDAAN- Modern (English) · PDF pp. 131–139*",
+      "stem_en": "On what date did the Second Round Table Conference begin?"
+    }
+  },
+  "QB_ET-1972": {
+    "original_stem": "Raichur Doab is situated -",
+    "original_choices": [
+      "Between Krishna – Kaveri",
+      "Between Krishna – Godavari",
+      "Between Krishna – Tungabhadra",
+      "Between Krishna – Narmada"
+    ],
+    "changes": {
+      "explanation_text": "A doab is land between two rivers. The Raichur Doab lies between the Krishna and its tributary, the Tungabhadra.\n\n*Revision booklet · 72nd BPSC UDAAN - Medieval (English) · PDF pp. 30–35*"
+    }
+  },
+  "QB_ET-3586": {
+    "original_stem": "'Washing soda' is the common name of which of the following?",
+    "original_choices": [
+      "Calcium carbonate",
+      "Sodium carbonate",
+      "Calcium bicarbonate",
+      "Sodium bicarbonate"
+    ],
+    "changes": {
+      "explanation_text": "Washing soda is hydrated sodium carbonate, Na₂CO₃·10H₂O. Baking soda is sodium bicarbonate, NaHCO₃.\n\n*Revision booklet · 72nd BPSC UDAAN - General Science (English) · PDF pp. 71*",
+      "stem_en": "Washing soda is the decahydrate of which compound?"
+    }
+  },
+  "QB_ET-4946": {
+    "original_stem": "'Azad Dasta' was formed by?",
+    "original_choices": [
+      "Jayaprakash Narayan",
+      "Rajkumar Shukla",
+      "Amar Singh",
+      "Pir Ali"
+    ],
+    "changes": {
+      "explanation_text": "Jayaprakash Narayan organised the Azad Dasta in 1943 during the underground phase of the Quit India movement.\n\n*Revision booklet · 7.72nd BPSC Bihar Special Prelims QRB (English) · PDF pp. 33–37*"
+    }
+  },
+  "QB_ET-0061": {
+    "original_stem": "Who was awarded the title of Nadir-ul-Asra by Jahangir?",
+    "original_choices": [
+      "Bishandas",
+      "Ustad Mansoor",
+      "Manohar",
+      "Abul Hasan"
+    ],
+    "changes": {
+      "explanation_text": "Jahangir awarded the title Nadir-ul-Asra to Ustad Mansoor, a Mughal painter known for detailed studies of birds and animals.\n\n*Revision booklet · 72nd BPSC UDAAN - Medieval (English) · PDF pp. 42–43*"
+    }
+  },
+  "QB_ET-4840": {
+    "original_stem": "Which scale is used to find the concentration of hydrogen ion present in a solution?",
+    "original_choices": [
+      "RH scale",
+      "TH scale",
+      "MH scale",
+      "PH scale"
+    ],
+    "changes": {
+      "explanation_text": "The pH scale measures acidity. As hydrogen ion activity rises, pH falls, so an acidic solution has a lower pH than a neutral one.\n\n*Revision booklet · 72nd BPSC UDAAN - General Science (English) · PDF pp. 64–65*",
+      "option_a": "RH scale",
+      "option_b": "TH scale",
+      "option_c": "MH scale",
+      "option_d": "pH scale"
+    }
+  },
+  "QB_ET-2836": {
+    "original_stem": "The mass of an object is the measure of its __________.",
+    "original_choices": [
+      "Pressure",
+      "Weight",
+      "Inertia",
+      "Thrust"
+    ],
+    "changes": {
+      "explanation_text": "Inertia is resistance to a change in motion. A larger mass requires a greater force to produce the same acceleration.\n\n*Revision booklet · 72nd BPSC UDAAN - General Science (English) · PDF pp. 14–15*"
+    }
+  },
+  "QB_ET-0192": {
+    "original_stem": "International Monetary Fund is the result of whichof the following conferences?",
+    "original_choices": [
+      "Havana",
+      "Rome",
+      "Geneva",
+      "Brettonwood"
+    ],
+    "changes": {
+      "stem_en": "International Monetary Fund is the result of which of the following conferences?"
+    }
+  },
+  "QB_ET-0228": {
+    "original_stem": "An iron sheet kept in moist air gets rusted, whichof the following is correct regarding rusting?",
+    "original_choices": [
+      "It is a basic element",
+      "It is a compound.",
+      "A mixture of iron and dust.",
+      "Rust is a compound whose chemical name is Ferrous Oxide (FeO)."
+    ],
+    "changes": {
+      "stem_en": "An iron sheet kept in moist air gets rusted, which of the following is correct regarding rusting?"
+    }
+  },
+  "QB_ET-0854": {
+    "original_stem": "Consider the following statements about the Charter Act of 1833: 1. It provided for the establishment of a Law Commission. 2. It abolished the administrative functions ofthe East India Company. 3. All restrictions on European immigration and acquisition of property in India were removed. Which of the statements given above is/are correct?",
+    "original_choices": [
+      "1 and 2 only",
+      "1 and 3 only",
+      "1 only",
+      "2 and 3 only"
+    ],
+    "changes": {
+      "stem_en": "Consider the following statements about the Charter Act of 1833: 1. It provided for the establishment of a Law Commission. 2. It abolished the administrative functions of the East India Company. 3. All restrictions on European immigration and acquisition of property in India were removed. Which of the statements given above is/are correct?"
+    }
+  },
+  "QB_ET-1556": {
+    "original_stem": "The International Date Line passes through whichof the following?",
+    "original_choices": [
+      "Arctic Sea",
+      "Chukchi Sea",
+      "Bering Strait",
+      "All of these"
+    ],
+    "changes": {
+      "stem_en": "The International Date Line passes through which of the following?"
+    }
+  },
+  "QB_ET-2044": {
+    "original_stem": "The world famous ‘Takht-e-Taus’ was kept in whichof the following Mughal buildings?",
+    "original_choices": [
+      "Diwan-e-Khas in Fatehpur Sikri",
+      "New Fort in Agra",
+      "Rang Mahal in Red Fort, Delhi",
+      "Diwan-e-khas in Red Fort, Delhi"
+    ],
+    "changes": {
+      "stem_en": "The world famous ‘Takht-e-Taus’ was kept in which of the following Mughal buildings?"
+    }
+  },
+  "QB_ET-2081": {
+    "original_stem": "Electrostatic Precipitator is used to control whichof the following?",
+    "original_choices": [
+      "Air pollution",
+      "Noise pollution",
+      "Water pollution",
+      "Soil pollution"
+    ],
+    "changes": {
+      "stem_en": "Electrostatic Precipitator is used to control which of the following?"
+    }
+  },
+  "QB_ET-2277": {
+    "original_stem": "Gini coefficient or Gini ratio can be related to whichof the following measures in the economy?",
+    "original_choices": [
+      "Rate of inflation",
+      "Poverty index",
+      "Income inequality",
+      "Personal income"
+    ],
+    "changes": {
+      "stem_en": "Gini coefficient or Gini ratio can be related to which of the following measures in the economy?"
+    }
+  },
+  "QB_ET-2325": {
+    "original_stem": "Lake Victoria does not share its border with whichof the following African countries?",
+    "original_choices": [
+      "Rwanda",
+      "Uganda",
+      "Tanzania",
+      "Kenya"
+    ],
+    "changes": {
+      "stem_en": "Lake Victoria does not share its border with which of the following African countries?"
+    }
+  },
+  "QB_ET-3009": {
+    "original_stem": "Many moderates left the party and formed whichof the following party after Congress leaders condemned the Montagu-Chelmsford report?",
+    "original_choices": [
+      "Independence Federation of India",
+      "Swaraj Party",
+      "Indian National Liberal Federation",
+      "Indian Freedom Party"
+    ],
+    "changes": {
+      "stem_en": "Many moderates left the party and formed which of the following party after Congress leaders condemned the Montagu-Chelmsford report?"
+    }
+  },
+  "QB_ET-3192": {
+    "original_stem": "Dr. Rajendra Prasad was not the chairman of whichof the following committees of the Constituent Assembly?",
+    "original_choices": [
+      "Rules of Procedure Committee",
+      "Steering Committee",
+      "Finance and Staff Committee",
+      "Minority Committee"
+    ],
+    "changes": {
+      "stem_en": "Dr. Rajendra Prasad was not the chairman of which of the following committees of the Constituent Assembly?"
+    }
+  },
+  "QB_ET-3241": {
+    "original_stem": "The substance with the highest elasticity is whichof the following -",
+    "original_choices": [
+      "Iron",
+      "Diamond",
+      "Spring",
+      "Quartz"
+    ],
+    "changes": {
+      "stem_en": "The substance with the highest elasticity is which of the following -"
+    }
+  },
+  "QB_ET-3343": {
+    "original_stem": "Acids react with reactive metals to produce whichof the following gases?",
+    "original_choices": [
+      "Hydrogen",
+      "Carbon dioxide",
+      "Chlorine",
+      "Sulphur"
+    ],
+    "changes": {
+      "stem_en": "Acids react with reactive metals to produce which of the following gases?"
+    }
+  },
+  "QB_ET-3511": {
+    "original_stem": "Carbohydrate metabolism is controlled by whichof the following?",
+    "original_choices": [
+      "Insulin",
+      "Thyroxine",
+      "Adrenaline",
+      "Calcitonin"
+    ],
+    "changes": {
+      "stem_en": "Carbohydrate metabolism is controlled by which of the following?"
+    }
+  },
+  "QB_ET-3741": {
+    "original_stem": "Indirect election system was introduced by whichof the following act?",
+    "original_choices": [
+      "India Council Act of 1861 AD",
+      "India Council Act of 1892 AD",
+      "Government of India Act of 1919 AD",
+      "Government of India Act of 1858 AD"
+    ],
+    "changes": {
+      "stem_en": "Indirect election system was introduced by which of the following act?"
+    }
+  },
+  "QB_ET-4166": {
+    "original_stem": "Indian Standard Time Line passes through whichof the following states?",
+    "original_choices": [
+      "Odisha",
+      "Jharkhand",
+      "Telangana",
+      "A and B"
+    ],
+    "changes": {
+      "stem_en": "Indian Standard Time Line passes through which of the following states?"
+    }
+  },
+  "QB_ET-5207": {
+    "original_stem": "The battle of Chanderi was fought between whichof the following?",
+    "original_choices": [
+      "Sanga and Ibrahim Lodi",
+      "Babur and Medini Rai",
+      "Ibrahim Lodi and Medini Roy",
+      "Babur and Mahmud Lodi"
+    ],
+    "changes": {
+      "stem_en": "The battle of Chanderi was fought between which of the following?"
+    }
+  },
+  "QB_ET-5308": {
+    "original_stem": "The Treaty of Purandar was signed between whichof the following?",
+    "original_choices": [
+      "Shivaji and Shaista Khan",
+      "Shivaji and Afzal Khan",
+      "Shambaji and Afzal Khan",
+      "Shivaji and Raja Jai Singh"
+    ],
+    "changes": {
+      "stem_en": "The Treaty of Purandar was signed between which of the following?"
+    }
+  },
+  "QB_ET-5679": {
+    "original_stem": "'Inclusive Development Index' is released by whichof the following?",
+    "original_choices": [
+      "United Nations Development Program",
+      "World Trade Organization",
+      "World Economic Forum",
+      "World Bank"
+    ],
+    "changes": {
+      "stem_en": "'Inclusive Development Index' is released by which of the following?"
+    }
+  },
+  "QB_ET-6716": {
+    "original_stem": "With respect to the educational institutions whichof the following is not correctly matched –",
+    "original_choices": [
+      "Aligarh Muslim University - Sir Syed Ahmed Khan",
+      "Banaras Hindu University - Madan Mohan Malviya",
+      "Sanskrit College of Banaras - Sir William Joss",
+      "Fort William College - Lord Wellesley"
+    ],
+    "changes": {
+      "stem_en": "With respect to the educational institutions which of the following is not correctly matched –"
+    }
+  },
+  "QB_ET-7140": {
+    "original_stem": "Jayaprakash Narayan was associated with whichof the following movements?",
+    "original_choices": [
+      "Champaran Movement",
+      "Individual Satyagraha Movement",
+      "Non-cooperation Movement",
+      "Quit India Movement"
+    ],
+    "changes": {
+      "stem_en": "Jayaprakash Narayan was associated with which of the following movements?"
+    }
+  },
+  "QB_ET-7231": {
+    "original_stem": "In human body, digestion of protein starts in whichof the following organ?",
+    "original_choices": [
+      "Liver",
+      "Mouth",
+      "Small intestine",
+      "Stomach"
+    ],
+    "changes": {
+      "stem_en": "In human body, digestion of protein starts in which of the following organ?"
+    }
+  },
+  "QB_ET-4952": {
+    "original_stem": "The Advocate General holds office during the pleasure of which of the following?",
+    "original_choices": [
+      "President",
+      "Chief Minister",
+      "Governor",
+      "Prime Minister"
+    ],
+    "changes": {
+      "explanation_text": "The Governor appoints the Advocate General of a state. Article 165 provides that the Advocate General holds office during the Governor’s pleasure.\n\n*Revision booklet · 72nd BPSC UDAAN - Polity (English) · PDF pp. 83–85*"
+    }
+  },
+  "QB_ET-2942": {
+    "original_stem": "The mukhiya of the Panchayat in Bihar give his resignation -",
+    "original_choices": [
+      "To the Deputy mukhiya",
+      "Block Development Officer",
+      "To the District Magistrate",
+      "District Panchayat Raj Officer"
+    ],
+    "changes": {
+      "explanation_text": "In Bihar, a Mukhiya tenders a written resignation to the District Panchayat Raj Officer. This question concerns the recipient of the resignation.\n\n*Revision booklet · 7.72nd BPSC Bihar Special Prelims QRB (English) · PDF pp. 70–72*",
+      "stem_en": "To whom does a Mukhiya in Bihar submit a written resignation?"
+    }
+  },
+  "QB_ET-5024": {
+    "original_stem": "Where do the Western and Eastern Ghats meet?",
+    "original_choices": [
+      "Cardamom hills",
+      "Nilgiri hills",
+      "Palani hills",
+      "Annamalai hills"
+    ],
+    "changes": {
+      "explanation_text": "The Nilgiri Hills form the junction of the Eastern and Western Ghats in southern India.\n\n*Revision booklet · 6.72nd BPSC Geography Prelims QRB (English) · PDF pp. 74–83*"
+    }
+  },
+  "QB_ET-0226": {
+    "original_stem": "Current conductor is related to?",
+    "original_choices": [
+      "Magnetic field",
+      "Electric field",
+      "Electromagnetic field",
+      "Electrostatic field"
+    ],
+    "changes": {
+      "explanation_text": "A steady electric current creates a magnetic field around the wire. Around a long straight wire, the field lines form concentric circles.\n\n*Revision booklet · 72nd BPSC UDAAN - General Science (English) · PDF pp. 39*",
+      "stem_en": "Which field around a straight current-carrying wire has concentric circular field lines?"
+    }
+  },
+  "QB_ET-0640": {
+    "original_stem": "Who has the power to increase the number of judges of the Supreme Court?",
+    "original_choices": [
+      "Prime Minister",
+      "President",
+      "Parliament",
+      "Law Ministry"
+    ],
+    "changes": {
+      "explanation_text": "Parliament fixes the number of Supreme Court judges by legislation. The 2019 amendment increased the sanctioned strength to 34 including the Chief Justice.\n\n*Revision booklet · 72nd BPSC UDAAN - Polity (English) · PDF pp. 112–115*"
+    }
+  },
+  "QB_ET-2857": {
+    "original_stem": "Who founded the 'Servants of India Society'?",
+    "original_choices": [
+      "Shyamji Krishna Verma",
+      "Sir Syed Ahmed Khan",
+      "Gopal Krishna Gokhale",
+      "Bal Gangadhar Tilak"
+    ],
+    "changes": {
+      "explanation_text": "Gopal Krishna Gokhale founded the Servants of India Society in 1905 to train people for public service.\n\n*Revision booklet · 72nd BPSC UDAAN- Modern (English) · PDF pp. 91–97*"
+    }
+  },
+  "QB_ET-2062": {
+    "original_stem": "According to the 2011 census, which state of India has the lowest population?",
+    "original_choices": [
+      "Manipur",
+      "Tripura",
+      "Puducherry",
+      "Sikkim"
+    ],
+    "changes": {
+      "explanation_text": "In the 2011 Census, Sikkim had the smallest population among Indian states. Union territories are a separate category.\n\n*Revision booklet · 6.72nd BPSC Geography Prelims QRB (English) · PDF pp. 133–138*"
+    }
+  },
+  "QB_ET-1447": {
+    "original_stem": "In which year was the Water (Prevention and Control of Pollution) Act enacted?",
+    "original_choices": [
+      "1973",
+      "1974",
+      "1980",
+      "1992"
+    ],
+    "changes": {
+      "explanation_text": "The Water Act of 1974 created a statutory framework for preventing and controlling water pollution, including pollution control boards.\n\n*Revision booklet · 6.72nd BPSC Geography Prelims QRB (English) · PDF pp. 151–152*"
+    }
+  },
+  "QB_ET-6987": {
+    "original_stem": "Who regulates the market related to agricultural products in India?",
+    "original_choices": [
+      "Agricultural Produce Act 1937",
+      "Food Articles Act 1956",
+      "Agricultural Produce Market Committee Act",
+      "Essential Commodities Act 1955"
+    ],
+    "changes": {
+      "explanation_text": "States enacted Agricultural Produce Market Committee laws to regulate trading in designated agricultural markets. The specific rules vary by state.\n\n*Revision booklet · 8.72nd BPSC Economy Prelims QRB (English) · PDF pp. 84*",
+      "stem_en": "Which type of state law provides for regulated agricultural markets under market committees?"
+    }
+  },
+  "QB_ET-6310": {
+    "original_stem": "Where is the “National Wood Fossil Park” located?",
+    "original_choices": [
+      "Churu",
+      "Barmer",
+      "Jaipur",
+      "Jaisalmer"
+    ],
+    "changes": {
+      "explanation_text": "The Akal Wood Fossil Park near Jaisalmer in Rajasthan preserves fossilised wood from an ancient forest.\n\n*Revision booklet · 6.72nd BPSC Geography Prelims QRB (English) · PDF pp. 74–83*",
+      "stem_en": "In which district of Rajasthan is the Akal Wood Fossil Park located?"
+    }
+  },
+  "QB_ET-4000": {
+    "original_stem": "During photosynthesis, light energy is converted into?",
+    "original_choices": [
+      "Radiation Energy",
+      "Chemical Energy",
+      "Mechanical energy",
+      "Both B + C"
+    ],
+    "changes": {
+      "explanation_text": "Photosynthesis stores energy from sunlight in chemical bonds. Plants use this chemical energy to build carbohydrates from carbon dioxide.\n\n*Revision booklet · 72nd BPSC UDAAN - General Science (English) · PDF pp. 119–121*"
+    }
+  },
+  "QB_ET-3388": {
+    "original_stem": "Who among the following is responsible for the preparation and presentation of a federal budget in the Parliament?",
+    "original_choices": [
+      "Department of Economic Affairs",
+      "Department of Finance Services",
+      "Department of Revenue",
+      "None of these"
+    ],
+    "changes": {
+      "explanation_text": "The Budget Division within the Department of Economic Affairs coordinates preparation of the Union Budget. The Finance Minister presents it.\n\n*Revision booklet · 8.72nd BPSC Economy Prelims QRB (English) · PDF pp. 55–56*",
+      "stem_en": "Which department coordinates the preparation of India’s Union Budget?"
+    }
+  },
+  "QB_ET-5010": {
+    "original_stem": "In which part and articles of the Indian constitution are the provisions related to citizenship found?",
+    "original_choices": [
+      "Article 1 to 4 in Part-I",
+      "Article 5 to 11 in Part-II",
+      "Article 12 to 35 in Part-III",
+      "Articles 36 to 51 in Part-IV"
+    ],
+    "changes": {
+      "explanation_text": "Part II covers citizenship in Articles 5 through 11. Article 11 gives Parliament authority to legislate on citizenship.\n\n*Revision booklet · 72nd BPSC UDAAN - Polity (English) · PDF pp. 44*"
+    }
+  },
+  "QB_ET-6156": {
+    "original_stem": "Calorific value is represented by which unit?",
+    "original_choices": [
+      "KN/Kg",
+      "KJ/Kg",
+      "KW/Sec",
+      "Ku/Sec"
+    ],
+    "changes": {
+      "explanation_text": "Calorific value is energy released per unit mass of fuel on complete combustion. Dividing kilojoules by kilograms gives kJ/kg.\n\n*Revision booklet · 72nd BPSC UDAAN - General Science (English) · PDF pp. 88–89*",
+      "stem_en": "Which of these units expresses the calorific value of a fuel per unit mass?",
+      "option_a": "kN/kg",
+      "option_b": "kJ/kg",
+      "option_c": "kW/s",
+      "option_d": "kJ/s"
+    }
+  },
+  "QB_ET-6577": {
+    "original_stem": "Under which veto does the President send a bill to the Parliament for reconsideration?",
+    "original_choices": [
+      "Absolute veto",
+      "Suspensive veto",
+      "Pocket Veto",
+      "Both Absolute veto and suspensive veto"
+    ],
+    "changes": {
+      "explanation_text": "Returning a non-Money Bill for reconsideration delays assent. If Parliament passes it again, Article 111 requires the President to give assent.\n\n*Revision booklet · 72nd BPSC UDAAN - Polity (English) · PDF pp. 80–81*"
+    }
+  },
+  "QB_ET-0544": {
+    "original_stem": "Which of the following United Nations Sustainable Development Goals is related to responsible consumption and production?",
+    "original_choices": [
+      "SDG – 12",
+      "SDG – 13",
+      "SDG – 17",
+      "SDG – 10"
+    ],
+    "changes": {
+      "explanation_text": "SDG 12 focuses on responsible consumption and production. Its targets include reducing food waste and using resources efficiently.\n\n*Revision booklet · 8.72nd BPSC Economy Prelims QRB (English) · PDF pp. 139–143*"
+    }
+  },
+  "QB_ET-1134": {
+    "original_stem": "Which of the following is a malarial parasite?",
+    "original_choices": [
+      "Salmonella",
+      "Mycobacterium",
+      "Plasmodium",
+      "E. coli"
+    ],
+    "changes": {
+      "explanation_text": "Plasmodium is the parasite that causes malaria. Female Anopheles mosquitoes transmit the parasite between people.\n\n*Revision booklet · 72nd BPSC UDAAN - General Science (English) · PDF pp. 107–108*"
+    }
+  },
+  "QB_ET-3005": {
+    "original_stem": "By which Constitutional Amendment Act it was provided that the President can declare National Emergency only on receipt of the written recommendation of the Cabinet?",
+    "original_choices": [
+      "42nd",
+      "44th",
+      "76th",
+      "78th"
+    ],
+    "changes": {
+      "explanation_text": "The 44th Amendment added a safeguard under Article 352 requiring the Union Cabinet’s decision to reach the President in writing.\n\n*Revision booklet · 72nd BPSC UDAAN - Polity (English) · PDF pp. 72*"
+    }
+  },
+  "QB_ET-1835": {
+    "original_stem": "Magnetic force lines emerge from which of the following?",
+    "original_choices": [
+      "Centre of a magnet",
+      "North pole of a magnet",
+      "South pole of a magnet",
+      "None of the above"
+    ],
+    "changes": {
+      "explanation_text": "Outside a magnet, magnetic field lines point from the north pole towards the south pole. Inside the magnet they complete the loop.\n\n*Revision booklet · 72nd BPSC UDAAN - General Science (English) · PDF pp. 38*"
+    }
+  },
+  "QB_ET-5142": {
+    "original_stem": "When did Bhagat Singh and Batukeshwar Dutt throw a bomb in the Central Legislative Assembly?",
+    "original_choices": [
+      "8 April 1929",
+      "6 April 1929",
+      "7 April 1929",
+      "4 April 1929"
+    ],
+    "changes": {
+      "explanation_text": "The Central Legislative Assembly incident involving Bhagat Singh and Batukeshwar Dutt took place on 8 April 1929 in Delhi.\n\n*Revision booklet · 72nd BPSC UDAAN- Modern (English) · PDF pp. 52–53*"
+    }
+  },
+  "QB_ET-5882": {
+    "original_stem": "The mass of an object is the measure of which of the following?",
+    "original_choices": [
+      "Pressure",
+      "Weight",
+      "Inertia",
+      "Thrust"
+    ],
+    "changes": {
+      "explanation_text": "Mass measures how strongly an object resists acceleration. Under the same net force, doubling the mass halves the acceleration.\n\n*Revision booklet · 72nd BPSC UDAAN - General Science (English) · PDF pp. 14–15*"
+    }
+  },
+  "QB_ET-3524": {
+    "original_stem": "Pir Panjal range is located in-",
+    "original_choices": [
+      "Jammu and Kashmir",
+      "Himachal Pradesh",
+      "Uttarakhand",
+      "Sikkim"
+    ],
+    "changes": {
+      "explanation_text": "The Pir Panjal separates the Kashmir Valley from the Jammu region. The range also extends into Himachal Pradesh, so the location of the valley matters here.\n\n*Revision booklet · 6.72nd BPSC Geography Prelims QRB (English) · PDF pp. 74–83*",
+      "stem_en": "In which union territory does the Pir Panjal separate the Kashmir Valley from the Jammu region?",
+      "option_a": "Jammu and Kashmir",
+      "option_b": "Ladakh",
+      "option_c": "Chandigarh",
+      "option_d": "Delhi"
+    }
+  },
+  "QB_ET-5038": {
+    "original_stem": "Bromine at room temperature is",
+    "original_choices": [
+      "Colourless gas",
+      "Brown solid",
+      "Highly flammable gas",
+      "Liquid"
+    ],
+    "changes": {
+      "explanation_text": "Bromine is a reddish-brown liquid at room temperature. Among common halogens, chlorine is gaseous and iodine is solid under the same conditions.\n\n*Revision booklet · 72nd BPSC UDAAN - General Science (English) · PDF pp. 50–51*"
+    }
+  },
+  "QB_ET-6384": {
+    "original_stem": "The suspension of Fundamental Rights at the time of emergency has been adopted in the Indian Constitution from the constitution of which of the following country?",
+    "original_choices": [
+      "United States of America",
+      "Canada",
+      "France",
+      "Weimar Constitution of Germany"
+    ],
+    "changes": {
+      "explanation_text": "The Weimar Constitution is associated with the emergency provisions in this comparison. The Indian provisions distinguish between restrictions on specific rights and suspension of their judicial enforcement.\n\n*Revision booklet · 72nd BPSC UDAAN - Polity (English) · PDF pp. 20*"
+    }
+  },
+  "QB_ET-2323": {
+    "original_stem": "How many schedules are there in Wildlife (Protection) Act, 1972?",
+    "original_choices": [
+      "4",
+      "5",
+      "6",
+      "7"
+    ],
+    "changes": {
+      "stem_en": "How many schedules does the Wild Life (Protection) Act, 1972 have under the revised structure introduced by the 2022 amendment?",
+      "correct_option": "A",
+      "explanation_text": "The 2022 amendment reduced the number of schedules from six to four. The earlier six-schedule structure explains why older study material gives a different answer."
     }
   }
 }

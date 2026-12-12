@@ -134,7 +134,7 @@ def test_every_playable_key_survives_all_display_orders():
     assert reviewed.correct_option.eq(reviewed.reviewed_key).all()
     exceptions = reviewed[reviewed.printed_key != reviewed.reviewed_key]
     assert set(exceptions.question_id) == {
-        "QB_ET-0227", "QB_ET-0847", "QB_ET-2364", "QB_ET-2371", "QB_ET-2557",
+        "QB_ET-0227", "QB_ET-0847", "QB_ET-2323", "QB_ET-2364", "QB_ET-2371", "QB_ET-2557",
         "QB_ET-2995", "QB_ET-4122", "QB_ET-4124", "QB_ET-4600", "QB_ET-5327", "QB_ET-6529", "QB_ET-7009",
     }
     assert exceptions.explanation_text.str.len().gt(35).all()

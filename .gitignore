@@ -52,3 +52,6 @@ data/processed/.cache/
 data/processed/*.sqlite
 outputs/
 Prelims revision booklets/
+
+# Local GitHub MCP credential
+/.github-mcp.env
