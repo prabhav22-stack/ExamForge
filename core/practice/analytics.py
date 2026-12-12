@@ -454,9 +454,17 @@ def select_questions(
     today_str = today[:10] if today else date.today().isoformat()
     solved_qids = set(attempts_df["question_id"].astype(str).tolist()) if not attempts_df.empty else set()
 
+    if m in {"RECONSTRUCTED_MOCK", "DAILY_MIXED_CAPSULE", "DAILY_SUBJECT_DRILL",
+             "SAME_DAY_TWO_SUBJECT", "WEAK_UNIT_SNIPER", "WEAK_UNIT_DRILL",
+             "TOPIC_PRACTICE", "DISTRACTOR_WATCHLIST"}:
+        ca = bank_df["subject_id"].eq("CURRENT_AFFAIRS")
+        if ca.any():
+            bank_df = bank_df[~ca | fresh_ca_mask(bank_df, today_str)]
+            if bank_df.empty:
+                return bank_df.copy()
+
     if m == "RECONSTRUCTED_MOCK":
         pool = bank_df[~bank_df["is_pre_66th"].astype(bool)].copy()
-        pool = pool[~pool["exam_cycle"].astype(str).str.contains("_CA_")]
         pool = pool.drop_duplicates("stem_en")
         return pool.sample(n=min(150, len(pool)), random_state=seed).reset_index(drop=True)
 
@@ -516,7 +524,8 @@ def select_questions(
         return select_ca_pattern_questions(
             bank_df=bank_df,
             attempts_df=attempts_df,
-            recency=str(flt.get("ca_recency") or "Recent Era (69th-71st)"),
+            today=today_str,
+            recency=str(flt.get("ca_recency") or "72nd Updated"),
             scope=str(flt.get("ca_scope") or "All CA"),
             ca_units=flt.get("ca_units") or flt.get("units"),
             n_questions=int(n_questions),
@@ -690,19 +699,41 @@ def select_questions(
     return sub.iloc[chosen].reset_index(drop=True)
 
 
+def fresh_ca_mask(frame: pd.DataFrame, today=None) -> pd.Series:
+    """Require a dated event, recent editorial check and an approved publisher."""
+    now = pd.Timestamp(today or date.today()).normalize()
+
+    def field(name, default=""):
+        return frame.get(name, pd.Series(default, index=frame.index)).fillna(default)
+
+    def day(name):
+        return pd.to_datetime(field(name), format="%Y-%m-%d", errors="coerce")
+
+    event, checked = day("ca_event_date"), day("verified_as_of")
+    trusted = field("ca_source_url").astype(str).str.match(
+        r"https://(?:www\.)?(?:pib\.gov\.in|isro\.gov\.in|asean\.org|mospi\.gov\.in)/[^/]+"
+    )
+    return (field("subject_id").eq("CURRENT_AFFAIRS")
+            & field("is_active_practice", True).eq(True)
+            & field("wp43_quarantined", False).eq(False)
+            & field("is_72nd_ca_counterpart", False).eq(True)
+            & trusted & event.between(now - pd.Timedelta(days=365), checked)
+            & checked.between(now - pd.Timedelta(days=90), now))
+
+
 def select_ca_pattern_questions(
     bank_df: pd.DataFrame,
     attempts_df: pd.DataFrame,
-    recency: str = "Recent Era (69th-71st)",
+    recency: str = "72nd Updated",
     scope: str = "All CA",
     ca_units: Optional[List[str]] = None,
     n_questions: int = 15,
     unseen_first: bool = True,
     seed: int = 42,
+    today: Optional[str] = None,
 ) -> pd.DataFrame:
     """
-    WP33.2: Selects CURRENT_AFFAIRS PYQs sorted newest-cycle-first (71st -> 70th -> 69th -> ...)
-    for pattern & 2026-27 update analysis.
+    Select reviewed events by default. Only explicit archives include past papers.
     """
     if bank_df.empty:
         return bank_df.copy()
@@ -717,14 +748,12 @@ def select_ca_pattern_questions(
     else:
         sub["_is_72_cp"] = 0
 
-    if recency == "72nd Updated":
-        sub = sub[sub["_is_72_cp"].eq(1)]
-    elif recency == "69th-71st":
+    if recency == "69th-71st":
         sub = sub[sub["_cyc_num"].between(69, 71) & sub["_is_72_cp"].eq(0)]
-    elif "recent" in str(recency).lower():
-        recent_sub = sub[((sub["_cyc_num"] >= 69) & (~sub["is_pre_66th"].astype(bool))) | (sub["_is_72_cp"] == 1)]
-        if not recent_sub.empty:
-            sub = recent_sub
+    elif recency in {"All Cycles", "All Cycles (47th-71st)"}:
+        sub = sub[sub["_is_72_cp"].eq(0)]
+    else:
+        sub = sub[fresh_ca_mask(sub, today)]
 
     sc_low = str(scope).lower()
     if "bihar" in sc_low:

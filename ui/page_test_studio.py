@@ -338,7 +338,8 @@ def render_test_studio(
                     st.write(f"**{label}** · {str(row.completed_at)[:10]} · {row.correct} of {row.total_questions} correct")
         with side:
             if not pending:
-                updated = bank_df[bank_df.is_72nd_ca_counterpart & bank_df.subject_id.eq("CURRENT_AFFAIRS")]
+                from core.practice.analytics import fresh_ca_mask
+                updated = bank_df[fresh_ca_mask(bank_df)]
                 if len(updated) and st.button(f"CA Pattern Lab · {min(15,len(updated))} updated questions"):
                     launch("CA_PATTERN_LAB",15,{"ca_recency":"72nd Updated"})
             misses = attempts_df[attempts_df.outcome.isin(["WRONG","BLANK_PENALTY"])]
@@ -431,12 +432,14 @@ def render_test_studio(
         _qb_fact_browser()
         return
     if kind == "Current affairs":
-        scope = st.radio("Question source",["72nd Updated","Bihar CA","69th-71st"],horizontal=True)
-        base_filters = {"ca_recency":"All Cycles" if scope=="Bihar CA" else scope,
-                        "ca_scope":"Bihar" if scope=="Bihar CA" else "All CA"}
-        # Only offer topics that actually exist in this source. (72nd Updated
-        # currently has just 3 questions in 2 units; offering all 10 topics
-        # let users build an empty combination and a dead Start button.)
+        scope = st.radio("Question source", ["72nd Updated", "Bihar CA", "69th-71st archive",
+                                              "Bihar PYQ archive", "All PYQ archives"], horizontal=True)
+        archive = "archive" in scope
+        base_filters = {"ca_recency": ("69th-71st" if scope.startswith("69th") else "All Cycles")
+                        if archive else "72nd Updated",
+                        "ca_scope": "Bihar" if scope.startswith("Bihar") else "All CA"}
+        st.caption("Historical questions use the answer at exam time." if archive else
+                   "Events from the past 365 days · Sources checked within 90 days")
         pool = select_questions(bank_df,attempts_df,mode="CA_PATTERN_LAB",filters=base_filters,
                                 n_questions=len(bank_df))
         pool_units = set(pool["unit_id"].astype(str)) if not pool.empty else set()

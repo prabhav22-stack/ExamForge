@@ -108,9 +108,12 @@ def test_current_affairs_sources_do_not_overlap():
     bank["q_num"] = [1, 2, 3]
     bank["is_72nd_ca_counterpart"] = [False, True, False]
     bank.loc[1, "exam_cycle"] = "72nd_CA_2027"
+    bank["ca_event_date"] = "2026-11-15"
+    bank["verified_as_of"] = "2026-12-01"
+    bank["ca_source_url"] = "https://asean.org/example"
     for source, expected in [("72nd Updated", [2]), ("69th-71st", [1, 3])]:
         rows = select_questions(bank, pd.DataFrame(), mode="CA_PATTERN_LAB",
-                                filters={"ca_recency": source})
+                                filters={"ca_recency": source}, today="2026-12-12")
         assert rows.q_num.tolist() == expected
 
 
@@ -409,16 +412,13 @@ def test_ca_topics_only_offer_units_present_in_source(tmp_path: Path, monkeypatc
     seg[0].set_value("Current affairs").run()
     assert len(at.exception) == 0, f"CA practice raised: {at.exception}"
 
+    from core.practice.analytics import fresh_ca_mask
+    bank = pd.read_parquet(REPO_ROOT / "data/processed/practice_bank_curated.parquet")
+    pool = bank[fresh_ca_mask(bank)]
     topics = [m for m in at.multiselect if m.label == "Topics"]
-    assert topics, "Topics multiselect not found"
-    offered = [str(o) for o in (topics[0].options or [])]  # AppTest exposes formatted labels
-    # 72nd Updated pool is tiny (Awards/Sports + Summits/International only);
-    # Sci Space Defence must NOT be offered for it (that combo yielded 0).
-    assert not any("Sci" in o and "Space" in o for o in offered)
-    assert any("Awards" in o for o in offered) and any("Summits" in o for o in offered)
-
+    assert sum(len(m.options) for m in topics) == pool.unit_id.nunique()
     start = [b for b in at.button if "Start current affairs" in (b.label or "")]
-    assert start and not start[0].disabled and "0 questions" not in start[0].label
+    assert start and start[0].disabled == pool.empty
 
 
 def test_qb_practice_segment_between_mock_and_current_affairs(tmp_path: Path, monkeypatch):

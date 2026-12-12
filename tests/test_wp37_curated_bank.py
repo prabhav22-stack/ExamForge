@@ -339,5 +339,5 @@ def test_curated_bank_invariants_and_ca_lab_priority():
     cp = df[df["is_72nd_ca_counterpart"].astype(bool)]
     if not cp.empty:
         assert cp["ca_source_url"].astype(str).str.startswith("http").all()
-        picked = select_ca_pattern_questions(df, pd.DataFrame(), n_questions=5)
+        picked = select_ca_pattern_questions(df, pd.DataFrame(), n_questions=5, today=cp.verified_as_of.max())
         assert bool(picked.iloc[0]["is_72nd_ca_counterpart"]) is True

@@ -702,6 +702,11 @@ def render_exam_runner(
                         or _lang_pref
                     )
                 qstate.setdefault("languages", {})[qid] = _lang_pick if cur.get("stem_hi") else "English"
+                if cur.get("subject_id") == "CURRENT_AFFAIRS":
+                    if cur.get("is_72nd_ca_counterpart"):
+                        st.caption(f"Current affairs · Event {cur.get('ca_event_date', '')}")
+                    else:
+                        st.caption(f"Historical question · Answer as of the {cur.get('exam_cycle')} exam")
                 if _lang_pick in {"English", "Both"} or not cur.get("stem_hi"):
                     if stem_has_markdown_table(cur["stem_en"]):
                         with st.container(key="stem_table"):

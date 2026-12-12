@@ -7113,3 +7113,8 @@ qb_practice_bank,QB_ET-2265,True,explanation_too_short
 qb_practice_bank,QB_ET-6018,True,explanation_too_short
 qb_practice_bank,QB_ET-6045,True,explanation_too_short
 qb_practice_bank,QB_ET-6721,True,explanation_too_short
+practice_bank_curated,67th_reexam_Q15,False,merged_booklet_items
+practice_bank_curated,67th_reexam_Q119,False,missing_statements
+practice_bank_curated,EDU_EDU_CURRENT_AFFAIRS_56-59th_Q004,False,unreadable_matching_table
+practice_bank_curated,CA72_66th_Q38,False,CA_ELIMINATED_OBSOLETE
+practice_bank_curated,CA72_66th_Q46,False,minister_identity_needs_source

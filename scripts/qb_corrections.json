@@ -86,7 +86,12 @@
       "option_a": "a-1, b-4, c-3, d-2",
       "option_b": "a-4, b-1, c-2, d-3",
       "option_c": "a-1, b-2, c-4, d-3",
-      "option_d": "a-4, b-3, c-2, d-1"
+      "option_d": "a-4, b-3, c-2, d-1",
+      "subject_id": "SCIENCE",
+      "unit_id": "units_instruments_inventions",
+      "subtopic_id": "units_instruments_inventions",
+      "source_subject": "Physics",
+      "booklet_refs": "[]"
     }
   },
   "QB_ET-2995": {
@@ -365,6 +370,84 @@
       "option_b": "a-2, b-3, c-4, d-1",
       "option_c": "a-1, b-3, c-4, d-2",
       "option_d": "a-2, b-4, c-1, d-3"
+    }
+  },
+  "QB_ET-2271": {
+    "original_stem": "Which base year is currently being used for calculating national income?",
+    "original_choices": [
+      "2004-05",
+      "2011-12",
+      "2013-14",
+      "2017-18"
+    ],
+    "changes": {
+      "stem_en": "Which base year did India use for the GDP series released in February 2026?",
+      "option_b": "2022-23",
+      "explanation_text": "The Ministry of Statistics and Programme Implementation released the 2022–23 base series on 27 February 2026, replacing the 2011–12 series."
+    }
+  },
+  "QB_ET-0964": {
+    "original_stem": "How many types of punishments are currently in existence under the Indian Penal Code, 1860?",
+    "original_choices": [
+      "3",
+      "4",
+      "5",
+      "6"
+    ],
+    "changes": {
+      "stem_en": "Immediately before July 2024, how many categories of punishment were listed in Section 53 of the Indian Penal Code, 1860?",
+      "explanation_text": "Section 53 listed death, life imprisonment, imprisonment, forfeiture of property and fine. Rigorous and simple imprisonment were two forms of the same category."
+    }
+  },
+  "QB_ET-2419": {
+    "original_stem": "‘PM-DAKSH Yojana’ has been in the news recently. It is related to which of the following?",
+    "original_choices": [
+      "Indigenous drone development",
+      "Development of tourist circuits",
+      "Skill development of marginalized sections",
+      "Bringing green revolution in North-East India"
+    ],
+    "changes": {
+      "stem_en": "What is the focus of PM-DAKSH Yojana?"
+    }
+  },
+  "QB_ET-4870": {
+    "original_stem": "At present, how many Acts are there in the Ninth Schedule?",
+    "original_choices": [
+      "250",
+      "263",
+      "280",
+      "284"
+    ],
+    "changes": {
+      "stem_en": "What was the last numbered entry in the Ninth Schedule after the Constitution (Seventy-eighth Amendment) Act, 1995?",
+      "explanation_text": "Section 2 of the amendment inserted entries 258 through 284. The final entry number is distinct from a count of laws still in force."
+    }
+  },
+  "QB_ET-5096": {
+    "original_stem": "According to the latest discoveries, the largest city of the Indus Valley Civilization is?",
+    "original_choices": [
+      "Harappa",
+      "Dholavira",
+      "Rakhigarhi",
+      "Mohenjodaro"
+    ],
+    "changes": {
+      "stem_en": "Which major Harappan settlement is located in the Hisar district of Haryana?",
+      "explanation_text": "Rakhigarhi is in Hisar district, Haryana. Dholavira lies in Kutch, Gujarat."
+    }
+  },
+  "QB_ET-6083": {
+    "original_stem": "Which is the longest National Highway of India at present?",
+    "original_choices": [
+      "NH – 7",
+      "NH – 20",
+      "NH – 36",
+      "NH – 44"
+    ],
+    "changes": {
+      "stem_en": "Which national highway connects Srinagar to Kanyakumari under India’s renumbered highway system?",
+      "explanation_text": "NH 44 runs from Srinagar to Kanyakumari. Older references to NH 7 refer to only part of this route."
     }
   }
 }

@@ -123,6 +123,10 @@ def solution(row, *, graph=None, store=None, attempted_ids=None, mastered_ids=No
     source = "Question bank key" if qid.startswith("QB_") else f"{cycle} · Answer key"
     if clean_text(row.get("booklet_keys")):
         source = "68th BPSC · 2023 · Series A · [Final key](https://bpsc.bihar.gov.in/Archive/2023/NB-2023-03-17-02.pdf)"
+    if row.get("is_72nd_ca_counterpart") and qid.startswith("CA72_"):
+        source = f"Editorial current affairs · Event {clean_text(row.get('ca_event_date'))}"
+    elif row.get("subject_id") == "CURRENT_AFFAIRS":
+        source += " · Historical answer at exam time"
     verified = clean_text(row.get("verified_as_of"))
     if verified:
         source += f" · Verified {verified}"
