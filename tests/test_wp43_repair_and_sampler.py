@@ -84,7 +84,35 @@ def test_gate_zero_hard_defects_in_playable_bank():
     bank = playable_questions(load_question_bank(Path(__file__).resolve().parent.parent))
     bad = [str(r["question_id"]) for _, r in bank.iterrows() if evaluate_question(r.to_dict()).hard_errors]
     assert bad == []
-    assert "69th_Q4" not in set(bank["question_id"].astype(str))
+    restored = bank.set_index("question_id").loc["69th_Q4"]
+    assert "Taeniasis" in restored.stem_en and "2." in restored.stem_en
+    assert restored.correct_option == "C" and restored.option_c == "Both 1 and 2"
+    assert "tapeworm" in restored.explanation_text
+
+    reference = pd.read_csv(Path(__file__).with_name("pyq_key_reference.csv"))
+    assert len(reference) == 804 and reference.question_id.is_unique
+    checked = bank.merge(reference, on="question_id", validate="one_to_one")
+    assert set(checked.series) == {"A", "B", "E", "I"}
+    assert checked.correct_option.eq(checked.final_key).all()
+    for qid, value in {"71st_Q123": "9 × 10⁸", "71st_Q126": "2,100 J",
+                       "71st_Q137": "Tetraethyllead", "71st_Q148": "Mesocarp"}.items():
+        row = bank.set_index("question_id").loc[qid]
+        assert row["option_" + row.correct_option.lower()] == value
+
+
+def test_display_preserves_scientific_notation():
+    from core.practice.question_bank import _clean_display_text
+    assert _clean_display_text("CO₂, 10⁻³, I²R and V²/R") == "CO₂, 10⁻³, I²R and V²/R"
+
+
+def test_reject_incomplete_and_contaminated_choices():
+    row = dict(stem_en="Which number completes the sequence 2, 4, 6?",
+               option_a="8", option_b="10", option_c="12", option_d="14",
+               option_e="Skip", correct_option="A")
+    assert evaluate_question(row).is_playable
+    for change in (dict(correct_option="E"), dict(option_b=""),
+                   dict(option_d="None of the above 44"), dict(stem_en="")):
+        assert not evaluate_question({**row, **change}).is_playable
 
 
 def _pool(n=200) -> pd.DataFrame:

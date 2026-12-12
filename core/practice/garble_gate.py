@@ -88,6 +88,18 @@ def evaluate_question(row: Mapping[str, Any]) -> GateResult:
     opts = _option_texts(row)
     substantive_e = _is_substantive_e(opts[4]) if len(opts) > 4 else False
     active_opts = opts[:4] + ([opts[4]] if substantive_e else [])
+    if not stem.strip():
+        res.hard_errors.append("missing_stem")
+    answer = str(row.get("correct_option") or "").strip().upper()
+    if answer not in list("ABCDE"[:len(active_opts)]):
+        res.hard_errors.append("invalid_key")
+    for label, value in zip("ABCDE", active_opts):
+        if value.strip().casefold() in {"", "nan", "null", "<na>"}:
+            res.hard_errors.append(f"missing_option_{label}")
+        if re.search(r"@apnapdfs|printed on the first page|\bcontd\b|GA-502|/CC/PT-|of the above\s+\d+$", value, re.I):
+            res.hard_errors.append(f"page_debris_{label}")
+    if re.search(r"\b(?:following|given) (?:figure|diagram)\b", stem, re.I) and not row.get("figure_url"):
+        res.hard_errors.append("check_missing_figure")
 
     # These glyphs represent lost characters or PDF math delimiters decoded
     # as Ethiopic letters in the English exam exports.
@@ -134,7 +146,8 @@ def evaluate_question(row: Mapping[str, Any]) -> GateResult:
     mentions_match = bool(re.search(r"\bmatch\s+list\b", stem, re.IGNORECASE)) or (
         "using the codes given below" in stem_low_norm
     )
-    if mentions_match and not _has_list_pair(stem):
+    numbered = all(re.search(rf"(?:^|\s){n}\.\s", stem) for n in (1, 2))
+    if mentions_match and not _has_list_pair(stem) and not numbered:
         res.hard_errors.append("orphaned_match_stem")
 
     # --- Orphaned statement stems ---

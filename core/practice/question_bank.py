@@ -56,7 +56,12 @@ def _clean_display_text(s: str) -> str:
     import unicodedata
 
     # Fold mathematical alphanumeric symbols (𝟓, 𝐀…) to ASCII equivalents.
-    out = unicodedata.normalize("NFKC", s or "")
+    # Compatibility folding must not turn 10⁸ into 108 or CO₂ into CO2.
+    out = re.sub(
+        r"[^¹²³\u2070-\u209f]+",
+        lambda match: unicodedata.normalize("NFKC", match[0]),
+        s or "",
+    )
     out = re.sub(r"(\d)\s*•\s*(\d)", r"\1.\2", out)
     out = re.sub(r"(?<=\w)±(?=\w)", "", out)
     out = re.sub(r"\s*@+\s*", " ", out)
