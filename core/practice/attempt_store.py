@@ -355,10 +355,17 @@ class AttemptStore:
             self._flush_thread.start()
         return None
 
+    def save_status(self) -> str:
+        with self._commit_lock:
+            if self._flush_thread and self._flush_thread.is_alive():
+                return "Save pending"
+            return "Save failed" if self._dirty else "Saved"
+
     def _flush_worker(self, message: str) -> None:
         while True:
             with self._commit_lock:
                 if not self._dirty:
+                    self._flush_thread = None
                     return
                 self._dirty = False
                 snapshot = copy.deepcopy(self._doc)
@@ -367,6 +374,7 @@ class AttemptStore:
                 new_sha = self.github_client.save_ledger(snapshot, sha=sha, message=message)  # type: ignore[union-attr]
             except Exception:
                 with self._commit_lock:
+                    self._flush_thread = None
                     self._dirty = True  # retry on the next deferred write
                 return
             with self._commit_lock:
@@ -448,6 +456,7 @@ class AttemptStore:
                 "subject_id": str(r.get("subject_id", "")),
                 "unit_id": str(r.get("unit_id", "")),
                 "subtopic_id": str(r.get("subtopic_id", "")),
+                "option_order": str(r.get("option_order") or "ABCD"),
                 "selected_option": str(r.get("selected_option", "")),
                 "correct_option": str(r["correct_option"]),
                 "outcome": out_str,
@@ -458,9 +467,12 @@ class AttemptStore:
                 "struck_options": [str(x) for x in (r.get("struck_options") or [])],
             })
 
-            if out_str in {"WRONG", "BLANK_PENALTY"} or qid in vault_map or r.get("recall"):
+            guessed = out_str == "CORRECT" and r.get("confidence_tag") == "GUESS"
+            if guessed or out_str in {"WRONG", "BLANK_PENALTY"} or qid in vault_map or r.get("recall"):
                 prev_v = vault_map.get(qid, {"review_stage": 0, "bookmarked": False, "personal_note": "", "error_tag": "NONE"})
                 new_stage, next_dt = update_spaced_review(prev_v, out_str, today=today_str, recall=r.get("recall", ""))
+                if guessed:
+                    new_stage, next_dt = 0, today_str
                 err_t = str(r.get("error_tag", "NONE"))
                 if err_t == "NONE":
                     err_t = str(prev_v.get("error_tag", "NONE"))

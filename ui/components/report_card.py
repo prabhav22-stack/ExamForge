@@ -193,6 +193,14 @@ ERROR_TAG_LABELS = {
 LABEL_TO_ERR = {v: k for k, v in ERROR_TAG_LABELS.items()}
 
 
+def response_label(item, pick):
+    if not pick:
+        return "Left blank"
+    outcome, _ = score_response(pick, item["correct_option"], False,
+                                option_e_is_substantive=is_substantive_option_e(item.get("option_e")))
+    return {"CORRECT": "Correct", "WRONG": "Incorrect", "SKIPPED_E": "Explicitly skipped"}[outcome]
+
+
 def filter_solution_indices(
     qs: List[Dict[str, Any]],
     qstate: Dict[str, Any],
@@ -212,11 +220,15 @@ def filter_solution_indices(
         outcome, _ = score_response(sel, q["correct_option"], enforce_blank, option_e_is_substantive=sub_e)
         if flt == "All":
             indices.append(i)
-        elif flt == "Wrong" and outcome in {"WRONG", "BLANK_PENALTY"}:
+        elif flt in {"Wrong", "Lost marks"} and outcome in {"WRONG", "BLANK_PENALTY"}:
             indices.append(i)
         elif flt == "Correct" and outcome == "CORRECT":
             indices.append(i)
-        elif flt == "Skipped" and outcome == "SKIPPED_E":
+        elif flt == "Incorrect" and outcome == "WRONG":
+            indices.append(i)
+        elif flt == "Left blank" and not sel:
+            indices.append(i)
+        elif flt in {"Skipped", "Explicitly skipped"} and sel and outcome == "SKIPPED_E":
             indices.append(i)
         elif flt == "Marked" and qid in marked_set:
             indices.append(i)
@@ -238,12 +250,14 @@ def build_subject_breakdown_df(qs: List[Dict[str, Any]], qstate: Dict[str, Any])
 
         row = buckets.setdefault(
             sid,
-            {"Subject": sid, "Total": 0, "Correct": 0, "Wrong": 0, "Skipped": 0, "Net": 0.0},
+            {"Subject": sid, "Total": 0, "Correct": 0, "Wrong": 0, "Left blank": 0, "Skipped": 0, "Net": 0.0},
         )
         row["Total"] += 1
         if outcome == "CORRECT":
             row["Correct"] += 1
-        elif outcome in {"WRONG", "BLANK_PENALTY"}:
+        elif not sel:
+            row["Left blank"] += 1
+        elif outcome == "WRONG":
             row["Wrong"] += 1
         else:
             row["Skipped"] += 1
@@ -301,7 +315,9 @@ def render_report_card(
     else:
         m2.metric("Answered", f"{att} / {n_tot}")
     m3.metric("Accuracy", f"{acc_pct:.1f}%", delta=f"{att} attempted")
-    m4.metric("Wrong / Skipped", f"{wrg} / {skp}", delta=f"{blk} blank" if blk else "0 blanks")
+    blanks = sum(not qstate["answers"].get(str(q["question_id"])) for q in qs)
+    explicit = len(filter_solution_indices(qs, qstate, "Explicitly skipped"))
+    m4.metric("Incorrect / Explicitly skipped", f"{wrg} / {explicit}", delta=f"{blanks} left blank", delta_color="off")
     m5.metric("Penalty marks", f"-{bleed:.2f}", delta=f"{avg_sec:.1f}s / Q")
 
     c_tbl, c_ai = st.columns([1.45, 1.0], gap="large")
@@ -310,7 +326,7 @@ def render_report_card(
             st.markdown("**Subject-Wise Breakdown**")
             bdf = build_subject_breakdown_df(qs, qstate)
             if not bdf.empty:
-                _disp = bdf[["Subject", "Total", "Correct", "Wrong", "Skipped", "Accuracy %", "Net"]].copy()
+                _disp = bdf[["Subject", "Total", "Correct", "Wrong", "Skipped", "Left blank", "Accuracy %", "Net"]].rename(columns={"Wrong": "Incorrect", "Skipped": "Explicitly skipped"})
                 _disp["Subject"] = _disp["Subject"].map(lambda s: subject_label(s, master))
                 st.dataframe(_disp, width="stretch", hide_index=True)
 
@@ -347,12 +363,19 @@ def render_report_card(
                 st.caption("Add `GEMINI_API_KEY` in Settings or Streamlit Secrets to unlock AI Micro-Debrief.")
 
     st.divider()
+    _explorer(qstate, store, master)
+
+
+@st.fragment
+def _explorer(qstate, store, master):
+    sid_sess = qstate["session_id"]
+    qs = qstate["questions"]
     st.markdown("#### Solution Explorer")
 
     flt_choice = (
         st.segmented_control(
             "Filter Questions",
-            ["All", "Wrong", "Correct", "Skipped", "Marked"],
+            ["All", "Lost marks", "Incorrect", "Left blank", "Explicitly skipped", "Correct", "Marked"],
             default="All",
             key=f"rc_flt_{sid_sess}",
         )
@@ -363,29 +386,41 @@ def render_report_card(
         st.info(f"No questions match the `{flt_choice}` filter.")
         return
 
-    pos_key = f"rc_pos_{sid_sess}"
+    pos_key = f"rc_pos_{sid_sess}_{flt_choice}"
     cur_pos = int(st.session_state.get(pos_key, 0))
     if cur_pos >= len(matched_idx) or cur_pos < 0:
         cur_pos = 0
         st.session_state[pos_key] = 0
 
-    nav_l, nav_mid, nav_r = st.columns([1.0, 2.2, 1.0], vertical_alignment="center")
-    if nav_l.button("← Prev Solution", disabled=(cur_pos == 0), key=f"rc_prev_{sid_sess}", width="stretch"):
-        st.session_state[pos_key] = max(0, cur_pos - 1)
-        st.rerun()
-    picked_pos = nav_mid.selectbox(
-        "Jump to question",
-        options=list(range(len(matched_idx))),
-        index=cur_pos,
-        format_func=lambda p: f"Q{matched_idx[p] + 1}/{len(qs)} — {qs[matched_idx[p]]['question_id']} ({qs[matched_idx[p]]['subject_id']})",
-        label_visibility="collapsed",
-        key=f"rc_jump_{sid_sess}_{flt_choice}_{cur_pos}",
-    )
-    if picked_pos != cur_pos:
-        st.session_state[pos_key] = int(picked_pos)
-        st.rerun()
-    if nav_r.button("Next Solution →", disabled=(cur_pos >= len(matched_idx) - 1), key=f"rc_next_{sid_sess}", width="stretch"):
-        st.session_state[pos_key] = min(len(matched_idx) - 1, cur_pos + 1)
+    st.caption(f"{cur_pos + 1} of {len(matched_idx)} · {flt_choice}")
+    nav_l, nav_mid, nav_r = st.columns([1, 2.2, 1])
+    def move(position):
+        st.session_state[pos_key] = position
+
+    nav_l.button("← Previous", disabled=cur_pos == 0, key=f"rc_prev_{sid_sess}",
+                 on_click=move, args=(cur_pos - 1,), width="stretch")
+    jump = f"rc_jump_{sid_sess}_{flt_choice}_{cur_pos}"
+    def jump_to():
+        move(st.session_state[jump])
+
+    def preview(position):
+        index = matched_idx[position]
+        item = qs[index]
+        pick = qstate["answers"].get(str(item["question_id"]), "")
+        result = response_label(item, pick)
+        return f"Q{index + 1} · {result} · {str(item['stem_en'])[:52]}"
+
+    nav_mid.selectbox("Questions", range(len(matched_idx)), index=cur_pos,
+                      format_func=preview, label_visibility="collapsed", key=jump, on_change=jump_to)
+    if cur_pos + 1 < len(matched_idx):
+        label = {"Left blank": "Next blank question", "All": "Next solution"}.get(flt_choice, "Next match")
+        nav_r.button(label + " →", key=f"rc_next_{sid_sess}", on_click=move,
+                     args=(cur_pos + 1,), width="stretch")
+    elif nav_r.button("Retry these questions", disabled=bool(store.load_draft_session())):
+        from ui.components.exam_runner import new_quiz_state
+        retry = new_quiz_state("MISTAKE_REDRILL", "FILTERED", pd.DataFrame([qs[i] for i in matched_idx]))
+        st.session_state["wp31_quiz"] = retry
+        st.session_state["active_session"] = retry["session_id"]
         st.rerun()
 
     qi = matched_idx[cur_pos]
@@ -399,18 +434,9 @@ def render_report_card(
     time_s = float(qstate.get("q_times", {}).get(qid, 0.0))
 
     with st.container(border=True):
-        verdict_badge = "ef-badge-success" if outcome == "CORRECT" else ("ef-badge-warn" if outcome == "SKIPPED_E" else "ef-badge-danger")
-        meta_badges = "".join(build_wp40_metadata_badges(cur))
-        st.html(
-            "<div class='ef-badge-row'>"
-            f"<span class='ef-badge ef-badge-accent'>Q {qi + 1}/{len(qs)}</span>"
-            f"<span class='ef-badge {verdict_badge}'>{html.escape(outcome)} ({delta_v:+.2f})</span>"
-            f"<span class='ef-badge'>{html.escape(str(cur.get('exam_cycle', '')))} BPSC</span>"
-            f"<span class='ef-badge'>{html.escape(str(cur.get('subject_id', '')))}</span>"
-            f"<span class='ef-badge ef-mono'>{time_s:.1f}s</span>"
-            f"{meta_badges}"
-            "</div>"
-        )
+        result = response_label(cur, sel)
+        st.subheader(f"Question {qi + 1} of {len(qs)}")
+        st.caption(f"{cur.get('exam_cycle', '')} · Paper Q{cur.get('q_num', qi+1)} · {subject_label(cur['subject_id'], master)}")
         from ui.components.exam_runner import stem_has_markdown_table
 
         if stem_has_markdown_table(cur["stem_en"]):
@@ -420,31 +446,47 @@ def render_report_card(
 
         cor_opt = str(cur["correct_option"]).strip().upper()
         opt_keys = ["A", "B", "C", "D", "E"] if sub_e else ["A", "B", "C", "D"]
-        for ok in opt_keys:
-            txt = str(cur.get(f"option_{ok.lower()}", ""))
-            tag_str = ""
-            if ok == cor_opt and ok == sel:
-                tag_str = " [Your Pick · Correct]"
-                cls_tag = "opt_cor"
-            elif ok == cor_opt:
-                tag_str = " [Official Answer]"
-                cls_tag = "opt_cor"
-            elif ok == sel:
-                tag_str = " [Your Pick · Wrong]"
-                cls_tag = "opt_wrg"
-            else:
-                cls_tag = "opt_idle"
+        def choice(letter):
+            return f"{letter} · {cur.get('option_' + letter.lower(), '')}"
 
-            with st.container(key=f"opt_row_{cls_tag}_rc_{sid_sess}_{qid}_{ok}"):
-                st.button(f"**{ok}.** {txt}{tag_str}", disabled=True, key=f"rc_opt_{sid_sess}_{qid}_{ok}", width="stretch")
-
-        st.caption(f"Your answer · {sel or 'Blank'}     Correct answer · {cor_opt}")
-        solution(cur, allow_practise=True,
-                 attempted_ids={str(q.get("question_id")) for q in qs})
+        st.markdown(f"**{result}** · {delta_v:+.2f} marks")
+        left, right = st.columns(2)
+        left.caption("Your response")
+        left.write(choice(sel) if sel in opt_keys else result)
+        right.caption("Keyed answer")
+        right.write(choice(cor_opt))
+        solution(cur, allow_practise=True, attempted_ids=set(qstate["answers"]))
+        with st.expander(f"View all {len(opt_keys)} options"):
+            for letter in opt_keys:
+                st.write(choice(letter))
+            st.caption(f"Time spent · {time_s:.1f} seconds")
+        if st.button("Save for revision", key=f"save_review_{sid_sess}_{qid}"):
+            store.upsert_vault_item(qid, bookmarked=True)
+            st.success("Added to Revision")
+        with st.popover("Report a problem"):
+            import json
+            with st.form(f"problem_{sid_sess}_{qid}"):
+                problem = st.selectbox("Problem", ["Garbled text", "Wrong key", "Conflicting explanation", "Missing figure or table"])
+                field = st.selectbox("Affected field", ["Question", *opt_keys, "Answer key", "Explanation"])
+                if st.form_submit_button("Save report"):
+                    report = dict(question_id=qid, paper=cur.get("exam_cycle"), number=cur.get("q_num"),
+                                  booklet="A" if cur.get("booklet_keys") else cur.get("booklet_set"),
+                                  language=qstate.get("languages", {}).get(qid, "English"),
+                                  order=qstate.get("option_orders", {}).get(qid, "ABCD") + ("E" if sub_e else ""), options=[choice(k) for k in opt_keys],
+                                  field=field, problem=problem, key=cor_opt)
+                    store.set_setting(f"issue_{sid_sess}_{qid}_{field}", json.dumps(report, default=str))
+                    st.success("Report recorded in your ledger")
+        if not sel:
+            reason_key = f"reason_{sid_sess}_{qid}"
+            reasons = ["Ran out of time", "Couldn’t find the pattern", "Left for later"]
+            old = store.get_setting(reason_key, "")
+            reason = st.pills("Why left blank? (optional)", reasons, default=old or None, key=reason_key)
+            if (reason or "") != old:
+                store.set_setting(reason_key, reason or "")
 
         # Error Tag Pills & Personal Note
         n_col = st
-        if outcome != "CORRECT":
+        if outcome == "WRONG":
             e_col, n_col = st.columns([1.2, 2.0])
             cur_err = qstate.get("error_tags", {}).get(qid, "NONE")
             err_pick = e_col.pills(

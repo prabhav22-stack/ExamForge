@@ -118,36 +118,55 @@ def _connected_concepts_section(row, graph, attempted_ids, allow_practise: bool)
 def solution(row, *, graph=None, store=None, attempted_ids=None, mastered_ids=None, allow_practise: bool = False):
     structured = structured_explanation(row)
     text = clean_text(row.get("explanation_text"))
-    if structured:
-        with st.container(border=True):
-            st.markdown("#### Why this answer is correct")
-            st.write(clean_text(structured.get("core_answer")))
-        facts = [clean_text(f) for f in (structured.get("key_facts") or []) if clean_text(f)]
-        if facts:
-            st.markdown("**Key Exam Facts**")
-            st.markdown("\n".join(f"- {fact}" for fact in facts))
-        elim = [clean_text(e) for e in (structured.get("option_elimination") or []) if clean_text(e)]
-        if elim:
-            with st.expander("Compare the other options"):
-                st.markdown("\n".join(f"- {entry}" for entry in elim))
-        hook = clean_text(structured.get("memory_hook"))
-        if hook:
-            st.caption(f"🧠 Memory hook — {hook}")
-    elif text:
-        summary, long = preview_explanation(text)
-        st.markdown("**Explanation**")
-        st.write(summary)
+    qid = str(row.get("question_id", ""))
+    cycle = clean_text(row.get("exam_cycle"))
+    source = "Question bank key" if qid.startswith("QB_") else f"{cycle} · Answer key"
+    if clean_text(row.get("booklet_keys")):
+        source = "68th BPSC · 2023 · Series A · [Final key](https://bpsc.bihar.gov.in/Archive/2023/NB-2023-03-17-02.pdf)"
+    verified = clean_text(row.get("verified_as_of"))
+    if verified:
+        source += f" · Verified {verified}"
+    if structured or text:
+        title = "Why this answer"
+        if row.get("subject_id") == "MENTAL_ABILITY":
+            title = "Worked solution"
+        elif "statement" in str(row.get("stem_en", "")).lower():
+            title = "Statement analysis"
+        elif row.get("subject_id") == "POLITY":
+            title = "Governing rule"
+        st.markdown(f"#### {title}")
+        core = clean_text(structured["core_answer"]) if structured else text
+        summary, long = preview_explanation(core)
+        st.markdown(summary)
         if long:
-            with st.expander("Read full explanation"):
-                st.write(text)
-    elif not row.get("distractor_explanation") and not row.get("key_takeaway"):
-        st.caption("The source provides an answer key only.")
+            with st.expander("Full explanation"):
+                st.markdown(core)
+        st.caption(source + " · Editorial explanation")
+        details = structured or {}
+        facts = [clean_text(f) for f in details.get("key_facts") or [] if clean_text(f)]
+        hook = clean_text(details.get("memory_hook"))
+        if facts or hook:
+            with st.expander("Key exam facts and memory hook"):
+                for fact in dict.fromkeys(facts):
+                    st.markdown(f"- {fact}")
+                if hook:
+                    st.write(hook)
+        if details.get("option_elimination") and not clean_text(row.get("option_order")):
+            with st.expander("Compare the other options"):
+                for entry in details["option_elimination"]:
+                    st.markdown(f"- {clean_text(entry)}")
+    else:
+        st.caption(source + " · Explanation pending")
     for key, label in [("distractor_explanation", "Why the other options are incorrect"),
                        ("key_takeaway", "Key takeaway")]:
         detail = clean_text(row.get(key))
         if detail:
             with st.expander(label):
                 st.write(detail)
+    if clean_text(row.get("booklet_keys")):
+        with st.expander("Original booklet keys"):
+            st.write(row["booklet_keys"])
+            st.caption("Letters refer to the original booklets. Shuffled practice uses the displayed order.")
     # WP44: connected concepts (instant zero-LLM PPR; graph is cached).
     qid = str(row.get("question_id") or "")
     if qid and not qid.startswith("QB_"):

@@ -193,6 +193,8 @@ def render_test_studio(
             rows = pd.DataFrame([maybe_shuffle_options(r, _rng) for r in rows.to_dict("records")])
         scope = ",".join(filters.get("subjects", [])) or "ALL"
         quiz = new_quiz_state(mode, scope, rows, feedback=feedback, blank_pen=penalty)
+        if practice:
+            quiz["language"] = prefs["language"]
         if session_seed is not None:
             quiz["session_seed"] = session_seed
         st.session_state["wp31_quiz"] = quiz
@@ -230,6 +232,11 @@ def render_test_studio(
         with host.container(border=True, key="resume"):
             st.html('<div class="ef-kicker">Continue studying</div>')
             st.subheader(str(draft.get("mode", "Practice")).replace("_", " ").title().replace("Ca ", "CA "))
+            saved_at = draft.get("draft_saved_ts")
+            status = store.save_status() if hasattr(store, "save_status") else "Saved"
+            if saved_at and status == "Saved":
+                status = time.strftime("Saved %d %b %H:%M UTC", time.gmtime(saved_at))
+            st.caption(f"Question {draft.get('q_idx', 0)+1} of {len(ids)} · {status}")
             answered = len(draft.get("answers", {}))
             st.progress(min(1., answered / max(1,len(ids))), text=f"{answered} of {len(ids)} responses")
             if not valid:
@@ -344,6 +351,12 @@ def render_test_studio(
         st.session_state["practice_kind"] = "Mock"
     kind = st.segmented_control("Session", ["Learn", "Timed", "Mock", "QB Practice", "Current affairs"],
                                 key="practice_kind", default=None if "practice_kind" in st.session_state else "Learn") or "Learn"
+    prefs = st.session_state.setdefault("practice_preferences", {}).setdefault(kind, {})
+    languages = ["English", "Hindi", "Both"]
+    preferred = prefs.get("language", store.get_setting("stem_language", "Both"))
+    prefs["language"] = st.selectbox("Question language", languages,
+                                     index=languages.index(preferred) if preferred in languages else 2,
+                                     key=f"language_{kind}")
     if kind == "Mock":
         papers = bank_df[~bank_df.is_pre_66th.astype(bool) & ~bank_df.is_72nd_ca_counterpart.astype(bool)]
         cycles = sorted(papers.exam_cycle.unique(), reverse=True)
@@ -371,18 +384,20 @@ def render_test_studio(
             st.subheader("Build a question set")
             qb_subjects = sorted(qb_bank["subject_id"].dropna().astype(str).unique())
             default_qb = [s for s in pair if s in qb_subjects] or qb_subjects[:2]
-            sel_subj = st.multiselect("Subjects", qb_subjects, default=default_qb,
+            sel_subj = st.multiselect("Subjects", qb_subjects, default=prefs.get("subjects", default_qb),
                                       format_func=lambda v: subject_label(v, master))
             pool = qb_bank[qb_bank["subject_id"].isin(sel_subj)] if sel_subj else qb_bank
             unit_options = sorted(pool["unit_id"].dropna().astype(str).unique())
             sel_units = st.multiselect("Units", unit_options, format_func=lambda v: unit_label(v, briefs))
             if sel_units:
                 pool = pool[pool["unit_id"].isin(sel_units)]
-            diff = st.selectbox("Difficulty", ["All", "easy", "medium", "hard"],
+            difficulties = ["All", "easy", "medium", "hard"]
+            diff = st.selectbox("Difficulty", difficulties, index=difficulties.index(prefs.get("difficulty", "All")),
                                 format_func=lambda v: "All difficulties" if v == "All" else v.title())
             if diff != "All" and "difficulty" in pool.columns:
                 pool = pool[pool["difficulty"].astype(str).str.lower() == diff]
-            n_q = st.select_slider("Questions", [5, 10, 20, 30, 50, 100], value=20)
+            n_q = st.select_slider("Questions", [5, 10, 20, 30, 50, 100], value=prefs.get("count", 20))
+            prefs.update(subjects=sel_subj, difficulty=diff, count=n_q)
         take = min(int(n_q), len(pool))
         if take:
             st.caption(f"{take} questions this session · {len(pool):,} available with these filters")
@@ -404,6 +419,7 @@ def render_test_studio(
                 store.record_question_draws(sampled["question_id"].astype(str).tolist())
             quiz = new_quiz_state("QB_PRACTICE", ",".join(sel_subj) or "ALL", sampled,
                                   feedback=True, blank_pen=default_blank)
+            quiz["language"] = prefs["language"]
             quiz["session_seed"] = sess_seed
             st.session_state["wp31_quiz"] = quiz
             st.session_state["active_session"] = quiz["session_id"]
@@ -439,19 +455,21 @@ def render_test_studio(
             launch("CA_PATTERN_LAB",n,filters)
         return
     if kind == "Timed":
-        n = st.select_slider("Questions",[10,20,30,50,75],value=30)
+        n = st.select_slider("Questions",[10,20,30,50,75],value=prefs.get("count", 30))
+        prefs["count"] = n
         st.write(f"Mixed subjects · {max(600,n*48)//60} minutes · −⅓ for wrong or blank · Review at the end")
         if st.button("Start timed set",type="primary"):
             launch("DAILY_MIXED_CAPSULE",n,feedback=False,penalty=True)
         return
-    selected = st.multiselect("Subjects",subjects,default=pair,format_func=lambda v:subject_label(v,master))
+    selected = st.multiselect("Subjects",subjects,default=prefs.get("subjects", pair),format_func=lambda v:subject_label(v,master))
     if len(selected)==2 and selected!=pair and st.button("Use these subjects for Today"):
         store.set_setting("today_subjects",",".join(selected))
         st.rerun()
     pool = bank_df[bank_df.subject_id.isin(selected)] if selected else bank_df
     units = st.multiselect("Units",sorted(pool.unit_id.dropna().unique()),format_func=lambda v:unit_label(v,briefs))
     cycle = st.selectbox("Exam cycle",["ALL"]+sorted(pool.exam_cycle.unique()),format_func=lambda v:"All cycles" if v=="ALL" else cycle_label(v))
-    n = st.select_slider("Questions",[5,10,20,30,50,150],value=20)
+    n = st.select_slider("Questions",[5,10,20,30,50,150],value=prefs.get("count", 20))
+    prefs.update(subjects=selected, count=n)
     with st.expander("Custom test options"):
         watch = st.checkbox("Only common confusing options")
         unseen = st.toggle("Unseen first",value=default_unseen)

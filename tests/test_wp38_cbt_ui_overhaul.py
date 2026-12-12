@@ -212,7 +212,7 @@ def test_draft_autosave_slim_and_throttled(tmp_path: Path):
     assert "_DRAFT_SYNC_INTERVAL_SEC = 15.0" in runner_src
     assert runner_src.count("_force_draft_save()") >= 5
     # Submit is always reachable (header + palette rail), not only on Q-last.
-    assert runner_src.count('"Submit Test"') >= 2
+    assert runner_src.count('"Review & submit"') >= 2
     assert 'key=f"submit_pal_{sid_sess}"' in runner_src
     assert '"Review & Submit" if idx >= n_tot - 1' in runner_src
 
@@ -607,3 +607,37 @@ def test_wp38_headless_5page_imports_and_smoke(tmp_path: Path, monkeypatch):
     assert len(at.exception) == 0, f"WP38 Evening Capsule runner raised: {at.exception}"
     assert "wp31_quiz" in at.session_state
     assert "active_session" in at.session_state
+
+def test_review_separates_blank_skip_and_marked():
+    state = new_quiz_state("DAILY_SUBJECT_DRILL", "ALL", _sample_questions_df())
+    questions = state["questions"]
+    state["answers"] = {"66th_Q2": "B", "70th_Q3": "E"}
+    state["marked"] = ["71st_Q1", "70th_Q3"]
+    assert filter_solution_indices(questions, state, "Left blank") == [0]
+    assert filter_solution_indices(questions, state, "Explicitly skipped") == [2]
+    assert filter_solution_indices(questions, state, "Lost marks") == [1]
+    state["enforce_blank"] = True
+    assert filter_solution_indices(questions, state, "Lost marks") == [0, 1]
+    assert filter_solution_indices(questions, state, "Marked") == [0, 2]
+
+
+def test_series_a_150_survives_reordering_and_draft(tmp_path):
+    from core.practice.random_sampler import apply_option_order
+
+    bank = pd.read_parquet(REPO_ROOT / "data/processed/practice_bank_curated.parquet")
+    row = bank.set_index("question_id", drop=False).loc["68th_Q150"].to_dict()
+    assert row["option_d"] == "More than one of the above"
+    assert row["option_e"] == "None of the above"
+    assert row["option_c"] == "428" and row["correct_option"] == "C"
+    assert "B Q33 · A" in row["booklet_keys"]
+    reordered = apply_option_order(row, "CABD")
+    state = new_quiz_state("DAILY_SUBJECT_DRILL", "ALL", pd.DataFrame([reordered]))
+    state["answers"]["68th_Q150"] = "A"
+    state["marked"].append("68th_Q150")
+    store = AttemptStore(json_path=tmp_path / "store.json", github_token="")
+    store.save_draft_session(state)
+    draft = store.load_draft_session()
+    restored = apply_option_order(row, draft["option_orders"]["68th_Q150"])
+    assert restored["option_a"] == "428"
+    assert filter_solution_indices([restored], draft, "Correct") == [0]
+    assert filter_solution_indices([restored], draft, "Marked") == [0]

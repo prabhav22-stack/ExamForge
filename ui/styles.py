@@ -554,6 +554,36 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .ef-reviewed b {font-size:.85rem; opacity:.8;}
 .ef-reviewed.correct {border-color:#10b981; background:color-mix(in srgb,#10b981 12%,var(--st-background-color));}
 .ef-reviewed.incorrect {border-color:#f87171;}
+.ef-stem, .ef-stem-hi, .st-key-question_card [data-testid="stMarkdownContainer"] {
+    max-inline-size:76ch; overflow-wrap:anywhere; line-height:1.65;
+}
+.st-key-question_card [class*="st-key-opt_row_"] button p {
+    display:flex; gap:.7rem; align-items:baseline; white-space:pre-wrap;
+}
+.st-key-question_card [class*="st-key-skip_control_"] button {
+    border-style:dashed !important; background:transparent !important;
+}
+.st-key-question_card [class*="st-key-skip_control_selected"] button {
+    border-color:#d97706 !important; background:rgba(245,158,11,.15) !important;
+}
+.stApp button:active:not(:disabled) { filter:brightness(1.2); transform:scale(.985); }
+.st-key-pal_grid button { position:relative; font-variant-numeric:tabular-nums; }
+.st-key-pal_grid :is([class*="st-key-pal_ans_"],[class*="st-key-pal_ansmrk_"]) button {
+    background:color-mix(in srgb,#0ea5e9 15%,var(--st-secondary-background-color)) !important;
+    color:var(--st-text-color) !important; border-color:#0284c7 !important;
+}
+.st-key-pal_grid :is([class*="st-key-pal_ans_"],[class*="st-key-pal_ansmrk_"]) button::before {
+    content:"✓"; position:absolute; left:2px; bottom:0; font-size:.72rem;
+}
+.st-key-pal_grid :is([class*="st-key-pal_mrk_"],[class*="st-key-pal_ansmrk_"],[class*="_flag_"]) button::after {
+    content:"⚑"; position:absolute; right:2px; top:0; font-size:.78rem; color:var(--st-text-color);
+}
+.st-key-pal_grid [class*="_cur_"] button { outline:2px solid var(--st-primary-color); outline-offset:1px; }
+.st-key-pal_grid button:focus-visible { box-shadow:inset 0 0 0 2px var(--st-text-color) !important; }
+@media(max-width:767px) {
+    .st-key-exam_workspace [data-testid="stColumn"]:has(.st-key-question_drawer) { order:-1; }
+    .ef-reviewed span { flex-basis:70%; }
+}
 .ef-reviewed small {font-weight:650;}
 </style>
 """

@@ -181,7 +181,9 @@ def format_question_stem_html(stem: str) -> str:
     has_list = bool(re.search(r"\bList\s*[-–—]?\s*(?:I|1)\b", raw, re.IGNORECASE) and re.search(r"\bList\s*[-–—]?\s*(?:II|2)\b", raw, re.IGNORECASE))
     num_markers = re.findall(r"(?:^|\s)(?:\(\d+\)|\d+\.|[ivx]+\.)\s+", raw, re.IGNORECASE)
 
-    if has_list:
+    if re.search(r"(?i)assertion.*reason", raw, re.S):
+        lines = re.split(r"(?i)\s+(?=(?:assertion|reason)\s*[:(])", raw)
+    elif has_list:
         formatted = re.sub(r"\s+(List\s*[-–—]?\s*(?:I|II|1|2)\b)", r"\n\1", raw, flags=re.IGNORECASE)
         formatted = re.sub(r"\s+([A-Da-d]\.\s+)", r"\n\1", formatted)
         formatted = re.sub(r"\s+(\(\d+\)\s+|\d+\.\s+)", r"\n\1", formatted)
@@ -288,7 +290,7 @@ def inject_keyboard_shortcuts() -> None:
                         target.click();
                     }
                 } else if (k === 'm') {
-                    const mrk = btns.find(b => b.innerText && (['Mark','Marked'].includes(b.innerText.trim())));
+                    const mrk = btns.find(b => b.innerText && (['Mark for this test','Marked'].includes(b.innerText.trim())));
                     if (mrk && !mrk.disabled) {
                         e.preventDefault();
                         mrk.click();
@@ -369,6 +371,8 @@ def render_exam_runner(
 
         # Resuming a restored draft: freeze the clock while the app was closed.
         _away_since = qstate.pop("draft_saved_ts", None)
+        if _away_since:
+            qstate.pop("focus_question", None)
         if _away_since and not qstate.get("paused"):
             _away = max(0.0, time.time() - float(_away_since))
             if _away > 1.0:
@@ -404,12 +408,14 @@ def render_exam_runner(
             _last_save = float(st.session_state.get("_draft_last_save_ts", 0.0) or 0.0)
             if _force or (_now - _last_save) >= _DRAFT_SYNC_INTERVAL_SEC:
                 try:
-                    _draft_copy = {k: v for k, v in qstate.items() if k not in {"summary"}}
+                    _draft_copy = {k: v for k, v in qstate.items() if k not in {"summary", "focus_question"}}
                     _draft_copy["draft_saved_ts"] = _now
                     store.save_draft_session(_draft_copy)
+                    st.session_state["_draft_failed"] = False
                     st.session_state["_draft_sig"] = _sig
                     st.session_state["_draft_last_save_ts"] = _now
                 except Exception:
+                    st.session_state["_draft_failed"] = True
                     st.warning("Autosave unavailable. Keep this session open until you submit.")
 
         def _flush_time() -> None:
@@ -426,10 +432,9 @@ def render_exam_runner(
 
         def _select_option(option: str) -> None:
             answers = qstate["answers"]
-            if answers.get(qid) == option:
-                answers.pop(qid)
-            else:
+            if qstate["q_idx"] == idx and qid not in qstate.get("checked", []):
                 answers[qid] = option
+                _force_draft_save()
 
         def _toggle_strike(option: str) -> None:
             eliminated = set(qstate["eliminated"].get(qid, []))
@@ -440,6 +445,7 @@ def render_exam_runner(
             _flush_time()
             _force_draft_save()
             qstate["q_idx"] = index
+            qstate["focus_question"] = True
 
         def _commit_submission() -> None:
             _flush_time()
@@ -462,6 +468,7 @@ def render_exam_runner(
                     "unit_id": qitem["unit_id"],
                     "subtopic_id": qitem["subtopic_id"],
                     "selected_option": isel,
+                    "option_order": qstate.get("option_orders", {}).get(iqid, "ABCD"),
                     "recall": qstate.get("recall", {}).get(iqid, ""),
                     "correct_option": qitem["correct_option"],
                     "outcome": iout,
@@ -507,7 +514,7 @@ def render_exam_runner(
                 qstate["q_enter_ts"] = time.time()
 
             st.button("Resume Test", type="primary", width="stretch", key=f"dlg_resume_{sid_sess}", on_click=_resume)
-            st.caption("Answers are autosaved as a draft — leaving this page will not lose them.")
+            st.caption(store.save_status() if hasattr(store, 'save_status') else 'Paused')
             if st.button("Discard unfinished test", key=f"dlg_discard_{sid_sess}", width="stretch"):
                 try:
                     store.clear_draft_session()
@@ -527,7 +534,7 @@ def render_exam_runner(
             c2.metric("Skipped (0 marks)", sc["skipped_0"])
             c3, c4 = st.columns(2)
             c3.metric("Marked for Review", sc["marked_for_review"])
-            c4.metric("Unanswered Blank", sc["unanswered_blank"])
+            c4.metric("Left blank", sc["unanswered_blank"])
 
             if qstate.get("enforce_blank") and sc["unanswered_blank"] > 0:
                 st.warning(
@@ -551,6 +558,14 @@ def render_exam_runner(
                     if first_blank is not None:
                         st.button(f"Review blank · Q{first_blank + 1}", on_click=revisit, args=(first_blank,))
 
+            states_review = [state.replace("_", " ").title() for state in _palette_states(qs, qstate)]
+            selected = st.selectbox("Revisit a question", range(n_tot),
+                                    index=qstate.get("review_position", idx),
+                                    format_func=lambda i: f"Q{i+1} · {states_review[i]}",
+                                    key=f"review_list_{sid_sess}")
+            qstate["review_position"] = selected
+            st.button("Open selected question", on_click=revisit, args=(selected,))
+            st.caption("Correct +1 · Incorrect −⅓ · Explicit skip 0 · Marking has no score effect")
             b_conf, b_canc = st.columns(2)
             if b_conf.button("Confirm & Submit", type="primary", width="stretch", key=f"dlg_sub_{sid_sess}"):
                 _commit_submission()
@@ -620,7 +635,7 @@ def render_exam_runner(
             _force_draft_save()
             qstate["reviewing"] = True
 
-        tb_f.button("Submit Test", key=f"finish_top_{sid_sess}", width="stretch", disabled=qstate.get("paused",False), on_click=_open_review)
+        tb_f.button("Review & submit", key=f"finish_top_{sid_sess}", width="stretch", disabled=qstate.get("paused",False), on_click=_open_review)
         if qstate.get("paused"):
             _pause_screen()
             return
@@ -641,6 +656,17 @@ def render_exam_runner(
 
             with st.container(border=True, key="question_card"):
                 s_top_l, s_top_r = st.columns([3, 1.3], vertical_alignment="center", wrap=False)
+                status = store.save_status() if hasattr(store, "save_status") else "Saved"
+                if st.session_state.get("_draft_sig") != _sig and status != "Save failed":
+                    status = "Save pending"
+                if st.session_state.get("_draft_failed"):
+                    status = "Save failed"
+                if status == "Save failed":
+                    if st.button("Retry save"):
+                        st.session_state.pop("_draft_sig", None)
+                        _force_draft_save()
+                        st.rerun()
+                s_top_l.caption(f"Question {idx+1} of {n_tot} · {status}")
                 s_top_l.caption(
                     f"{'Practice' if qstate['feedback_mode'] else 'Timed test'} · "
                     f"{'5 options — E is a real choice' if sub_e else '4 options · E = skip (0 marks)'}"
@@ -655,7 +681,7 @@ def render_exam_runner(
                         store.upsert_vault_item(qid, bookmarked=True)
 
                 s_top_r.button(
-                    "Bookmarked" if is_bookmarked else "Bookmark",
+                    "Saved for revision" if is_bookmarked else "Save for revision",
                     icon=":material/bookmark_added:" if is_bookmarked else ":material/bookmark:",
                     key=f"fbmk_{sid_sess}_{qid}",
                     width="stretch", on_click=_toggle_bookmark)
@@ -663,18 +689,19 @@ def render_exam_runner(
                 _lang_pref = store.get_setting("stem_language", "Both") if hasattr(store, "get_setting") else "Both"
                 if _lang_pref not in {"English", "Hindi", "Both"}:
                     _lang_pref = "Both"
-                _lang_pick = _lang_pref
+                _lang_pick = qstate.get("language", _lang_pref)
                 if cur.get("stem_hi"):
                     _lang_pick = (
                         st.segmented_control(
                             "Question language",
                             ["English", "Hindi", "Both"],
-                            default=_lang_pref,
+                            default=qstate.get("languages", {}).get(qid, _lang_pick),
                             key=f"lang_{sid_sess}_{qid}",
                             help="Options stay in English (the paper's language).",
                         )
                         or _lang_pref
                     )
+                qstate.setdefault("languages", {})[qid] = _lang_pick if cur.get("stem_hi") else "English"
                 if _lang_pick in {"English", "Both"} or not cur.get("stem_hi"):
                     if stem_has_markdown_table(cur["stem_en"]):
                         with st.container(key="stem_table"):
@@ -715,7 +742,9 @@ def render_exam_runner(
 
                     opt_lbl = f"**{opt_k}.** " + (f"~~{txt}~~" if is_struck and not show_rev else txt)
                     if show_rev:
-                        status = "Correct answer" if opt_k == cor_opt else ("Your answer" if is_sel else "")
+                        status = "Correct answer" if opt_k == cor_opt else ""
+                        if is_sel:
+                            status = "Your answer · Correct" if opt_k == cor_opt else "Your answer · Incorrect"
                         tone = "correct" if opt_k == cor_opt else ("incorrect" if is_sel else "neutral")
                         badge = f"<small>{status}</small>" if status else ""
                         st.html(f'<div class="ef-reviewed {tone}"><b>{opt_k}</b>'
@@ -739,7 +768,7 @@ def render_exam_runner(
                 # Explicit Unattempted / Skip Control
                 if not sub_e:
                     is_skip_sel = prev_ans == "E"
-                    e_cls = "opt_row_opt_sel" if is_skip_sel else "opt_row_opt_idle"
+                    e_cls = "skip_control_selected" if is_skip_sel else "skip_control_idle"
                     with st.container(key=f"{e_cls}_{sid_sess}_{qid}_E"):
                         st.button(
                             "**E.** Skip (0 marks)",
@@ -747,12 +776,17 @@ def render_exam_runner(
                             width="stretch", on_click=_select_option, args=("E",))
                 else:
                     is_skip_sel = prev_ans == "SKIP"
-                    e_cls = "opt_row_opt_sel" if is_skip_sel else "opt_row_opt_idle"
+                    e_cls = "skip_control_selected" if is_skip_sel else "skip_control_idle"
                     with st.container(key=f"{e_cls}_{sid_sess}_{qid}_SKIP"):
                         st.button(
                             "Skip / Leave Unattempted (0 marks)",
                             key=f"skip5_{sid_sess}_{qid}", disabled=show_rev,
                             width="stretch", on_click=_select_option, args=("SKIP",))
+
+                if show_rev:
+                    if is_skip_sel:
+                        st.caption("Explicitly skipped · 0 marks")
+                    solution(cur, attempted_ids=set(qstate["answers"]) | set(qstate["visited"]))
 
                 # Inline Confidence & Action Bar
                 if not mock and not show_rev and store.get_setting("focus_mode","0") != "1":
@@ -780,19 +814,19 @@ def render_exam_runner(
                                 qstate["flagged"].append(qid)
 
                     ab2.button(
-                        "Marked" if is_marked else "Mark",
+                        "Marked" if is_marked else "Mark for this test",
                         type="primary" if is_marked else "secondary",
                         key=f"mrk_{sid_sess}_{qid}",
                         width="stretch", on_click=_toggle_mark)
 
-                    ab3.button("← Prev", disabled=(idx == 0), key=f"prev_{sid_sess}", width="stretch", on_click=_go_to, args=(idx - 1,))
+                    ab3.button("← Prev", disabled=(idx == 0), key=f"prev_{sid_sess}_{qid}", width="stretch", on_click=_go_to, args=(idx - 1,))
 
                     if qstate["feedback_mode"] and not show_rev:
                         def _check_answer() -> None:
                             _force_draft_save()
                             qstate.setdefault("checked", []).append(qid)
 
-                        ab4.button("Check Answer", disabled=qid not in qstate["answers"], key=f"chk_{sid_sess}", type="primary", width="stretch", on_click=_check_answer)
+                        ab4.button("Check Answer", disabled=qid not in qstate["answers"], key=f"chk_{sid_sess}_{qid}", type="primary", width="stretch", on_click=_check_answer)
                     else:
                         def _advance() -> None:
                             _flush_time()
@@ -801,8 +835,9 @@ def render_exam_runner(
                                 qstate["reviewing"] = True
                             else:
                                 qstate["q_idx"] = idx + 1
+                                qstate["focus_question"] = True
 
-                        ab4.button("Review & Submit" if idx >= n_tot - 1 else "Next →", key=f"next_{sid_sess}", type="primary", width="stretch", on_click=_advance)
+                        ab4.button("Review & Submit" if idx >= n_tot - 1 else "Next →", key=f"next_{sid_sess}_{qid}", type="primary", width="stretch", on_click=_advance)
 
                 if store.get_setting("shortcuts", "1") == "1":
                     fifth = "choose E" if sub_e else "skip"
@@ -817,11 +852,13 @@ def render_exam_runner(
                         qstate["enforce_blank"],
                         option_e_is_substantive=sub_e,
                     )
-                    fn = st.success if out_lbl == "CORRECT" else (st.info if out_lbl == "SKIPPED_E" else st.error)
-                    verdict = {"CORRECT": "Correct", "SKIPPED_E": "Skipped"}.get(out_lbl, "Incorrect")
-                    fn(f"**{verdict}** · {delta_v:+.2f} marks · Answer **{cor_opt}**")
-                    solution(cur, attempted_ids=set(qstate.get("answers", {})) | set(qstate.get("visited", [])))
-
+                    if out_lbl == "CORRECT":
+                        guessed = st.checkbox("I guessed", value=qstate["confidences"].get(qid) == "GUESS",
+                                              key=f"guessed_{sid_sess}_{qid}")
+                        if guessed:
+                            qstate["confidences"][qid] = "GUESS"
+                        elif qstate["confidences"].get(qid) == "GUESS":
+                            qstate["confidences"][qid] = "NONE"
                     st.caption(f"{subject_label(subj_s,master)} · {unit_label(unit_s)}")
                     if qstate["mode"] == "MISTAKE_REDRILL" and out_lbl == "CORRECT":
                         ratings = qstate.setdefault("recall", {})
@@ -916,30 +953,20 @@ def render_exam_runner(
             counts = Counter(states)
             answered = counts["ANSWERED"] + counts["ANSWERED_MARKED"]
             skipped = counts["SKIPPED"]
-            marked_total = counts["MARKED"] + counts["ANSWERED_MARKED"]
-            with st.expander(f"Question navigator · {idx + 1} / {n_tot}", expanded=default_pal_exp, key=f"navigator_{sid_sess}"):
-                st.progress((answered + skipped) / n_tot, text=f"{answered} answered · {skipped} skipped")
+            marked_total = len(set(marked_list))
+            with st.expander(f"Questions · {idx+1}/{n_tot}", expanded=default_pal_exp, key=f"navigator_{sid_sess}"):
+                st.caption(f"{answered} answered · {marked_total} marked · {skipped} skipped · {counts['NOT_VISITED']} to visit")
+                category = st.segmented_control("Show questions", ["All", "Unanswered", "Marked", "Skipped"],
+                                                default="All", key=f"filter_{sid_sess}") or "All"
                 remaining = [i for i, state in enumerate(states) if state == "NOT_VISITED"]
                 if remaining:
                     target = next((i for i in remaining if i > idx), remaining[0])
                     st.button("Jump to next unvisited", icon=":material/arrow_forward:", key=f"next_unseen_{sid_sess}",
                               help=f"Jump to question {target + 1}", on_click=_go_to, args=(target,))
-                category = st.selectbox("Show questions", ["All", "Blank", "Skipped", "Marked"], key=f"filter_{sid_sess}")
-                legend = [
-                    ("#94a3b8", counts["NOT_VISITED"], "to visit"),
-                    ("#f43f5e", counts["UNANSWERED"], "seen blank"),
-                    ("#10b981", answered, "answered"),
-                    ("#a78bfa", marked_total, "marked"),
-                    ("#f59e0b", skipped, "skipped"),
-                ]
-                st.html('<div class="ef-palette-legend">' + "".join(
-                    f'<span style="--swatch:{color}">{count} {label}</span>'
-                    for color, count, label in legend
-                ) + "</div>")
                 visible = [
                     qi for qi, item in enumerate(qs)
                     if category == "All"
-                    or (category == "Blank" and str(item["question_id"]) not in qstate["answers"])
+                    or (category == "Unanswered" and str(item["question_id"]) not in qstate["answers"])
                     or (category == "Skipped" and states[qi] == "SKIPPED")
                     or (category == "Marked" and str(item["question_id"]) in marked_list)
                 ]
@@ -961,12 +988,54 @@ def render_exam_runner(
                     for qi in visible:
                         state = states[qi]
                         current = "_cur" if qi == idx else ""
-                        with st.container(key=f"pal_{PALETTE_CODE_MAP[state]}{current}_{sid_sess}_{qi}"):
-                            st.button(f"{qi+1}", key=f"dot_{sid_sess}_{qi}",
-                                      help=f"Question {qi+1} · {state.replace('_', ' ').title()}",
-                                      width="stretch", on_click=_go_to, args=(qi,))
+                        if state == "SKIPPED" and str(qs[qi]["question_id"]) in marked_list:
+                            current += "_flag"
+                        tile_key = f"pal_{PALETTE_CODE_MAP[state]}{current}_{sid_sess}_{qi}"
+                        st.button(f"{qi+1}", key=tile_key, width="stretch", on_click=_go_to, args=(qi,))
             # Always-visible submit in the palette rail (in addition to the
             # header button) — submission must never require reaching Q-last.
-            st.button("Submit Test", key=f"submit_pal_{sid_sess}", type="primary", width="stretch", on_click=_open_review)
+            st.button("Review & submit", key=f"submit_pal_{sid_sess}", type="secondary", width="stretch", on_click=_open_review)
+
+        # Streamlit reuses identical HTML across fragment runs, even after replacing tiles.
+        signature = hash((sid_sess, idx, tuple(states), tuple(visible), tuple(marked_list)))
+        focus = "true" if qstate.pop("focus_question", False) else "false"
+        st.html("""<script>
+        // Palette revision SIGNATURE
+        requestAnimationFrame(() => {
+          const drawer = document.querySelector('.st-key-question_drawer details');
+          const query = matchMedia('(max-width:767px)');
+          const mobile = query.matches;
+          if (!window.efPaletteResize) {
+            window.efPaletteResize = event => {
+              const panel = document.querySelector('.st-key-question_drawer details[open]');
+              if (panel && event.matches) panel.querySelector('summary').click();
+            };
+            query.addEventListener('change', window.efPaletteResize);
+          }
+          if (drawer && mobile && (!drawer.dataset.ready || FOCUS)) {
+            if (drawer.open) drawer.querySelector('summary').click();
+            drawer.dataset.ready = '1';
+          }
+          document.querySelectorAll('.st-key-pal_grid button').forEach(button => {
+            const tile = button.closest('[class*="st-key-pal_"]:not(.st-key-pal_grid)');
+            if (!tile) return;
+            const name = tile.className;
+            const current = name.includes('_cur_');
+            const state = name.includes('pal_ans') ? 'answered' : name.includes('pal_skip') ? 'skipped' :
+                          name.includes('pal_nv') ? 'unvisited' : 'unanswered';
+            const flag = name.includes('mrk_') || name.includes('_flag_');
+            button.setAttribute('aria-current', String(current));
+            button.setAttribute('aria-label', 'Question ' + button.textContent + ', ' + state + (flag ? ', marked' : ''));
+          });
+          if (FOCUS) {
+            const stem = document.querySelector('.st-key-question_card :is(.ef-stem,.ef-stem-hi,.st-key-stem_table)');
+            if (stem) {
+              stem.tabIndex = -1;
+              stem.focus({preventScroll:true});
+              stem.scrollIntoView({block:'nearest'});
+            }
+          }
+        });
+        </script>""".replace("FOCUS", focus).replace("SIGNATURE", str(signature)), unsafe_allow_javascript=True)
 
     _runner_fragment()

@@ -164,6 +164,9 @@ def render_mistake_vault_page(
     test_studio_page: Optional[object] = None,
 ) -> None:
     st.title("Revision")
+    saved_filters = st.session_state.setdefault("revision_filters", {})
+    for name, value in saved_filters.items():
+        st.session_state.setdefault(name, value)
     quick = st.session_state.pop("quick_view", None)
     if quick in ("Bookmarked", "Personal notes"):
         st.session_state["revision_status"] = quick
@@ -193,6 +196,11 @@ def render_mistake_vault_page(
     repeated = failures.question_id.value_counts()
     confident = set(failures.loc[failures.confidence_tag.eq("SURE"), "question_id"])
     overdue = due_mask & vault_df.next_review_date.fillna("").lt(today_str)
+    mock_ids = set()
+    if len(att_df):
+        sessions = store.load_sessions_df()
+        mock_ids = set(sessions.loc[sessions["mode"].str.contains("MOCK", na=False), "session_id"])
+    last_attempt = att_df.drop_duplicates("question_id", keep="last").set_index("question_id").to_dict("index") if len(att_df) else {}
     st.caption(f"{overdue.sum()} overdue · {bmk_mask.sum()} bookmarked · {(~unres_mask).sum()} mastered")
     m1, m2, m3, m4 = st.columns([1.0, 1.0, 1.0, 1.4], vertical_alignment="center")
     m1.metric("Due now", int(due_mask.sum()))
@@ -225,14 +233,14 @@ def render_mistake_vault_page(
             coach_available = bool(resolve_gemini_api_key())
             with st.container(border=True):
                 f1, f2, f3, f4 = st.columns(4)
-                f_subj = f1.selectbox(
-                    "Subject",
-                    ["ALL"] + sorted(merged["subject_id"].dropna().astype(str).unique().tolist()),
+                f_subj = f1.selectbox(key="revision_subject", label="Subject",
+                    options=["ALL"] + sorted(merged["subject_id"].dropna().astype(str).unique().tolist()),
                     format_func=lambda s: "All subjects" if s == "ALL" else subject_label(s),
                 )
-                f_err = f2.selectbox("Error Tag", ["ALL", "FACT_GAP", "CONCEPT_TRAP", "SILLY_MISTAKE", "CA_MISS", "NONE"])
+                f_err = f2.selectbox("Error Tag", ["ALL", "FACT_GAP", "CONCEPT_TRAP", "SILLY_MISTAKE", "CA_MISS", "NONE"], key="revision_error")
                 f_due = f3.selectbox("Status", ["All Unresolved", "Due Today", "Overdue", "Repeated errors", "High confidence misses", "Bookmarked", "Personal notes", "Mastered"], key="revision_status")
-                f_q = f4.text_input("Search Text", placeholder="Keyword in stem...")
+                f_q = f4.text_input("Search Text", placeholder="Keyword in stem...", key="revision_query")
+                saved_filters.update(revision_status=f_due, revision_subject=f_subj, revision_error=f_err, revision_query=f_q)
 
             view = merged.copy()
             if f_subj != "ALL":
@@ -334,6 +342,17 @@ def render_mistake_vault_page(
                             f"<span class='ef-badge ef-badge-warn'>{html.escape(err_t)}</span>"
                             "</div>"
                         )
+                        attempt = last_attempt.get(qid, {})
+                        reasons = []
+                        if row.get("bookmarked"):
+                            reasons.append("Saved by you")
+                        if attempt.get("outcome") == "CORRECT" and attempt.get("confidence_tag") == "GUESS":
+                            reasons.append("Guessed correctly")
+                        if attempt.get("outcome") in {"WRONG", "BLANK_PENALTY"}:
+                            reasons.append("Missed in mock" if attempt.get("session_id") in mock_ids else "Missed in practice")
+                        if stg < 3 and nxt <= today_str:
+                            reasons.append("Due for review")
+                        top_l.caption(" · ".join(reasons) or "Revision history")
                         if top_r.button("Review", key=f"mast_{qid}", disabled=has_draft or qid not in bank_ids):
                             item = bank_df[bank_df.question_id.eq(qid)]
                             st.session_state["wp31_quiz"] = new_quiz_state("MISTAKE_REDRILL","REVIEW",item)
