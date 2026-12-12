@@ -94,10 +94,56 @@ def test_gate_zero_hard_defects_in_playable_bank():
     checked = bank.merge(reference, on="question_id", validate="one_to_one")
     assert set(checked.series) == {"A", "B", "E", "I"}
     assert checked.correct_option.eq(checked.final_key).all()
+    indexed = bank.set_index("question_id")
+    assert bank.explanation_text.fillna("").str.strip().ne("").all()
+    for qid, answer, clue in [
+        ("69th_Q141", "* ÷ × %", "BEAD"),
+        ("69th_Q146", "77", "52"),
+        ("71st_Q9", "35", "84"),
+        ("71st_Q15", "Madhubani", "Panchayati Raj"),
+        ("71st_Q29", "Kutch Express", "Gujarati"),
+        ("71st_Q97", "Kautilya", "Nalanda"),
+        ("71st_Q45", "Himachal Pradesh", "NFHS-5"),
+        ("71st_Q65", "Only 4", "Prorogation"),
+        ("71st_Q100", "a-4, b-1, c-2, d-3", "Azad Dasta"),
+    ]:
+        row = indexed.loc[qid]
+        assert clue in row.stem_en
+        assert row["option_" + row.correct_option.lower()] == answer
+        assert json.loads(row.explanation_structured_json)["core_answer"] == row.explanation_text
+    assert "Panipat" in indexed.loc["71st_Q92", "explanation_text"]
     for qid, value in {"71st_Q123": "9 × 10⁸", "71st_Q126": "2,100 J",
                        "71st_Q137": "Tetraethyllead", "71st_Q148": "Mesocarp"}.items():
         row = bank.set_index("question_id").loc[qid]
         assert row["option_" + row.correct_option.lower()] == value
+
+
+def test_every_playable_key_survives_all_display_orders():
+    from itertools import permutations
+    from pathlib import Path
+    from core.practice.analytics import playable_questions
+    from core.practice.question_bank import load_question_bank, load_qb_practice_bank
+    from core.practice.random_sampler import apply_option_order
+
+    root = Path(__file__).resolve().parents[1]
+    bank = playable_questions(load_question_bank(root))
+    qb = load_qb_practice_bank(root)
+    refs = pd.read_csv(root / "tests/qb_key_reference.csv", keep_default_na=False)
+    assert set(qb.question_id) == set(refs.question_id)
+    reviewed = qb.merge(refs, on="question_id", validate="one_to_one")
+    assert reviewed.correct_option.eq(reviewed.reviewed_key).all()
+    exceptions = reviewed[reviewed.printed_key != reviewed.reviewed_key]
+    assert set(exceptions.question_id) == {"QB_ET-2995", "QB_ET-5327"}
+    assert exceptions.explanation_text.str.len().gt(35).all()
+    combined = pd.concat([bank, qb], ignore_index=True)
+    assert combined.question_id.is_unique
+    orders = ["".join(p) for p in permutations("ABCD")]
+    for row in combined.to_dict("records"):
+        answer = row["option_" + row["correct_option"].lower()]
+        assert answer.strip() and not answer.lower().startswith("skip"), row["question_id"]
+        for order in orders:
+            shown = apply_option_order(row, order)
+            assert shown["option_" + shown["correct_option"].lower()] == answer, row["question_id"]
 
 
 def test_display_preserves_scientific_notation():

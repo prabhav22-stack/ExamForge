@@ -69,6 +69,7 @@ def _clean_options(row) -> dict:
 
 def build_qb_bank(source_dir: Path) -> pd.DataFrame:
     src = pd.read_csv(source_dir / "question_bank.csv", dtype=str).fillna("")
+    corrections = json.loads(Path(__file__).with_name("qb_corrections.json").read_text(encoding="utf-8"))
     out_rows = []
     seen_stems: set = set()
     stats = {"source_rows": len(src), "conflict_dropped": 0, "outdated_dropped": 0,
@@ -113,10 +114,21 @@ def build_qb_bank(source_dir: Path) -> pd.DataFrame:
             "difficulty": str(r.get("difficulty") or "").lower(),
             "is_bihar_relevant": str(r.get("is_bihar_relevant") or "") == "1",
         }
+        patch = corrections.get(row["question_id"])
+        if patch:
+            if stem != patch["original_stem"] or list(opts.values()) != patch["original_choices"]:
+                raise ValueError(f"Source changed for {row['question_id']}. Review the saved correction.")
+            row.update(patch["changes"])
         if evaluate_question(row).hard_errors:
             stats["gate_dropped"] += 1
             continue
         out_rows.append(row)
+    # Preserve existing display numbers when a gate repair restores older rows.
+    existing = ROOT / "data" / "processed" / "qb_practice_bank.parquet"
+    if existing.exists():
+        prior = pd.read_parquet(existing, columns=["question_id", "q_num"])
+        numbers = dict(zip(prior.question_id, prior.q_num))
+        out_rows.sort(key=lambda row: numbers.get(row["question_id"], float("inf")))
     df = pd.DataFrame(out_rows)
     df["q_num"] = range(1, len(df) + 1)
     print(f"QB bank: {stats} -> kept {len(df)}")

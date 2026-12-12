@@ -1,0 +1,370 @@
+{
+  "QB_ET-0376": {
+    "original_stem": "The relation between frequency V and time period T of sound wave is",
+    "original_choices": [
+      "V = 1/T",
+      "V = T",
+      "V = 1/ÖT",
+      "V = 1/T2"
+    ],
+    "changes": {
+      "correct_option": "A",
+      "explanation_text": "One cycle takes T seconds, so the number of cycles per second is 1/T.",
+      "stem_en": "How are frequency ν and period T of a sound wave related?",
+      "option_a": "ν = 1/T",
+      "option_b": "ν = T",
+      "option_c": "ν = 1/√T",
+      "option_d": "ν = 1/T²"
+    }
+  },
+  "QB_ET-0989": {
+    "original_stem": "What is the dimensional formula of universal gravitational constant?",
+    "original_choices": [
+      "M–1L3T–2",
+      "M–1L3T2",
+      "ML2T–2",
+      "M–1L-3T–2"
+    ],
+    "changes": {
+      "correct_option": "A",
+      "explanation_text": "From Newton’s law of gravitation, G = Fr²/(m₁m₂). Substituting dimensions gives M⁻¹L³T⁻².",
+      "stem_en": "What are the dimensions of the universal gravitational constant?",
+      "option_a": "M⁻¹L³T⁻²",
+      "option_b": "M⁻¹L³T²",
+      "option_c": "ML²T⁻²",
+      "option_d": "M⁻¹L⁻³T⁻²"
+    }
+  },
+  "QB_ET-1370": {
+    "original_stem": "If the momentum of a particle of mass m is P, then its kinetic energy will be",
+    "original_choices": [
+      "mp",
+      "P2m",
+      "P2/m",
+      "P2/2m"
+    ],
+    "changes": {
+      "correct_option": "D",
+      "explanation_text": "Substitute v = P/m in the kinetic energy expression mv²/2 to obtain P²/(2m).",
+      "stem_en": "A particle of mass m has momentum P. What is its nonrelativistic kinetic energy?",
+      "option_a": "mP",
+      "option_b": "P²m",
+      "option_c": "P²/m",
+      "option_d": "P²/(2m)"
+    }
+  },
+  "QB_ET-1923": {
+    "original_stem": "Which of the following has the highest penetrating power and ionization power?",
+    "original_choices": [
+      "α ray and β ray",
+      "γ ray and β ray",
+      "γ ray and α ray",
+      "α ray and γ ray"
+    ],
+    "changes": {
+      "correct_option": "C",
+      "explanation_text": "Gamma radiation is the most penetrating of the three. Alpha particles cause the densest ionisation along their paths.",
+      "stem_en": "Among alpha, beta and gamma radiation, which have the greatest penetrating power and ionising power, respectively?",
+      "option_a": "Alpha and beta",
+      "option_b": "Gamma and beta",
+      "option_c": "Gamma and alpha",
+      "option_d": "Alpha and gamma"
+    }
+  },
+  "QB_ET-2563": {
+    "original_stem": "Match List-I with List-II.",
+    "original_choices": [
+      "I IV III II",
+      "IV I II III",
+      "I II IV III",
+      "IV III II I"
+    ],
+    "changes": {
+      "correct_option": "B",
+      "explanation_text": "Resistance is measured in ohms, current in amperes, force in newtons and power in watts.",
+      "stem_en": "Match List-I with List-II.\n\na. Resistance\nb. Electric current\nc. Force\nd. Power\n\n1. Ampere\n2. Newton\n3. Watt\n4. Ohm",
+      "option_a": "a-1, b-4, c-3, d-2",
+      "option_b": "a-4, b-1, c-2, d-3",
+      "option_c": "a-1, b-2, c-4, d-3",
+      "option_d": "a-4, b-3, c-2, d-1"
+    }
+  },
+  "QB_ET-2995": {
+    "original_stem": "The molecular formula of alkene is –",
+    "original_choices": [
+      "CnH2n+2",
+      "CnH2n",
+      "CnH2n-2",
+      "None of these"
+    ],
+    "changes": {
+      "correct_option": "B",
+      "explanation_text": "One double bond reduces the hydrogen count of an acyclic alkane by two. Ethene, C₂H₄, illustrates the formula CₙH₂ₙ. This corrects the printed key.",
+      "stem_en": "What is the general molecular formula of an open-chain alkene with one double bond?",
+      "option_a": "CₙH₂ₙ₊₂",
+      "option_b": "CₙH₂ₙ",
+      "option_c": "CₙH₂ₙ₋₂",
+      "option_d": "None of these"
+    }
+  },
+  "QB_ET-3582": {
+    "original_stem": "What is the SI unit of surface tension?",
+    "original_choices": [
+      "Newton/Meter",
+      "Newton/Meter2",
+      "Newton /Meter",
+      "None of these"
+    ],
+    "changes": {
+      "correct_option": "A",
+      "explanation_text": "Surface tension is force per unit length. The SI unit is therefore newton per metre.",
+      "option_a": "N/m",
+      "option_b": "N/m²",
+      "option_c": "N·m",
+      "option_d": "None of these"
+    }
+  },
+  "QB_ET-3661": {
+    "original_stem": "The general formula of alkane series is –",
+    "original_choices": [
+      "CnH2n+2",
+      "CnH2n",
+      "CnH2n– 2",
+      "CnH2n + 1"
+    ],
+    "changes": {
+      "correct_option": "A",
+      "explanation_text": "A saturated open chain with n carbons has n − 1 carbon–carbon bonds and 2n + 2 hydrogen atoms. Methane is CH₄ and ethane is C₂H₆.",
+      "stem_en": "What is the general formula of an open-chain alkane?",
+      "option_a": "CₙH₂ₙ₊₂",
+      "option_b": "CₙH₂ₙ",
+      "option_c": "CₙH₂ₙ₋₂",
+      "option_d": "CₙH₂ₙ₊₁"
+    }
+  },
+  "QB_ET-3761": {
+    "original_stem": "Where is the image formed in case of farsightedness?",
+    "original_choices": [
+      "On the retina",
+      "Beyond the retina",
+      "Behind the retina",
+      "At the blind point"
+    ],
+    "changes": {
+      "correct_option": "B",
+      "explanation_text": "In hyperopia, the eye does not converge light from a near object sufficiently. The focal point would lie behind the retina.",
+      "stem_en": "Where would light from a nearby object focus in an uncorrected farsighted eye with insufficient accommodation?",
+      "option_a": "In front of the retina",
+      "option_b": "Behind the retina",
+      "option_c": "On the retina",
+      "option_d": "At the blind spot"
+    }
+  },
+  "QB_ET-3803": {
+    "original_stem": "A lens has a power of +2.0 D, the type/nature of the lens and its focal length will be ..............",
+    "original_choices": [
+      "Convex, 0.5 m",
+      "Concave, –0.5 m",
+      "Convex, –0.5 m",
+      "Concave, +0.5 m"
+    ],
+    "changes": {
+      "correct_option": "A",
+      "explanation_text": "Positive power indicates a converging lens. The focal length in metres is 1/P = 1/2 = +0.5.",
+      "stem_en": "What type of lens has power +2.0 D, and what is its focal length in air?",
+      "option_a": "Convex, +0.5 m",
+      "option_b": "Concave, −0.5 m",
+      "option_c": "Convex, −0.5 m",
+      "option_d": "Concave, +0.5 m"
+    }
+  },
+  "QB_ET-3993": {
+    "original_stem": "What is the rank of the current President and Vice -President of India according to their respective positions?",
+    "original_choices": [
+      "12 and 13",
+      "13 and 14",
+      "15 and 13",
+      "15 and 14"
+    ],
+    "changes": {
+      "correct_option": "D",
+      "explanation_text": "Droupadi Murmu was India’s 15th President and Jagdeep Dhankhar its 14th Vice-President in December 2022.",
+      "stem_en": "What were the ordinal numbers of the President and Vice-President of India in December 2022, respectively?"
+    }
+  },
+  "QB_ET-4331": {
+    "original_stem": "What is the SI unit of electric capacitance?",
+    "original_choices": [
+      "Ampere",
+      "Volt",
+      "Faraday",
+      "Tesla"
+    ],
+    "changes": {
+      "correct_option": "C",
+      "explanation_text": "Capacitance is charge divided by potential difference. One farad equals one coulomb per volt.",
+      "option_a": "Ampere",
+      "option_b": "Volt",
+      "option_c": "Farad",
+      "option_d": "Tesla"
+    }
+  },
+  "QB_ET-5327": {
+    "original_stem": "In preparing ammonia gas through Haber process catalyst used is –",
+    "original_choices": [
+      "Nickel",
+      "Iron powder",
+      "Platinum powder",
+      "Copper powder"
+    ],
+    "changes": {
+      "correct_option": "B",
+      "explanation_text": "The conventional process uses an iron-based catalyst. The printed answer slot is missing for this question.",
+      "stem_en": "Which catalyst is used in the conventional Haber process for ammonia production?"
+    }
+  },
+  "QB_ET-6345": {
+    "original_stem": "The critical temperature of oxygen is-",
+    "original_choices": [
+      "31.10c",
+      "1180c",
+      "-1180c",
+      "-310.10c"
+    ],
+    "changes": {
+      "correct_option": "C",
+      "explanation_text": "The critical temperature is about 154.6 K. Subtracting 273.15 gives approximately −118.6 °C.",
+      "stem_en": "What is the approximate critical temperature of oxygen?",
+      "option_a": "31.1 °C",
+      "option_b": "118 °C",
+      "option_c": "−118 °C",
+      "option_d": "−310.1 °C"
+    }
+  },
+  "QB_ET-0970": {
+    "original_stem": "Match List-I with List-II- List-I List-II (a) Iron ore mines 1. Balaghat (b) Copper mines 2. Amarkantak plateau (c) Bauxite mines 3. Gua and Noamundi (d) Mica mines 4. Nellore + Choose the correct answer from the options given belowa bc d",
+    "original_choices": [
+      "3 2 1 4",
+      "2 1 3 4",
+      "3 1 2 4",
+      "1 3 4 3"
+    ],
+    "changes": {
+      "correct_option": "C",
+      "explanation_text": "Iron ore pairs with Gua and Noamundi, copper with Balaghat, bauxite with Amarkantak and mica with Nellore.",
+      "stem_en": "Match List-I with List-II- List-I List-II (a) Iron ore mines 1. Balaghat (b) Copper mines 2. Amarkantak plateau (c) Bauxite mines 3. Gua and Noamundi (d) Mica mines 4. Nellore",
+      "option_a": "a-3, b-2, c-1, d-4",
+      "option_b": "a-2, b-1, c-3, d-4",
+      "option_c": "a-3, b-1, c-2, d-4",
+      "option_d": "a-1, b-3, c-4, d-2"
+    }
+  },
+  "QB_ET-2043": {
+    "original_stem": "Match the Sufi saints with the Silsilas to which they belonged. Answer the question using the code given belowa. Sheikh Nizamuddin Auliya - 1. Qadiri b. Bahauddin Zakaria - 2. Suhrawardi c. Mian Mir - 3. Chishti d. Ahmad Sirhindi - 4. Naqshbandi Code: a b c d",
+    "original_choices": [
+      "2 1 4 3",
+      "3 2 1 4",
+      "4 3 2 1",
+      "1 4 1 3"
+    ],
+    "changes": {
+      "correct_option": "B",
+      "explanation_text": "Nizamuddin Auliya belonged to the Chishti order, Zakaria to Suhrawardi, Mian Mir to Qadiri and Sirhindi to Naqshbandi.",
+      "stem_en": "Match the Sufi saints with the Silsilas to which they belonged. a. Sheikh Nizamuddin Auliya - 1. Qadiri b. Bahauddin Zakaria - 2. Suhrawardi c. Mian Mir - 3. Chishti d. Ahmad Sirhindi - 4. Naqshbandi Code: a b c d",
+      "option_a": "a-2, b-1, c-4, d-3",
+      "option_b": "a-3, b-2, c-1, d-4",
+      "option_c": "a-4, b-3, c-2, d-1",
+      "option_d": "a-1, b-3, c-4, d-2"
+    }
+  },
+  "QB_ET-2827": {
+    "original_stem": "Match List I and List II List I (Hills) List II (States) a. Garo - 1. Meghalaya b. Miri - 2. Tamil Nadu c. Panchai Malai - 3. Arunachal d. Dalma - 4. Jharkhand a b c d",
+    "original_choices": [
+      "1 3 2 4",
+      "1 2 3 2",
+      "1 2 3 4",
+      "2 5 6 2"
+    ],
+    "changes": {
+      "correct_option": "A",
+      "explanation_text": "Garo is in Meghalaya, Miri in Arunachal Pradesh, Pachamalai in Tamil Nadu and Dalma in Jharkhand.",
+      "stem_en": "Match List I and List II List I (Hills) List II (States) a. Garo - 1. Meghalaya b. Miri - 2. Tamil Nadu c. Pachamalai - 3. Arunachal d. Dalma - 4. Jharkhand a b c d",
+      "option_a": "a-1, b-3, c-2, d-4",
+      "option_b": "a-1, b-3, c-4, d-2",
+      "option_c": "a-1, b-2, c-3, d-4",
+      "option_d": "a-2, b-4, c-1, d-3"
+    }
+  },
+  "QB_ET-3170": {
+    "original_stem": "Match - List-I List - II a. Washing soda - 1. (CaSO₄)₂ H₂O b. Baking soda - 2. Ca(OCl) Cl c. Bleaching powder - 3. Na₂CO₃.10H₂O d. Plaster of Paris - 4. NaHCO₃ a b c d",
+    "original_choices": [
+      "3 4 2 1",
+      "1 2 3 4",
+      "2 4 1 2",
+      "3 2 1 4"
+    ],
+    "changes": {
+      "correct_option": "A",
+      "explanation_text": "Washing soda is sodium carbonate decahydrate, baking soda is sodium bicarbonate, bleaching powder is represented by CaOCl₂ and plaster of Paris is calcium sulphate hemihydrate.",
+      "stem_en": "Match - List-I List - II a. Washing soda - 1. (CaSO4)2 H2O b. Baking soda - 2. Ca(OCl) Cl c. Bleaching powder - 3. Na2CO3.10H2O d. Plaster of Paris - 4. NaHCO3 a b c d",
+      "option_a": "a-3, b-4, c-2, d-1",
+      "option_b": "a-1, b-2, c-3, d-4",
+      "option_c": "a-1, b-3, c-4, d-2",
+      "option_d": "a-3, b-2, c-1, d-4"
+    }
+  },
+  "QB_ET-3597": {
+    "original_stem": "Match List-I with List-II and select the correct answer using the codes given below - List-I List-II a. Peshwa - 1. Indore b. Bhonsle - 2. Baroda c. Holkar - 3. Poona d. Gaikwad - 4. Nagpur + Code:",
+    "original_choices": [
+      "3 4 1 2",
+      "4 1 1 2",
+      "2 1 1 4",
+      "4 1 2 1"
+    ],
+    "changes": {
+      "correct_option": "A",
+      "explanation_text": "The Peshwas ruled from Poona, the Bhonsles from Nagpur, the Holkars from Indore and the Gaikwads from Baroda.",
+      "stem_en": "Match List-I with List-II and select the correct answer using the codes given below - List-I List-II a. Peshwa - 1. Indore b. Bhonsle - 2. Baroda c. Holkar - 3. Poona d. Gaikwad - 4. Nagpur",
+      "option_a": "a-3, b-4, c-1, d-2",
+      "option_b": "a-1, b-3, c-4, d-2",
+      "option_c": "a-2, b-4, c-1, d-3",
+      "option_d": "a-4, b-2, c-3, d-1"
+    }
+  },
+  "QB_ET-5314": {
+    "original_stem": "Match List-1 with List-2- a. Idukki Project - 1. Chenab River b. Gandhi Sagar Project - 2. Mahanadi c. Dulhasti Project - 3. Periyar River d. Hirakund Project - 4. Chambal River",
+    "original_choices": [
+      "a-3 b-4 c-1 d-2",
+      "a-2 b-1 c-4 d-3",
+      "a-3 b-4 c-2 d-1",
+      "a-1 b-4 d-3 d-2"
+    ],
+    "changes": {
+      "correct_option": "A",
+      "explanation_text": "Idukki is on the Periyar, Gandhi Sagar on the Chambal, Dulhasti on the Chenab and Hirakud on the Mahanadi.",
+      "stem_en": "Match List-1 with List-2- a. Idukki Project - 1. Chenab River b. Gandhi Sagar Project - 2. Mahanadi c. Dulhasti Project - 3. Periyar River d. Hirakund Project - 4. Chambal River",
+      "option_a": "a-3, b-4, c-1, d-2",
+      "option_b": "a-2, b-1, c-4, d-3",
+      "option_c": "a-3, b-4, c-2, d-1",
+      "option_d": "a-1, b-4, c-3, d-2"
+    }
+  },
+  "QB_ET-6506": {
+    "original_stem": "Match List I and List II correctly – List I (Mineral) List II (Region) a. Iron Ore - 1. Khetri b. Coal - 2. Noamundi c. Zinc - 3. Dhanbad d. Copper - 4. Jawar",
+    "original_choices": [
+      "4 1 2 3",
+      "2 3 4 1",
+      "2 1 3 2",
+      "2 4 1 3"
+    ],
+    "changes": {
+      "correct_option": "B",
+      "explanation_text": "Noamundi is associated with iron, Dhanbad with coal, Zawar with zinc and Khetri with copper.",
+      "stem_en": "Match List I and List II correctly – List I (Mineral) List II (Region) a. Iron Ore - 1. Khetri b. Coal - 2. Noamundi c. Zinc - 3. Dhanbad d. Copper - 4. Zawar",
+      "option_a": "a-4, b-1, c-2, d-3",
+      "option_b": "a-2, b-3, c-4, d-1",
+      "option_c": "a-1, b-3, c-4, d-2",
+      "option_d": "a-2, b-4, c-1, d-3"
+    }
+  }
+}
