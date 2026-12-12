@@ -191,6 +191,41 @@ def test_mocked_gemini_synthesis_path(tmp_path):
     assert bundle.cards and bundle.cards[0].card_type == "CLOZE"
 
 
+def test_revision_studio_has_separate_notes_and_anki_buttons(tmp_path: Path, monkeypatch):
+    from pathlib import Path as _P
+
+    src = (_P(__file__).resolve().parent.parent / "ui" / "page_mistake_vault.py").read_text(encoding="utf-8")
+    assert '"Generate Revision Notes"' in src and '"Generate Anki Cards"' in src
+    assert "Generate Revision Notes & Anki Cards" not in src
+    assert 'key="wp44_generate_notes"' in src and 'key="wp44_generate_anki"' in src
+    assert "wp44_show_notes" in src and "wp44_show_anki" in src
+
+    # Live page check: both distinct buttons render on Revision (disabled
+    # with an empty scope, but present and correctly labelled).
+    monkeypatch.setenv("EXAMFORGE_PERSONAL_DIR", str(tmp_path / "personal"))
+    from streamlit.testing.v1 import AppTest
+
+    harness = tmp_path / "vault_harness.py"
+    harness.write_text(
+        "import sys\n"
+        f"sys.path.insert(0, {str(_P(__file__).resolve().parent.parent)!r})\n"
+        "from pathlib import Path\n"
+        "import app as _app\n"
+        "from core.practice.attempt_store import AttemptStore\n"
+        "from ui.page_mistake_vault import render_mistake_vault_page\n"
+        "_payload = _app.build_studio_payloads(_app.ROOT)\n"
+        "_store = _payload['store'] or AttemptStore(json_path=Path('harness_ledger.json'), github_token='', github_repo='', database_url='')\n"
+        "render_mistake_vault_page(_payload['bank_df'], _store)\n",
+        encoding="utf-8",
+    )
+    at = AppTest.from_file(str(harness), default_timeout=90).run()
+    assert len(at.exception) == 0, f"vault harness raised: {at.exception}"
+    labels = [b.label or "" for b in at.button]
+    assert "Generate Revision Notes" in labels
+    assert "Generate Anki Cards" in labels
+    assert "Generate Revision Notes & Anki Cards" not in labels
+
+
 def test_fastapi_concept_and_study_endpoints(tmp_path, monkeypatch):
     from fastapi.testclient import TestClient
 

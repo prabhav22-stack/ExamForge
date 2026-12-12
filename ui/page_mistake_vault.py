@@ -92,8 +92,10 @@ def _render_notes_anki_studio(bank_df: pd.DataFrame, store: AttemptStore) -> Non
                 qids = list(dict.fromkeys(ordered["question_id"].astype(str)))[:12]
 
         st.caption(f"{len(qids)} errored question(s) in scope")
-        if st.button("Generate Revision Notes & Anki Cards", type="primary",
-                     key="wp44_generate", disabled=not qids):
+
+        def _get_or_synthesize_bundle() -> None:
+            """Shared cached synthesis: first click for either artifact pays
+            the generation cost once; the other button then reuses the cache."""
             from backend.study_synthesizer import StudySynthesizer, artifact_cache_key
             from core.practice.concept_graph import load_or_build, query_connected_concepts
 
@@ -102,30 +104,41 @@ def _render_notes_anki_studio(bank_df: pd.DataFrame, store: AttemptStore) -> Non
             if cached:
                 st.session_state["wp44_bundle"] = cached
                 st.session_state["wp44_bundle_from_cache"] = True
-            else:
-                graph = load_or_build(bank_df)
-                bank_by_id = {str(r["question_id"]): dict(r) for _, r in bank_df.iterrows()}
-                seed_rows = [bank_by_id[q] for q in qids if q in bank_by_id]
-                mastered = set()
-                if not vault_df.empty and "review_stage" in vault_df.columns:
-                    mastered = set(vault_df.loc[vault_df["review_stage"] >= 3, "question_id"].astype(str))
-                cluster = query_connected_concepts(
-                    graph, qids, attempts=att_df.to_dict("records") if not att_df.empty else [],
-                    attempted_ids=set(att_df["question_id"].astype(str)) if not att_df.empty else set(),
-                    mastered_ids=mastered,
-                )
-                error_tags = {}
-                if not vault_df.empty and "question_id" in vault_df.columns:
-                    for _, v in vault_df.iterrows():
-                        if str(v.get("error_tag") or "") not in ("", "NONE"):
-                            error_tags[str(v["question_id"])] = str(v.get("error_tag"))
-                bundle = StudySynthesizer().synthesize(seed_rows, cluster, bank_by_id, error_tags)
-                payload = bundle.model_dump()
-                payload["cache_key"] = cache_key
-                if hasattr(store, "put_study_artifact"):
-                    store.put_study_artifact(cache_key, payload)
-                st.session_state["wp44_bundle"] = payload
-                st.session_state["wp44_bundle_from_cache"] = False
+                return
+            graph = load_or_build(bank_df)
+            bank_by_id = {str(r["question_id"]): dict(r) for _, r in bank_df.iterrows()}
+            seed_rows = [bank_by_id[q] for q in qids if q in bank_by_id]
+            mastered = set()
+            if not vault_df.empty and "review_stage" in vault_df.columns:
+                mastered = set(vault_df.loc[vault_df["review_stage"] >= 3, "question_id"].astype(str))
+            cluster = query_connected_concepts(
+                graph, qids, attempts=att_df.to_dict("records") if not att_df.empty else [],
+                attempted_ids=set(att_df["question_id"].astype(str)) if not att_df.empty else set(),
+                mastered_ids=mastered,
+            )
+            error_tags = {}
+            if not vault_df.empty and "question_id" in vault_df.columns:
+                for _, v in vault_df.iterrows():
+                    if str(v.get("error_tag") or "") not in ("", "NONE"):
+                        error_tags[str(v["question_id"])] = str(v.get("error_tag"))
+            bundle = StudySynthesizer().synthesize(seed_rows, cluster, bank_by_id, error_tags)
+            payload = bundle.model_dump()
+            payload["cache_key"] = cache_key
+            if hasattr(store, "put_study_artifact"):
+                store.put_study_artifact(cache_key, payload)
+            st.session_state["wp44_bundle"] = payload
+            st.session_state["wp44_bundle_from_cache"] = False
+
+        gen_col_notes, gen_col_anki = st.columns(2, gap="medium")
+        if gen_col_notes.button("Generate Revision Notes", type="primary",
+                                key="wp44_generate_notes", disabled=not qids, width="stretch"):
+            _get_or_synthesize_bundle()
+            st.session_state["wp44_show_notes"] = True
+            st.rerun()
+        if gen_col_anki.button("Generate Anki Cards", type="primary",
+                               key="wp44_generate_anki", disabled=not qids, width="stretch"):
+            _get_or_synthesize_bundle()
+            st.session_state["wp44_show_anki"] = True
             st.rerun()
 
         bundle = st.session_state.get("wp44_bundle")
@@ -139,22 +152,26 @@ def _render_notes_anki_studio(bank_df: pd.DataFrame, store: AttemptStore) -> Non
             if st.session_state.get("wp44_bundle_from_cache"):
                 mode_label += " · cached"
             st.caption(f"Generated via **{mode_label}** · {bundle.get('generated_at', '')} · {len(cards)} card(s)")
-            st.markdown(export_notes_markdown(packet))
-            if cards:
-                st.markdown("**Atomic Anki Cards (preview)**")
-                for card in cards:
-                    st.write(f"**{card.card_type}** · {card.front}")
-                    st.caption(card.back[:220])
-            notes_md = export_notes_markdown(packet)
-            st.download_button("Download Notes (.md)", data=notes_md, file_name="examforge-revision-notes.md",
-                               mime="text/markdown", key="wp44_dl_notes")
-            try:
-                apkg_bytes = export_anki_apkg(cards, deck_name="ExamForge Revision")
-                st.download_button("Download Anki Deck (.apkg)", data=apkg_bytes,
-                                   file_name="examforge-revision.apkg", mime="application/octet-stream",
-                                   key="wp44_dl_apkg")
-            except Exception as exc:
-                st.warning(f"Anki export unavailable: {type(exc).__name__}. Notes download still works.")
+
+            if st.session_state.get("wp44_show_notes"):
+                st.markdown(export_notes_markdown(packet))
+                st.download_button("Download Notes (.md)", data=export_notes_markdown(packet),
+                                   file_name="examforge-revision-notes.md",
+                                   mime="text/markdown", key="wp44_dl_notes")
+
+            if st.session_state.get("wp44_show_anki"):
+                if cards:
+                    st.markdown("**Atomic Anki Cards (preview)**")
+                    for card in cards:
+                        st.write(f"**{card.card_type}** · {card.front}")
+                        st.caption(card.back[:220])
+                try:
+                    apkg_bytes = export_anki_apkg(cards, deck_name="ExamForge Revision")
+                    st.download_button("Download Anki Deck (.apkg)", data=apkg_bytes,
+                                       file_name="examforge-revision.apkg", mime="application/octet-stream",
+                                       key="wp44_dl_apkg")
+                except Exception as exc:
+                    st.warning(f"Anki export unavailable: {type(exc).__name__}. Notes download still works.")
 
 
 @st.fragment
