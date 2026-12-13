@@ -7,7 +7,7 @@ import { api } from "@/lib/api";
 import type { PracticeFilters, PracticeSession, QuestionCard } from "@/lib/types";
 import { ExamRunner } from "@/components/ExamRunner";
 
-type PracticeModeTab = "Learn" | "Timed" | "Mock" | "QB Practice" | "Current affairs";
+type PracticeModeTab = "Learn" | "Timed" | "Mock" | "Mini Mock (QB)" | "QB Practice" | "Current affairs";
 
 function PracticeStudioInner() {
   const searchParams = useSearchParams();
@@ -184,6 +184,7 @@ function PracticeStudioInner() {
     Learn: "Past questions with optional instant feedback.",
     Timed: "Race the clock across subjects. Review answers at the end.",
     Mock: "Simulate a full exam or work through a past paper.",
+    "Mini Mock (QB)": "50 timed questions from the question bank, balanced to full-paper subject ratios.",
     "QB Practice": "Practise by topic and difficulty from the extra question bank.",
     "Current affairs": "Review recent events separately from your timed scores.",
   };
@@ -310,7 +311,7 @@ function PracticeStudioInner() {
         <div>
           <div className="text-xs font-semibold mb-2">Session</div>
           <div className="flex flex-wrap gap-1.5">
-            {(["Learn", "Timed", "Mock", "QB Practice", "Current affairs"] as PracticeModeTab[]).map((t) => (
+            {(["Learn", "Timed", "Mock", "Mini Mock (QB)", "QB Practice", "Current affairs"] as PracticeModeTab[]).map((t) => (
               <button
                 key={t}
                 type="button"
@@ -433,6 +434,31 @@ function PracticeStudioInner() {
               className="ef-btn-primary text-sm"
             >
               {loading ? "Starting…" : "Start timed set"}
+            </button>
+          </div>
+        )}
+
+        {/* MINI MOCK (QB) MODE */}
+        {tab === "Mini Mock (QB)" && (
+          <div className="space-y-4">
+            <div className="text-sm">
+              50 questions from QB only &middot; 40 minutes &middot; −⅓ for wrong or blank &middot; Full-paper subject ratios &middot; Review at the end
+            </div>
+            <button
+              disabled={loading}
+              onClick={() =>
+                launch({
+                  mode: "QB_MINI_MOCK",
+                  pool: "QB",
+                  count: 50,
+                  timed: true,
+                  feedback: false,
+                  enforce_blank_penalty: true,
+                })
+              }
+              className="ef-btn-primary text-sm"
+            >
+              {loading ? "Starting…" : "Start Mini Mock (QB) · 50 questions"}
             </button>
           </div>
         )}

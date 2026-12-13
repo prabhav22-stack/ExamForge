@@ -649,6 +649,8 @@ def start_practice_session(
         instant_feedback = True if feedback is None else bool(feedback)
     elif pool.upper() == "QB":
         df = get_qb_bank()
+        is_mini_mock = str(mode or "").upper() in {"QB_MINI_MOCK", "MINI_MOCK_QB"}
+        qb_count = int(count) if count is not None else (50 if is_mini_mock else 20)
         if subj_list:
             df = df[df["subject_id"].astype(str).isin(subj_list)]
         if branches and not df.empty:
@@ -657,15 +659,32 @@ def start_practice_session(
             df = df[df["unit_id"].astype(str).isin(unit_list)]
         if difficulty and difficulty.lower() not in ("all", "any") and "difficulty" in df.columns:
             df = df[df["difficulty"].astype(str).str.lower() == difficulty.lower()]
+        target_n = min(qb_count, len(df)) if not df.empty else 0
+        strata = None
+        if is_mini_mock and len(subj_list) != 1 and target_n > 0:
+            master = get_master_priorities()
+            subj_weights = {
+                str(s["subject_id"]): float(s.get("mean") or 0.0)
+                for s in master.get("subject", [])
+                if s.get("subject_id")
+            }
+            strata = proportional_subject_strata(df, target_n, subj_weights)
         selected_df, _ = sample_session_questions(
             df,
-            min(eff_count_default, len(df)) if not df.empty else 0,
+            target_n,
             attempts_df=attempts_df,
             seed=fresh_session_seed(),
             recent_draws=store.load_recent_draws(),
+            strata_counts=strata,
         )
-        session_mode = "QB_PRACTICE"
-        instant_feedback = True if feedback is None else bool(feedback)
+        if is_mini_mock:
+            session_mode = "QB_MINI_MOCK"
+            timed = True
+            enforce_blank_penalty = True
+            instant_feedback = False if feedback is None else bool(feedback)
+        else:
+            session_mode = "QB_PRACTICE"
+            instant_feedback = True if feedback is None else bool(feedback)
     elif pool.upper() == "CA":
         pyq = get_pyq_bank()
         filters: Dict[str, Any] = {
@@ -767,7 +786,7 @@ def start_practice_session(
     dur_sec = (
         (duration_minutes * 60)
         if duration_minutes
-        else (max(600, len(questions) * 48) if timed and session_mode == "DAILY_MIXED_CAPSULE" else len(questions) * 48 if timed else 0)
+        else (max(600, len(questions) * 48) if timed and session_mode in {"DAILY_MIXED_CAPSULE", "QB_MINI_MOCK"} else len(questions) * 48 if timed else 0)
     )
     return {
         "session_id": sid,
@@ -790,7 +809,7 @@ def submit_practice_session(payload: Dict[str, Any]) -> Dict[str, Any]:
     subject_filter = str(payload.get("subject_filter") or "ALL")
     started_at = payload.get("started_at")
     duration_sec = float(payload.get("duration_sec") or 0.0)
-    enforce_blank = bool(payload.get("enforce_blank_penalty", mode in {"TIMED_PRACTICE", "DAILY_MIXED_CAPSULE", "FULL_150_MOCK", "RECONSTRUCTED_MOCK"}))
+    enforce_blank = bool(payload.get("enforce_blank_penalty", mode in {"TIMED_PRACTICE", "DAILY_MIXED_CAPSULE", "FULL_150_MOCK", "RECONSTRUCTED_MOCK", "QB_MINI_MOCK"}))
     answers: List[Dict[str, Any]] = list(payload.get("answers") or [])
 
     qids = [str(a["question_id"]) for a in answers if a.get("question_id")]

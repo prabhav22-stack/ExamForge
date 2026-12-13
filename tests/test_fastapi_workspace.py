@@ -166,3 +166,41 @@ def test_timed_mix_50_proportional_subject_ratios(tmp_path, monkeypatch):
         "MENTAL_ABILITY": 4,
         "ECONOMY": 3,
     }
+
+
+def test_mini_mock_qb_50_proportional_subject_ratios(tmp_path, monkeypatch):
+    from collections import Counter
+    from fastapi.testclient import TestClient
+    from backend.api import app
+
+    monkeypatch.setenv("EXAMFORGE_PERSONAL_DIR", str(tmp_path))
+    monkeypatch.delenv("DATABASE_URL", raising=False)
+    monkeypatch.delenv("GITHUB_TOKEN", raising=False)
+    client = TestClient(app)
+
+    resp = client.post(
+        "/api/v1/practice/session/start",
+        json={"mode": "QB_MINI_MOCK", "pool": "QB", "timed": True},
+    )
+    assert resp.status_code == 200
+    payload = resp.json()
+    assert payload["mode"] == "QB_MINI_MOCK"
+    assert payload["pool"] == "QB"
+    assert payload["timed"] is True
+    assert payload["enforce_blank_penalty"] is True
+    questions = payload["questions"]
+    assert len(questions) == 50
+    import backend.workspace_service as workspace_service
+
+    qb_ids = set(workspace_service.get_qb_bank()["question_id"].astype(str))
+    assert all(str(q["question_id"]) in qb_ids for q in questions)
+
+    counts = Counter(q["subject_id"] for q in questions)
+    assert counts == {
+        "HISTORY": 15,
+        "SCIENCE": 13,
+        "GEOGRAPHY": 7,
+        "POLITY": 6,
+        "BIHAR_SPECIAL": 5,
+        "ECONOMY": 4,
+    }
