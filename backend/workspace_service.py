@@ -83,7 +83,14 @@ def get_store(force_reload: bool = False) -> AttemptStore:
     global _STORE_CACHE
     with _LOCK:
         if _STORE_CACHE is None:
-            _STORE_CACHE = AttemptStore(json_path=ROOT / "data" / "personal" / "pyq_ledger.json")
+            import os
+
+            ledger_path = (
+                Path("/tmp/examforge_ledger.json")
+                if os.environ.get("VERCEL")
+                else ROOT / "data" / "personal" / "pyq_ledger.json"
+            )
+            _STORE_CACHE = AttemptStore(json_path=ledger_path)
         elif force_reload:
             _STORE_CACHE.reload()
         return _STORE_CACHE
