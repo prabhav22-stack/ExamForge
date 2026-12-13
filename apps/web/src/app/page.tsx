@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { CheckCircle2, Play } from "lucide-react";
+import { CheckCircle2, Play, Flame, BookOpen, ChartColumn, ListChecks, Crosshair, Sparkles } from "lucide-react";
 import { api } from "@/lib/api";
 import type { PracticeSession, WorkspaceOverview } from "@/lib/types";
 import { ExamRunner } from "@/components/ExamRunner";
@@ -9,6 +9,7 @@ import { AreaLineChart, HorizontalBarChart } from "@/components/Charts";
 
 export default function TodayPage() {
   const [data, setData] = useState<WorkspaceOverview | null>(null);
+  const [day, setDay] = useState("");
   const [error, setError] = useState("");
   const [activeSession, setActiveSession] = useState<PracticeSession | null>(null);
   const [launching, setLaunching] = useState(false);
@@ -108,7 +109,7 @@ export default function TodayPage() {
         <div className="space-y-5">
           {/* Active Draft Resume OR Next Session Hero */}
           {pending ? (
-            <div className="ef-surface p-6 space-y-4">
+            <div className="ef-next-session ef-resume space-y-4">
               <div className="text-xs font-semibold uppercase tracking-wider text-[var(--st-primary-color)]">
                 Continue studying
               </div>
@@ -143,11 +144,11 @@ export default function TodayPage() {
             </div>
           ) : (
             <div className="ef-next-session space-y-4">
-              <div className="text-xs font-semibold uppercase tracking-wider text-[#c3c4ff]">Recommended session</div>
+              <div className="text-xs font-semibold uppercase tracking-wider text-[#c3c4ff]"><Sparkles size={15} className="inline mr-2"/>Recommended session</div>
               {data && data.due_revision_count > 0 ? (
                 <>
                   <h3 className="text-[clamp(1.55rem,2.5vw,2.1rem)] font-bold tracking-[-0.04em] leading-tight max-w-[20ch]">
-                    Recall your previous mistakes
+                    Review your mistakes
                   </h3>
                   <p className="text-sm text-[#e4e6ff] max-w-[36ch]">
                     {Math.min(30, data.due_revision_count)} due questions · Oldest first · Answers hidden until you check
@@ -174,7 +175,7 @@ export default function TodayPage() {
                       }
                       className="px-4 py-2.5 rounded-xl bg-[#282366]/70 border border-white/40 text-white font-semibold text-sm hover:border-white"
                     >
-                      Start Evening Capsule · {mixLeft || data.routine_plan.mixed_target} questions
+                      Timed mix · {mixLeft || data.routine_plan.mixed_target} questions
                     </button>
                   </div>
                 </>
@@ -216,7 +217,7 @@ export default function TodayPage() {
                       }
                       className="px-4 py-2.5 rounded-xl bg-[#282366]/70 border border-white/40 text-white font-semibold text-sm hover:border-white"
                     >
-                      Start Evening Capsule · {mixLeft || data.routine_plan.mixed_target} questions
+                      Timed mix · {mixLeft || data.routine_plan.mixed_target} questions
                     </button>
                   </div>
                 </>
@@ -242,7 +243,7 @@ export default function TodayPage() {
                     }
                     className="px-4 py-2.5 rounded-xl bg-white text-[#282366] font-semibold text-sm hover:bg-[#e6eaff]"
                   >
-                    Start Evening Capsule · {mixLeft || data?.routine_plan.mixed_target || 30} questions
+                    Timed mix · {mixLeft || data?.routine_plan.mixed_target || 30} questions
                   </button>
                 </>
               )}
@@ -252,8 +253,8 @@ export default function TodayPage() {
           {/* Weekly Activity Card */}
           <div className="ef-surface p-5 sm:p-6 space-y-4">
             <div className="flex items-center justify-between text-xs text-[var(--ef-muted)]">
-              <strong className="text-[1.15rem] text-[var(--st-text-color)]">Study activity</strong>
-              <span>Last 7 days</span>
+              <strong className="text-[1.15rem] text-[var(--st-text-color)]"><ChartColumn size={19} className="inline mr-2 text-[var(--st-primary-color)]"/>Study activity</strong>
+              <span aria-live="polite">{day ? data?.activity_7d.filter(d=>d.date===day).map(d=> <span key={day}>{d.date_short || day} &middot; {d.count} questions</span>) : "Last 7 days"}</span>
             </div>
             <div className="text-sm text-[var(--ef-muted)]">
               <strong className="text-2xl text-[var(--st-text-color)] mr-1.5">
@@ -264,13 +265,13 @@ export default function TodayPage() {
             </div>
             <div className="ef-week pt-2">
               {(data?.activity_7d || []).map((d) => (
-                <div key={d.date} title={`${d.date_short || d.date}: ${d.count} questions`}>
+                <button type="button" aria-pressed={day===d.date} onClick={() => setDay(day===d.date ? "" : d.date)} key={d.date} title={`${d.date_short || d.date}: ${d.count} questions`}>
                   <b>{d.count}</b>
                   <div className="ef-track">
                     <i style={{ height: `${(d.count * 100) / ceiling}%` }} />
                   </div>
                   <span>{d.label}</span>
-                </div>
+                </button>
               ))}
             </div>
             <details className="pt-2 border-t border-[var(--ef-line)]">
@@ -384,13 +385,13 @@ export default function TodayPage() {
             </div>
             <div className="grid grid-cols-2 gap-3 pt-4 border-t border-[var(--ef-line)]">
               <div className="text-xs text-[var(--ef-muted)]">
-                Study streak
+                <Flame size={16} className="inline text-orange-400 mr-1"/> Study streak
                 <strong className="block text-xl text-[var(--st-text-color)] mt-1">
                   {data?.streak_days ?? 0} day{data?.streak_days === 1 ? "" : "s"}
                 </strong>
               </div>
               <div className="text-xs text-[var(--ef-muted)]">
-                Due for review
+                <BookOpen size={16} className="inline text-violet-400 mr-1"/> Due for review
                 <strong className="block text-xl text-[var(--st-text-color)] mt-1">
                   {(data?.due_revision_count ?? 0).toLocaleString()}
                 </strong>
@@ -406,7 +407,7 @@ export default function TodayPage() {
 
           {/* Daily Plan Breakdown Card */}
           <div className="ef-surface p-5 space-y-3.5">
-            <h3 className="text-lg font-bold">Daily plan</h3>
+            <h3 className="text-lg font-bold"><ListChecks size={19} className="inline mr-2 text-[var(--st-primary-color)]"/>Daily plan</h3>
             {data && (
               <>
                 {[
@@ -471,8 +472,8 @@ export default function TodayPage() {
 
           {/* Where to Focus */}
           {data && data.where_to_focus.length > 0 && (
-            <div className="space-y-2.5">
-              <h3 className="text-lg font-bold">Where to focus</h3>
+            <div className="ef-surface p-5 space-y-3">
+              <h3 className="text-lg font-bold"><Crosshair size={19} className="inline mr-2 text-[var(--st-primary-color)]"/>Where to focus</h3>
               {data.where_to_focus.map((u) => (
                 <div key={u.unit_id} className="flex items-center justify-between gap-2 text-sm">
                   <div>

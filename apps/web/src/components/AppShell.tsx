@@ -251,7 +251,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               }`}
             >
               <Icon className="w-4 h-4" />
-              <span className="truncate max-w-[64px]">{label.split(" · ")[0]}</span>
+              <span className="truncate max-w-[64px]">{href === "/performance" ? "Stats" : label.split(" · ")[0]}</span>
             </Link>
           );
         })}
