@@ -47,7 +47,10 @@ def _make_page(fn, title: str, icon: str, url_path: str, help_text: str, default
     return st.Page(fn, **kwargs)
 
 
-ROOT = Path(__file__).resolve().parent
+ROOT = next(
+    (p for p in Path(__file__).resolve().parents if (p / "config" / "bpsc_cycle_rules.yaml").exists()),
+    Path(__file__).resolve().parents[2],
+)
 # Preview mode: --preview (see Preview-ExamForge.cmd), EXAMFORGE_PREVIEW=1, or
 # EXAMFORGE_PERSONAL_DIR=<dir> (used by tests for an isolated tmp ledger).
 # Uses an isolated ledger and disables GitHub sync so it can never touch the real one.

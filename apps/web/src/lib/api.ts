@@ -1,0 +1,216 @@
+import type {
+  PerformanceFocusResponse,
+  PracticeFilters,
+  PracticeSession,
+  QuestionCard,
+  SettingsPayload,
+  SubmitSessionResponse,
+  VaultItem,
+  WorkspaceOverview,
+} from "./types";
+
+const API_BASE = "/api/v1";
+
+// Share in-flight reads within this tab. Any write invalidates prior reads.
+const reads = new Map<string, Promise<unknown>>();
+function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
+  if (init?.method && init.method !== "GET") {
+    reads.clear();
+    return request<T>(path, init).finally(() => reads.clear());
+  }
+  const existing = reads.get(path);
+  if (existing) return existing as Promise<T>;
+  const pending = request<T>(path, init).finally(() => {
+    if (reads.get(path) === pending) reads.delete(path);
+  });
+  reads.set(path, pending);
+  return pending;
+}
+
+async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  const res = await fetch(`${API_BASE}${path}`, {
+    ...init,
+    headers: {
+      "Content-Type": "application/json",
+      ...(init?.headers || {}),
+    },
+    cache: "no-store",
+  });
+  if (!res.ok) {
+    let detail = `${res.status} ${res.statusText}`;
+    try {
+      const body = await res.json();
+      if (body?.detail) detail = String(body.detail);
+    } catch {
+      // ignore
+    }
+    throw new Error(detail);
+  }
+  return res.json() as Promise<T>;
+}
+
+export const api = {
+  reflect: (data: Record<string,string>) => apiFetch("/review/reflection", {method:"POST",body:JSON.stringify(data)}),
+  debrief: (id:string) => apiFetch<Record<string,string>>("/ai/debrief?session_id="+encodeURIComponent(id),{method:"POST"}),
+  getOverview: () => apiFetch<WorkspaceOverview>("/workspace/overview"),
+  getPracticeFilters: () => apiFetch<PracticeFilters>("/practice/filters"),
+  searchQuestions: (q: string, source = "PYQs and QB") =>
+    apiFetch<{ total_matches: number; results: QuestionCard[] }>(
+      `/practice/search?q=${encodeURIComponent(q)}&source=${encodeURIComponent(source)}`
+    ),
+  startSession: (payload: {
+    mode?: string;
+    pool?: string;
+    subject_id?: string | null;
+    subjects?: string[] | null;
+    branches?: string[] | null;
+    unit_id?: string | null;
+    units?: string[] | null;
+    exam_cycle?: string | null;
+    ca_scope?: string | null;
+    difficulty?: string | null;
+    question_ids?: string[] | null;
+    count?: number;
+    timed?: boolean;
+    duration_minutes?: number | null;
+    shuffle_options?: boolean | null;
+    unseen_first?: boolean | null;
+    enforce_blank_penalty?: boolean | null;
+    feedback?: boolean | null;
+    watchlist_only?: boolean;
+  }) =>
+    apiFetch<PracticeSession>("/practice/session/start", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+  resumeSession: () => apiFetch<PracticeSession>("/practice/session/resume"),
+  saveDraft: (payload: Record<string, unknown>) =>
+    apiFetch<{ saved: boolean }>("/practice/session/draft", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+  clearDraft: () =>
+    apiFetch<{ cleared: boolean }>("/practice/session/draft", {
+      method: "DELETE",
+    }),
+  submitSession: (payload: Record<string, unknown>) =>
+    apiFetch<SubmitSessionResponse>("/practice/session/submit", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+  getConnectedConcepts: (questionId: string, topK = 6) =>
+    apiFetch<{
+      direct_connected_pyqs?: Record<string, unknown>[];
+      possible_adjacent_angles?: Record<string, unknown>[];
+    }>(`/concepts/connected?question_id=${encodeURIComponent(questionId)}&top_k=${topK}`),
+  getPerformanceFocus: (params: {
+    pool: string;
+    level: string;
+    subject_id?: string;
+    branch_id?: string;
+    historical?: boolean;
+  }) => {
+    const qs = new URLSearchParams({
+      pool: params.pool,
+      level: params.level,
+      historical: String(params.historical ?? true),
+    });
+    if (params.subject_id && params.subject_id !== "ALL") qs.set("subject_id", params.subject_id);
+    if (params.branch_id && params.branch_id !== "All branches") qs.set("branch_id", params.branch_id);
+    return apiFetch<PerformanceFocusResponse>(`/performance/focus?${qs.toString()}`);
+  },
+  getPerformanceTrends: () => apiFetch<Record<string, unknown>>("/performance/trends"),
+  getErrorForensics: (daysWindow?: number | null, subjectId?: string) => {
+    const qs = new URLSearchParams();
+    if (daysWindow) qs.set("days_window", String(daysWindow));
+    if (subjectId && subjectId !== "ALL") qs.set("subject_id", subjectId);
+    const qStr = qs.toString();
+    return apiFetch<Record<string, unknown>>(`/errors/forensics${qStr ? `?${qStr}` : ""}`);
+  },
+  getErrorFocusRecommendations: (subjectId?: string) => {
+    const qs = subjectId && subjectId !== "ALL" ? `?subject_id=${encodeURIComponent(subjectId)}` : "";
+    return apiFetch<Record<string, unknown>>(`/errors/focus-recommendations${qs}`);
+  },
+  getCaThemes: () => apiFetch<Record<string, unknown>>("/errors/ca-themes"),
+  getRevisionVault: (filterKind: "due" | "bookmarked" | "notes" | "all" = "due", subjectId?: string) => {
+    const qs = new URLSearchParams({ filter_kind: filterKind });
+    if (subjectId && subjectId !== "ALL") qs.set("subject_id", subjectId);
+    return apiFetch<{
+      items: VaultItem[];
+      counts: {
+        due: number;
+        overdue: number;
+        unresolved: number;
+        bookmarked: number;
+        mastered: number;
+        repeated: number;
+        all: number;
+      };
+    }>(`/revision/vault?${qs.toString()}`);
+  },
+  upsertVault: (payload: {
+    question_id: string;
+    bookmarked?: boolean;
+    personal_note?: string;
+    error_tag?: string;
+    ca_update_note?: string;
+    is_ca_update_hook?: boolean;
+    mark_mastered?: boolean;
+  }) =>
+    apiFetch<{ updated: boolean }>("/revision/vault/upsert", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+  synthesizeStudy: (payload: { scope?: string; question_ids?: string[]; subject_id?: string; days_window?: number }) =>
+    apiFetch<Record<string, unknown>>("/study/synthesize", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+  exportApkg: async (deckName: string, cards: unknown[]): Promise<Blob> => {
+    const res = await fetch(`${API_BASE}/study/export-apkg`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ deck_name: deckName, cards }),
+    });
+    if (!res.ok) throw new Error(`Export failed: ${res.status}`);
+    return res.blob();
+  },
+  searchQbFacts: (q: string, subjectId?: string, page = 0) => {
+    const qs = new URLSearchParams({ q, page: String(page), limit: "20" });
+    if (subjectId && subjectId !== "All") qs.set("subject_id", subjectId);
+    return apiFetch<{ facts: Record<string, string>[]; total: number; pages: number }>(`/qb/facts?${qs.toString()}`);
+  },
+  getSyllabusPriorities: (level: "unit" | "subtopic" = "unit", subjectId?: string, budget?: number) => {
+    const qs = new URLSearchParams({ level });
+    if (subjectId && subjectId !== "ALL") qs.set("subject_id", subjectId);
+    if (budget) qs.set("budget", String(budget));
+    return apiFetch<Record<string, unknown>>(`/syllabus/priorities?${qs.toString()}`);
+  },
+  getSettings: () => apiFetch<SettingsPayload>("/settings"),
+  updateSettings: (payload: Partial<SettingsPayload>) =>
+    apiFetch<SettingsPayload>("/settings", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+  syncLedger: () => apiFetch<{ status: string; save_status: string; last_sync_at: string }>("/settings/sync", { method: "POST" }),
+  clearAiCache: () => apiFetch<{ cleared: boolean }>("/settings/clear-ai-cache", { method: "POST" }),
+  aiExecutiveBrief: (regenerate = false) =>
+    apiFetch<Record<string, unknown>>(`/ai/executive-brief?regenerate=${regenerate}`, { method: "POST" }),
+  aiMistakeAutopsy: (regenerate = false) =>
+    apiFetch<Record<string, unknown>>(`/ai/mistake-autopsy?regenerate=${regenerate}`, { method: "POST" }),
+  aiTrapTwins: (questionId: string, userWrongPick = "") =>
+    apiFetch<Record<string, unknown>>("/ai/trap-twins", {
+      method: "POST",
+      body: JSON.stringify({ question_id: questionId, user_wrong_pick: userWrongPick }),
+    }),
+  aiCaUpdate: (questionId: string) =>
+    apiFetch<Record<string, unknown>>("/ai/ca-update", {
+      method: "POST",
+      body: JSON.stringify({ question_id: questionId }),
+    }),
+  aiAskLedger: (question: string, chatHistory: { role: string; content: string }[]) =>
+    apiFetch<{ answer: string }>("/ai/ask-ledger", {
+      method: "POST",
+      body: JSON.stringify({ question, chat_history: chatHistory }),
+    }),
+};

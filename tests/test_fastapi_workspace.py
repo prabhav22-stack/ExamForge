@@ -1,0 +1,135 @@
+"""Tests for the FastAPI workspace endpoints powering the Next.js frontend."""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+from fastapi.testclient import TestClient
+
+from backend import workspace_service as ws
+from backend.api import app
+from core.practice.attempt_store import AttemptStore
+
+
+def test_workspace_api_end_to_end(tmp_path: Path, monkeypatch):
+    isolated_store = AttemptStore(
+        json_path=tmp_path / "ledger.json",
+        github_token="",
+        github_repo="",
+        database_url="",
+    )
+    monkeypatch.setattr(ws, "_STORE_CACHE", isolated_store)
+
+    client = TestClient(app)
+
+    # 1. Overview (both /v1 and /api/v1 prefix)
+    r_ov = client.get("/api/v1/workspace/overview")
+    assert r_ov.status_code == 200
+    ov = r_ov.json()
+    assert ov["pyq_bank_size"] > 0
+    assert ov["qb_bank_size"] > 0
+    assert len(ov["activity_7d"]) == 7
+
+    # 2. Practice filters
+    r_flt = client.get("/api/v1/practice/filters")
+    assert r_flt.status_code == 200
+    flt = r_flt.json()
+    assert len(flt["pyq_subjects"]) > 0
+    assert len(flt["qb_subjects"]) > 0
+
+    # 3. Start + Submit session
+    r_start = client.post(
+        "/api/v1/practice/session/start",
+        json={"pool": "PYQ", "count": 3, "timed": False},
+    )
+    assert r_start.status_code == 200
+    sess = r_start.json()
+    assert len(sess["questions"]) == 3
+
+    q0 = sess["questions"][0]
+    r_sub = client.post(
+        "/api/v1/practice/session/submit",
+        json={
+            "session_id": sess["session_id"],
+            "mode": sess["mode"],
+            "subject_filter": "ALL",
+            "duration_sec": 45,
+            "answers": [
+                {
+                    "question_id": q0["question_id"],
+                    "selected_option": q0["correct_option"],
+                    "correct_option": q0["correct_option"],
+                    "confidence_tag": "SURE",
+                    "time_spent_sec": 15,
+                }
+            ],
+        },
+    )
+    assert r_sub.status_code == 200
+    assert r_sub.json()["summary"]["correct"] == 1
+
+    # 4. Performance focus (PYQ, QB, CA)
+    for pool in ("PYQ", "QB", "CA"):
+        r_perf = client.get("/api/v1/performance/focus", params={"pool": pool, "level": "unit"})
+        assert r_perf.status_code == 200
+        assert r_perf.json()["pool"] == pool
+
+    # 5. Vault upsert & read
+    r_up = client.post(
+        "/api/v1/revision/vault/upsert",
+        json={"question_id": q0["question_id"], "bookmarked": True, "personal_note": "Check dates"},
+    )
+    assert r_up.status_code == 200
+    r_v = client.get("/api/v1/revision/vault", params={"filter_kind": "bookmarked"})
+    assert r_v.status_code == 200
+    assert r_v.json()["counts"]["bookmarked"] >= 1
+
+    # 6. QB facts, syllabus priorities, and settings
+    assert client.get("/api/v1/qb/facts", params={"q": "Bihar"}).status_code == 200
+    assert client.get("/api/v1/syllabus/priorities", params={"level": "unit"}).status_code == 200
+    r_set = client.post("/api/v1/settings", json={"daily_target": 60})
+    assert r_set.status_code == 200
+    assert r_set.json()["daily_target"] == 60
+
+
+def test_review_recovery_and_qb_exports(tmp_path, monkeypatch):
+    import io
+    import zipfile
+    import backend.study_synthesizer as study
+
+    monkeypatch.setattr(study, "resolve_gemini_api_key", lambda: "")
+    def reopen():
+        ledger = AttemptStore(json_path=tmp_path / "test.json", github_token="", database_url="")
+        monkeypatch.setattr(ws, "_STORE_CACHE", ledger)
+        return ledger
+
+    reopen()
+    client = TestClient(app)
+    base = "/api/v1/practice/session"
+    session = client.post(base + "/start", json={"pool":"QB", "count":5, "shuffle_options":True}).json()
+    questions = session.pop("questions")
+    ids = [q["question_id"] for q in questions]
+    orders = {q["question_id"]:q["option_order"] for q in questions}
+    draft = dict(**session, question_ids=ids, option_orders=orders, answers={ids[0]:"B"},
+                 marked=[ids[1]], current_index=1, elapsed_sec=23, rough_work={ids[1]:"123"})
+    assert client.post(base + "/draft", json=draft).is_success
+    store = reopen()
+    recovered = client.get(base + "/resume").json()
+    assert recovered["resume"]["rough_work"] == draft["rough_work"]
+    assert recovered["questions"][0]["options"] == questions[0]["options"]
+    response = client.post("/api/v1/review/reflection", json={
+        "question_id":ids[0], "session_id":session["session_id"], "language":"English",
+        "order":orders[ids[0]], "problem":"Garbled text", "field":"Option D",
+    })
+    assert response.is_success
+    assert any(key.startswith("issue_") for key in store._doc["user_settings"])
+    answers = [dict(question_id=q["question_id"], option_order=q["option_order"],
+                    selected_option=q["correct_option"]) for q in questions]
+    result = client.post(base + "/submit", json=dict(**session, answers=answers)).json()
+    assert result["summary"]["correct"] == len(questions)
+    assert not reopen().load_draft_session()
+    bundle = client.post("/api/v1/study/synthesize", json={"question_ids":[ids[0],"68th_Q150"]}).json()
+    assert bundle["markdown"] and bundle["cards"]
+    assert ids[0] in bundle["source_question_ids"]
+    deck = client.post("/api/v1/study/export-apkg", json={"cards":bundle["cards"]})
+    assert "collection.anki2" in zipfile.ZipFile(io.BytesIO(deck.content)).namelist()

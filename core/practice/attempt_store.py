@@ -559,6 +559,24 @@ class AttemptStore:
     def get_setting(self, key: str, default: str = "") -> str:
         return str(self._doc["user_settings"].get(str(key), default))
 
+    def set_settings(self, changes: Dict[str, str]) -> None:
+        """Persist a settings form in one ledger revision."""
+        if changes:
+            self._doc["user_settings"].update(changes)
+            self._commit_deferred(message="Update study preferences")
+
+    def refresh_postgres(self) -> None:
+        """Fetch only newer revisions committed by another worker."""
+        if not self.is_postgres:
+            return
+        with _pg_connect(self._pg_url) as conn, conn.cursor() as cursor:
+            cursor.execute("SELECT doc, version FROM examforge_ledger WHERE id = 1 AND version > %s",
+                           (self._pg_version,))
+            row = cursor.fetchone()
+            if row and int(row[1]) > self._pg_version:
+                self._doc = normalize_ledger_doc(row[0] if isinstance(row[0], dict) else json.loads(row[0]))
+                self._pg_version = int(row[1])
+
     def set_setting(self, key: str, value: str) -> None:
         self._doc["user_settings"][str(key)] = str(value)
         self._commit_deferred(message=f"Update setting {key}")

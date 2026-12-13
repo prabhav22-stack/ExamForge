@@ -1,0 +1,6 @@
+@echo off
+cd /d "%~dp0"
+echo Starting ExamForge FastAPI backend on http://127.0.0.1:8000 ...
+start "ExamForge API" cmd /k python -m uvicorn backend.api:app --reload --port 8000
+echo Starting ExamForge Next.js frontend on http://localhost:3000 ...
+start "ExamForge Web" cmd /k npm --prefix apps/web run dev
