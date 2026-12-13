@@ -303,9 +303,9 @@ export default function SettingsPage() {
           </div>
 
           <div>
-            <label className="block text-xs text-[var(--ef-muted)] mb-1.5">Target exam date</label>
+            <label htmlFor="target-date" className="block text-xs text-[var(--ef-muted)] mb-1.5">Target exam date</label>
             <input
-              type="date"
+              id="target-date" type="date"
               value={examDate}
               onChange={(e) => setExamDate(e.target.value)}
               className="w-full px-3 py-2 rounded-xl bg-[var(--st-background-color)] border border-[var(--ef-line)] text-sm"

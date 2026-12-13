@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { CheckCircle2, Play, Flame, BookOpen, ChartColumn, ListChecks, Crosshair, Sparkles } from "lucide-react";
+import Link from "next/link";
+import { CalendarDays, ArrowUpRight, CheckCircle2, Play, Flame, BookOpen, ChartColumn, ListChecks, Crosshair, Sparkles } from "lucide-react";
 import { api } from "@/lib/api";
 import type { PracticeSession, WorkspaceOverview } from "@/lib/types";
 import { ExamRunner } from "@/components/ExamRunner";
@@ -81,21 +82,24 @@ export default function TodayPage() {
 
   return (
     <div className="space-y-5">
-      {/* Header matching st.title + .ef-date */}
-      <div>
-        <h1 className="text-[clamp(1.85rem,2.5vw,2.35rem)] font-bold tracking-[-0.045em] leading-[1.22]">
-          {data?.display_name ? `Welcome back, ${data.display_name}` : "Today"}
-        </h1>
-        <div className="flex flex-wrap items-center gap-2 text-[0.92rem] text-[var(--ef-muted)] mt-1">
-          <strong className="text-[var(--st-text-color)]">{data?.today_pretty || "Today"}</strong>
-          <span>&middot; 72nd BPSC Prelims</span>
-          {data && data.days_left >= 0 && (
-            <span className="md:ml-auto bg-[var(--ef-wash)] text-[var(--st-primary-color)] font-semibold px-3 py-1 rounded-full text-[0.84rem]">
-              Planning date {data.exam_date_pretty} &middot; {data.days_left} days left
-            </span>
-          )}
+      <header className="study-heading">
+        <div>
+          <div className="study-date"><CalendarDays size={16}/>{data?.today_pretty}</div>
+          <h1>{data?.display_name ? `Welcome back, ${data.display_name}` : "Today"}</h1>
         </div>
-      </div>
+        {data && (
+          <Link href="/settings#target-date" className="exam-countdown"
+            data-urgent={data.days_left <= 7} title="Edit your planning date">
+            {data.days_left > 0 && <strong>{data.days_left}</strong>}
+            <div>
+              <b>{data.days_left < 0 ? "Update your target" : data.days_left === 0
+                ? "Target day is here" : data.days_left === 1 ? "Day left" : "Days left"}</b>
+              <span>Target &middot; {data.exam_date_pretty}</span>
+            </div>
+            <ArrowUpRight size={17} aria-hidden="true"/>
+          </Link>
+        )}
+      </header>
 
       {error && (
         <div className="rounded-xl border border-rose-500/40 bg-rose-500/10 p-3 text-sm text-rose-200">
@@ -113,8 +117,9 @@ export default function TodayPage() {
               <div className="text-xs font-semibold uppercase tracking-wider text-[var(--st-primary-color)]">
                 Continue studying
               </div>
-              <h3 className="text-xl font-bold">
+              <h3 className="text-3xl font-bold tracking-tight">
                 {String((data?.active_draft as Record<string, unknown>)?.mode || "Practice")
+                  .toLowerCase()
                   .replaceAll("_", " ")
                   .replace(/\b\w/g, (c) => c.toUpperCase())
                   .replace("Ca ", "CA ")}
@@ -133,7 +138,7 @@ export default function TodayPage() {
                     onClick={() => setConfirmDiscard(true)}
                     className="text-sm text-[var(--ef-muted)] hover:text-[var(--st-text-color)]"
                   >
-                    Discard unfinished session
+                    Discard session
                   </button>
                 ) : (
                   <button onClick={discardDraft} className="ef-btn-secondary text-xs !border-rose-500/50 text-rose-300">
@@ -371,7 +376,7 @@ export default function TodayPage() {
         {/* Right Side Column */}
         <div className="space-y-5">
           {/* Daily Goal Ring Card */}
-          <div className="ef-surface p-5 space-y-4">
+          <div className="goal-summary ef-surface p-5 space-y-4">
             <div className="flex items-center gap-4">
               <div className="ef-ring" style={{ ["--fill" as string]: `${pctGoal}%` }}>
                 <b>{pctGoal}%</b>
@@ -425,8 +430,8 @@ export default function TodayPage() {
                   .filter((x) => x.target > 0)
                   .map((item) => (
                     <div key={item.name} className="space-y-1">
-                      <div className="text-xs text-[var(--st-text-color)] font-medium">
-                        {item.name} &middot; {item.done} / {item.target}
+                      <div className="flex justify-between text-sm font-medium pb-1">
+                        {item.name}<span className="text-[var(--ef-muted)] tabular-nums">{item.done} / {item.target}</span>
                       </div>
                       <div className="w-full h-2 rounded-full bg-[var(--ef-line)] overflow-hidden">
                         <div

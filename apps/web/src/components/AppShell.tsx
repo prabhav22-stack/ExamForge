@@ -84,7 +84,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   return (
     <div className="min-h-screen flex flex-col md:flex-row bg-[var(--st-background-color)] text-[var(--st-text-color)]">
       {/* Desktop Sidebar — matches .st-key-study_nav */}
-      <aside aria-label="Study navigation"
+      <aside aria-label="Study navigation" data-compact={compact}
         className={`${examRunning ? "hidden" : "hidden md:flex"} md:flex-col md:fixed md:inset-y-0 border-r border-[var(--ef-line)] bg-[var(--ef-panel)] transition-all duration-150 z-30 ${
           compact ? "w-20 px-2.5 py-3" : "w-60 px-4 py-5"
         }`}
@@ -116,61 +116,21 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 }`}
               >
                 <Icon className="w-4 h-4 shrink-0" />
-                {!compact && <span className="truncate">{label}</span>}
+                {!compact && <span className="truncate">{href === "/revision" ? "Revision" : label}</span>}
+                {!compact && href === "/revision" && dueCount > 0 && <span className="due-pill">{dueCount}</span>}
               </Link>
             );
           })}
 
-          {/* More Popover */}
-          <div className="relative">
-            <button
-              type="button"
-              onClick={() => setMoreOpen((v) => !v)}
-              title="More"
-              className={`w-full flex items-center gap-3 px-3 py-2 rounded-xl text-sm transition-colors ${
-                compact ? "justify-center px-0" : ""
-              } ${
-                isMoreActive
-                  ? "bg-[var(--ef-wash)] text-[var(--st-primary-color)] font-bold"
-                  : "text-[var(--ef-muted)] hover:bg-[var(--ef-wash)] hover:text-[var(--st-text-color)] font-medium"
-              }`}
-            >
-              <MoreHorizontal className="w-4 h-4 shrink-0" />
-              {!compact && (
-                <span className="truncate">
-                  {pathname.startsWith("/syllabus")
-                    ? "More · Syllabus"
-                    : pathname.startsWith("/settings")
-                    ? "More · Settings"
-                    : "More"}
-                </span>
-              )}
-            </button>
-            {moreOpen && (
-              <div className="mt-1 rounded-xl border border-[var(--ef-line)] bg-[var(--st-background-color)] p-1.5 shadow-lg space-y-1">
-                <Link
-                  href="/syllabus"
-                  onClick={() => setMoreOpen(false)}
-                  className="flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm text-[var(--ef-muted)] hover:bg-[var(--ef-wash)] hover:text-[var(--st-text-color)]"
-                >
-                  <BookOpen className="w-4 h-4" />
-                  {!compact && <span>Syllabus</span>}
-                </Link>
-                <Link
-                  href="/settings"
-                  onClick={() => setMoreOpen(false)}
-                  className="flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm text-[var(--ef-muted)] hover:bg-[var(--ef-wash)] hover:text-[var(--st-text-color)]"
-                >
-                  <SlidersHorizontal className="w-4 h-4" />
-                  {!compact && <span>Settings</span>}
-                </Link>
-              </div>
-            )}
-          </div>
+          <Link href="/syllabus" title="Syllabus"
+            aria-current={pathname.startsWith("/syllabus") ? "page" : undefined}
+            className={`flex items-center gap-3 rounded-xl py-2 text-sm ${compact ? "justify-center" : "px-3"}`}>
+            <BookOpen size={16}/>{!compact && "Syllabus"}
+          </Link>
         </nav>
 
         {/* QUICK ACCESS */}
-        <div className="mt-6 pt-4 border-t border-[var(--ef-line)] space-y-1 flex-1">
+        <div className="rail-shortcuts mt-6 pt-4 border-t border-[var(--ef-line)] space-y-1 flex-1">
           {!compact && (
             <div className="px-3 pb-1 text-[0.7rem] font-semibold tracking-wider text-[var(--ef-muted)] uppercase">
               QUICK ACCESS
@@ -196,23 +156,15 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           ))}
         </div>
 
-        {/* Collapse + Exam label */}
-        <div className="pt-3 border-t border-[var(--ef-line)] space-y-2">
-          <button
-            type="button"
-            onClick={() => setCompact((v) => !v)}
-            className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm text-[var(--ef-muted)] hover:bg-[var(--ef-wash)] hover:text-[var(--st-text-color)] ${
-              compact ? "justify-center px-0" : ""
-            }`}
-          >
-            {compact ? <PanelLeftOpen className="w-4 h-4" /> : <PanelLeftClose className="w-4 h-4" />}
-            {!compact && <span>Collapse</span>}
+        <div className="rail-footer">
+          <Link href="/settings" title="Settings" aria-current={pathname === "/settings" ? "page" : undefined}>
+            <SlidersHorizontal size={17}/>
+            {!compact && <span className="truncate">{displayName || "Settings"}</span>}
+          </Link>
+          <button type="button" aria-label={compact ? "Expand sidebar" : "Collapse sidebar"}
+            onClick={() => setCompact(value => !value)}>
+            {compact ? <PanelLeftOpen size={17}/> : <PanelLeftClose size={17}/>}
           </button>
-          {!compact && (
-            <div className="px-3 text-xs text-[var(--ef-muted)] truncate">
-              {displayName || "72nd BPSC Prelims"}
-            </div>
-          )}
         </div>
       </aside>
 
@@ -233,7 +185,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </form>
           <Link className="hidden sm:flex gap-2 items-center" href="/settings" aria-label="Settings"><SlidersHorizontal size={18}/></Link>
         </header>}
-        <div className={examRunning ? "max-w-6xl mx-auto px-3 sm:px-6 py-3" : "max-w-[1180px] mx-auto px-4 sm:px-8 pt-6 md:pt-10"}>{children}</div>
+        <div className={examRunning ? "max-w-6xl mx-auto px-3 sm:px-6 py-3" : "max-w-[1180px] mx-auto px-4 sm:px-8 pt-5 md:pt-6"}>{children}</div>
       </main>
 
       {/* Mobile Bottom Nav */}
