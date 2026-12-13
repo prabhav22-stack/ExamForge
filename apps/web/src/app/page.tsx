@@ -53,9 +53,15 @@ export default function TodayPage() {
   };
 
   const discardDraft = async () => {
-    await api.clearDraft();
+    const prevDraft = data?.active_draft ?? null;
     setConfirmDiscard(false);
-    load();
+    setData((prev) => (prev ? { ...prev, active_draft: null } : prev));
+    try {
+      await api.clearDraft();
+    } catch (err) {
+      setData((prev) => (prev ? { ...prev, active_draft: prevDraft } : prev));
+      setError(err instanceof Error ? err.message : "Unable to discard draft");
+    }
   };
 
   if (activeSession) {

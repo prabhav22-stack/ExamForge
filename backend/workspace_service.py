@@ -10,6 +10,7 @@ import json
 import os
 import random
 import threading
+import time
 import uuid
 from datetime import date, datetime, timezone
 from functools import lru_cache
@@ -127,7 +128,8 @@ def get_store(force_reload: bool = False) -> AttemptStore:
         elif force_reload:
             _STORE_CACHE.reload()
         elif _STORE_CACHE.is_postgres:
-            _STORE_CACHE.refresh_postgres()
+            if (time.monotonic() - getattr(_STORE_CACHE, "_pg_last_sync_mono", 0.0)) > 2.0:
+                _STORE_CACHE.refresh_postgres()
         return _STORE_CACHE
 
 

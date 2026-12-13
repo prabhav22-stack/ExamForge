@@ -15,6 +15,7 @@ import json
 import os
 import re
 import threading
+import time
 import uuid
 from datetime import datetime, timezone
 from pathlib import Path
@@ -191,6 +192,8 @@ class AttemptStore:
         self._pg_url: Optional[str] = pg_url or None
         self.is_postgres = bool(pg_url)
         self._pg_version = 0
+        self._pg_conn: Any = None
+        self._pg_last_sync_mono: float = 0.0
         self.github_client: Optional[GitHubLedgerClient] = (
             GitHubLedgerClient(repo=repo, token=tok, branch=branch) if (tok and repo) else None
         )
@@ -236,32 +239,59 @@ class AttemptStore:
         except Exception:
             return json.dumps(doc, ensure_ascii=False)
 
+    def _run_pg(self, fn):
+        """Run a DB callback reusing the persistent psycopg connection when open;
+        if the cached socket is stale/closed, reconnect once transparently."""
+        for attempt in range(2):
+            conn = self._pg_conn
+            reused = conn is not None and not getattr(conn, "closed", False) and not getattr(conn, "broken", False)
+            if not reused:
+                conn = _pg_connect(self._pg_url or "")
+                self._pg_conn = conn
+            try:
+                res = fn(conn)
+                self._pg_last_sync_mono = time.monotonic()
+                return res
+            except _PgConflict:
+                raise
+            except Exception:
+                try:
+                    if self._pg_conn is conn and hasattr(conn, "close"):
+                        conn.close()
+                except Exception:
+                    pass
+                self._pg_conn = None
+                if attempt == 0 and reused:
+                    continue
+                raise
+
     def _pg_load_or_seed(self) -> Tuple[Dict[str, Any], int]:
         """Load (doc, version); on a fresh DB row, seed from GitHub/local."""
-        conn = _pg_connect(self._pg_url or "")
-        with conn:
-            with conn.cursor() as cur:
-                cur.execute(_PG_SCHEMA_SQL)
-                cur.execute(
-                    "INSERT INTO examforge_ledger (id, doc, version) VALUES (1, %s::jsonb, 1) "
-                    "ON CONFLICT (id) DO NOTHING",
-                    (self._pg_jsonb(empty_ledger_doc()),),
-                )
-                fresh = cur.rowcount == 1
-                cur.execute("SELECT doc, version FROM examforge_ledger WHERE id = 1")
-                row = cur.fetchone()
-                doc = normalize_ledger_doc(row[0] if isinstance(row[0], dict) else json.loads(row[0]))
-                version = int(row[1])
-                if fresh:
-                    seed = self._seed_doc_for_postgres()
-                    if seed is not None:
-                        cur.execute(
-                            "UPDATE examforge_ledger SET doc = %s::jsonb, version = version + 1, "
-                            "updated_at = now() WHERE id = 1",
-                            (self._pg_jsonb(seed),),
-                        )
-                        doc, version = seed, version + 1
-        return doc, version
+        def _op(conn):
+            with conn:
+                with conn.cursor() as cur:
+                    cur.execute(_PG_SCHEMA_SQL)
+                    cur.execute(
+                        "INSERT INTO examforge_ledger (id, doc, version) VALUES (1, %s::jsonb, 1) "
+                        "ON CONFLICT (id) DO NOTHING",
+                        (self._pg_jsonb(empty_ledger_doc()),),
+                    )
+                    fresh = cur.rowcount == 1
+                    cur.execute("SELECT doc, version FROM examforge_ledger WHERE id = 1")
+                    row = cur.fetchone()
+                    doc = normalize_ledger_doc(row[0] if isinstance(row[0], dict) else json.loads(row[0]))
+                    version = int(row[1])
+                    if fresh:
+                        seed = self._seed_doc_for_postgres()
+                        if seed is not None:
+                            cur.execute(
+                                "UPDATE examforge_ledger SET doc = %s::jsonb, version = version + 1, "
+                                "updated_at = now() WHERE id = 1",
+                                (self._pg_jsonb(seed),),
+                            )
+                            doc, version = seed, version + 1
+            return doc, version
+        return self._run_pg(_op)
 
     def _seed_doc_for_postgres(self) -> Optional[Dict[str, Any]]:
         """One-time migration source: GitHub ledger, else local JSON file."""
@@ -282,18 +312,19 @@ class AttemptStore:
         return None
 
     def _pg_save(self, doc: Dict[str, Any], expected_version: int) -> int:
-        conn = _pg_connect(self._pg_url or "")
-        with conn:
-            with conn.cursor() as cur:
-                cur.execute(
-                    "UPDATE examforge_ledger SET doc = %s::jsonb, version = version + 1, "
-                    "updated_at = now() WHERE id = 1 AND version = %s RETURNING version",
-                    (self._pg_jsonb(doc), expected_version),
-                )
-                row = cur.fetchone()
-                if row is None:
-                    raise _PgConflict("ledger version conflict")
-                return int(row[0])
+        def _op(conn):
+            with conn:
+                with conn.cursor() as cur:
+                    cur.execute(
+                        "UPDATE examforge_ledger SET doc = %s::jsonb, version = version + 1, "
+                        "updated_at = now() WHERE id = 1 AND version = %s RETURNING version",
+                        (self._pg_jsonb(doc), expected_version),
+                    )
+                    row = cur.fetchone()
+                    if row is None:
+                        raise _PgConflict("ledger version conflict")
+                    return int(row[0])
+        return self._run_pg(_op)
 
     def _commit_postgres(self) -> str:
         try:
@@ -569,13 +600,16 @@ class AttemptStore:
         """Fetch only newer revisions committed by another worker."""
         if not self.is_postgres:
             return
-        with _pg_connect(self._pg_url) as conn, conn.cursor() as cursor:
-            cursor.execute("SELECT doc, version FROM examforge_ledger WHERE id = 1 AND version > %s",
-                           (self._pg_version,))
-            row = cursor.fetchone()
-            if row and int(row[1]) > self._pg_version:
-                self._doc = normalize_ledger_doc(row[0] if isinstance(row[0], dict) else json.loads(row[0]))
-                self._pg_version = int(row[1])
+        def _op(conn):
+            with conn:
+                with conn.cursor() as cursor:
+                    cursor.execute("SELECT doc, version FROM examforge_ledger WHERE id = 1 AND version > %s",
+                                   (self._pg_version,))
+                    row = cursor.fetchone()
+                    if row and int(row[1]) > self._pg_version:
+                        self._doc = normalize_ledger_doc(row[0] if isinstance(row[0], dict) else json.loads(row[0]))
+                        self._pg_version = int(row[1])
+        self._run_pg(_op)
 
     def set_setting(self, key: str, value: str) -> None:
         self._doc["user_settings"][str(key)] = str(value)
