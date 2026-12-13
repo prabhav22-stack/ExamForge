@@ -6,8 +6,7 @@
     },
     "backend": {
       "root": ".",
-      "entrypoint": "backend/api.py",
-      "maxDuration": 60
+      "entrypoint": "backend/api.py"
     }
   },
   "rewrites": [
