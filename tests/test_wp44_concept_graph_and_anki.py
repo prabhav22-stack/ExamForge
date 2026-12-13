@@ -194,7 +194,11 @@ def test_mocked_gemini_synthesis_path(tmp_path):
 def test_revision_studio_has_separate_notes_and_anki_buttons(tmp_path: Path, monkeypatch):
     from pathlib import Path as _P
 
-    src = (_P(__file__).resolve().parent.parent / "ui" / "page_mistake_vault.py").read_text(encoding="utf-8")
+    root = _P(__file__).resolve().parent.parent
+    vault_path = root / "ui" / "page_mistake_vault.py"
+    if not vault_path.exists():
+        vault_path = root / "archive" / "streamlit" / "ui" / "page_mistake_vault.py"
+    src = vault_path.read_text(encoding="utf-8")
     assert '"Generate Revision Notes"' in src and '"Generate Anki Cards"' in src
     assert "Generate Revision Notes & Anki Cards" not in src
     assert 'key="wp44_generate_notes"' in src and 'key="wp44_generate_anki"' in src
@@ -208,7 +212,8 @@ def test_revision_studio_has_separate_notes_and_anki_buttons(tmp_path: Path, mon
     harness = tmp_path / "vault_harness.py"
     harness.write_text(
         "import sys\n"
-        f"sys.path.insert(0, {str(_P(__file__).resolve().parent.parent)!r})\n"
+        f"sys.path.insert(0, {str(root)!r})\n"
+        f"sys.path.insert(0, {str(root / 'archive' / 'streamlit')!r})\n"
         "from pathlib import Path\n"
         "import app as _app\n"
         "from core.practice.attempt_store import AttemptStore\n"

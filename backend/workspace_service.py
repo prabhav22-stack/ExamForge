@@ -67,7 +67,7 @@ from core.practice.random_sampler import (
 )
 from core.priorities import build_priorities
 from core.study_plan import plan as build_study_plan
-from ui.labels import booklet_label, cycle_label, subject_label, unit_label
+from backend.labels import booklet_label, cycle_label, subject_label, unit_label
 
 ROOT = Path(__file__).resolve().parent.parent
 _LOCK = threading.Lock()
