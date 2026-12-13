@@ -91,3 +91,33 @@ def test_review_decisions_are_bound_to_content():
         assert item.reason and item.subject == row.subject_id
         assert item.classification_hash == classification_hash(row)
         assert item.classification_hash != classification_hash(dict(row, stem_en="Modified"))
+
+
+def test_release_deltas_ignore_default_flags_but_require_review_when_a_hold_is_removed():
+    import pandas as pd
+
+    from scripts.content_audit import changed_release_rows, fingerprint, release_fingerprint
+
+    legacy = {"question_id": "QB_TEST", "is_active_practice": "", "stem_en": "Original"}
+    current = dict(legacy, is_active_practice=True)
+    report = pd.DataFrame({"release_sha256": [release_fingerprint(current)]}, index=["QB_TEST"])
+    previous = pd.DataFrame([legacy])
+    assert fingerprint(current) != fingerprint(legacy)
+    assert changed_release_rows(report, previous, set()).empty
+    assert list(changed_release_rows(report, previous, {"QB_TEST"}).index) == ["QB_TEST"]
+    assert list(changed_release_rows(report, previous.assign(is_active_practice=False), set()).index) == ["QB_TEST"]
+    assert list(changed_release_rows(report, previous.assign(stem_en="Different"), set()).index) == ["QB_TEST"]
+
+
+def test_release_holds_exclude_questions_from_runtime_banks():
+    from pathlib import Path
+
+    from core.practice.analytics import playable_questions
+    from core.practice.question_bank import load_qb_practice_bank, load_question_bank
+    from core.practice.release_holds import held_question_ids
+
+    root = Path(__file__).resolve().parents[1]
+    held = held_question_ids()
+    assert held <= set(read_bank().question_id)
+    assert held.isdisjoint(playable_questions(load_question_bank(root)).question_id)
+    assert held.isdisjoint(load_qb_practice_bank(root).question_id)

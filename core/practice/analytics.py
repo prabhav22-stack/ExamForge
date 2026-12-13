@@ -14,6 +14,7 @@ import numpy as np
 import pandas as pd
 
 from core.practice.attempt_store import NEG_PENALTY
+from core.practice.release_holds import held_question_ids
 
 CA_ARCHETYPE_UNITS: List[str] = [
     "CA_BIHAR_STATE",
@@ -721,6 +722,8 @@ def eligible_questions(bank, today=None):
     if bank.empty:
         return bank
     keep = pd.Series(True, index=bank.index)
+    if "question_id" in bank:
+        keep &= ~bank["question_id"].isin(held_question_ids())
     for field in ("wp43_quarantined", "garble_quarantined"):
         if field in bank:
             keep &= ~bank[field].eq(True)

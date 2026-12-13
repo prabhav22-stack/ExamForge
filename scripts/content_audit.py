@@ -18,6 +18,7 @@ from threadpoolctl import threadpool_limits
 
 from core.practice.analytics import fresh_ca_mask
 from core.practice.garble_gate import evaluate_question, explanation_garble_flags
+from core.practice.release_holds import HOLD_REGISTRY, held_question_ids, parse_holds
 
 REG = Path("data/registry")
 BANKS = ["practice_bank_curated", "qb_practice_bank"]
@@ -39,6 +40,19 @@ def read_bank():
 
 def fingerprint(row):
     return sha256(json.dumps(row, sort_keys=True, default=str, ensure_ascii=False).encode()).hexdigest()
+
+
+def release_fingerprint(row):
+    """Compare effective release state without changing exact review signatures."""
+    fields = dict(row)
+    fields["is_active_practice"] = fields.get("is_active_practice") != False
+    fields["wp43_quarantined"] = bool(fields.get("wp43_quarantined"))
+    return fingerprint(fields)
+
+
+def changed_release_rows(live, previous, previous_holds):
+    old = {r["question_id"]: release_fingerprint(r) for r in previous.to_dict("records")}
+    return live[live.release_sha256.ne(pd.Series(old).reindex(live.index)) | live.index.isin(previous_holds)]
 
 
 def classification_hash(row):
@@ -170,6 +184,7 @@ def approved(row, record):
 
 
 def audit(bank):
+    holds = held_question_ids()
     keys = final_keys()
     decisions = pd.read_csv(REG / "classification_review.csv", keep_default_na=False)
     if not decisions.question_id.is_unique:
@@ -182,10 +197,12 @@ def audit(bank):
     references = pd.read_csv("tests/qb_key_reference.csv").set_index("question_id").reviewed_key.to_dict()
     if not bank.question_id.is_unique or not set(references).issubset(bank.question_id):
         raise ValueError("Duplicate ID or missing QB record")
+    if missing := holds.difference(bank.question_id):
+        raise ValueError(f"Unknown question IDs in release holds: {sorted(missing)}")
     current = fresh_ca_mask(bank)
     for row, suggestion, fresh in zip(bank.to_dict("records"), subjects(bank), current):
         uid = row["question_id"]
-        enabled = row["is_active_practice"] != False and not row["wp43_quarantined"]
+        enabled = row["is_active_practice"] != False and not row["wp43_quarantined"] and uid not in holds
         key = reconcile(row, keys)
         errors = list(evaluate_question(row).hard_errors)
         if key not in {"matched", "unmapped"}:
@@ -211,7 +228,8 @@ def audit(bank):
             errors.append("expired_or_missing_evidence")
         reviewed = signatures.get(uid) == classification_hash(row)
         yield dict(subject_reviewed=reviewed, pending_subject=bool(suggestion and not reviewed),
-                   question_id=uid, sha256=fingerprint(row), active=enabled, official=key,
+                   question_id=uid, sha256=fingerprint(row), release_sha256=release_fingerprint(row),
+                   active=enabled, held=uid in holds, official=key,
                    subject=row["subject_id"], check_subject=suggestion, calculation=value,
                    explanation=bool(row["explanation_text"].strip()),
                    approved=approved(row, reviews.get(uid)), errors="|".join(errors))
@@ -234,8 +252,13 @@ def main():
         previous = pd.concat([pd.read_parquet(io.BytesIO(subprocess.check_output(
             ["git","show",f"{args.base}:data/processed/{b}.parquet"]))).fillna("")
             for b in BANKS], ignore_index=True).fillna("")
-        old = {r["question_id"]: fingerprint(r) for r in previous.to_dict("records")}
-        live = live[live.sha256.ne(pd.Series(old).reindex(live.index))]
+        baseline_holds = subprocess.check_output(["git", "ls-tree", args.base, "--", HOLD_REGISTRY])
+        previous_holds = (
+            parse_holds(subprocess.check_output(["git", "show", f"{args.base}:{HOLD_REGISTRY}"])
+                        .decode("utf-8").splitlines())
+            if baseline_holds else frozenset()
+        )
+        live = changed_release_rows(live, previous, previous_holds)
         for name in ("correction_history.jsonl", "content_reviews.jsonl"):
             path = REG / name
             baseline = subprocess.run(["git","show",f"{args.base}:{path.as_posix()}"],

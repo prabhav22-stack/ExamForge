@@ -16,6 +16,8 @@ Each series in data/registry/final_keys.csv contains 150 letters in that series'
 4. Have a different reviewer check the entire draft against the cited document, including distractors, subject and dates. Enter reviewer and verdict approved only after sign-off. Run `python -m scripts.review_content sign batch.drafts.jsonl`. Sign-off records are attestations. GitHub review permissions must establish reviewer identity.
 5. Run `python -m scripts.content_audit --base HEAD` for working tree changes or `python -m scripts.content_audit --strict` for the full active bank. Strict mode intentionally fails during the backlog. Require the Question quality audit check in GitHub branch protection and restrict deployments to passing commits. A workflow alone cannot stop direct deployment from an unprotected branch.
 
+Questions in `data/registry/release_holds.csv` remain in the source banks and blind review exports. Practice, mocks, and revision exclude them. Once the exact question and explanation have independent sign-off, remove its entry from the hold registry. The CI gate treats removal as a release and requires the signed review even when the question row is unchanged.
+
 ## Monthly sources and reports
 
 Run `python -m scripts.monthly_ca` or dispatch Question quality. The first-of-month workflow uploads a review artifact. Local runs deduplicate by URL. Check dates against the original publication. A discovery date does not establish an event date. Reject stale links, navigation pages and unsupported claims. Only add reviewed questions with an event date, verification date and source. The collector never publishes automatically.
