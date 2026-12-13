@@ -7,38 +7,54 @@ Zero LLM imports (passes test_zero_llm_enforcement.py).
 from __future__ import annotations
 
 import json
+import os
 import random
 import threading
 import uuid
 from datetime import date, datetime, timezone
 from functools import lru_cache
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional
 
 import pandas as pd
 
+from backend.diagnostics import (
+    compute_guessing_ev_report,
+    compute_pacing_and_fatigue,
+    rank_subtopic_focus,
+    rank_unit_focus,
+)
 from backend.learning_focus import (
     assessment_bank,
     check_priorities,
+    drill_ids as focus_drill_ids,
     inventory,
     item_evidence,
     rank_topics,
+    summarize as summarize_focus,
 )
+from core.branches import branch_labels
+from core.event_registry import events as load_ca_events
 from core.practice.analytics import (
     activity_streak,
     compute_daily_routine_plan,
+    compute_optimal_daily_target,
     compute_score_summary,
+    compute_streak_and_coverage,
+    compute_today_split_progress,
     eligible_questions,
     fresh_ca_mask,
     playable_questions,
     select_questions,
 )
 from core.practice.attempt_store import (
+    NEG_PENALTY,
     AttemptStore,
     is_substantive_option_e,
     score_response,
 )
 from core.practice.question_bank import (
+    load_bank_quality_summary,
     load_qb_facts,
     load_qb_practice_bank,
     load_question_bank,
@@ -50,7 +66,7 @@ from core.practice.random_sampler import (
 )
 from core.priorities import build_priorities
 from core.study_plan import plan as build_study_plan
-from ui.labels import subject_label, unit_label
+from ui.labels import booklet_label, cycle_label, subject_label, unit_label
 
 ROOT = Path(__file__).resolve().parent.parent
 _LOCK = threading.Lock()
@@ -79,12 +95,27 @@ def get_master_priorities() -> Dict[str, Any]:
     return res
 
 
+@lru_cache(maxsize=1)
+def _correction_sources() -> Dict[str, str]:
+    path = ROOT / "data" / "registry" / "correction_history.jsonl"
+    if not path.exists():
+        return {}
+    out: Dict[str, str] = {}
+    for line in path.read_text("utf-8").splitlines():
+        if not line.strip():
+            continue
+        try:
+            item = json.loads(line)
+            out[str(item["question_id"])] = str(item.get("source") or "")
+        except Exception:
+            continue
+    return out
+
+
 def get_store(force_reload: bool = False) -> AttemptStore:
     global _STORE_CACHE
     with _LOCK:
         if _STORE_CACHE is None:
-            import os
-
             ledger_path = (
                 Path("/tmp/examforge_ledger.json")
                 if os.environ.get("VERCEL")
@@ -115,34 +146,71 @@ def _serialize_question(row: Dict[str, Any]) -> Dict[str, Any]:
         if val:
             options[letter] = val
 
+    options_hi: Dict[str, str] = {}
+    for letter in ("A", "B", "C", "D", "E"):
+        val_hi = str(row.get(f"option_{letter.lower()}_hi") or "").strip()
+        if val_hi:
+            options_hi[letter] = val_hi
+
     structured: Optional[Dict[str, Any]] = None
     raw_struct = row.get("explanation_structured_json")
-    if isinstance(raw_struct, str) and raw_struct.strip():
+    if isinstance(raw_struct, str) and raw_struct.strip() not in ("", "nan", "None", "{}"):
         try:
-            structured = json.loads(raw_struct)
+            parsed = json.loads(raw_struct)
+            if isinstance(parsed, dict) and str(parsed.get("core_answer") or "").strip():
+                structured = parsed
         except Exception:
             structured = None
-    elif isinstance(raw_struct, dict):
+    elif isinstance(raw_struct, dict) and str(raw_struct.get("core_answer") or "").strip():
         structured = raw_struct
 
+    qid = str(row.get("question_id", ""))
+    src_url = str(row.get("ca_source_url") or "").strip() or _correction_sources().get(qid, "")
+    b_ref = str(row.get("booklet_refs") or "").strip()
+
+    raw_cycles = row.get("repeat_cycles")
+    if isinstance(raw_cycles, (list, tuple)):
+        repeat_cycles = ", ".join(str(c).strip() for c in raw_cycles if str(c).strip())
+    else:
+        repeat_cycles = str(raw_cycles or "").strip()
+
+    try:
+        rep_cnt = int(row.get("repeat_cycle_count") or 0)
+    except (TypeError, ValueError):
+        rep_cnt = 0
+
     return {
-        "question_id": str(row.get("question_id", "")),
+        "question_id": qid,
         "exam_cycle": str(row.get("exam_cycle", "")),
+        "cycle_label": cycle_label(row.get("exam_cycle", "")),
         "q_num": str(row.get("q_num", "")),
         "subject_id": str(row.get("subject_id", "")),
-        "subject_name": subject_label(row.get("subject_id", "")),
+        "subject_name": subject_label(row.get("subject_id", ""), get_master_priorities()),
         "unit_id": str(row.get("unit_id", "")),
         "unit_name": unit_label(row.get("unit_id", "")),
         "subtopic_id": str(row.get("subtopic_id", "")),
         "stem_en": str(row.get("stem_en", "")),
         "stem_hi": str(row.get("stem_hi", "")),
         "options": options,
+        "options_hi": options_hi,
         "option_order": str(row.get("option_order") or "".join(options.keys())),
         "option_e_substantive": is_substantive_option_e(row.get("option_e")),
         "correct_option": str(row.get("correct_option", "")).strip().upper(),
         "explanation_text": str(row.get("explanation_text", "")),
         "explanation_structured": structured,
-        "booklet_refs": str(row.get("booklet_refs", "")),
+        "distractor_explanation": str(row.get("distractor_explanation") or ""),
+        "key_takeaway": str(row.get("key_takeaway") or ""),
+        "booklet_refs": b_ref,
+        "booklet_label": booklet_label(b_ref) if b_ref else "",
+        "booklet_keys": str(row.get("booklet_keys") or ""),
+        "ca_source_url": src_url,
+        "ca_event_date": str(row.get("ca_event_date") or ""),
+        "verified_as_of": str(row.get("verified_as_of") or ""),
+        "is_72nd_ca_counterpart": bool(row.get("is_72nd_ca_counterpart", False)),
+        "question_format": str(row.get("question_format") or ""),
+        "repeat_cycle_count": rep_cnt,
+        "repeat_cycles": repeat_cycles,
+        "wp40_verified_status": str(row.get("wp40_verified_status") or ""),
         "difficulty": str(row.get("difficulty", "")),
     }
 
@@ -159,6 +227,68 @@ def _find_questions_by_ids(qids: List[str]) -> pd.DataFrame:
     return combined.sort_values("_ord").drop(columns=["_ord"]).reset_index(drop=True)
 
 
+def _today_subject_pair(bank_df: pd.DataFrame, store: AttemptStore) -> List[str]:
+    subjects = sorted(bank_df["subject_id"].dropna().astype(str).unique().tolist()) if not bank_df.empty else []
+    saved = [s for s in store.get_setting("today_subjects", "HISTORY,POLITY").split(",") if s in subjects]
+    if len(saved) >= 2:
+        return saved[:2]
+    if {"HISTORY", "POLITY"}.issubset(subjects):
+        return ["HISTORY", "POLITY"]
+    return subjects[:2]
+
+
+def _trend_payload(attempts_df: pd.DataFrame, master: Dict[str, Any]) -> Dict[str, Any]:
+    if attempts_df.empty or "outcome" not in attempts_df.columns:
+        return {"accuracy_daily": [], "subject_scores": [], "pace_sessions": []}
+    picks = attempts_df[attempts_df["outcome"].isin(["CORRECT", "WRONG"])].copy()
+    if picks.empty:
+        return {"accuracy_daily": [], "subject_scores": [], "pace_sessions": []}
+    picks["day"] = picks["created_at"].astype(str).str[:10]
+    picks["hit"] = picks["outcome"].eq("CORRECT")
+
+    daily = picks.groupby("day")["hit"].agg(["mean", "size"]).tail(30)
+    accuracy_daily = [
+        {"day": str(d), "accuracy_pct": round(float(r["mean"]) * 100, 1), "count": int(r["size"])}
+        for d, r in daily.iterrows()
+    ]
+
+    scores = picks.groupby("subject_id")["hit"].agg(["mean", "size"]).sort_values("mean")
+    subject_scores = [
+        {
+            "subject_id": str(sid),
+            "subject_name": subject_label(sid, master),
+            "accuracy_pct": round(float(r["mean"]) * 100, 1),
+            "count": int(r["size"]),
+        }
+        for sid, r in scores.iterrows()
+    ]
+
+    picks["time_spent_sec"] = pd.to_numeric(picks["time_spent_sec"], errors="coerce").fillna(0)
+    timed_picks = picks[picks["time_spent_sec"] > 0]
+    pace_sessions = []
+    if not timed_picks.empty:
+        pace = timed_picks.groupby("session_id").agg(
+            seconds=("time_spent_sec", "mean"),
+            accuracy=("hit", "mean"),
+            answers=("hit", "size"),
+        )
+        pace_sessions = [
+            {
+                "session_id": str(sid),
+                "seconds": round(float(r["seconds"]), 1),
+                "accuracy_pct": round(float(r["accuracy"]) * 100, 1),
+                "answers": int(r["answers"]),
+            }
+            for sid, r in pace.iterrows()
+        ]
+
+    return {
+        "accuracy_daily": accuracy_daily,
+        "subject_scores": subject_scores,
+        "pace_sessions": pace_sessions,
+    }
+
+
 def get_workspace_overview() -> Dict[str, Any]:
     store = get_store()
     bank_df = get_pyq_bank()
@@ -166,17 +296,22 @@ def get_workspace_overview() -> Dict[str, Any]:
     attempts_df = store.load_attempts_df()
     sessions_df = store.load_sessions_df()
     vault_df = store.load_vault_df()
+    master = get_master_priorities()
 
     today = date.today()
     today_iso = today.isoformat()
-    daily_target = int(store.get_setting("daily_target", "50") or "50")
-    exam_date_str = store.get_setting("exam_date", "2027-01-17") or "2027-01-17"
+    raw_target = store.get_setting("daily_q_target", "") or store.get_setting("daily_target", "")
+    opt = compute_optimal_daily_target(bank_df, attempts_df, vault_df)
+    daily_target = int(raw_target) if raw_target.isdigit() else opt["recommended_daily_qs"]
+
+    exam_date_str = str((master or {}).get("target_exam", {}).get("exam_date", ""))[:10]
+    if not exam_date_str:
+        exam_date_str = store.get_setting("exam_date", "2027-01-17") or "2027-01-17"
     try:
-        days_left = max(1, (date.fromisoformat(exam_date_str) - today).days)
+        days_left = (date.fromisoformat(exam_date_str) - today).days
     except ValueError:
         days_left = 30
 
-    # Activity series over the last 84 days (12 weeks)
     start_day = pd.Timestamp(today) - pd.Timedelta(days=83)
     idx = pd.date_range(start_day, pd.Timestamp(today), freq="D")
     counts = pd.Series(0, index=idx)
@@ -190,117 +325,251 @@ def get_workspace_overview() -> Dict[str, Any]:
 
     streak = 0
     if not attempts_df.empty and "created_at" in attempts_df.columns:
-        dt_vals = pd.to_datetime(attempts_df["created_at"], errors="coerce").dt.date.dropna()
-        streak = int(activity_streak(pd.Series(dt_vals), today))
+        streak = int(activity_streak(attempts_df["created_at"].astype(str).str[:10], today))
 
-    due_count = 0
-    bookmark_count = 0
-    if not vault_df.empty:
-        due_mask = vault_df["next_review_date"].astype(str) <= today_iso
-        due_mask &= vault_df["review_stage"].astype(int) < 3
-        due_count = int(due_mask.sum())
-        bookmark_count = int(vault_df["bookmarked"].astype(bool).sum())
+    due_df = select_questions(
+        bank_df, attempts_df, vault_df, mode="MISTAKE_REDRILL", filters={"due_only": True}, n_questions=len(bank_df)
+    )
+    due_count = int(len(due_df))
+    bookmark_count = int(vault_df["bookmarked"].astype(bool).sum()) if not vault_df.empty else 0
 
     summary = compute_score_summary(attempts_df)
-    try:
-        exam_d = date.fromisoformat(exam_date_str)
-    except ValueError:
-        exam_d = date(2027, 1, 17)
-    plan_info = compute_daily_routine_plan(today=today_iso, exam_date=exam_d, optimal_daily_qs=daily_target)
+    plan_info = compute_daily_routine_plan(today=today_iso, exam_date=date.fromisoformat(exam_date_str) if days_left is not None else date(2027, 1, 17), optimal_daily_qs=daily_target)
+    split = compute_today_split_progress(sessions_df, attempts_df)
+    pair = _today_subject_pair(bank_df, store)
     draft = store.load_draft_session()
 
+    mocks = sessions_df[sessions_df["mode"].isin(["FULL_150_MOCK", "FULL_MOCK"])] if not sessions_df.empty else pd.DataFrame()
+    reconstructed = sessions_df[sessions_df["mode"].eq("RECONSTRUCTED_MOCK")] if not sessions_df.empty else pd.DataFrame()
+    past_mock_avg = round(float(mocks.tail(5)["scaled_150_score"].mean()), 1) if len(mocks) else None
+    past_mock_best = round(float(mocks["scaled_150_score"].max()), 1) if len(mocks) else None
+    recon_best = round(float(reconstructed["scaled_150_score"].max()), 1) if len(reconstructed) else None
+
+    recent_sessions = []
+    if not sessions_df.empty:
+        for row in sessions_df.sort_values("completed_at", ascending=False).head(4).to_dict("records"):
+            recent_sessions.append({
+                "session_id": str(row.get("session_id", "")),
+                "mode": str(row.get("mode", "")),
+                "mode_label": str(row.get("mode", "")).replace("_", " ").title().replace("Ca ", "CA "),
+                "date": str(row.get("completed_at", ""))[:10],
+                "correct": int(row.get("correct", 0) or 0),
+                "total_questions": int(row.get("total_questions", 0) or 0),
+            })
+
+    briefs = {b["unit_id"]: b for b in (master.get("unit_intelligence_briefs") or [])} if isinstance(master, dict) else {}
+    where_to_focus = []
+    if not attempts_df.empty and not bank_df.empty:
+        misses = attempts_df[attempts_df["outcome"].isin(["WRONG", "BLANK_PENALTY"])]
+        if not misses.empty:
+            valid_misses = misses[misses["unit_id"].isin(bank_df["unit_id"])]
+            for uid, n in valid_misses["unit_id"].value_counts().head(3).items():
+                where_to_focus.append({
+                    "unit_id": str(uid),
+                    "unit_name": unit_label(uid, briefs),
+                    "missed": int(n),
+                })
+
+    seen_in_bank = int(len(set(attempts_df["question_id"]).intersection(set(bank_df["question_id"])))) if not attempts_df.empty and not bank_df.empty else 0
     fresh_ca_count = int(fresh_ca_mask(bank_df).sum()) if not bank_df.empty else 0
 
     return {
         "today": today_iso,
+        "today_pretty": f"{today:%A, %d %B}",
         "exam_date": exam_date_str,
+        "exam_date_pretty": f"{date.fromisoformat(exam_date_str):%d %b %Y}",
         "days_left": days_left,
+        "display_name": store.get_setting("display_name", "").strip(),
         "daily_target": daily_target,
-        "today_count": int(counts.iloc[-1]) if not counts.empty else 0,
+        "today_count": int(split["total_done"]),
         "week_count": int(counts.tail(7).sum()),
+        "active_days_7d": int(counts.tail(7).gt(0).sum()),
+        "best_day_84d": int(counts.max()),
         "streak_days": streak,
         "pyq_bank_size": int(len(bank_df)),
         "qb_bank_size": int(len(qb_df)),
+        "seen_pyq_count": seen_in_bank,
         "fresh_ca_count": fresh_ca_count,
         "due_revision_count": due_count,
         "bookmark_count": bookmark_count,
         "total_attempts": int(len(attempts_df)),
         "total_sessions": int(len(sessions_df)),
+        "today_subjects": [
+            {"id": s, "label": subject_label(s, master)} for s in pair
+        ],
+        "split": split,
         "summary": summary,
         "routine_plan": plan_info,
+        "mocks": {
+            "past_count": int(len(mocks)),
+            "past_avg_last5": past_mock_avg,
+            "past_best": past_mock_best,
+            "reconstructed_count": int(len(reconstructed)),
+            "reconstructed_best": recon_best,
+        },
+        "recent_sessions": recent_sessions,
+        "where_to_focus": where_to_focus,
+        "trends": _trend_payload(attempts_df, master),
         "backend_mode": store.backend_label,
+        "save_status": store.save_status(),
         "active_draft": draft,
         "activity_7d": [
-            {"date": d.strftime("%Y-%m-%d"), "label": d.strftime("%a"), "count": int(v)}
+            {"date": d.strftime("%Y-%m-%d"), "label": d.strftime("%a"), "date_short": d.strftime("%d %b"), "count": int(v)}
             for d, v in counts.tail(7).items()
         ],
         "activity_84d": [
-            {"date": d.strftime("%Y-%m-%d"), "count": int(v)}
+            {"date": d.strftime("%Y-%m-%d"), "date_short": d.strftime("%d %b"), "count": int(v)}
             for d, v in counts.items()
         ],
+    }
+
+
+def search_questions(query: str, source: str = "PYQs and QB") -> Dict[str, Any]:
+    q = (query or "").strip()
+    if len(q) < 2:
+        return {"total_matches": 0, "results": []}
+    needle = q.casefold()
+    pyq = get_pyq_bank()
+    qb = get_qb_bank()
+    banks = []
+    if source != "QB" and not pyq.empty:
+        banks.append(pyq)
+    if source != "PYQs" and not qb.empty:
+        banks.append(qb)
+
+    exact, partial = [], []
+    seen = set()
+    for bank in banks:
+        ids = bank["question_id"].astype(str).str.casefold()
+        mask = ids.str.contains(needle, regex=False)
+        for field in ("stem_en", "stem_hi", "option_a", "option_b", "option_c", "option_d", "option_e"):
+            if field in bank.columns:
+                mask |= bank[field].astype("string").str.casefold().str.contains(needle, regex=False, na=False)
+        for index in mask.to_numpy(dtype=bool).nonzero()[0]:
+            uid = ids.iat[index]
+            if uid not in seen:
+                seen.add(uid)
+                bucket = exact if uid == needle else partial
+                if len(bucket) < 50:
+                    bucket.append(bank.iloc[index].to_dict())
+
+    matches = (exact + partial)[:50]
+    return {
+        "total_matches": len(seen),
+        "results": [_serialize_question(r) for r in matches],
     }
 
 
 def get_practice_filters() -> Dict[str, Any]:
     pyq = get_pyq_bank()
     qb = get_qb_bank()
+    master = get_master_priorities()
+    store = get_store()
+    briefs = {b["unit_id"]: b for b in (master.get("unit_intelligence_briefs") or [])}
 
     pyq_subjects = sorted(
-        [{"id": s, "label": subject_label(s), "count": int((pyq["subject_id"] == s).sum())}
+        [{"id": s, "label": subject_label(s, master), "count": int((pyq["subject_id"] == s).sum())}
          for s in pyq["subject_id"].dropna().unique() if str(s).strip()],
-        key=lambda x: -x["count"],
+        key=lambda x: x["label"],
     )
     pyq_units_by_subj: Dict[str, List[Dict[str, Any]]] = {}
-    for sid, grp in pyq.groupby("subject_id"):
-        pyq_units_by_subj[str(sid)] = [
-            {"id": str(uid), "label": unit_label(uid), "count": int(cnt)}
-            for uid, cnt in grp["unit_id"].value_counts().items()
-            if str(uid).strip()
-        ]
-
-    cycles = []
-    if not pyq.empty and "exam_cycle" in pyq.columns:
-        non_pre = pyq[~pyq["is_pre_66th"].astype(bool)] if "is_pre_66th" in pyq.columns else pyq
-        for cyc, cnt in non_pre["exam_cycle"].value_counts().items():
-            if str(cyc).strip():
-                cycles.append({"cycle": str(cyc), "count": int(cnt)})
-
-    qb_subjects = []
-    qb_units_by_subj: Dict[str, List[Dict[str, Any]]] = {}
-    qb_difficulties: List[str] = []
-    if not qb.empty:
-        qb_subjects = sorted(
-            [{"id": s, "label": subject_label(s), "count": int((qb["subject_id"] == s).sum())}
-             for s in qb["subject_id"].dropna().unique() if str(s).strip()],
-            key=lambda x: -x["count"],
-        )
-        for sid, grp in qb.groupby("subject_id"):
-            qb_units_by_subj[str(sid)] = [
-                {"id": str(uid), "label": unit_label(uid), "count": int(cnt)}
+    pyq_branches_by_subj: Dict[str, List[str]] = {}
+    if not pyq.empty:
+        b_series = branch_labels(pyq)
+        pyq_with_b = pyq.assign(_branch=b_series)
+        for sid, grp in pyq_with_b.groupby("subject_id"):
+            pyq_units_by_subj[str(sid)] = [
+                {"id": str(uid), "label": unit_label(uid, briefs), "count": int(cnt)}
                 for uid, cnt in grp["unit_id"].value_counts().items()
                 if str(uid).strip()
             ]
+            brs = sorted(b for b in grp["_branch"].unique() if b and b != "Unclassified")
+            if len(brs) > 1:
+                pyq_branches_by_subj[str(sid)] = brs
+
+    cycles = []
+    if not pyq.empty and "exam_cycle" in pyq.columns:
+        non_pre = pyq[~pyq["is_pre_66th"].astype(bool) & ~pyq["is_72nd_ca_counterpart"].astype(bool)]
+        for cyc in sorted(non_pre["exam_cycle"].dropna().unique(), reverse=True):
+            cnt = int((non_pre["exam_cycle"] == cyc).sum())
+            cycles.append({"cycle": str(cyc), "label": cycle_label(cyc), "count": cnt})
+
+    qb_subjects = []
+    qb_units_by_subj: Dict[str, List[Dict[str, Any]]] = {}
+    qb_branches_by_subj: Dict[str, List[str]] = {}
+    qb_difficulties: List[str] = []
+    if not qb.empty:
+        qb_subjects = sorted(
+            [{"id": s, "label": subject_label(s, master), "count": int((qb["subject_id"] == s).sum())}
+             for s in qb["subject_id"].dropna().unique() if str(s).strip()],
+            key=lambda x: x["label"],
+        )
+        qb_with_b = qb.assign(_branch=branch_labels(qb))
+        for sid, grp in qb_with_b.groupby("subject_id"):
+            qb_units_by_subj[str(sid)] = [
+                {"id": str(uid), "label": unit_label(uid, briefs), "count": int(cnt)}
+                for uid, cnt in grp["unit_id"].value_counts().items()
+                if str(uid).strip()
+            ]
+            brs = sorted(b for b in grp["_branch"].unique() if b and b != "Unclassified")
+            if len(brs) > 1:
+                qb_branches_by_subj[str(sid)] = brs
         if "difficulty" in qb.columns:
             qb_difficulties = sorted([str(d) for d in qb["difficulty"].dropna().unique() if str(d).strip()])
 
-    ca_pool = pyq[fresh_ca_mask(pyq)] if not pyq.empty else pd.DataFrame()
-    ca_units = []
-    if not ca_pool.empty:
-        ca_units = [
-            {"id": str(uid), "label": unit_label(uid), "count": int(cnt)}
-            for uid, cnt in ca_pool["unit_id"].value_counts().items()
-            if str(uid).strip()
-        ]
+    # CA pools for 72nd Updated vs Bihar CA
+    ca_sources = {}
+    for scope_lbl in ("72nd Updated", "Bihar CA"):
+        flts = {"ca_recency": "72nd Updated", "ca_scope": "Bihar" if scope_lbl == "Bihar CA" else "All CA"}
+        ca_pool = select_questions(pyq, store.load_attempts_df(), mode="CA_PATTERN_LAB", filters=flts, n_questions=len(pyq))
+        pool_units = set(ca_pool["unit_id"].astype(str)) if not ca_pool.empty else set()
+        ordered = [u["unit_id"] for u in master.get("unit", []) if u["subject_id"] == "CURRENT_AFFAIRS"]
+        avail = [u for u in ordered if u in pool_units] + sorted(pool_units.difference(ordered))
+        ca_sources[scope_lbl] = {
+            "total": int(len(ca_pool)),
+            "units": [
+                {"id": uid, "label": unit_label(uid, briefs), "count": int((ca_pool["unit_id"] == uid).sum())}
+                for uid in avail
+            ],
+        }
+
+    # CA themes summary & primary events
+    ca_all_pool = select_questions(pyq, store.load_attempts_df(), mode="CA_PATTERN_LAB", filters={"ca_recency": "72nd Updated", "ca_scope": "All CA"}, n_questions=len(pyq))
+    ca_theme_rows = []
+    for r in master.get("unit", []):
+        if r.get("subject_id") != "CURRENT_AFFAIRS":
+            continue
+        fresh = ca_all_pool[ca_all_pool["unit_id"].eq(r["unit_id"])] if not ca_all_pool.empty else pd.DataFrame()
+        ca_theme_rows.append({
+            "rank": r["rank"],
+            "theme": r["unit_name"],
+            "mean_q": round(float(r["mean"]), 2),
+            "cycles_seen": r["appearances"],
+            "fresh_q": int(len(fresh)),
+            "last_checked": str(fresh["verified_as_of"].max()) if len(fresh) else "Gap",
+        })
+
+    try:
+        ca_events = sorted(list(load_ca_events(ROOT, master, date.today())), key=lambda x: str(x.get("published", "")), reverse=True)[:50]
+    except Exception:
+        ca_events = []
+
+    facts_df = get_qb_facts()
+    fact_subjects = sorted(facts_df["subject"].dropna().astype(str).unique().tolist()) if not facts_df.empty and "subject" in facts_df.columns else []
 
     return {
         "pyq_subjects": pyq_subjects,
         "pyq_units_by_subject": pyq_units_by_subj,
+        "pyq_branches_by_subject": pyq_branches_by_subj,
         "mock_cycles": cycles,
         "qb_subjects": qb_subjects,
         "qb_units_by_subject": qb_units_by_subj,
+        "qb_branches_by_subject": qb_branches_by_subj,
         "qb_difficulties": qb_difficulties,
-        "ca_total": int(len(ca_pool)),
-        "ca_units": ca_units,
+        "ca_sources": ca_sources,
+        "ca_themes": ca_theme_rows,
+        "ca_events": ca_events,
+        "fact_subjects": fact_subjects,
     }
 
 
@@ -308,45 +577,73 @@ def start_practice_session(
     mode: str = "LEARN",
     pool: str = "PYQ",
     subject_id: Optional[str] = None,
+    subjects: Optional[List[str]] = None,
+    branches: Optional[List[str]] = None,
     unit_id: Optional[str] = None,
+    units: Optional[List[str]] = None,
     exam_cycle: Optional[str] = None,
+    ca_scope: Optional[str] = None,
     difficulty: Optional[str] = None,
     question_ids: Optional[List[str]] = None,
     count: int = 20,
     timed: bool = False,
     duration_minutes: Optional[int] = None,
-    shuffle_options: bool = False,
+    shuffle_options: Optional[bool] = None,
+    unseen_first: Optional[bool] = None,
+    enforce_blank_penalty: Optional[bool] = None,
+    feedback: Optional[bool] = None,
+    watchlist_only: bool = False,
 ) -> Dict[str, Any]:
     store = get_store()
     attempts_df = store.load_attempts_df()
     vault_df = store.load_vault_df()
 
+    if shuffle_options is None:
+        shuffle_options = store.get_setting("shuffle_options", "0") == "1"
+    if unseen_first is None:
+        unseen_first = store.get_setting("default_unseen_first", "1") == "1"
+    if enforce_blank_penalty is None:
+        enforce_blank_penalty = timed or (store.get_setting("default_blank_penalty", "0") == "1")
+
+    subj_list = list(subjects or [])
+    if subject_id and subject_id.upper() != "ALL" and subject_id not in subj_list:
+        subj_list.append(subject_id)
+    unit_list = list(units or [])
+    if unit_id and unit_id.upper() != "ALL" and unit_id not in unit_list:
+        unit_list.append(unit_id)
+
     if question_ids:
         selected_df = _find_questions_by_ids(question_ids[:150])
         session_mode = mode or "TARGETED_DRILL"
+        instant_feedback = True if feedback is None else bool(feedback)
     elif pool.upper() == "QB":
         df = get_qb_bank()
-        if subject_id and subject_id.upper() != "ALL":
-            df = df[df["subject_id"].astype(str) == subject_id]
-        if unit_id and unit_id.upper() != "ALL":
-            df = df[df["unit_id"].astype(str) == unit_id]
-        if difficulty and difficulty.upper() != "ALL" and "difficulty" in df.columns:
+        if subj_list:
+            df = df[df["subject_id"].astype(str).isin(subj_list)]
+        if branches and not df.empty:
+            df = df[branch_labels(df).isin(branches)]
+        if unit_list:
+            df = df[df["unit_id"].astype(str).isin(unit_list)]
+        if difficulty and difficulty.lower() not in ("all", "any") and "difficulty" in df.columns:
             df = df[df["difficulty"].astype(str).str.lower() == difficulty.lower()]
-        seed = fresh_session_seed()
         selected_df, _ = sample_session_questions(
             df,
             min(count, len(df)) if not df.empty else 0,
             attempts_df=attempts_df,
-            seed=seed,
+            seed=fresh_session_seed(),
             recent_draws=store.load_recent_draws(),
         )
-        session_mode = mode or "QB_PRACTICE"
+        session_mode = "QB_PRACTICE"
+        instant_feedback = True if feedback is None else bool(feedback)
     elif pool.upper() == "CA":
         pyq = get_pyq_bank()
-        filters: Dict[str, Any] = {"ca_recency": "72nd Updated"}
-        if unit_id and unit_id.upper() != "ALL":
-            filters["ca_units"] = [unit_id]
-        cand = select_questions(pyq, attempts_df, mode="CA_PATTERN_LAB", filters=filters, n_questions=len(pyq))
+        filters: Dict[str, Any] = {
+            "ca_recency": "72nd Updated",
+            "ca_scope": "Bihar" if ca_scope == "Bihar CA" else "All CA",
+        }
+        if unit_list:
+            filters["ca_units"] = unit_list
+        cand = select_questions(pyq, attempts_df, vault_df, mode="CA_PATTERN_LAB", filters=filters, n_questions=len(pyq))
         selected_df, _ = sample_session_questions(
             cand,
             min(count, len(cand)) if not cand.empty else 0,
@@ -355,47 +652,70 @@ def start_practice_session(
             recent_draws=store.load_recent_draws(),
         )
         session_mode = "CA_PATTERN_LAB"
-    elif pool.upper() == "MOCK" and exam_cycle:
+        instant_feedback = True if feedback is None else bool(feedback)
+    elif pool.upper() == "MOCK":
         pyq = get_pyq_bank()
-        selected_df = select_questions(
-            pyq,
-            attempts_df,
-            mode="RECONSTRUCTED_MOCK",
-            filters={"exam_cycle": exam_cycle},
-            n_questions=150,
-        )
-        session_mode = "RECONSTRUCTED_MOCK"
+        cyc = exam_cycle or "Reconstructed"
+        if cyc == "Reconstructed":
+            session_mode = "RECONSTRUCTED_MOCK"
+            cand = select_questions(pyq, attempts_df, vault_df, mode=session_mode, filters={"exam_cycle": cyc}, n_questions=len(pyq))
+            selected_df, _ = sample_session_questions(
+                cand, min(150, len(cand)) if not cand.empty else 0,
+                attempts_df=attempts_df, seed=fresh_session_seed(), recent_draws=store.load_recent_draws(),
+            )
+        else:
+            session_mode = "FULL_150_MOCK"
+            selected_df = select_questions(
+                pyq, attempts_df, vault_df, mode=session_mode, filters={"exam_cycle": cyc}, n_questions=150,
+            )
+        timed = True
+        enforce_blank_penalty = True
+        instant_feedback = False
     elif pool.upper() == "REVISION":
-        today_iso = date.today().isoformat()
-        due_ids: List[str] = []
-        if not vault_df.empty:
-            due = vault_df[
-                (vault_df["next_review_date"].astype(str) <= today_iso)
-                & (vault_df["review_stage"].astype(int) < 3)
-            ]
-            due_ids = due["question_id"].astype(str).tolist()[:count]
-        selected_df = _find_questions_by_ids(due_ids)
+        pyq = get_pyq_bank()
+        qb = get_qb_bank()
+        combined = pd.concat([pyq, qb], ignore_index=True) if not qb.empty else pyq
+        selected_df = select_questions(
+            combined, attempts_df, vault_df, mode="MISTAKE_REDRILL", filters={"due_only": True}, n_questions=count
+        )
         session_mode = "MISTAKE_REDRILL"
+        instant_feedback = True
     else:
         pyq = get_pyq_bank()
-        filters = {}
-        if subject_id and subject_id.upper() != "ALL":
-            filters["subject_id"] = subject_id
-        if unit_id and unit_id.upper() != "ALL":
-            filters["unit_id"] = unit_id
-        cand = select_questions(pyq, attempts_df, mode="DAILY_SUBJECT_DRILL", filters=filters, n_questions=len(pyq))
+        eff_mode = mode if mode in ("SAME_DAY_TWO_SUBJECT", "DAILY_MIXED_CAPSULE", "DISTRACTOR_WATCHLIST") else (
+            "DISTRACTOR_WATCHLIST" if watchlist_only else ("DAILY_MIXED_CAPSULE" if timed else "DAILY_SUBJECT_DRILL")
+        )
+        filters = {"include_pre66": True}
+        if subj_list:
+            filters["subjects"] = subj_list
+        if branches:
+            filters["branches"] = branches
+        if unit_list:
+            filters["units"] = unit_list
+        if exam_cycle and exam_cycle != "ALL":
+            filters["exam_cycle"] = exam_cycle
+        cand = select_questions(
+            pyq, attempts_df, vault_df, mode=eff_mode, filters=filters,
+            n_questions=len(pyq), unseen_first=unseen_first,
+        )
+        strata = None
+        if eff_mode == "SAME_DAY_TWO_SUBJECT" and len(subj_list) >= 2:
+            n_a = int(count) // 2
+            strata = {subj_list[0]: n_a, subj_list[1]: int(count) - n_a}
         selected_df, _ = sample_session_questions(
             cand,
             min(count, len(cand)) if not cand.empty else 0,
             attempts_df=attempts_df,
             seed=fresh_session_seed(),
             recent_draws=store.load_recent_draws(),
+            strata_counts=strata,
         )
-        session_mode = "TIMED_PRACTICE" if timed else "DAILY_SUBJECT_DRILL"
+        session_mode = eff_mode
+        instant_feedback = (not timed) if feedback is None else bool(feedback)
 
     rows = selected_df.to_dict("records") if not selected_df.empty else []
     rng = random.Random(fresh_session_seed())
-    if shuffle_options and session_mode != "RECONSTRUCTED_MOCK":
+    if shuffle_options and session_mode not in {"FULL_150_MOCK", "RECONSTRUCTED_MOCK"}:
         rows = [maybe_shuffle_options(r, rng) for r in rows]
 
     questions = [_serialize_question(r) for r in rows]
@@ -403,13 +723,19 @@ def start_practice_session(
         store.record_question_draws([q["question_id"] for q in questions])
 
     sid = f"S_{datetime.now(timezone.utc).strftime('%Y%m%d_%H%M%S')}_{uuid.uuid4().hex[:6]}"
-    dur_sec = (duration_minutes * 60) if duration_minutes else (len(questions) * 72 if timed else 0)
+    dur_sec = (
+        (duration_minutes * 60)
+        if duration_minutes
+        else (max(600, len(questions) * 48) if timed and session_mode == "DAILY_MIXED_CAPSULE" else len(questions) * 48 if timed else 0)
+    )
     return {
         "session_id": sid,
         "mode": session_mode,
         "pool": pool.upper(),
-        "subject_filter": subject_id or "ALL",
+        "subject_filter": ",".join(subj_list) or "ALL",
         "timed": bool(timed),
+        "instant_feedback": bool(instant_feedback),
+        "enforce_blank_penalty": bool(enforce_blank_penalty),
         "duration_limit_sec": int(dur_sec),
         "started_at": datetime.now(timezone.utc).isoformat(),
         "questions": questions,
@@ -423,7 +749,7 @@ def submit_practice_session(payload: Dict[str, Any]) -> Dict[str, Any]:
     subject_filter = str(payload.get("subject_filter") or "ALL")
     started_at = payload.get("started_at")
     duration_sec = float(payload.get("duration_sec") or 0.0)
-    enforce_blank = bool(payload.get("enforce_blank_penalty", mode in {"TIMED_PRACTICE", "RECONSTRUCTED_MOCK"}))
+    enforce_blank = bool(payload.get("enforce_blank_penalty", mode in {"TIMED_PRACTICE", "DAILY_MIXED_CAPSULE", "FULL_150_MOCK", "RECONSTRUCTED_MOCK"}))
     answers: List[Dict[str, Any]] = list(payload.get("answers") or [])
 
     qids = [str(a["question_id"]) for a in answers if a.get("question_id")]
@@ -432,6 +758,7 @@ def submit_practice_session(payload: Dict[str, Any]) -> Dict[str, Any]:
 
     attempt_rows: List[Dict[str, Any]] = []
     per_question: List[Dict[str, Any]] = []
+    by_subject: Dict[str, Dict[str, Any]] = {}
     for item in answers:
         qid = str(item["question_id"])
         meta = q_map.get(qid, {})
@@ -444,11 +771,12 @@ def submit_practice_session(payload: Dict[str, Any]) -> Dict[str, Any]:
             enforce_blank_penalty=enforce_blank,
             option_e_is_substantive=sub_e,
         )
+        sid = str(meta.get("subject_id", ""))
         attempt_rows.append(
             {
                 "question_id": qid,
                 "exam_cycle": str(meta.get("exam_cycle", "")),
-                "subject_id": str(meta.get("subject_id", "")),
+                "subject_id": sid,
                 "unit_id": str(meta.get("unit_id", "")),
                 "subtopic_id": str(meta.get("subtopic_id", "")),
                 "option_order": str(item.get("option_order") or "ABCD"),
@@ -471,6 +799,15 @@ def submit_practice_session(payload: Dict[str, Any]) -> Dict[str, Any]:
                 "marks": round(delta, 4),
             }
         )
+        sb = by_subject.setdefault(sid, {"subject_id": sid, "subject_name": subject_label(sid), "total": 0, "correct": 0, "wrong": 0, "skipped": 0, "marks": 0.0})
+        sb["total"] += 1
+        if outcome == "CORRECT":
+            sb["correct"] += 1
+        elif outcome in ("WRONG", "BLANK_PENALTY"):
+            sb["wrong"] += 1
+        else:
+            sb["skipped"] += 1
+        sb["marks"] = round(sb["marks"] + delta, 2)
 
     summary = store.save_session_attempts(
         session_id=session_id,
@@ -481,13 +818,18 @@ def submit_practice_session(payload: Dict[str, Any]) -> Dict[str, Any]:
         started_at=started_at,
     )
     store.clear_draft_session()
-    return {"summary": summary, "results": per_question}
+    return {
+        "summary": summary,
+        "results": per_question,
+        "subject_breakdown": sorted(by_subject.values(), key=lambda x: x["subject_name"]),
+    }
 
 
 def get_performance_focus(
     pool: str = "PYQ",
     level: str = "unit",
     subject_id: Optional[str] = None,
+    branch_id: Optional[str] = None,
     historical: bool = True,
 ) -> Dict[str, Any]:
     store = get_store()
@@ -500,59 +842,218 @@ def get_performance_focus(
         bank_df = get_qb_bank()
         use_historical = False
     elif pool_up == "CA":
-        pyq = get_pyq_bank()
-        bank_df = pyq[fresh_ca_mask(pyq)].reset_index(drop=True) if not pyq.empty else pd.DataFrame()
+        pyq = assessment_bank(get_pyq_bank(), store.get_classification_overrides())
+        current = pyq["question_id"].str.startswith("CA72_", na=False) | pyq["subject_id"].eq("CURRENT_AFFAIRS")
+        bank_df = eligible_questions(pyq[current]).reset_index(drop=True)
         use_historical = False
     else:
-        pyq = assessment_bank(get_pyq_bank())
-        bank_df = eligible_questions(pyq)
+        pyq = assessment_bank(get_pyq_bank(), store.get_classification_overrides())
+        current = pyq["question_id"].str.startswith("CA72_", na=False) | pyq["subject_id"].eq("CURRENT_AFFAIRS")
+        bank_df = eligible_questions(pyq[~current]).reset_index(drop=True)
         use_historical = historical
 
-    if subject_id and subject_id.upper() != "ALL" and not bank_df.empty:
-        bank_df = bank_df[bank_df["subject_id"].astype(str) == subject_id]
-
     items = inventory(bank_df) if not bank_df.empty else pd.DataFrame(columns=["question_id", "subject_id", "branch_id", "unit_id", "subtopic_id"])
-    records = item_evidence(attempts_df)
+    subjects = [{"id": s, "label": subject_label(s, master)} for s in sorted(items["subject_id"].unique())] if not items.empty else []
+
+    if subject_id and subject_id.upper() != "ALL" and not items.empty:
+        items = items[items["subject_id"].astype(str) == subject_id]
+
+    available_branches = sorted(set(items["branch_id"]) - {""}) if not items.empty else []
+    if branch_id and branch_id != "All branches" and not items.empty:
+        items = items[items["branch_id"].astype(str) == branch_id]
+
+    scoped_attempts = attempts_df[attempts_df["question_id"].isin(items["question_id"])] if not attempts_df.empty and not items.empty else pd.DataFrame(columns=attempts_df.columns)
+    records = item_evidence(scoped_attempts)
+    headline = summarize_focus(items["question_id"], records) if not items.empty else summarize_focus([], {})
+
+    missing_count = int(items[f"{level}_id"].eq("").sum()) if not items.empty and f"{level}_id" in items.columns else 0
+    unassigned_seen = int((items[f"{level}_id"].eq("") & items["question_id"].isin(records)).sum()) if not items.empty and f"{level}_id" in items.columns else 0
+
     ranked = rank_topics(items, records, master, level=level, historical=use_historical) if not items.empty else []
+    if use_historical and any(r["mean"] is None for r in ranked):
+        use_historical = False
+        ranked = rank_topics(items, records, master, level=level, historical=False)
+
     replay = check_priorities(attempts_df, items, master, level=level, historical=use_historical) if not items.empty else {}
 
-    # Strip large raw id lists if needed? Keep top 15 ids for instant targeted drill buttons
+    stems_map = dict(zip(bank_df["question_id"].astype(str), bank_df["stem_en"].astype(str))) if not bank_df.empty else {}
     topics_out = []
     for r in ranked:
+        drill_opts = {}
+        for kind_name in ("Delayed retest", "Review mistakes", "Check guesses", "Unanswered", "Fresh questions"):
+            d_ids = focus_drill_ids(r, records, kind_name, limit=20)
+            if d_ids:
+                drill_opts[kind_name] = d_ids
+        samples = []
+        for q in r["ids"]:
+            ev = records.get(q)
+            if ev is not None:
+                samples.append({
+                    "question_id": q,
+                    "stem": stems_map.get(q, ""),
+                    "first_answer": ev.first.title() or "-",
+                    "latest": ev.last.title(),
+                    "misses": ev.misses,
+                    "open_mistake": ev.open_error,
+                    "error_tag": ev.tag.replace("_", " ").title() if ev.tag != "NONE" else "",
+                })
         topics_out.append({
             **{k: v for k, v in r.items() if k != "ids" and k != "path"},
             "path": list(r["path"]),
+            "subject_name": subject_label(r["subject"], master),
+            "drill_options": drill_opts,
             "drill_ids": list(r["ids"][:15]),
+            "samples": sorted(samples, key=lambda x: (-int(x["open_mistake"]), -int(x["misses"])))[:50],
         })
 
     sessions_list = []
     if not sessions_df.empty:
-        s_sorted = sessions_df.sort_values("completed_at", ascending=False).head(30)
-        sessions_list = s_sorted.to_dict("records")
+        sessions_list = sessions_df.sort_values("completed_at", ascending=False).head(50).to_dict("records")
 
     return {
         "pool": pool_up,
         "level": level,
         "historical_applied": use_historical,
+        "subjects": subjects,
+        "branches": available_branches,
+        "headline": headline,
+        "missing_label_count": missing_count,
+        "unassigned_seen_count": unassigned_seen,
         "topics": topics_out,
         "backtest": replay,
         "sessions": sessions_list,
     }
 
 
+def get_performance_trends() -> Dict[str, Any]:
+    store = get_store()
+    bank_df = get_pyq_bank()
+    attempts_df = store.load_attempts_df()
+    sessions_df = store.load_sessions_df()
+    vault_df = store.load_vault_df()
+    master = get_master_priorities()
+
+    svc = None
+    if not attempts_df.empty:
+        from backend.service import DiagnosticService
+
+        svc = DiagnosticService(
+            bank_df=bank_df, attempts_df=attempts_df, sessions_df=sessions_df,
+            vault_df=vault_df, master_json=master, audit_json={},
+        )
+        rep = svc.get_full_report().model_dump()
+        guessing_tiers = rep["guessing_ev"]["tiers"]
+        pacing_fatigue = rep["pacing_fatigue"]
+    else:
+        guessing_tiers = []
+        pacing_fatigue = {"rushed_mistake_count": 0, "rushed_error_rate_pct": 0, "fatigue_delta_pct": None, "sessions_analyzed_for_fatigue": 0, "time_trap_units": []}
+
+    error_tag_split = []
+    penalties = []
+    if not attempts_df.empty:
+        losses = attempts_df[attempts_df["outcome"].isin(["WRONG", "BLANK_PENALTY"])]
+        if not losses.empty:
+            vc = losses["error_tag"].fillna("NONE").value_counts()
+            error_tag_split = [
+                {"error_tag": str(k).replace("_", " ").title().replace("None", "Untagged"), "count": int(v), "penalty_marks": round(float(v) / 3.0, 2)}
+                for k, v in vc.items()
+            ]
+            p_vc = losses["outcome"].value_counts()
+            penalties = [
+                {"outcome": str(k).replace("_", " ").title(), "marks": round(float(v) * NEG_PENALTY, 2), "count": int(v)}
+                for k, v in p_vc.items()
+            ]
+
+    mode_series: Dict[str, List[Dict[str, Any]]] = {}
+    if not sessions_df.empty:
+        for label, group in [
+            ("Past papers", ["FULL_150_MOCK", "FULL_MOCK"]),
+            ("Reconstructed", ["RECONSTRUCTED_MOCK"]),
+            ("Timed mixed", ["DAILY_MIXED_CAPSULE"]),
+            ("Learning", ["DAILY_SUBJECT_DRILL", "SAME_DAY_TWO_SUBJECT"]),
+        ]:
+            rows = sessions_df[sessions_df["mode"].isin(group) & sessions_df["completed_at"].notna()].sort_values("completed_at")
+            if not rows.empty:
+                mode_series[label] = [
+                    {"x": str(r["completed_at"])[:16], "score": float(r["scaled_150_score"])}
+                    for r in rows.to_dict("records")
+                ]
+
+    coverage_rows = []
+    if not bank_df.empty:
+        seen_ids = set(attempts_df["question_id"]) if not attempts_df.empty else set()
+        frame = bank_df.assign(seen=bank_df["question_id"].isin(seen_ids))
+        tbl = frame.groupby(["subject_id", "unit_id"])["seen"].agg(["sum", "size"]).reset_index()
+        tbl["coverage"] = (100 * tbl["sum"] / tbl["size"]).round(1)
+        tbl = tbl.sort_values("coverage")
+        for r in tbl.to_dict("records"):
+            coverage_rows.append({
+                "subject": subject_label(r["subject_id"], master),
+                "topic": unit_label(r["unit_id"]),
+                "seen": int(r["sum"]),
+                "available": int(r["size"]),
+                "coverage": float(r["coverage"]),
+            })
+
+    # CA archetype coverage & recent attempts for History tab
+    ca_coverage = []
+    if not bank_df.empty:
+        ca_bank = bank_df[bank_df["subject_id"].astype(str) == "CURRENT_AFFAIRS"]
+        solved_qids = set(attempts_df["question_id"].astype(str)) if not attempts_df.empty else set()
+        for uid, grp in ca_bank.groupby(ca_bank["unit_id"].fillna("CA_GENERAL").replace("", "CA_GENERAL")):
+            tot_u = int(len(grp))
+            rev_u = int(grp["question_id"].astype(str).isin(solved_qids).sum())
+            ca_coverage.append({
+                "ca_archetype": str(uid),
+                "reviewed": rev_u,
+                "total_pyqs": tot_u,
+                "coverage_pct": round(100.0 * rev_u / max(1, tot_u), 1),
+            })
+        ca_coverage.sort(key=lambda x: -x["coverage_pct"])
+
+    recent_attempts = []
+    if not attempts_df.empty:
+        recent_attempts = attempts_df.sort_values("created_at", ascending=False).head(300).fillna("").to_dict("records")
+
+    return {
+        "trends": _trend_payload(attempts_df, master),
+        "mode_series": mode_series,
+        "safety_net_target": (master or {}).get("target_exam", {}).get("safety_net_target_net"),
+        "guessing_tiers": guessing_tiers,
+        "error_tag_split": error_tag_split,
+        "penalties": penalties,
+        "pacing_fatigue": pacing_fatigue,
+        "coverage_table": coverage_rows,
+        "ca_coverage": ca_coverage,
+        "recent_attempts": recent_attempts,
+    }
+
+
 def get_revision_vault(filter_kind: str = "due", subject_id: Optional[str] = None) -> Dict[str, Any]:
     store = get_store()
     vault_df = store.load_vault_df()
+    att_df = store.load_attempts_df()
     if vault_df.empty:
-        return {"items": [], "counts": {"due": 0, "bookmarked": 0, "all": 0}}
+        return {"items": [], "counts": {"due": 0, "overdue": 0, "unresolved": 0, "bookmarked": 0, "mastered": 0, "repeated": 0, "all": 0}}
 
     today_iso = date.today().isoformat()
-    due_mask = (vault_df["next_review_date"].astype(str) <= today_iso) & (vault_df["review_stage"].astype(int) < 3)
+    due_mask = (vault_df["review_stage"].astype(int) < 3) & (vault_df["next_review_date"].fillna("").astype(str) <= today_iso)
+    unres_mask = vault_df["review_stage"].astype(int) < 3
     bm_mask = vault_df["bookmarked"].astype(bool)
+    overdue_mask = due_mask & vault_df["next_review_date"].fillna("").astype(str).lt(today_iso)
+
+    repeated_count = 0
+    if not att_df.empty:
+        failures = att_df[att_df["outcome"].isin(["WRONG", "BLANK_PENALTY"])]
+        repeated_count = int((failures["question_id"].value_counts() >= 2).sum())
 
     counts = {
         "due": int(due_mask.sum()),
+        "overdue": int(overdue_mask.sum()),
+        "unresolved": int(unres_mask.sum()),
         "bookmarked": int(bm_mask.sum()),
+        "mastered": int((~unres_mask).sum()),
+        "repeated": repeated_count,
         "all": int(len(vault_df)),
     }
 
@@ -560,6 +1061,8 @@ def get_revision_vault(filter_kind: str = "due", subject_id: Optional[str] = Non
         sub = vault_df[due_mask]
     elif filter_kind == "bookmarked":
         sub = vault_df[bm_mask]
+    elif filter_kind == "notes":
+        sub = vault_df[vault_df["personal_note"].fillna("").astype(str).str.strip() != ""]
     else:
         sub = vault_df
 
@@ -577,60 +1080,186 @@ def get_revision_vault(filter_kind: str = "due", subject_id: Optional[str] = Non
     return {"items": items[:100], "counts": counts}
 
 
-def search_qb_facts(query: str = "", subject_id: Optional[str] = None, limit: int = 40) -> List[Dict[str, Any]]:
+def search_qb_facts(query: str = "", subject_id: Optional[str] = None, limit: int = 20, page: int = 0) -> Dict[str, Any]:
     df = get_qb_facts()
     if df.empty:
-        return []
+        return {"facts": [], "total": 0, "pages": 0}
     work = df.copy()
-    if subject_id and subject_id.upper() != "ALL" and "subject_id" in work.columns:
-        work = work[work["subject_id"].astype(str) == subject_id]
-    if query.strip():
-        q = query.strip().lower()
-        text_cols = [c for c in work.columns if work[c].dtype == object or str(work[c].dtype) == "string"]
-        mask = pd.Series(False, index=work.index)
-        for c in text_cols:
-            mask |= work[c].astype(str).str.lower().str.contains(q, regex=False, na=False)
-        work = work[mask]
-    return work.head(limit).fillna("").to_dict("records")
+    if subject_id and subject_id.upper() not in ("ALL", "") and "subject" in work.columns:
+        work = work[work["subject"].astype(str) == subject_id]
+    if query.strip() and "fact" in work.columns:
+        work = work[work["fact"].astype(str).str.contains(query.strip(), case=False, regex=False, na=False)]
+    total = int(len(work))
+    pages = (total + limit - 1) // limit if total else 0
+    start = max(0, page) * limit
+    slice_df = work.iloc[start : start + limit].fillna("")
+    return {
+        "facts": slice_df.to_dict("records"),
+        "total": total,
+        "pages": pages,
+    }
 
 
-def get_syllabus_priorities(level: str = "unit", subject_id: Optional[str] = None) -> Dict[str, Any]:
+def get_syllabus_priorities(level: str = "unit", subject_id: Optional[str] = None, budget: Optional[int] = None) -> Dict[str, Any]:
     master = get_master_priorities()
+    bank_df = get_pyq_bank()
+    store = get_store()
+    attempts_df = store.load_attempts_df()
+
     subj = None if not subject_id or subject_id.upper() == "ALL" else subject_id
-    res = build_study_plan(master, level=level, subject=subj)
+    res = build_study_plan(master, level=level, budget=budget, subject=subj)
+
+    pool = eligible_questions(bank_df)
+    field = f"{level}_id"
+    playable_vc = pool[field].value_counts() if not pool.empty and field in pool.columns else pd.Series(dtype=int)
+    att = attempts_df[attempts_df["question_id"].isin(pool["question_id"])] if not attempts_df.empty and not pool.empty else pd.DataFrame()
+    missed_ids = att[att["outcome"].isin(["WRONG", "BLANK_PENALTY"])]["question_id"].unique() if not att.empty else []
+    missed_vc = pool[pool["question_id"].isin(missed_ids)][field].value_counts() if len(missed_ids) and field in pool.columns else pd.Series(dtype=int)
+
+    names = {s["subject_id"]: s["subject_name"] for s in master.get("subject", [])}
+    enriched_rows = []
+    for r in res.get("rows", []):
+        tid = r["id"]
+        enriched_rows.append({
+            **r,
+            "subject_name": names.get(r["subject"], r["subject"]),
+            "playable": int(playable_vc.get(tid, 0)),
+            "missed_q": int(missed_vc.get(tid, 0)),
+        })
+
+    # Blind spots & watchlist CSVs
+    blind_spots: List[Dict[str, Any]] = []
+    bs_p = ROOT / "data" / "processed" / "booklet_blind_spots.csv"
+    if bs_p.exists():
+        blind_spots = pd.read_csv(bs_p).fillna("").head(100).to_dict("records")
+    watchlist: List[Dict[str, Any]] = []
+    dw_p = ROOT / "outputs" / "72nd_distractor_watchlist.csv"
+    if dw_p.exists():
+        watchlist = pd.read_csv(dw_p).fillna("").head(150).to_dict("records")
+
+    briefs = {
+        b["unit_id"]: " · ".join(r["citation"] for r in b.get("booklet_refs", []) if r.get("citation"))
+        for b in master.get("unit_intelligence_briefs", [])
+    }
+    cov = compute_streak_and_coverage(pool, attempts_df) if not pool.empty else {"subject_coverage": {}}
+
     return {
         "level": level,
         "subject": subject_id or "ALL",
+        "usable": master.get("usable", 0),
+        "papers": master.get("papers", []),
         "cycles": master.get("cycles", []),
-        "rows": res.get("rows", []),
-        "summary": res.get("folds", []),
+        "audit": master.get("audit", {}),
+        "subjects": master.get("subject", []),
+        "branches": master.get("branch", []),
+        "units": master.get("unit", []),
+        "subtopics": master.get("subtopic", []),
+        "backtests": master.get("backtests", []),
+        "unit_citations": briefs,
+        "subject_coverage": cov.get("subject_coverage", {}),
+        "rows": enriched_rows,
+        "folds": res.get("folds", []),
+        "fixed": res.get("fixed", []),
+        "tied": res.get("tied", []),
+        "budget": res.get("budget", 1),
+        "default_budget": res.get("default", 1),
+        "curve": res.get("curve", []),
+        "blind_spots": blind_spots,
+        "watchlist": watchlist,
     }
 
 
 def get_settings_payload() -> Dict[str, Any]:
     store = get_store()
+    bank_df = get_pyq_bank()
+    attempts_df = store.load_attempts_df()
+    vault_df = store.load_vault_df()
+    sessions_df = store.load_sessions_df()
+
+    opt = compute_optimal_daily_target(bank_df, attempts_df, vault_df)
+    rec_target = opt["recommended_daily_qs"]
+    raw_saved = store.get_setting("daily_q_target", "") or store.get_setting("daily_target", "")
+    cur_target = int(raw_saved) if raw_saved.isdigit() else rec_target
+
+    last_ts = store.get_setting("last_sync_at", "")
+    if not last_ts and not sessions_df.empty and sessions_df["completed_at"].notna().any():
+        last_ts = str(sessions_df["completed_at"].dropna().iloc[-1])[:19].replace("T", " ") + " UTC"
+
+    subj_list = sorted(bank_df["subject_id"].astype(str).unique().tolist()) if not bank_df.empty else []
+    saved_two = [s for s in store.get_setting("today_subjects", "HISTORY,POLITY").split(",") if s in subj_list]
+    if len(saved_two) < 2:
+        saved_two = ["HISTORY", "POLITY"] if {"HISTORY", "POLITY"}.issubset(subj_list) else subj_list[:2]
+
+    master = get_master_priorities()
+    quality_summary = load_bank_quality_summary(ROOT)
+
     return {
         "backend_mode": store.backend_label,
+        "is_postgres": bool(getattr(store, "is_postgres", False)),
+        "pg_version": getattr(store, "_pg_version", None),
+        "pg_error": getattr(store, "_pg_error", None),
         "save_status": store.save_status(),
-        "daily_target": int(store.get_setting("daily_target", "50") or "50"),
+        "last_sync_at": last_ts or "Not synced yet",
+        "sessions_count": int(len(sessions_df)),
+        "attempts_count": int(len(attempts_df)),
+        "daily_target": cur_target,
+        "recommended_daily_qs": rec_target,
+        "opt_pacing": opt,
         "exam_date": store.get_setting("exam_date", "2027-01-17") or "2027-01-17",
-        "shuffle_options": store.get_setting("shuffle_options", "0") == "1",
+        "default_unseen_first": store.get_setting("default_unseen_first", "1") == "1",
+        "default_blank_penalty": store.get_setting("default_blank_penalty", "0") == "1",
         "default_palette_expanded": store.get_setting("default_palette_expanded", "1") == "1",
-        "stem_language": store.get_setting("stem_language", "English") or "English",
+        "shuffle_options": store.get_setting("shuffle_options", "0") == "1",
+        "today_subjects": saved_two[:2],
+        "available_subjects": [{"id": s, "label": subject_label(s, master)} for s in subj_list],
+        "display_name": store.get_setting("display_name", ""),
+        "font_scale": store.get_setting("font_scale", "1.0") or "1.0",
+        "stem_language": store.get_setting("stem_language", "Both") or "Both",
+        "reading_appearance": store.get_setting("reading_appearance", "System") or "System",
+        "exam_density": store.get_setting("exam_density", "Comfortable") or "Comfortable",
+        "shortcuts": store.get_setting("shortcuts", "1") == "1",
+        "practice_pace": store.get_setting("practice_pace", "0") == "1",
+        "focus_mode": store.get_setting("focus_mode", "0") == "1",
+        "ai_deep_model": store.get_setting("ai_deep_model", "gemini-4-hydrogen") or "gemini-4-hydrogen",
+        "ai_fast_model": store.get_setting("ai_fast_model", "gemini-3.5-flash-lite") or "gemini-3.5-flash-lite",
+        "ai_usage_today": store.get_ai_usage_today(),
+        "gemini_connected": bool(os.environ.get("GEMINI_API_KEY", "").strip()),
+        "bank_quality": quality_summary,
+        "classification_overrides_count": len(store.get_classification_overrides()),
     }
 
 
 def update_settings_payload(updates: Dict[str, Any]) -> Dict[str, Any]:
     store = get_store()
-    if "daily_target" in updates and updates["daily_target"] is not None:
-        store.set_setting("daily_target", str(int(updates["daily_target"])))
-    if "exam_date" in updates and updates["exam_date"]:
+    if updates.get("daily_target") is not None:
+        val = str(int(updates["daily_target"]))
+        store.set_setting("daily_q_target", val)
+        store.set_setting("daily_target", val)
+    if updates.get("exam_date"):
         store.set_setting("exam_date", str(updates["exam_date"]))
-    if "shuffle_options" in updates and updates["shuffle_options"] is not None:
-        store.set_setting("shuffle_options", "1" if updates["shuffle_options"] else "0")
-    if "default_palette_expanded" in updates and updates["default_palette_expanded"] is not None:
-        store.set_setting("default_palette_expanded", "1" if updates["default_palette_expanded"] else "0")
-    if "stem_language" in updates and updates["stem_language"]:
-        store.set_setting("stem_language", str(updates["stem_language"]))
+    for b_key in (
+        "default_unseen_first",
+        "default_blank_penalty",
+        "default_palette_expanded",
+        "shuffle_options",
+        "shortcuts",
+        "practice_pace",
+        "focus_mode",
+    ):
+        if updates.get(b_key) is not None:
+            store.set_setting(b_key, "1" if updates[b_key] else "0")
+    for s_key in (
+        "display_name",
+        "font_scale",
+        "stem_language",
+        "reading_appearance",
+        "exam_density",
+        "ai_deep_model",
+        "ai_fast_model",
+    ):
+        if updates.get(s_key) is not None:
+            store.set_setting(s_key, str(updates[s_key]))
+    if updates.get("today_subjects") and len(updates["today_subjects"]) == 2:
+        store.set_setting("today_subjects", ",".join(str(x) for x in updates["today_subjects"]))
     store.flush_pending(timeout=10.0)
     return get_settings_payload()

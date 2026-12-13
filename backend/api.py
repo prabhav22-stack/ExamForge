@@ -39,6 +39,7 @@ from backend.service import DiagnosticService
 from backend.workspace_service import (
     get_master_priorities,
     get_performance_focus,
+    get_performance_trends,
     get_practice_filters,
     get_pyq_bank,
     get_revision_vault,
@@ -47,6 +48,7 @@ from backend.workspace_service import (
     get_syllabus_priorities,
     get_workspace_overview,
     search_qb_facts,
+    search_questions,
     start_practice_session,
     submit_practice_session,
     update_settings_payload,
@@ -130,18 +132,34 @@ def api_practice_filters() -> dict:
     return get_practice_filters()
 
 
+@router.get("/v1/practice/search")
+def api_practice_search(
+    q: str = Query(default=""),
+    source: str = Query(default="PYQs and QB"),
+) -> dict:
+    return search_questions(query=q, source=source)
+
+
 class StartSessionRequest(BaseModel):
     mode: str = "LEARN"
     pool: str = "PYQ"
     subject_id: Optional[str] = None
+    subjects: Optional[List[str]] = None
+    branches: Optional[List[str]] = None
     unit_id: Optional[str] = None
+    units: Optional[List[str]] = None
     exam_cycle: Optional[str] = None
+    ca_scope: Optional[str] = None
     difficulty: Optional[str] = None
     question_ids: Optional[List[str]] = None
     count: int = 20
     timed: bool = False
     duration_minutes: Optional[int] = None
-    shuffle_options: bool = False
+    shuffle_options: Optional[bool] = None
+    unseen_first: Optional[bool] = None
+    enforce_blank_penalty: Optional[bool] = None
+    feedback: Optional[bool] = None
+    watchlist_only: bool = False
 
 
 @router.post("/v1/practice/session/start")
@@ -198,14 +216,22 @@ def api_performance_focus(
     pool: str = Query(default="PYQ", pattern="^(PYQ|QB|CA)$"),
     level: str = Query(default="unit", pattern="^(subject|branch|unit|subtopic)$"),
     subject_id: Optional[str] = Query(default=None),
+    branch_id: Optional[str] = Query(default=None),
     historical: bool = Query(default=True),
 ) -> dict:
-    return get_performance_focus(pool=pool, level=level, subject_id=subject_id, historical=historical)
+    return get_performance_focus(
+        pool=pool, level=level, subject_id=subject_id, branch_id=branch_id, historical=historical
+    )
+
+
+@router.get("/v1/performance/trends")
+def api_performance_trends() -> dict:
+    return get_performance_trends()
 
 
 @router.get("/v1/revision/vault")
 def api_revision_vault(
-    filter_kind: str = Query(default="due", pattern="^(due|bookmarked|all)$"),
+    filter_kind: str = Query(default="due", pattern="^(due|bookmarked|notes|all)$"),
     subject_id: Optional[str] = Query(default=None),
 ) -> dict:
     return get_revision_vault(filter_kind=filter_kind, subject_id=subject_id)
@@ -216,6 +242,8 @@ class UpsertVaultRequest(BaseModel):
     bookmarked: Optional[bool] = None
     personal_note: Optional[str] = None
     error_tag: Optional[str] = None
+    ca_update_note: Optional[str] = None
+    is_ca_update_hook: Optional[bool] = None
     mark_mastered: bool = False
 
 
@@ -230,6 +258,8 @@ def api_revision_vault_upsert(req: UpsertVaultRequest) -> dict:
             bookmarked=req.bookmarked,
             personal_note=req.personal_note,
             error_tag=req.error_tag,
+            ca_update_note=req.ca_update_note,
+            is_ca_update_hook=req.is_ca_update_hook,
         )
     return {"updated": True, "question_id": req.question_id}
 
@@ -238,17 +268,19 @@ def api_revision_vault_upsert(req: UpsertVaultRequest) -> dict:
 def api_qb_facts(
     q: str = Query(default=""),
     subject_id: Optional[str] = Query(default=None),
-    limit: int = Query(default=40, ge=1, le=200),
+    limit: int = Query(default=20, ge=1, le=200),
+    page: int = Query(default=0, ge=0),
 ) -> dict:
-    return {"facts": search_qb_facts(query=q, subject_id=subject_id, limit=limit)}
+    return search_qb_facts(query=q, subject_id=subject_id, limit=limit, page=page)
 
 
 @router.get("/v1/syllabus/priorities")
 def api_syllabus_priorities(
     level: str = Query(default="unit", pattern="^(unit|subtopic)$"),
     subject_id: Optional[str] = Query(default=None),
+    budget: Optional[int] = Query(default=None, ge=1),
 ) -> dict:
-    return get_syllabus_priorities(level=level, subject_id=subject_id)
+    return get_syllabus_priorities(level=level, subject_id=subject_id, budget=budget)
 
 
 @router.get("/v1/settings")
@@ -259,9 +291,21 @@ def api_get_settings() -> dict:
 class UpdateSettingsRequest(BaseModel):
     daily_target: Optional[int] = None
     exam_date: Optional[str] = None
-    shuffle_options: Optional[bool] = None
+    default_unseen_first: Optional[bool] = None
+    default_blank_penalty: Optional[bool] = None
     default_palette_expanded: Optional[bool] = None
+    shuffle_options: Optional[bool] = None
+    today_subjects: Optional[List[str]] = None
+    display_name: Optional[str] = None
+    font_scale: Optional[str] = None
     stem_language: Optional[str] = None
+    reading_appearance: Optional[str] = None
+    exam_density: Optional[str] = None
+    shortcuts: Optional[bool] = None
+    practice_pace: Optional[bool] = None
+    focus_mode: Optional[bool] = None
+    ai_deep_model: Optional[str] = None
+    ai_fast_model: Optional[str] = None
 
 
 @router.post("/v1/settings")
@@ -271,9 +315,40 @@ def api_update_settings(req: UpdateSettingsRequest) -> dict:
 
 @router.post("/v1/settings/sync")
 def api_settings_sync() -> dict:
+    from datetime import datetime, timezone
+
     store = get_store()
     msg = store.push_sync()
-    return {"status": msg or "ok", "save_status": store.save_status()}
+    now_lbl = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC")
+    store.set_setting("last_sync_at", now_lbl)
+    return {"status": msg or "ok", "save_status": store.save_status(), "last_sync_at": now_lbl}
+
+
+@router.post("/v1/settings/clear-ai-cache")
+def api_clear_ai_cache() -> dict:
+    store = get_store()
+    store.clear_ai_cache()
+    return {"cleared": True}
+
+
+@router.get("/v1/settings/export-ledger-json")
+def api_export_ledger_json() -> Response:
+    store = get_store()
+    return Response(
+        content=store.export_full_ledger_json_bytes(),
+        media_type="application/json",
+        headers={"Content-Disposition": 'attachment; filename="pyq_ledger_backup.json"'},
+    )
+
+
+@router.get("/v1/settings/export-ledger-csv")
+def api_export_ledger_csv() -> Response:
+    store = get_store()
+    return Response(
+        content=store.export_ledger_csv_bytes(),
+        media_type="text/csv",
+        headers={"Content-Disposition": 'attachment; filename="examforge_attempt_ledger.csv"'},
+    )
 
 
 # ---------------------------------------------------------------------------
