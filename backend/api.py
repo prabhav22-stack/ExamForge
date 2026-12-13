@@ -8,6 +8,10 @@ from __future__ import annotations
 
 from pathlib import Path
 from time import time
+import json
+from uuid import uuid4
+from datetime import datetime, timezone, timedelta
+from typing import Literal
 from typing import Any, Dict, List, Optional
 
 from fastapi import APIRouter, FastAPI, HTTPException, Query
@@ -39,6 +43,8 @@ from backend.schemas import (
 from backend.service import DiagnosticService
 from backend.workspace_service import (
     get_master_priorities,
+    get_qb_bank,
+    _find_questions_by_ids,
     get_performance_focus,
     get_performance_trends,
     get_practice_filters,
@@ -74,9 +80,14 @@ app.add_middleware(
 router = APIRouter()
 
 
-def _load_service() -> tuple[DiagnosticService, str, dict]:
+def _load_service(extra_ids=()) -> tuple[DiagnosticService, str, dict]:
     store = get_store()
     bank_df = get_pyq_bank()
+    qb_ids = [q for q in extra_ids if q.startswith("QB_")]
+    if qb_ids:
+        import pandas as pd
+        qb = get_qb_bank()
+        bank_df = pd.concat([bank_df, qb[qb.question_id.isin(qb_ids)]], ignore_index=True).astype(object).fillna("")
     attempts_df = store.load_attempts_df()
     sessions_df = store.load_sessions_df()
     vault_df = store.load_vault_df()
@@ -102,7 +113,8 @@ def _load_service() -> tuple[DiagnosticService, str, dict]:
 
 
 def _require_coach(store) -> GeminiCoach:
-    coach = GeminiCoach(store=store)
+    coach = GeminiCoach(store=store, deep_model=store.get_setting("ai_deep_model", ""),
+                        fast_model=store.get_setting("ai_fast_model", ""))
     if not coach.is_configured:
         raise HTTPException(status_code=503, detail="GEMINI_API_KEY is not configured.")
     return coach
@@ -515,7 +527,7 @@ def post_ai_comparative_sheet(req: SubjectSheetRequest) -> ComparativeCheatSheet
 
 @router.post("/v1/ai/ca-update", response_model=CAMirrorUpdate)
 def post_ai_ca_update(req: QuestionIdRequest) -> CAMirrorUpdate:
-    svc, _, pb = _load_service()
+    svc, _, pb = _load_service([req.question_id])
     coach = _require_coach(pb.get("store"))
     sub = svc.bank_df[svc.bank_df["question_id"].astype(str) == req.question_id]
     if sub.empty:
@@ -525,7 +537,7 @@ def post_ai_ca_update(req: QuestionIdRequest) -> CAMirrorUpdate:
 
 @router.post("/v1/ai/trap-twins", response_model=TrapTwinSet)
 def post_ai_trap_twins(req: QuestionIdRequest) -> TrapTwinSet:
-    svc, _, pb = _load_service()
+    svc, _, pb = _load_service([req.question_id])
     coach = _require_coach(pb.get("store"))
     sub = svc.bank_df[svc.bank_df["question_id"].astype(str) == req.question_id]
     if sub.empty:
@@ -538,7 +550,7 @@ def get_connected_concepts(
     question_id: str = Query(...),
     top_k: int = Query(default=8, ge=1, le=30),
 ) -> dict:
-    svc, _, _ = _load_service()
+    svc, _, _ = _load_service([question_id])
     try:
         return svc.get_connected_concepts(question_id, top_k=top_k)
     except ValueError as exc:
@@ -555,7 +567,59 @@ def get_mistake_cluster(
     return svc.get_mistake_cluster(subject_id=subject_id, days_window=days_window, top_k=top_k)
 
 
+class Reflection(BaseModel):
+    question_id: str
+    session_id: str
+    language: str
+    order: str
+    field: str = ""
+    problem: str = ""
+    reason: str = ""
+
+
+@router.post("/v1/review/reflection")
+def record_reflection(req: Reflection):
+    store = get_store()
+    if req.problem:
+        from core.practice.random_sampler import apply_option_order
+        rows = _find_questions_by_ids([req.question_id])
+        if rows.empty:
+            raise HTTPException(404, "Question unavailable")
+        row = apply_option_order(rows.iloc[0].to_dict(), req.order)
+        issue_id = uuid4().hex
+        report = dict(req.model_dump(), issue_id=issue_id, status="open",
+                      reported_at=datetime.now(timezone.utc).isoformat(),
+                      paper=row.get("exam_cycle"), number=row.get("q_num"),
+                      booklet=row.get("booklet_set") or ("A" if row.get("booklet_keys") else ""),
+                      stem=row.get("stem_en"), key=row.get("correct_option"),
+                      options=[row.get("option_"+letter) for letter in "abcde"],
+                      source=row.get("ca_source_url") or row.get("booklet_refs"))
+        store.set_setting(f"issue_{req.session_id}_{req.question_id}_{req.field}_{issue_id}",
+                          json.dumps(report, default=str))
+    elif req.reason:
+        store.set_setting(f"reason_{req.session_id}_{req.question_id}", req.reason)
+    else:
+        raise HTTPException(422, "Choose a reason or problem.")
+    store.flush_pending()
+    return {"saved": True}
+
+
+@router.post("/v1/ai/debrief")
+def session_debrief(session_id: str):
+    store = get_store()
+    sessions = store.load_sessions_df()
+    attempts = store.load_attempts_df()
+    session = sessions[sessions.session_id.eq(session_id)]
+    if session.empty:
+        raise HTTPException(404, "Session unavailable")
+    rows = attempts[attempts.session_id.eq(session_id)]
+    bank = _find_questions_by_ids(rows.question_id.tolist())
+    return _require_coach(store).debrief_session(session.to_dict("records")[0],
+        rows.to_dict("records"), bank.set_index("question_id").to_dict("index"))
+
+
 class SynthesizeRequest(BaseModel):
+    scope: Literal["Recent Errors", "Overdue & Repeated", "By Subject"] = "Recent Errors"
     question_ids: Optional[List[str]] = None
     subject_id: Optional[str] = None
     days_window: int = 14
@@ -563,12 +627,37 @@ class SynthesizeRequest(BaseModel):
 
 @router.post("/v1/study/synthesize")
 def post_study_synthesize(req: SynthesizeRequest) -> dict:
-    svc, _, pb = _load_service()
+    ids = req.question_ids
+    if not ids:
+        store = get_store()
+        attempts = store.load_attempts_df()
+        misses = attempts[attempts.outcome.isin(["WRONG", "BLANK_PENALTY"])]
+        if req.scope == "Recent Errors":
+            cutoff = datetime.now(timezone.utc) - timedelta(days=req.days_window)
+            misses = misses[misses.created_at.astype(str) >= cutoff.isoformat()]
+        if req.scope == "By Subject":
+            if not req.subject_id:
+                raise HTTPException(422, "Choose a subject first.")
+            misses = misses[misses.subject_id.eq(req.subject_id)]
+        ids = misses.question_id[::-1].drop_duplicates().tolist()
+        if req.scope == "Overdue & Repeated":
+            counts = misses.question_id.value_counts()
+            vault = store.load_vault_df()
+            overdue = vault.next_review_date.fillna("").lt(datetime.now(timezone.utc).date().isoformat())
+            ids = vault.loc[vault.review_stage.lt(3) & (overdue | vault.question_id.map(counts).ge(2)), "question_id"].tolist()
+        if not ids:
+            raise HTTPException(404, "No mistakes match this selection.")
+    ids = ids[:12]
+    svc, _, pb = _load_service(ids)
     try:
-        return svc.synthesize_study(
-            question_ids=req.question_ids, subject_id=req.subject_id,
+        from backend.anki_exporter import export_notes_markdown
+        from backend.study_schemas import RevisionNotePacket
+        bundle = svc.synthesize_study(
+            question_ids=ids, subject_id=req.subject_id,
             days_window=req.days_window, store=pb.get("store"),
         )
+        packet = RevisionNotePacket.model_validate(bundle["packet"])
+        return {**bundle, "markdown": export_notes_markdown(packet)}
     except ValueError as exc:
         raise HTTPException(status_code=404, detail=str(exc))
 

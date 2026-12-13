@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { api } from "@/lib/api";
 import type { PracticeSession, QuestionCard, SubmitSessionResponse } from "@/lib/types";
+import { ReviewTools, Debrief } from "./ReviewTools";
 import { SolutionPanel } from "@/components/SolutionPanel";
 
 interface ExamRunnerProps {
@@ -69,7 +70,12 @@ export function ExamRunner({
   const [timeSpent, setTimeSpent] = useState<Record<string, number>>(draft?.q_times || {});
   const [elapsedSec, setElapsedSec] = useState(draft?.elapsed_sec || 0);
   const [paletteFilter, setPaletteFilter] = useState<"all" | "unanswered" | "marked" | "skipped" | "markedBlank" | "answered">("all");
+  const [preferences, setPreferences] = useState({default_palette_expanded:true, practice_pace:false, focus_mode:false});
+  useEffect(() => {
+    api.getSettings().then(setPreferences).catch(() => {});
+  }, []);
   const [paletteOpen, setPaletteOpen] = useState(false);
+  const [desktopPalette, setDesktopPalette] = useState<boolean>();
   const [range, setRange] = useState(Math.floor(idx / 25));
   useEffect(() => {
     setRange(Math.floor(idx / 25));
@@ -218,6 +224,11 @@ export function ExamRunner({
   }, [elapsedSec, session.timed, session.duration_limit_sec, report, handleSubmit]);
 
   useEffect(() => {
+    if (paletteOpen) {
+      const close = (e: KeyboardEvent) => {if (e.key === "Escape") setPaletteOpen(false);};
+      window.addEventListener("keydown",close);
+      return () => window.removeEventListener("keydown",close);
+    }
     if (report || !currentQ || pausing || submitting || confirmSubmit) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement || e.target instanceof HTMLSelectElement) {
@@ -239,7 +250,7 @@ export function ExamRunner({
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [currentQ, total, report, checked, pausing, submitting, confirmSubmit]);
+  }, [paletteOpen, currentQ, total, report, checked, pausing, submitting, confirmSubmit]);
 
   const counts = useMemo(() => {
     let answered = 0;
@@ -362,6 +373,7 @@ export function ExamRunner({
           </div>
         </div>
 
+        <Debrief session={session.session_id} />
         {/* Subject-wise breakdown */}
         {report.subject_breakdown && report.subject_breakdown.length > 0 && (
           <div className="ef-surface p-5 space-y-3">
@@ -477,6 +489,7 @@ export function ExamRunner({
                       <p key={key} className="py-2">{key}. {text} {key === q.correct_option && "(Key)"} {key === res?.selected_option && "(Your choice)"}</p>)}
                   </details>
                   <SolutionPanel q={q} allowPractise={Boolean(onLaunchIds)} onPractiseIds={onLaunchIds} />
+                  <ReviewTools q={q} session={session.session_id} language={lang} answer={res?.selected_option || ""}/>
                 </div>
               </details>
             );
@@ -487,6 +500,7 @@ export function ExamRunner({
   }
 
   // Active CBT Runner
+  const expanded = desktopPalette ?? preferences.default_palette_expanded;
   const remainSec = session.timed && session.duration_limit_sec > 0 ? session.duration_limit_sec - elapsedSec : elapsedSec;
   const timerCls =
     session.timed && session.duration_limit_sec > 0
@@ -560,6 +574,11 @@ export function ExamRunner({
             <option value="Both">Both</option>
           </select>
 
+          {preferences.practice_pace && !session.timed && <span className="text-xs">
+            {Math.round(elapsedSec / Math.max(1, counts.answered + counts.skipped))}s per response
+          </span>}
+          <button className="hidden lg:block ef-btn-secondary" aria-expanded={expanded}
+            onClick={() => setDesktopPalette(!expanded)}>{expanded ? "Hide questions" : "Show questions"}</button>
           <div className={timerCls}>
             <Clock className="w-3.5 h-3.5" />
             <span>{formatTimer(Math.floor(Math.max(0, remainSec)))}</span>
@@ -615,10 +634,10 @@ export function ExamRunner({
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
         {/* Question Card */}
         {currentQ && (
-          <div className="lg:col-span-8 ef-surface p-5 sm:p-6 space-y-5">
+          <div className={`ef-surface p-4 sm:p-6 space-y-5 ${expanded ? "lg:col-span-8" : "lg:col-span-12"}`}>
             {/* Metadata & Badges */}
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex flex-wrap items-center gap-1.5">
+              <div hidden={preferences.focus_mode} className="flex flex-wrap items-center gap-1.5">
                 <span className="ef-badge ef-badge-accent">{currentQ.subject_name}</span>
                 {currentQ.unit_name && <span className="ef-badge">{currentQ.unit_name}</span>}
                 {currentQ.cycle_label && <span className="ef-badge">{currentQ.cycle_label}</span>}
@@ -883,7 +902,13 @@ export function ExamRunner({
                   </select>
                 </div>
 
+                {selected === currentQ.correct_option && <label className="flex items-center gap-2">
+                  <input type="checkbox" checked={confidence[currentQ.question_id] === "GUESS"}
+                    onChange={e => setConfidence(prev => ({...prev,[currentQ.question_id]:e.target.checked ? "GUESS" : "NONE"}))}/>
+                  I guessed
+                </label>}
                 <SolutionPanel key={currentQ.question_id} q={currentQ} />
+                <ReviewTools key={"review"+currentQ.question_id} q={currentQ} session={session.session_id} language={lang} answer={selected}/>
 
                 <details className="rounded-xl border border-[var(--ef-line)] p-3 text-xs">
                   <summary className="cursor-pointer font-semibold">Personal note</summary>
@@ -932,10 +957,11 @@ export function ExamRunner({
           </div>
         )}
 
+        {paletteOpen && <button aria-label="Dismiss question list" className="fixed inset-0 z-30 lg:hidden" onClick={() => setPaletteOpen(false)}/>}
         {/* Question Palette Drawer */}
         <aside
           className={`lg:col-span-4 ef-surface p-4 space-y-3.5 ${
-            paletteOpen ? "ef-palette-open" : "hidden lg:block"
+            paletteOpen ? "ef-palette-open" : expanded ? "hidden lg:block" : "hidden"
           }`}
         >
           <div className="flex items-center justify-between">

@@ -11,7 +11,23 @@ import type {
 
 const API_BASE = "/api/v1";
 
-async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
+// Share in-flight reads within this tab. Any write invalidates prior reads.
+const reads = new Map<string, Promise<unknown>>();
+function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
+  if (init?.method && init.method !== "GET") {
+    reads.clear();
+    return request<T>(path, init).finally(() => reads.clear());
+  }
+  const existing = reads.get(path);
+  if (existing) return existing as Promise<T>;
+  const pending = request<T>(path, init).finally(() => {
+    if (reads.get(path) === pending) reads.delete(path);
+  });
+  reads.set(path, pending);
+  return pending;
+}
+
+async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(`${API_BASE}${path}`, {
     ...init,
     headers: {
@@ -34,6 +50,8 @@ async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
 }
 
 export const api = {
+  reflect: (data: Record<string,string>) => apiFetch("/review/reflection", {method:"POST",body:JSON.stringify(data)}),
+  debrief: (id:string) => apiFetch<Record<string,string>>("/ai/debrief?session_id="+encodeURIComponent(id),{method:"POST"}),
   getOverview: () => apiFetch<WorkspaceOverview>("/workspace/overview"),
   getPracticeFilters: () => apiFetch<PracticeFilters>("/practice/filters"),
   searchQuestions: (q: string, source = "PYQs and QB") =>
@@ -143,7 +161,7 @@ export const api = {
       method: "POST",
       body: JSON.stringify(payload),
     }),
-  synthesizeStudy: (payload: { question_ids?: string[]; subject_id?: string; days_window?: number }) =>
+  synthesizeStudy: (payload: { scope?: string; question_ids?: string[]; subject_id?: string; days_window?: number }) =>
     apiFetch<Record<string, unknown>>("/study/synthesize", {
       method: "POST",
       body: JSON.stringify(payload),

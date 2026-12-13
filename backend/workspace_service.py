@@ -125,6 +125,8 @@ def get_store(force_reload: bool = False) -> AttemptStore:
             _STORE_CACHE = AttemptStore(json_path=ledger_path)
         elif force_reload:
             _STORE_CACHE.reload()
+        elif _STORE_CACHE.is_postgres:
+            _STORE_CACHE.refresh_postgres()
         return _STORE_CACHE
 
 
@@ -1265,12 +1267,13 @@ def get_settings_payload() -> Dict[str, Any]:
 
 def update_settings_payload(updates: Dict[str, Any]) -> Dict[str, Any]:
     store = get_store()
+    changes = {}
     if updates.get("daily_target") is not None:
         val = str(int(updates["daily_target"]))
-        store.set_setting("daily_q_target", val)
-        store.set_setting("daily_target", val)
+        changes["daily_q_target"] = val
+        changes["daily_target"] = val
     if updates.get("exam_date"):
-        store.set_setting("exam_date", str(updates["exam_date"]))
+        changes["exam_date"] = str(updates["exam_date"])
     for b_key in (
         "default_unseen_first",
         "default_blank_penalty",
@@ -1281,7 +1284,7 @@ def update_settings_payload(updates: Dict[str, Any]) -> Dict[str, Any]:
         "focus_mode",
     ):
         if updates.get(b_key) is not None:
-            store.set_setting(b_key, "1" if updates[b_key] else "0")
+            changes[b_key] = "1" if updates[b_key] else "0"
     for s_key in (
         "display_name",
         "font_scale",
@@ -1292,8 +1295,9 @@ def update_settings_payload(updates: Dict[str, Any]) -> Dict[str, Any]:
         "ai_fast_model",
     ):
         if updates.get(s_key) is not None:
-            store.set_setting(s_key, str(updates[s_key]))
+            changes[s_key] = str(updates[s_key])
     if updates.get("today_subjects") and len(updates["today_subjects"]) == 2:
-        store.set_setting("today_subjects", ",".join(str(x) for x in updates["today_subjects"]))
+        changes["today_subjects"] = ",".join(str(x) for x in updates["today_subjects"])
+    store.set_settings(changes)
     store.flush_pending(timeout=10.0)
     return get_settings_payload()

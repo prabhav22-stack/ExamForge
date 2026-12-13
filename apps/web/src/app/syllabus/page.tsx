@@ -468,6 +468,17 @@ function SyllabusInner() {
             </div>
           </div>
 
+          <button className="ef-btn-secondary" disabled={!fixed.length} onClick={() => {
+            const csv = [["Rank","Topic","Subject","Mean","Playable","Missed"],
+              ...rows.filter(row => row.status === "Included").map(row => [row.rank,row.name || row.id,row.subject_name || row.subject,row.mean,row.playable,row.missed_q])]
+              .map(fields => fields.map(v => '"'+String(v ?? "").replaceAll('"','""')+'"').join(",")).join("\r\n");
+            const url = URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));
+            const link = document.createElement("a");
+            link.href=url;
+            link.download="examforge-study-plan.csv";
+            link.click();
+            URL.revokeObjectURL(url);
+          }}>Download selection</button>
           {Object.keys(curveSeries).length > 0 && (
             <div className="ef-surface p-5">
               <MultiSeriesLineChart

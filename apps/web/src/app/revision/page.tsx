@@ -29,6 +29,13 @@ function RevisionInner() {
 
   // Notes & Anki Studio (WP44)
   const [studioScope, setStudioScope] = useState<"Recent Errors" | "Overdue & Repeated" | "By Subject">("Recent Errors");
+  const [subjects, setSubjects] = useState<{id:string;label:string}[]>([]);
+  const [subject, setSubject] = useState("");
+  useEffect(() => {
+    if (studioScope === "By Subject" && !subjects.length) {
+      api.getSettings().then(data => setSubjects(data.available_subjects)).catch(() => setError("Unable to load subjects."));
+    }
+  }, [studioScope, subjects.length]);
   const [daysWindow, setDaysWindow] = useState(14);
   const [synthBundle, setSynthBundle] = useState<Record<string, unknown> | null>(null);
   const [showNotes, setShowNotes] = useState(false);
@@ -43,7 +50,7 @@ function RevisionInner() {
 
   const load = () => {
     api
-      .getRevisionVault(filterKind)
+      .getRevisionVault(tab === "Mistakes & Bookmarks" ? filterKind : "all")
       .then((res) => {
         setItems(res.items);
         setCounts(res.counts);
@@ -54,11 +61,11 @@ function RevisionInner() {
   useEffect(() => {
     load();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [filterKind]);
+  }, [filterKind, tab]);
 
   const startRevision = async () => {
-    const sess = await api.startSession({ pool: "REVISION", count: 30 });
-    setSession(sess);
+    try { setSession(await api.startSession({ pool: "REVISION", count: 30 })); }
+    catch(e) { setError(e instanceof Error ? e.message : "Unable to start revision."); }
   };
 
   const markMastered = async (qid: string) => {
@@ -75,9 +82,10 @@ function RevisionInner() {
     setSynthLoading(true);
     setError("");
     try {
-      const qids = items.slice(0, 12).map((i) => i.question_id);
+
       const res = await api.synthesizeStudy({
-        question_ids: qids.length ? qids : undefined,
+        scope: studioScope,
+        subject_id: studioScope === "By Subject" ? subject : undefined,
         days_window: daysWindow,
       });
       setSynthBundle(res);
@@ -93,7 +101,9 @@ function RevisionInner() {
   const downloadApkg = async () => {
     const cards = (synthBundle?.cards as unknown[]) || [];
     if (!cards.length) return;
-    const blob = await api.exportApkg("ExamForge Revision", cards);
+    let blob;
+    try { blob = await api.exportApkg("ExamForge Revision", cards); }
+    catch { setError("Unable to build the deck. Check the cards and retry."); return; }
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
@@ -103,15 +113,7 @@ function RevisionInner() {
   };
 
   const downloadNotesMd = () => {
-    const pkt = (synthBundle?.packet as Record<string, unknown>) || {};
-    const lines = [
-      `# ${String(pkt.title || "ExamForge Revision Notes")}`,
-      "",
-      String(pkt.core_distillate || ""),
-      "",
-      ...(Array.isArray(pkt.connected_links) ? (pkt.connected_links as string[]).map((l) => `- ${l}`) : []),
-    ];
-    const blob = new Blob([lines.join("\n")], { type: "text/markdown;charset=utf-8" });
+    const blob = new Blob([String(synthBundle?.markdown || "")], { type: "text/markdown;charset=utf-8" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
@@ -168,6 +170,12 @@ function RevisionInner() {
               {sc}
             </button>
           ))}
+          {studioScope === "By Subject" && (
+            <select aria-label="Revision subject" className="ef-btn-secondary" value={subject} onChange={e => setSubject(e.target.value)}>
+              <option value="">Choose subject</option>
+              {subjects.map(item => <option key={item.id} value={item.id}>{item.label}</option>)}
+            </select>
+          )}
           {studioScope === "Recent Errors" && (
             <select
               value={daysWindow}
@@ -183,7 +191,7 @@ function RevisionInner() {
         <div className="grid sm:grid-cols-2 gap-3">
           <button
             type="button"
-            disabled={synthLoading}
+            disabled={synthLoading || (studioScope === "By Subject" && !subject)}
             onClick={() => runSynthesize("notes")}
             className="ef-btn-primary text-sm inline-flex items-center justify-center gap-1.5"
           >
@@ -192,7 +200,7 @@ function RevisionInner() {
           </button>
           <button
             type="button"
-            disabled={synthLoading}
+            disabled={synthLoading || (studioScope === "By Subject" && !subject)}
             onClick={() => runSynthesize("anki")}
             className="ef-btn-primary text-sm inline-flex items-center justify-center gap-1.5"
           >
@@ -210,7 +218,12 @@ function RevisionInner() {
             {showNotes && packet && (
               <div className="ef-metric-card space-y-2 text-sm">
                 <div className="font-bold">{String(packet.title || "Revision Notes")}</div>
-                <p className="text-xs whitespace-pre-wrap">{String(packet.core_distillate || "")}</p>
+                <ul className="list-disc space-y-2 pl-5">
+                  {((packet.core_distillate || []) as string[]).map((fact,i) => <li key={i}>{fact}</li>)}
+                </ul>
+                <details><summary>Full notes and references</summary>
+                  <pre className="whitespace-pre-wrap text-sm py-3">{String(synthBundle.markdown)}</pre>
+                </details>
                 <button onClick={downloadNotesMd} className="ef-btn-secondary text-xs inline-flex items-center gap-1.5">
                   <Download className="w-3.5 h-3.5" />
                   <span>Download Notes (.md)</span>
@@ -222,7 +235,7 @@ function RevisionInner() {
                 {cards.map((c, i) => (
                   <div key={i} className="ef-metric-card text-xs">
                     <strong>{c.card_type}</strong> &middot; {c.front}
-                    <div className="text-[var(--ef-muted)] mt-1">{String(c.back || "").slice(0, 220)}</div>
+                    <div className="text-[var(--ef-muted)] mt-1">{String(c.back || "")}</div>
                   </div>
                 ))}
                 {cards.length > 0 && (
@@ -328,6 +341,7 @@ function RevisionInner() {
                 >
                   {item.review_stage >= 3 ? "Mastered" : `Due ${item.next_review_date}`}
                 </span>
+                <span>{item.bookmarked ? "Saved by you" : item.last_outcome === "CORRECT" ? "Follow-up review" : item.last_outcome === "WRONG" ? "Incorrect answer" : "Due for review"}</span>
                 {item.bookmarked && <Bookmark className="w-3.5 h-3.5 text-amber-400" />}
               </div>
               <button

@@ -90,3 +90,46 @@ def test_workspace_api_end_to_end(tmp_path: Path, monkeypatch):
     r_set = client.post("/api/v1/settings", json={"daily_target": 60})
     assert r_set.status_code == 200
     assert r_set.json()["daily_target"] == 60
+
+
+def test_review_recovery_and_qb_exports(tmp_path, monkeypatch):
+    import io
+    import zipfile
+    import backend.study_synthesizer as study
+
+    monkeypatch.setattr(study, "resolve_gemini_api_key", lambda: "")
+    def reopen():
+        ledger = AttemptStore(json_path=tmp_path / "test.json", github_token="", database_url="")
+        monkeypatch.setattr(ws, "_STORE_CACHE", ledger)
+        return ledger
+
+    reopen()
+    client = TestClient(app)
+    base = "/api/v1/practice/session"
+    session = client.post(base + "/start", json={"pool":"QB", "count":5, "shuffle_options":True}).json()
+    questions = session.pop("questions")
+    ids = [q["question_id"] for q in questions]
+    orders = {q["question_id"]:q["option_order"] for q in questions}
+    draft = dict(**session, question_ids=ids, option_orders=orders, answers={ids[0]:"B"},
+                 marked=[ids[1]], current_index=1, elapsed_sec=23, rough_work={ids[1]:"123"})
+    assert client.post(base + "/draft", json=draft).is_success
+    store = reopen()
+    recovered = client.get(base + "/resume").json()
+    assert recovered["resume"]["rough_work"] == draft["rough_work"]
+    assert recovered["questions"][0]["options"] == questions[0]["options"]
+    response = client.post("/api/v1/review/reflection", json={
+        "question_id":ids[0], "session_id":session["session_id"], "language":"English",
+        "order":orders[ids[0]], "problem":"Garbled text", "field":"Option D",
+    })
+    assert response.is_success
+    assert any(key.startswith("issue_") for key in store._doc["user_settings"])
+    answers = [dict(question_id=q["question_id"], option_order=q["option_order"],
+                    selected_option=q["correct_option"]) for q in questions]
+    result = client.post(base + "/submit", json=dict(**session, answers=answers)).json()
+    assert result["summary"]["correct"] == len(questions)
+    assert not reopen().load_draft_session()
+    bundle = client.post("/api/v1/study/synthesize", json={"question_ids":[ids[0],"68th_Q150"]}).json()
+    assert bundle["markdown"] and bundle["cards"]
+    assert ids[0] in bundle["source_question_ids"]
+    deck = client.post("/api/v1/study/export-apkg", json={"cards":bundle["cards"]})
+    assert "collection.anki2" in zipfile.ZipFile(io.BytesIO(deck.content)).namelist()

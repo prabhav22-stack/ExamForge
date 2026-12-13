@@ -260,7 +260,7 @@ def test_fastapi_concept_and_study_endpoints(tmp_path, monkeypatch):
             return StudySynthesizer(client_factory=lambda: None).synthesize_deterministic(
                 [bank_by_id["A"]], cluster, bank_by_id).model_dump()
 
-    monkeypatch.setattr(api_mod, "_load_service", lambda: (_SvcStub(), "test", {}))
+    monkeypatch.setattr(api_mod, "_load_service", lambda extra_ids=(): (_SvcStub(), "test", {}))
     client = TestClient(api_mod.app)
 
     r = client.get("/v1/concepts/connected", params={"question_id": "A", "top_k": 3})

@@ -2,9 +2,9 @@
 
 :root,
 [data-theme="dark"] {
-  --st-primary-color: #6366f1;
-  --st-background-color: #090d16;
-  --st-secondary-background-color: #121a2b;
+  --st-primary-color: #b1a3ff;
+  --st-background-color: #0a0e18;
+  --st-secondary-background-color: #141b2b;
   --st-text-color: #f1f5f9;
   --st-border-color: #29354a;
   --ef-muted: color-mix(in srgb, var(--st-text-color) 70%, var(--st-background-color));
@@ -374,3 +374,68 @@ button:focus-visible,select:focus-visible,a:focus-visible,summary:focus-visible 
 @media(prefers-reduced-motion:reduce) {
   *,*::before,*::after {transition-duration:0s!important;animation:none!important}
 }
+
+/* Shared navigation, controls and reading surfaces */
+[hidden]{display:none!important}
+.ef-toolbar{
+  display:flex;align-items:center;justify-content:space-between;gap:1.25rem;
+  padding:.95rem clamp(1rem,3vw,2.4rem);border-bottom:1px solid var(--ef-line);
+  font-size:.9rem;background:color-mix(in srgb,var(--ef-panel) 50%,transparent)
+}
+.ef-toolbar svg{color:var(--st-primary-color);flex-shrink:0}
+.ef-search{
+  display:flex;align-items:center;gap:.6rem;padding:.55rem .85rem;margin-left:auto;
+  border:1px solid var(--ef-line);background:var(--ef-panel);border-radius:2rem;
+  width:min(24rem,46%);color:var(--ef-muted)
+}
+.ef-search input{min-width:0;flex:1;outline:0;color:var(--st-text-color)}
+.ef-search:focus-within{border-color:var(--st-primary-color)}
+.ef-search kbd{font-size:.7rem;border:1px solid var(--ef-line);padding:.15rem .4rem;border-radius:.4rem}
+aside[aria-label="Study navigation"]{overflow-y:auto;background:color-mix(in srgb,var(--ef-panel) 68%,var(--st-background-color))}
+aside nav a,aside nav button{min-height:44px}
+aside nav a[aria-current]{box-shadow:inset 3px 0 var(--st-primary-color);background:var(--ef-wash)}
+aside nav svg{width:1.2rem;height:1.2rem}
+main:has(.ef-toolbar){background:radial-gradient(ellipse 65% 25rem at 72% 0%,color-mix(in srgb,var(--st-primary-color) 6%,transparent),transparent)}
+main h1{line-height:1.18;letter-spacing:-.045em;margin-bottom:.45rem}
+main h1+p{max-width:66ch;line-height:1.6}
+main h3{letter-spacing:-.02em}
+main .ef-surface{border-radius:1.2rem;background:linear-gradient(150deg,color-mix(in srgb,var(--ef-panel) 96%,white),var(--ef-panel) 52%)}
+main .ef-metric-card,main .ef-performance-stats>div{
+  font-variant-numeric:tabular-nums;
+  background:linear-gradient(125deg,var(--ef-wash),var(--ef-panel) 82%);
+  padding:clamp(.85rem,1.5vw,1.3rem)
+}
+main .ef-btn-primary{background:linear-gradient(120deg,#6455e7,#5142c0);border-color:#7867ee;box-shadow:0 4px 12px #201a5345}
+main button:enabled:active{transform:scale(.98);filter:brightness(1.12)}
+main select,main input:not([type=checkbox],[type=radio]),main textarea{max-width:100%;min-width:0}
+main input[type=checkbox],main input[type=radio]{accent-color:var(--st-primary-color)}
+main :is(input,select,textarea):focus-visible{outline:2px solid var(--st-primary-color);outline-offset:2px}
+main table{font-variant-numeric:tabular-nums}
+main thead{background:var(--ef-wash);color:var(--st-text-color)}
+main th,main td{padding:.85rem .9rem}
+main tbody tr:hover{background:var(--ef-wash)}
+main details>summary::marker{color:var(--st-primary-color)}
+main .ef-reviewed{border-radius:.9rem}
+main .ef-reviewed.incorrect{background:#eb61741a;color:#ffb9c3}
+.ef-exam-topbar{top:.4rem}
+main button[aria-pressed=true]{border-color:var(--st-primary-color)}
+@media(min-width:1024px){
+  main aside.lg\:col-span-4{position:sticky;top:6rem;max-height:calc(100dvh - 7rem);overflow:auto}
+}
+@media(max-width:767px){
+  .ef-toolbar{gap:.5rem;font-size:.83rem}
+  .ef-search{width:49%;padding:.5rem .7rem}
+  nav.fixed{padding-bottom:max(.5rem,env(safe-area-inset-bottom));box-shadow:0 -4px 18px #0002}
+  nav.fixed a,nav.fixed button{min-height:46px}
+  nav.fixed a[aria-current] svg{background:var(--ef-wash);border-radius:.8rem;width:3rem;height:1.65rem;padding:.23rem}
+  main .ef-surface{padding:1rem}
+  main summary{line-height:1.6}
+  main select,main textarea,main input[type=text]{font-size:1rem}
+  .ef-exam-topbar>div:last-child{display:grid;grid-template-columns:auto 1fr auto auto}
+  .ef-exam-topbar>div:last-child select{padding:.35rem;width:4rem}
+  .ef-exam-topbar .ef-timer-chip{justify-content:center;padding:.4rem .25rem}
+  .ef-exam-topbar .ef-timer-chip svg{display:none}
+  .ef-exam-topbar>div:last-child button{padding-inline:.4rem!important}
+  main .ef-palette-open{padding-bottom:max(1.1rem,env(safe-area-inset-bottom))}
+}
+@media(max-width:370px){.ef-exam-topbar>div:last-child{display:flex}}

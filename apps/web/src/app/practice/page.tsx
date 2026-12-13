@@ -133,6 +133,17 @@ function PracticeStudioInner() {
     return () => clearTimeout(t);
   }, [tab, factQuery, factSubj, factPage]);
 
+  const initialQuery = searchParams.get("q")?.trim() || "";
+  useEffect(() => {
+    if (initialQuery.length < 2) return;
+    let active = true;
+    setSearchQ(initialQuery);
+    api.searchQuestions(initialQuery).then(results => {
+      if (active) { setSearchRes(results); setPickedSearchIdx(0); }
+    }).catch(() => { if (active) setError("Search failed. Try again."); });
+    return () => { active = false; };
+  }, [initialQuery]);
+
   const runSearch = async (e: React.FormEvent) => {
     e.preventDefault();
     if (searchQ.trim().length < 2) return;
@@ -223,7 +234,7 @@ function PracticeStudioInner() {
       </div>
 
       {/* Find a question expander */}
-      <details className="ef-surface p-4">
+      <details className="ef-surface p-4" open={Boolean(initialQuery)}>
         <summary className="cursor-pointer text-sm font-semibold">Find a question</summary>
         <form onSubmit={runSearch} className="mt-3 grid grid-cols-1 sm:grid-cols-[2fr_1fr_auto] gap-3 items-end">
           <div>
