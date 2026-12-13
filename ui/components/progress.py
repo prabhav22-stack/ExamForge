@@ -62,10 +62,10 @@ def activity(attempts, target):
     st.html(f'<div class="ef-week">{bars}</div>')
     with st.expander("12-week history"):
         st.caption(f"Weekly goal {target * 7:,} questions. Best day {counts.max():,} questions.")
-        _history(counts, week)
+        _history(counts, week, target)
 
 
-def _history(counts, week):
+def _history(counts, week, target=50):
     cells = "".join(
         f'<span title="{day:%d %b} · {n} questions" style="--level:{min(100, 28 + n*72//max(target,1)) if n else 0}%"></span>'
         for day, n in counts.items())
