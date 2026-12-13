@@ -55,6 +55,8 @@ def test_wp30_scoring_and_option_e_math():
     out_w, val_w = score_response("B", "A", enforce_blank_penalty=True)
     assert out_w == "WRONG" and abs(val_w + NEG_PENALTY) < 1e-9
 
+    assert score_response("E", "E") == ("CORRECT", 1.0)
+    assert score_response("SKIP", "E") == ("SKIPPED_E", 0.0)
     assert score_response("E", "A", enforce_blank_penalty=True) == ("SKIPPED_E", 0.0)
     out_b1, val_b1 = score_response("", "A", enforce_blank_penalty=True)
     assert out_b1 == "BLANK_PENALTY" and abs(val_b1 + NEG_PENALTY) < 1e-9
@@ -78,7 +80,7 @@ def test_wp30_sqlite_persistence_analytics_and_mock_sync(tmp_path: Path):
         elif i < 15:
             sel = "B" if cor != "B" else "A"
         elif i < 18:
-            sel = "E"
+            sel = "SKIP"
         else:
             sel = ""
         out_lbl, _ = score_response(sel, cor, enforce_blank_penalty=True)

@@ -29,6 +29,7 @@ def render_settings_page(
     mock_logs_path: Path,
 ) -> None:
     st.title("Settings")
+    st.caption("Manage study targets, reading preferences and where your progress is saved.")
 
     attempts_df = store.load_attempts_df()
     vault_df = store.load_vault_df()
@@ -40,7 +41,7 @@ def render_settings_page(
 
     # 1. Storage & GitHub Sync
     with row1_l:
-        with st.container(border=True):
+        with st.container(border=True, key="settings_storage"):
             st.markdown("##### Storage & GitHub Sync")
             if getattr(store, "is_postgres", False):
                 st.success(f"Active Backend: **Postgres** (`DATABASE_URL` configured · ledger v{getattr(store, '_pg_version', '?')})")
@@ -82,7 +83,7 @@ def render_settings_page(
 
     # 2. Daily Pacing & Bank Progress
     with row1_r:
-        with st.container(border=True):
+        with st.container(border=True, key="settings_goals"):
             st.markdown("##### Daily Pacing & Bank Progress")
             st.progress(
                 min(1.0, opt["unique_solved"] / max(1, opt["total_bank"])),
@@ -112,7 +113,7 @@ def render_settings_page(
 
     # 3. Exam Runner Defaults
     with row2_l:
-        with st.container(border=True):
+        with st.container(border=True, key="settings_defaults"):
             st.markdown("##### Exam Runner Defaults")
             pref_unseen = store.get_setting("default_unseen_first", "1") == "1"
             pref_blank = store.get_setting("default_blank_penalty", "0") == "1"
@@ -159,7 +160,7 @@ def render_settings_page(
 
     # 4. Appearance Guide & AI Coach (Gemini) Settings
     with row2_r:
-        with st.container(border=True):
+        with st.container(border=True, key="settings_profile"):
             st.markdown("##### Profile & appearance")
             name = st.text_input("Display name", value=store.get_setting("display_name", ""), max_chars=36)
             if st.button("Save profile"):
@@ -168,7 +169,7 @@ def render_settings_page(
                 st.rerun()
             st.caption("Use the top-right menu → Settings → Theme to switch between light and dark.")
 
-        with st.container(border=True):
+        with st.container(border=True, key="settings_comfort"):
             st.markdown("##### Reading & Exam Comfort")
             _fs = store.get_setting("font_scale", "1.0")
             _fs_lbl = {"0.9": "Compact", "1.0": "Standard", "1.15": "Large"}.get(_fs, "Standard")
@@ -219,7 +220,7 @@ def render_settings_page(
             if _new_focus != _cur_focus:
                 store.set_setting("focus_mode", "1" if _new_focus else "0")
 
-        with st.container(border=True):
+        with st.container(border=True, key="settings_coach"):
             st.markdown("##### AI Coach (Gemini) Settings")
             gem_key = resolve_gemini_api_key()
             if gem_key:

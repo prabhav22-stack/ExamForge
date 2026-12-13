@@ -315,13 +315,13 @@ def compute_unit_diagnostics(
     master_json: Dict[str, Any],
 ) -> pd.DataFrame:
     brief_map = {b["unit_id"]: b for b in master_json.get("unit_intelligence_briefs", [])}
-    units_meta = master_json.get("unit_forecast", {}).get("units", [])
+    units_meta = master_json.get("unit", master_json.get("unit_forecast", {}).get("units", []))
 
     rows: List[Dict[str, Any]] = []
     for u in units_meta:
         uid = str(u["unit_id"])
         sid = str(u["subject_id"])
-        exp_q = float(u.get("expected_q_reconciled", 0.0))
+        exp_q = float(u.get("mean", u.get("expected_q_reconciled", 0.0)))
         br = brief_map.get(uid, {})
         refs = [r["citation"] for r in br.get("booklet_refs", []) if r.get("citation")]
         bk_str = "; ".join(refs) if refs else "EXTERNAL_PREP"
@@ -329,7 +329,7 @@ def compute_unit_diagnostics(
         sub = attempts_df[attempts_df["unit_id"].fillna("").astype(str) == uid] if not attempts_df.empty else pd.DataFrame()
         if sub.empty:
             att_c, cor_c, wrg_c, skp_c = 0, 0, 0, 0
-            acc, att_rate, bleed, avg_sec, pfix = 0.0, 0.0, 0.0, 0.0, 0.0
+            acc, att_rate, bleed, avg_sec = 0.0, 0.0, 0.0, 0.0
         else:
             tot_u = int(len(sub))
             cor_c = int((sub["outcome"] == "CORRECT").sum())
@@ -340,7 +340,6 @@ def compute_unit_diagnostics(
             att_rate = (100.0 * float(att_c) / float(tot_u)) if tot_u > 0 else 0.0
             bleed = round(float(wrg_c) * NEG_PENALTY, 2)
             avg_sec = round(float(pd.to_numeric(sub["time_spent_sec"], errors="coerce").fillna(0.0).mean()), 1)
-            pfix = round(exp_q * (1.0 - acc), 3) if att_c > 0 else 0.0
 
         rows.append({
             "unit_id": uid,
@@ -355,7 +354,7 @@ def compute_unit_diagnostics(
             "net_bleed": bleed,
             "avg_sec_per_q": avg_sec,
             "expected_72nd_q": round(exp_q, 2),
-            "priority_fix_score": pfix,
+            "priority_fix_score": wrg_c,
             "booklet_refs": bk_str,
         })
 
@@ -666,6 +665,10 @@ def select_questions(
     subj_flt = [s for s in subj_flt if s and s != "ALL"]
     if subj_flt:
         sub = sub[sub["subject_id"].astype(str).isin(subj_flt)]
+
+    if flt.get("branches"):
+        from core.branches import branch_labels
+        sub = sub[branch_labels(sub).isin(flt["branches"])]
 
     unit_flt = flt.get("units") or ([flt["unit_id"]] if flt.get("unit_id") and flt["unit_id"] != "ALL" else [])
     unit_flt = [u for u in unit_flt if u and u != "ALL"]

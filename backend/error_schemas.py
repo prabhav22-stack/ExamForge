@@ -15,7 +15,7 @@ from pydantic import BaseModel, Field
 ErrorTag = Literal["FACT_GAP", "CONCEPT_TRAP", "SILLY_MISTAKE", "CA_MISS", "UNCLASSIFIED"]
 ConfidenceTag = Literal["SURE", "FIFTY_FIFTY", "GUESS", "NONE"]
 SubtopicFocusBucket = Literal["MISTAKE_HOTSPOTS", "HIGH_DENSITY_UNTESTED", "ON_TRACK"]
-CATier = Literal["CRITICAL_THEME", "HIGH_FOCUS", "BLINDSPOT_UNTOUCHED", "ON_TRACK"]
+CATier = Literal["NO_FRESH_QUESTIONS", "CRITICAL_THEME", "HIGH_FOCUS", "BLINDSPOT_UNTOUCHED", "ON_TRACK"]
 
 
 class ErrorTagRow(BaseModel):

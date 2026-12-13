@@ -48,13 +48,16 @@ def _build_ca_cheat_sheet_md(ca_df: pd.DataFrame) -> str:
     return "\n".join(lines)
 
 
+@st.fragment
 def _render_notes_anki_studio(bank_df: pd.DataFrame, store: AttemptStore) -> None:
     """WP44.4: mistake-driven notes + atomic Anki studio (Revision page)."""
     from datetime import timedelta
 
-    with st.container(border=True, key="notes_anki_studio"):
-        st.subheader("Notes & Anki Studio")
-        st.caption("Connected-concept revision notes and atomic Anki cards built from your errors (PPR graph + structured explanations).")
+    with st.expander("Create notes and Anki cards", icon=":material/style:",
+                     key="notes_anki_studio", on_change="rerun") as panel:
+        if not panel.open:
+            return
+        st.caption("Turn mistakes into linked study notes or short flashcards for Anki.")
         att_df = store.load_attempts_df()
         vault_df = store.load_vault_df()
         today_str = date.today().isoformat()
@@ -106,7 +109,7 @@ def _render_notes_anki_studio(bank_df: pd.DataFrame, store: AttemptStore) -> Non
                 st.session_state["wp44_bundle_from_cache"] = True
                 return
             graph = load_or_build(bank_df)
-            bank_by_id = {str(r["question_id"]): dict(r) for _, r in bank_df.iterrows()}
+            bank_by_id = {str(r["question_id"]): r for r in bank_df.to_dict("records")}
             seed_rows = [bank_by_id[q] for q in qids if q in bank_by_id]
             mastered = set()
             if not vault_df.empty and "review_stage" in vault_df.columns:
@@ -134,12 +137,10 @@ def _render_notes_anki_studio(bank_df: pd.DataFrame, store: AttemptStore) -> Non
                                 key="wp44_generate_notes", disabled=not qids, width="stretch"):
             _get_or_synthesize_bundle()
             st.session_state["wp44_show_notes"] = True
-            st.rerun()
         if gen_col_anki.button("Generate Anki Cards", type="primary",
                                key="wp44_generate_anki", disabled=not qids, width="stretch"):
             _get_or_synthesize_bundle()
             st.session_state["wp44_show_anki"] = True
-            st.rerun()
 
         bundle = st.session_state.get("wp44_bundle")
         if bundle:
@@ -181,6 +182,7 @@ def render_mistake_vault_page(
     test_studio_page: Optional[object] = None,
 ) -> None:
     st.title("Revision")
+    st.caption("Review due questions, revisit bookmarks and keep your notes together.")
     saved_filters = st.session_state.setdefault("revision_filters", {})
     for name, value in saved_filters.items():
         st.session_state.setdefault(name, value)
@@ -194,11 +196,12 @@ def render_mistake_vault_page(
     _render_notes_anki_studio(bank_df, store)
 
     if vault_df.empty:
-        with st.container(border=True):
-            st.info(
-                "Your Mistake Vault is currently empty. Wrong answers, bookmarked questions, "
-                "or 2026-27 CA Update Hooks from **Practice** will queue here automatically on a 1d -> 3d -> 7d spaced-repetition cadence."
-            )
+        with st.container(border=True, key="empty_revision"):
+            st.subheader("Your review queue is clear")
+            st.write("Save a question during practice or finish a test to collect mistakes here. "
+                     "Reviews are scheduled after 1, 3 and 7 days.")
+            if test_studio_page is not None:
+                st.page_link(test_studio_page, label="Plan today\u2019s session", icon=":material/arrow_forward:")
         return
 
     due_mask = (vault_df["review_stage"].astype(int) < 3) & (vault_df["next_review_date"].fillna("").astype(str) <= today_str)
@@ -356,7 +359,7 @@ def render_mistake_vault_page(
                     stg = int(row.get("review_stage", 0) or 0)
                     nxt = str(row.get("next_review_date", "") or "")
                     err_t = str(row.get("error_tag", "NONE") or "NONE")
-                    with st.container(border=True):
+                    with st.container(border=True, key=f"review_item_{qid}"):
                         top_l, top_r = st.columns([3.6, 1.0], vertical_alignment="center")
                         top_l.html(
                             "<div class='ef-badge-row'>"

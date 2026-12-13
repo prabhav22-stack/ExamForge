@@ -45,12 +45,9 @@ app = FastAPI(title="ExamForge PYQ Diagnostics API", version="1.0.0")
 
 def _load_service() -> tuple[DiagnosticService, str, dict]:
     pb = load_practice_bundle(ROOT)
-    proc = ROOT / "data" / "processed"
-    master_p = proc / "72ND_BPSC_FORECAST_MASTER.json"
-    audit_p = proc / "round3_audit_report.json"
-
-    master_json = json.loads(master_p.read_text(encoding="utf-8")) if master_p.exists() else {}
-    audit_json = json.loads(audit_p.read_text(encoding="utf-8")) if audit_p.exists() else {}
+    from core.priorities import build_priorities
+    master_json = build_priorities(ROOT)
+    audit_json = {}
 
     store = pb.get("store")
     backend_mode = store.backend_label if store is not None else "Unavailable"

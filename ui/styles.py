@@ -7,7 +7,11 @@ so both Light ("Exam Paper") and Dark ("Night Study") modes render cleanly.
 
 from __future__ import annotations
 
+from pathlib import Path
+
 import streamlit as st
+
+WORKSPACE_CSS = Path(__file__).with_name('workspace.css').read_text('utf-8-sig')
 
 COCKPIT_CSS = """
 <style>
@@ -609,7 +613,7 @@ def inject_cockpit_css(font_scale: float = 1.0, focus_mode: bool = False, appear
     tokens = ("background-color", "secondary-background-color", "text-color", "border-color", "primary-color")
     overrides = "".join(f"--st-{key}:{value};" for key, value in zip(tokens, colors))
     css = COCKPIT_CSS.replace("<style>", "<style>.stApp {" + overrides + "}")
-    extra = """
+    extra = WORKSPACE_CSS + """
     @media (prefers-reduced-motion: reduce) {
         .stApp *, .stApp *::before, .stApp *::after {
             animation-duration: 0.01ms !important;

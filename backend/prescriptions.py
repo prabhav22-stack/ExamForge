@@ -7,7 +7,6 @@ from __future__ import annotations
 
 from typing import List
 
-from backend.diagnostics import BIG_4_SUBJECTS
 from backend.schemas import (
     GuessingEVReport,
     PacingFatigueReport,
@@ -46,7 +45,7 @@ def generate_prescriptions(
                 title=f"Fix {u.unit_id} ({u.subject_id})",
                 evidence_metric=(
                     f"Mastery {u.shrunk_mastery*100:.1f}% | Bleed -{u.net_bleed:.2f} | "
-                    f"Recoverable +{u.recoverable_marks:.2f} marks"
+                    f"{u.expected_72nd_q:.2f} historical questions per cycle"
                 ),
                 recommended_action=action,
                 booklet_refs=u.booklet_refs,
@@ -106,17 +105,10 @@ def generate_prescriptions(
 
     # 5. Unmeasured Core Blind Spots (top 3 untested high-weight units)
     untested_core = [u for u in unit_rows if u.blindspot_priority == "UNMEASURED_CORE"]
-    untested_core.sort(
-        key=lambda u: (
-            u.reliability_class == "INFORMATIVE-ROBUST",
-            u.subject_id in BIG_4_SUBJECTS,
-            u.expected_72nd_q,
-        ),
-        reverse=True,
-    )
+    untested_core.sort(key=lambda u: u.expected_72nd_q, reverse=True)
     if untested_core:
         top3 = untested_core[:3]
-        labels = ", ".join(f"{u.unit_id} ({u.expected_72nd_q:.1f}Q)" for u in top3)
+        labels = ", ".join(f"{u.unit_id} ({u.expected_72nd_q:.1f} Q/cycle)" for u in top3)
         cards.append(
             PrescriptionCard(
                 card_id="UNMEASURED_CORE_BLINDSPOTS",

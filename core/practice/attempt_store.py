@@ -76,6 +76,8 @@ def score_response(
 
     if sel in {"SKIP", "UNATTEMPTED"}:
         return ("SKIPPED_E", 0.0)
+    # A keyed E is necessarily substantive, even for older callers without metadata.
+    option_e_is_substantive = option_e_is_substantive or cor == "E"
     if sel == "E" and not option_e_is_substantive:
         return ("SKIPPED_E", 0.0)
     valid_picks = {"A", "B", "C", "D", "E"} if option_e_is_substantive else {"A", "B", "C", "D"}

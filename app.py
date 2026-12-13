@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import inspect
+from functools import lru_cache
 import json
 import os
 import sys
@@ -68,10 +69,10 @@ MOCK_LOGS_PATH = PERSONAL / "mock_logs.csv"
 
 @st.cache_data(show_spinner=False)
 def _load_forecast():
-    master_path = ROOT / "data" / "processed" / "72ND_BPSC_FORECAST_MASTER.json"
-    if master_path.exists():
-        return json.loads(master_path.read_bytes())
-    return None
+    from core.priorities import build_priorities
+    result = build_priorities(ROOT)
+    result.pop("trace")  # Full row-level provenance is in the CLI export.
+    return result
 
 
 def _freeze_overrides(overrides: Optional[Dict[str, Any]]) -> str:
@@ -98,7 +99,12 @@ def load_qb_bank_cached() -> pd.DataFrame:
 
 def build_studio_payloads(root_dir: Path = ROOT) -> Dict[str, Any]:
     """Headless helper verifying all 6 studio pages can load their required artifacts."""
-    portal = load_portal_bundle(root_dir)
+    from core.priorities import build_priorities
+
+    if (root_dir / "data/processed/bpsc_classified_corpus.csv").exists():
+        portal = {"ready": True, "master": build_priorities(root_dir)}
+    else:
+        portal = load_portal_bundle(root_dir)
     personal_dir = _personal_dir(root_dir)
     practice = load_practice_bundle(
         root_dir,
@@ -118,6 +124,7 @@ def build_studio_payloads(root_dir: Path = ROOT) -> Dict[str, Any]:
     }
 
 
+@lru_cache(maxsize=1)
 def brand_icon():
     mark = Image.new("RGBA", (64, 64))
     draw = ImageDraw.Draw(mark)
@@ -136,13 +143,9 @@ if _in_streamlit_runtime():
     )
 
     master = st.session_state.get("forecast_master")
-    if master is None:
+    if master is None or "backtests" not in master:
         master = _load_forecast()
         st.session_state.forecast_master = master
-    if master is None:
-        st.error("Forecast artifacts not found. Run `python scripts/run_pipeline.py` first.")
-        st.stop()
-
     from core.practice.attempt_store import AttemptStore
 
     if "wp31_store" not in st.session_state:
@@ -194,9 +197,15 @@ if _in_streamlit_runtime():
 
         # Revision lookup includes QB questions so QB mistakes render stems
         # and can be re-drilled (PYQ denominators elsewhere stay PYQ-only).
-        _qb = load_qb_bank_cached()
-        _combined = pd.concat([_practice_bank(), _qb], ignore_index=True) if not _qb.empty else _practice_bank()
-        render_mistake_vault_page(_combined, store, test_studio_page=pg_studio)
+        bank = _practice_bank()
+        # The session bank object changes whenever classification overrides change.
+        cached = st.session_state.get("_revision_bank")
+        if cached is None or cached[0] is not bank:
+            qb = load_qb_bank_cached()
+            combined = pd.concat([bank, qb], ignore_index=True) if not qb.empty else bank
+            cached = (bank, combined)
+            st.session_state["_revision_bank"] = cached
+        render_mistake_vault_page(cached[1], store, test_studio_page=pg_studio)
 
     def _p_syllabus():
         from ui.page_syllabus_ref import render_syllabus_ref_page
@@ -274,7 +283,9 @@ if _in_streamlit_runtime():
                     title = page.title
                     if page == pg_vault and due:
                         title += f" · {due}"
-                    col.page_link(page, label=title, icon=page.icon)
+                    active = page.url_path == nav.url_path
+                    with col.container(key=f"nav_{'current' if active else 'link'}_{page.title}"):
+                        st.page_link(page, label=title, icon=page.icon)
                 more_label = "More"
                 if getattr(nav, "url_path", "") in ("syllabus", "settings"):
                     more_label = f"More · {nav.title}" if getattr(nav, "title", None) else "More"
@@ -305,4 +316,5 @@ if _in_streamlit_runtime():
         if quiz and quiz.get("submitted") and nav.url_path != st.session_state.get("results_page"):
             st.session_state.pop("wp31_quiz", None)
             st.session_state.pop("active_session", None)
-        nav.run()
+        with st.container(key=f"workspace_{nav.title.lower()}"):
+            nav.run()

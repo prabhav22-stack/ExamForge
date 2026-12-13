@@ -177,7 +177,7 @@ def rank_unit_focus(
     audit_json: Optional[Dict[str, Any]] = None,
     today: Optional[str] = None,
 ) -> List[UnitMasteryRow]:
-    units_meta = master_json.get("unit_forecast", {}).get("units", [])
+    units_meta = master_json.get("unit", master_json.get("unit_forecast", {}).get("units", []))
     brief_map = {str(b["unit_id"]): b for b in master_json.get("unit_intelligence_briefs", [])}
     r3_map = {str(u["unit_id"]): u for u in (audit_json or {}).get("p3_unit_classifications", [])}
 
@@ -203,13 +203,12 @@ def rank_unit_focus(
         today=today,
     )
 
-    n_sessions = max(1, int(len(sessions_df))) if sessions_df is not None and not sessions_df.empty else 1
     rows: List[UnitMasteryRow] = []
 
     for u in units_meta:
         uid = str(u["unit_id"])
         sid = str(u["subject_id"])
-        exp_q = float(u.get("expected_q_reconciled", 0.0))
+        exp_q = float(u.get("mean", u.get("expected_q_reconciled", 0.0)))
         br = brief_map.get(uid, {})
         refs = [r["citation"] for r in br.get("booklet_refs", []) if r.get("citation")]
         bk_str = "; ".join(refs) if refs else "EXTERNAL_PREP"
@@ -220,12 +219,9 @@ def rank_unit_focus(
         p_hat = float(st_u["shrunk_mastery"])
         bleed = float(st_u["net_bleed"])
 
-        rec_marks = (
-            round(exp_q * max(0.0, 0.80 - p_hat) + 0.5 * (bleed / float(n_sessions)), 3)
-            if n_att > 0
-            else round(0.15 * exp_q, 3)
-        )
-        blindspot = "UNMEASURED_CORE" if (n_att < 5 and exp_q >= 3.5) else ""
+        if "appearances" in u:
+            rel_cls = f"{u['appearances']}/{len(master_json['cycles'])} cycles"
+        blindspot = "UNMEASURED_CORE" if n_att == 0 and exp_q > 0 else ""
 
         rows.append(
             UnitMasteryRow(
@@ -244,7 +240,6 @@ def rank_unit_focus(
                 net_bleed=bleed,
                 avg_sec_per_q=st_u["avg_sec_per_q"],
                 expected_72nd_q=round(exp_q, 2),
-                recoverable_marks=rec_marks,
                 mastery_tier=st_u["mastery_tier"],
                 blindspot_priority=blindspot,
                 reliability_class=rel_cls,
@@ -253,7 +248,7 @@ def rank_unit_focus(
             )
         )
 
-    rows.sort(key=lambda r: (r.attempts > 0, r.recoverable_marks, r.net_bleed, r.expected_72nd_q), reverse=True)
+    rows.sort(key=lambda r: (r.wrong, r.expected_72nd_q), reverse=True)
     return rows
 
 
@@ -265,7 +260,7 @@ def rank_subtopic_focus(
     master_json: Dict[str, Any],
     today: Optional[str] = None,
 ) -> List[SubtopicFocusRow]:
-    st_matrix = master_json.get("subtopic_priority_matrix", [])
+    st_matrix = master_json.get("subtopic", master_json.get("subtopic_priority_matrix", []))
     unit_p_map = {r.unit_id: r.shrunk_mastery for r in unit_rows}
 
     bank_counts: Dict[str, int] = {}
@@ -311,16 +306,13 @@ def rank_subtopic_focus(
         bleed = float(st_s["net_bleed"])
         p_hat = float(st_s["shrunk_mastery"])
 
-        if n_att > 0 and (wrg_c > 0 or p_hat < 0.68):
+        if wrg_c:
             bucket = "FIX_NOW"
-        elif n_att == 0 and b_cnt >= 3:
+        elif not n_att:
             bucket = "TEST_NEXT"
         else:
             bucket = "ON_TRACK"
-
-        # Rank strictly by historical PYQ bank count * personal failure/bleed & vault weight
-        failure_signal = (float(wrg_c) / float(max(1, n_att))) if n_att > 0 else 0.25
-        focus_score = round(float(max(1, b_cnt)) * (failure_signal + 0.5 * bleed + 0.3 * float(v_cnt)), 3)
+        focus_score = float(s.get("mean", b_cnt))
 
         rows.append(
             SubtopicFocusRow(

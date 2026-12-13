@@ -100,12 +100,9 @@ def render_ledger_page(
     st.title("Performance")
     att_df = store.load_attempts_df()
     if att_df.empty:
-        with st.container(border=True):
-            st.info(
-                "No tests yet — diagnostics appear after your first session. "
-                "Head to **Today** and start today's short session; wrong answers flow "
-                "into Mistake Vault and this page starts suggesting what to fix."
-            )
+        with st.container(border=True, key="empty_performance"):
+            st.subheader("Start your first session")
+            st.write("Complete a set to see your accuracy, pace and the topics worth revisiting.")
             if test_studio_page is not None and st.button("Go to Today", type="primary", key="ledger_first_run_cta"):
                 st.switch_page(test_studio_page)
         return
@@ -119,11 +116,6 @@ def render_ledger_page(
         exam_d = date(2027, 1, 17)
 
     r3_audit: Dict[str, Any] = {}
-    if root_dir is not None:
-        r3_p = Path(root_dir) / "data" / "processed" / "round3_audit_report.json"
-        if r3_p.exists():
-            r3_audit = json.loads(r3_p.read_text(encoding="utf-8"))
-
     last_att_ts = str(att_df["created_at"].iloc[-1]) if not att_df.empty else "empty"
     last_v_ts = str(vault_df["updated_at"].iloc[0]) if not vault_df.empty else "empty"
     sig = f"{len(att_df)}|{len(sess_df)}|{len(vault_df)}|{last_att_ts}|{last_v_ts}"
@@ -348,7 +340,7 @@ def render_ledger_page(
                     "Adjusted mastery* %": u_view["shrunk_mastery_pct"],
                     "80% range": u_view["ci_80"],
                     "Status": u_view["mastery_tier"].map(lambda t: MASTERY_BADGE_MAP.get(str(t), (str(t), ""))[0]),
-                    "Recoverable marks": u_view["recoverable_marks"],
+                    "Historical Q/cycle": u_view["expected_72nd_q"],
                     "Marks lost": u_view["net_bleed"],
                     "Evidence": u_view["reliability_class"].map(lambda r: _rel_lbl.get(str(r), str(r))),
                     "Common mistake": u_view["dominant_error_tag"],
@@ -361,7 +353,7 @@ def render_ledger_page(
                     hide_index=True,
                     column_config={
                         "Adjusted mastery* %": st.column_config.ProgressColumn("Adjusted mastery %", min_value=0, max_value=100, format="%.1f%%", help=GLOSSARY["adjusted_mastery"]),
-                        "Recoverable marks": st.column_config.NumberColumn("Recoverable", format="%.2f"),
+                        "Historical Q/cycle": st.column_config.NumberColumn("Historical Q/cycle", format="%.2f"),
                         "Marks lost": st.column_config.NumberColumn("Marks lost", format="%.2f"),
                     },
                 )
@@ -398,7 +390,7 @@ def render_ledger_page(
                     "Wrong": st_view["wrong_count"],
                     "Adjusted mastery* %": st_view["shrunk_mastery_pct"],
                     "In review queue": st_view["unresolved_vault_count"],
-                    "Focus score": st_view["focus_score"],
+                    "Historical Q/cycle": st_view["focus_score"].round(2),
                     "Booklet": st_view["booklet_refs"].map(lambda r: booklet_label(r)),
                 })
                 st.dataframe(
@@ -407,7 +399,7 @@ def render_ledger_page(
                     hide_index=True,
                     column_config={
                         "Adjusted mastery* %": st.column_config.ProgressColumn("Adjusted mastery %", min_value=0, max_value=100, format="%.1f%%", help=GLOSSARY["adjusted_mastery"]),
-                        "Focus score": st.column_config.NumberColumn("Focus Score", format="%.2f"),
+                        "Historical Q/cycle": st.column_config.NumberColumn("Historical Q/cycle", format="%.2f"),
                     },
                 )
 
@@ -434,8 +426,8 @@ def render_ledger_page(
             )
             _ef_subj_arg = None if _ef_subj == "ALL" else _ef_subj
             _ef3.caption(
-                "Mistakes are scored by severity: confident wrong answers and repeat "
-                "misses count most, recent ones count more. CA blind spots stay visible even before you attempt them."
+                "Focus lists rank recorded errors. A confident miss flags a CA theme as critical. "
+                "CA blind spots stay visible even before you attempt them."
             )
 
             _bank42 = bank_df if bank_df is not None else pd.DataFrame()
@@ -581,9 +573,9 @@ def render_ledger_page(
                     marker_color=[_tier_color.get(t.get("priority_tier", ""), "#2563EB") for t in _themes42],
                 ))
                 _fig42.update_layout(
-                    title="CA theme priority (severity + bleed + vault + bank weight)",
+                    title="CA errors by theme (wrong and penalized blanks)",
                     height=360, paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)",
-                    xaxis_title="Priority score",
+                    xaxis_title="Recorded errors",
                 )
                 _fig42.update_yaxes(autorange="reversed")
                 st.plotly_chart(_fig42, width="stretch")
@@ -591,9 +583,9 @@ def render_ledger_page(
                 _ca_disp = pd.DataFrame([{
                     "Theme": t.get("theme_label") or t.get("theme_id"),
                     "Tier": (t.get("priority_tier") or "").replace("_", " ").title(),
-                    "Priority": t.get("priority_score"),
-                    "Error %": t.get("error_rate"),
-                    "Mastery %": round(float(t.get("shrunk_mastery", 0.5)) * 100, 1),
+                    "Errors": t.get("priority_score"),
+                    "Error %": t.get("error_rate") if t["attempted"] else None,
+                    "Attempts": t["attempted"],
                     "SURE misses": t.get("sure_misses"),
                     "In vault": t.get("unresolved_vault_count"),
                     "CA hooks": t.get("ca_update_hooks_logged"),
@@ -602,9 +594,8 @@ def render_ledger_page(
                     "Action": t.get("recommended_action", ""),
                 } for t in _themes42])
                 st.dataframe(_ca_disp, width="stretch", hide_index=True, column_config={
-                    "Priority": st.column_config.NumberColumn("Priority", format="%.2f"),
+                    "Errors": st.column_config.NumberColumn("Errors", format="%d"),
                     "Error %": st.column_config.NumberColumn("Error %", format="%.1f%%"),
-                    "Mastery %": st.column_config.NumberColumn("Mastery %", format="%.1f%%"),
                 })
 
                 _bsc1, _bsc2 = st.columns(2, gap="medium")

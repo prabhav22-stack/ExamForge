@@ -26,10 +26,13 @@ def daily_counts(attempts, today=None):
 
 def goal(done, target, streak, due):
     percent = min(100, int(100 * done / max(1, target)))
-    streak_label = f"{streak}-day streak" if streak else "Start a streak"
-    st.html(f"""<div class="ef-goal"><div class="ef-ring" style="--fill:{percent}%">
-        <b>{percent}%</b></div><div><strong>Daily goal</strong><br>{done} / {target} questions
-        <br>{streak_label} · {due} due</div></div>""")
+    streak_label = f"{streak} day{'s' if streak != 1 else ''}" if streak else "0 days"
+    st.html(f"""<div class="ef-target">
+        <div class="ef-ring" style="--fill:{percent}%"><b>{percent}%</b></div>
+        <div><strong>Daily goal</strong><div>{done:,} / {target:,} questions</div></div>
+        </div><div class="ef-pair">
+        <div>Study streak<strong>{streak_label}</strong></div>
+        <div>Due for review<strong>{due:,}</strong></div></div>""")
     if percent == 100:
         st.success("Daily goal reached", icon=":material/check_circle:")
 
@@ -45,10 +48,24 @@ def chart(trace, key, height=235, **layout):
 def activity(attempts, target):
     counts = daily_counts(attempts)
     week = counts.tail(7)
-    st.subheader("Study activity")
-    active = week.gt(0).sum()
-    st.caption(f"{week.sum()} questions in 7 days · {active} active day{'s' if active != 1 else ''} · "
-               f"Weekly goal {target * 7} · Best day in 12 weeks {counts.max()}")
+    active = int(week.gt(0).sum())
+    st.html(f"""<div class="ef-section-head"><strong>Study activity</strong>
+        <span>Last 7 days</span></div>
+        <div class="ef-week-summary"><strong>{int(week.sum()):,}</strong> question{'s' if week.sum() != 1 else ''}
+        &middot; {active} active day{'s' if active != 1 else ''}</div>""")
+    # Scale against the goal or busiest day, whichever is larger.
+    ceiling = max(1, target, int(week.max()))
+    bars = "".join(
+        f'<div title="{day:%d %b}: {n} questions"><b>{n}</b>'
+        f'<div class="ef-track"><i style="height:{n * 100 / ceiling:.2f}%"></i></div>'
+        f'<span>{day:%a}</span></div>' for day, n in week.items())
+    st.html(f'<div class="ef-week">{bars}</div>')
+    with st.expander("12-week history"):
+        st.caption(f"Weekly goal {target * 7:,} questions. Best day {counts.max():,} questions.")
+        _history(counts, week)
+
+
+def _history(counts, week):
     cells = "".join(
         f'<span title="{day:%d %b} · {n} questions" style="--level:{min(100, 28 + n*72//max(target,1)) if n else 0}%"></span>'
         for day, n in counts.items())

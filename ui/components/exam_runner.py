@@ -291,7 +291,7 @@ def inject_keyboard_shortcuts() -> None:
                         target.click();
                     }
                 } else if (k === 'm') {
-                    const mrk = btns.find(b => b.innerText && (['Mark for this test','Marked'].includes(b.innerText.trim())));
+                    const mrk = document.querySelector('.st-key-exam_actions [class*="st-key-mrk_"] button');
                     if (mrk && !mrk.disabled) {
                         e.preventDefault();
                         mrk.click();
@@ -601,7 +601,8 @@ def render_exam_runner(
         mock = qstate["mode"] in {"FULL_150_MOCK", "RECONSTRUCTED_MOCK"}
         with st.container(key="exam_header"):
             tb_l, tb_t, tb_p, tb_f = st.columns([2.4, 1.6, 1, 1.5], vertical_alignment="center",wrap=False)
-            tb_l.markdown(f"**Question {idx + 1} of {n_tot}** · {mode_title}")
+            tb_l.html(f'<strong>Question {idx + 1} of {n_tot}</strong>'
+                      f'<span class="ef-mode"> &middot; {html.escape(mode_title)}</span>')
         with tb_t:
             timer = compute_timer_status(qstate)
             budget = timer["budget_sec"] or 0
@@ -760,7 +761,18 @@ def render_exam_runner(
                         if not still_current() or qid in qstate.get("checked", []):
                             return
                         value = action.get("value")
-                        if action.get("type") != "choices" or not isinstance(value, dict):
+                        if action.get("type") == "navigate":
+                            if type(value) is int and value in (idx - 1, idx + 1) and 0 <= value < n_tot:
+                                _go_to(value)
+                            return
+                        receipt = action.get("receipt")
+                        if (action.get("type") != "choices" or not isinstance(value, dict)
+                                or not isinstance(receipt, str) or not 1 <= len(receipt) <= 64):
+                            return
+                        receipts = qstate.setdefault("choice_receipts", {})
+                        if receipts.get(qid) == receipt:
+                            return
+                        if action.get("base") != receipts.get(qid):
                             return
                         letter, strikes = value.get("selected"), value.get("struck")
                         if letter is not None and letter not in [*opt_keys, skip_value]:
@@ -770,6 +782,7 @@ def render_exam_runner(
                         if letter is not None:
                             _select_option(letter)
                         qstate["eliminated"][qid] = sorted(set(strikes))
+                        receipts[qid] = receipt
                         _force_draft_save()
 
                     exam_controls(f"choices_{sid_sess}", {
@@ -780,6 +793,8 @@ def render_exam_runner(
                         "struck": sorted(elim_set),
                         "skip": skip_value,
                         "scratch": bool(qstate["feedback_mode"]) and not mock,
+                        "receipt": qstate.get("choice_receipts", {}).get(qid),
+                        "save_status": status,
                     }, handle_choice)
                 else:
                     for opt_k in opt_keys:

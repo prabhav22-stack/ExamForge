@@ -308,7 +308,8 @@ def render_report_card(
         st.rerun()
 
     # 5 Hero KPI Cards
-    m1, m2, m3, m4, m5 = st.columns(5)
+    with st.container(key="result_metrics"):
+        m1, m2, m3, m4, m5 = st.columns(5)
     m1.metric("Net Score", f"{net:.2f} / {n_tot}", delta=f"{cor} correct")
     if qstate["mode"] in {"FULL_MOCK", "FULL_150_MOCK", "RECONSTRUCTED_MOCK"}:
         m2.metric("Scaled to 150",f"{scaled:.2f}")
@@ -398,7 +399,7 @@ def render_report_card(
 def _explorer(qstate, store, master):
     sid_sess = qstate["session_id"]
     qs = qstate["questions"]
-    st.markdown("#### Solution Explorer")
+    st.subheader("Solution Explorer")
 
     flt_choice = (
         st.segmented_control(
@@ -461,7 +462,7 @@ def _explorer(qstate, store, master):
     )
     time_s = float(qstate.get("q_times", {}).get(qid, 0.0))
 
-    with st.container(border=True):
+    with st.container(border=True, key="solution_detail"):
         result = response_label(cur, sel)
         st.subheader(f"Question {qi + 1} of {len(qs)}")
         st.caption(f"{cur.get('exam_cycle', '')} · Paper Q{cur.get('q_num', qi+1)} · {subject_label(cur['subject_id'], master)}")
@@ -494,11 +495,10 @@ def _explorer(qstate, store, master):
                 st.rerun(scope="fragment")
 
         st.markdown(f"**{result}** · {delta_v:+.2f} marks")
-        left, right = st.columns(2)
-        left.caption("Your response")
-        left.write(choice(sel) if sel in opt_keys else result)
-        right.caption("Keyed answer")
-        right.write(choice(cor_opt))
+        response = choice(sel) if sel in opt_keys else result
+        st.html(f'<div class="ef-response"><div><small>Your response</small>'
+                f'{html.escape(response)}</div><div><small>Keyed answer</small>'
+                f'{html.escape(choice(cor_opt))}</div></div>')
         solution(cur, allow_practise=True, attempted_ids=set(qstate["answers"]))
         with st.expander(f"View all {len(opt_keys)} options", on_change="rerun",
                          key=f"review_options_{sid_sess}_{qid}") as options_panel:

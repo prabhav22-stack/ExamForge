@@ -289,6 +289,10 @@ def test_postgres_backend_roundtrip_and_seed(tmp_path: Path, monkeypatch):
 
         def execute(self, sql, params=None):
             s = " ".join(str(sql).split())
+            # psycopg adapts Jsonb to a document before a SELECT returns it.
+            # Emulate that conversion when the optional driver is installed.
+            if params:
+                params = (getattr(params[0], "obj", params[0]), *params[1:])
             self.rowcount = 0
             self._row = None
             if s.startswith("CREATE TABLE"):

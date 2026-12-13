@@ -3,8 +3,8 @@ backend/ca_theme_analyser.py
 WP42.3: Deterministic Current Affairs Theme Error Analyser (100% zero-LLM).
 
 Aggregates personal CA mistakes across the 10 canonical CA themes, ranks them
-with a recency/severity/bleed/vault/bank-weight priority score, surfaces
-untouched high-weight themes as BLINDSPOT_UNTOUCHED, and splits CA performance
+by recorded wrong and penalized blank attempts, surfaces
+untouched playable themes as BLINDSPOT_UNTOUCHED, and splits CA performance
 by Bihar-vs-National context and by era (72nd counterparts vs 69th-71st vs older).
 """
 
@@ -198,17 +198,11 @@ def compute_ca_theme_analysis(
             if th:
                 vault_hooks[th] += 1
 
-    # Bank weight (normalized 0..1 across themes)
-    raw_weights = {t: bank72[t] + 0.5 * bank_recent[t] for t in CANONICAL_CA_THEMES}
-    max_w = max(raw_weights.values()) if raw_weights and max(raw_weights.values()) > 0 else 0.0
-    theme_weight = {t: (raw_weights[t] / max_w if max_w else 0.0) for t in CANONICAL_CA_THEMES}
-
     rows: List[CAThemeFocusRow] = []
     for theme in CANONICAL_CA_THEMES:
         grp = att[att["_theme"] == theme] if not att.empty else att
         if grp is None or grp.empty:
             cor = wrg = blk = skp = 0
-            severity = 0.0
             sure_misses = 0
             dom_tag = "NONE"
         else:
@@ -217,7 +211,6 @@ def compute_ca_theme_analysis(
             wrg = int((out == "WRONG").sum())
             blk = int((out == "BLANK_PENALTY").sum())
             skp = int((out == "SKIPPED_E").sum())
-            severity = round(float(grp["_severity"].sum()), 3) if "_severity" in grp.columns else 0.0
             sure_misses = int(((out == "WRONG") & (grp["confidence_tag"].fillna("").astype(str).str.upper() == "SURE")).sum())
             err_tags = grp.loc[out.isin(["WRONG", "BLANK_PENALTY"]), "error_tag"].fillna("").astype(str).str.upper() if "error_tag" in grp.columns else pd.Series(dtype=str)
             err_tags = err_tags[~err_tags.isin(["", "NONE"])]
@@ -228,19 +221,14 @@ def compute_ca_theme_analysis(
         error_rate = round(100.0 * (wrg + blk) / float(attempted), 1) if attempted else 0.0
         mastery = float(mastery_map.get(theme, 0.5))
 
-        priority = round(
-            0.45 * float(severity)
-            + 0.25 * float(net_bleed)
-            + 0.15 * float(vault_unres[theme])
-            + 0.15 * float(theme_weight[theme]) * (1.0 - mastery),
-            3,
-        )
-
-        if attempted < 3 and bank72[theme] >= 3:
+        priority = wrg + blk
+        if not attempted and not bank72[theme]:
+            tier = "NO_FRESH_QUESTIONS"
+        elif not attempted:
             tier = "BLINDSPOT_UNTOUCHED"
-        elif severity >= 4.0 or priority >= 3.0:
+        elif sure_misses:
             tier = "CRITICAL_THEME"
-        elif priority >= 1.0 or (attempted >= 3 and error_rate >= 50.0):
+        elif priority:
             tier = "HIGH_FOCUS"
         else:
             tier = "ON_TRACK"
@@ -273,8 +261,10 @@ def compute_ca_theme_analysis(
             action += "; dominant gap is FACT_GAP — use vault flashcards + booklet pages first"
         elif sure_misses >= 2:
             action += f"; {sure_misses} overconfident SURE misses — re-read the source update before re-drilling"
+        if tier == "NO_FRESH_QUESTIONS":
+            action = "Check current primary publications. No fresh questions available."
         if tier == "BLINDSPOT_UNTOUCHED":
-            action += f"; untouched high-weight theme — start with its {bank72[theme]} banked 72nd counterparts"
+            action += f"; untouched theme — start with its {bank72[theme]} banked 72nd counterparts"
 
         rows.append(
             CAThemeFocusRow(
@@ -327,5 +317,5 @@ def compute_ca_theme_analysis(
         themes=rows,
         bihar_vs_national_split=bihar_split,
         era_split=era_split,
-        top_ca_themes_to_focus=rows[:5],
+        top_ca_themes_to_focus=[r for r in rows if r.drill_question_ids][:5],
     )

@@ -55,6 +55,9 @@ class DiagnosticService:
         self.sessions_df = sessions_df if sessions_df is not None else pd.DataFrame()
         self.vault_df = vault_df if vault_df is not None else pd.DataFrame()
         self.master_json = master_json or {}
+        if "backtests" in self.master_json:
+            from core.practice.analytics import eligible_questions
+            self.bank_df = eligible_questions(self.bank_df, today)
         self.audit_json = audit_json or {}
         self.today = today
 

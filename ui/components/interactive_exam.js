@@ -78,6 +78,9 @@ function renderChoices(root, data, send) {
         }
         for (const [letter, control] of strikes) {
             control.setAttribute("aria-pressed", String(struck.has(letter)));
+            const hint = (struck.has(letter) ? "Restore" : "Eliminate") + " option " + letter;
+            control.title = hint;
+            control.setAttribute("aria-label", hint);
             control.textContent = struck.has(letter) ? "↶" : "⊘";
         }
     }
@@ -85,6 +88,8 @@ function renderChoices(root, data, send) {
         send("choices", {selected, struck: [...struck]});
     }
     function choose(letter) {
+        if (selected === letter && !struck.has(letter)) return;
+        struck.delete(letter);
         selected = letter;
         paint();
         sync();
@@ -95,7 +100,7 @@ function renderChoices(root, data, send) {
         const choice = button(undefined, () => choose(letter));
         choice.className = "ef-choice";
         choice.dataset.efPick = letter;
-        choice.append(node("strong", letter + "."), node("span", text));
+        choice.append(node("strong", letter), node("span", text));
         const strike = button("", () => {
             if (struck.has(letter)) struck.delete(letter);
             else struck.add(letter);
@@ -139,6 +144,11 @@ function renderChoices(root, data, send) {
 function renderPalette(root, data, send) {
     const filters = node("div");
     filters.className = "ef-filters";
+    const progress = node("progress");
+    progress.max = data.questions.length;
+    progress.value = data.questions.filter(q => !q.blank).length;
+    progress.setAttribute("aria-label", "Answered or explicitly skipped");
+    root.append(progress);
     const range = node("select");
     range.setAttribute("aria-label", "Question range");
     const grid = node("div");
@@ -170,6 +180,7 @@ function renderPalette(root, data, send) {
                 send("navigate", q.index);
             });
             tile.dataset.status = q.status;
+            if (q.marked) tile.dataset.marked = "true";
             const label = labels[q.status] || "unanswered";
             tile.setAttribute("aria-label", "Question " + (q.index + 1) + ", " + label + (q.marked ? ", marked" : ""));
             if (q.index === data.current) tile.setAttribute("aria-current", "step");
@@ -227,6 +238,21 @@ function renderPalette(root, data, send) {
 
 export default function ({parentElement, data, setTriggerValue}) {
     const root = parentElement.querySelector(".ef-browser-controls");
+    // One packet in flight per question. Later taps repaint immediately and
+    // only the latest selection is sent once the first receipt is acknowledged.
+    const flight = root.efFlight;
+    let queued;
+    if (flight && flight.context === data.context) {
+        if (data.receipt === flight.receipt) {
+            queued = flight.queued;
+        } else if (data.receipt === flight.base && performance.now() - flight.started < 8000) {
+            return;
+        }
+    }
+    delete root.efFlight;
+    const pad = root.querySelector("textarea");
+    const selection = pad && pad === document.activeElement && root.dataset.context === data.context
+        ? [pad.selectionStart, pad.selectionEnd] : null;
     const buttons = [...root.querySelectorAll("button")];
     const focused = buttons.indexOf(document.activeElement);
     root.replaceChildren();
@@ -239,15 +265,45 @@ export default function ({parentElement, data, setTriggerValue}) {
     }
     const send = (type, value) => {
         const started = performance.now();
+        const packet = {context: data.context, type, value};
+        if (type === "choices") {
+            if (root.efFlight && started - root.efFlight.started < 8000) {
+                root.efFlight.queued = value;
+                return;
+            }
+            packet.base = data.receipt ?? null;
+            packet.receipt = crypto.getRandomValues(new Uint32Array(4)).join("-");
+            const pending = root.efFlight = {...packet, started};
+            setTimeout(() => {
+                if (!root.isConnected || root.efFlight !== pending) return;
+                const warning = node("div", "Answer not yet confirmed. ");
+                warning.setAttribute("role", "status");
+                warning.append(button("Retry", () => {
+                    if (root.efFlight !== pending) return;
+                    warning.remove();
+                    // Repeat the same receipt so a delayed response is idempotent.
+                    setTriggerValue("action", packet);
+                }));
+                root.prepend(warning);
+            }, 8000);
+            root.setAttribute("aria-busy", "true");
+        }
         pendingActions.set(key, {started, type, context: data.context});
         requestAnimationFrame(() => requestAnimationFrame(() => {
             performance.measure("examforge:" + type + ":feedback", {start: started});
         }));
-        setTriggerValue("action", {context: data.context, type, value});
+        setTriggerValue("action", packet);
     };
-    if (data.options) renderChoices(root, data, send);
+    root.removeAttribute("aria-busy");
+    if (data.options) renderChoices(root, queued ? {...data, ...queued} : data, send);
     else renderPalette(root, data, send);
-    if (data.options && focused >= 0 && root.dataset.context === data.context) {
+    if (queued) send("choices", queued);
+    if (selection) {
+        const input = root.querySelector("textarea");
+        input?.focus({preventScroll: true});
+        input?.setSelectionRange(...selection);
+    }
+    if (focused >= 0 && root.dataset.context === data.context) {
         root.querySelectorAll("button")[focused]?.focus({preventScroll: true});
     }
     root.dataset.context = data.context;

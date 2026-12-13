@@ -13,7 +13,6 @@ import pandas as pd
 import streamlit as st
 
 from core.practice.analytics import (
-    CA_ARCHETYPE_UNITS,
     compute_daily_routine_plan,
     compute_optimal_daily_target,
     activity_streak,
@@ -40,7 +39,46 @@ def load_qb_bank_cached() -> pd.DataFrame:
 _load_qb_bank_cached = load_qb_bank_cached
 
 
+def _branch_filter(pool, prefs, mode):
+    from core.branches import branch_labels
+
+    labels = branch_labels(pool)
+    options = sorted(labels.unique())
+    chosen = []
+    if len(options) > 1 and pool.subject_id.isin(["HISTORY", "SCIENCE", "GEOGRAPHY"]).any():
+        chosen = st.multiselect("Branches", options, key=f"branches_{mode}",
+                                default=[x for x in prefs.get("branches", []) if x in options])
+    prefs["branches"] = chosen
+    return pool[labels.isin(chosen)] if chosen else pool
+
+
+def _find_matches(banks, query):
+    """Exact IDs first. Materialise only the 50 rows needed for the selector."""
+    exact, partial = [], []
+    seen = set()
+    needle = query.casefold()
+    for bank in banks:
+        if bank.empty:
+            continue
+        ids = bank.question_id.astype(str).str.casefold()
+        mask = ids.str.contains(needle, regex=False)
+        for field in ("stem_en", "stem_hi", "option_a", "option_b", "option_c", "option_d", "option_e"):
+            if field in bank:
+                mask |= bank[field].astype("string").str.casefold().str.contains(needle, regex=False, na=False)
+        for index in mask.to_numpy(dtype=bool).nonzero()[0]:
+            uid = ids.iat[index]
+            if uid not in seen:
+                seen.add(uid)
+                bucket = exact if uid == needle else partial
+                if len(bucket) < 50:
+                    bucket.append((bank, index))
+    return pd.DataFrame([bank.iloc[i].to_dict() for bank, i in (exact + partial)[:50]]), len(seen)
+
+
+@st.fragment
 def _search_questions(bank_df, master):
+    if st.session_state.pop("_search_launch", False):
+        st.rerun()
     with st.expander("Find a question", key="practice_question_search", on_change="rerun") as panel:
         if not panel.open:
             return
@@ -51,30 +89,22 @@ def _search_questions(bank_df, master):
         query = query.strip()
         if len(query) < 2:
             return
-        matches = []
-        banks = []
-        if source != "QB":
-            banks.append(bank_df)
-        if source != "PYQs":
-            banks.append(load_qb_bank_cached())
-        for bank in banks:
-            if bank.empty:
-                continue
-            ids = bank.question_id.astype(str).str.casefold()
-            exact = ids.eq(query.casefold())
-            mask = ids.str.contains(query.casefold(), regex=False)
-            for field in ("stem_en", "stem_hi", "option_a", "option_b", "option_c", "option_d", "option_e"):
-                if field in bank:
-                    mask |= bank[field].astype("string").str.contains(query, case=False, regex=False, na=False)
-            matches.append(bank.loc[exact])
-            matches.append(bank.loc[mask & ~exact])
-        if not matches or all(rows.empty for rows in matches):
+        # Keep only the most recent result, scoped to this session and bank.
+        # Selecting a match shouldn't re-scan every option of every question.
+        cached = st.session_state.get("_last_question_search")
+        signature = (source, query.casefold())
+        if cached is None or cached[0] is not bank_df or cached[1] != signature:
+            banks = [bank_df] if source != "QB" else []
+            if source != "PYQs":
+                banks.append(load_qb_bank_cached())
+            visible, match_count = _find_matches(banks, query)
+            st.session_state["_last_question_search"] = (bank_df, signature, visible, match_count)
+        else:
+            _, _, visible, match_count = cached
+        if not match_count:
             st.info("No matching playable questions.")
             return
-        ranked = pd.concat(matches[::2] + matches[1::2], ignore_index=True).drop_duplicates("question_id")
-        match_count = len(ranked)
-        st.caption(f"{match_count:,} {'match' if match_count == 1 else 'matches'} · Showing up to 50")
-        visible = ranked.head(50).reset_index(drop=True)
+        st.caption(f"{match_count:,} {'match' if match_count == 1 else 'matches'} \u00b7 Showing up to 50")
 
         def label(index):
             item = visible.iloc[index]
@@ -142,9 +172,6 @@ def render_test_studio(
     practice: bool = False,
 ) -> None:
     default_pal_exp = store.get_setting("default_palette_expanded", "1") == "1"
-    if st.session_state.pop("_search_launch", False):
-        st.rerun()
-
     # WP42 handoff: a targeted drill (exact question IDs) handed over from
     # Diagnostics via session_state launches straight into the exam runner.
     _handoff_ids = st.session_state.pop("wp42_drill_ids", None)
@@ -274,13 +301,13 @@ def render_test_studio(
         safe_name = html.escape(name).replace("[", "\\[").replace("]", "\\]")
         st.title(f"Welcome back, {safe_name}" if name else "Today")
         days = (exam - date.today()).days
-        if days >= 0:
-            st.caption(f"72nd BPSC Prelims · Planning date {exam:%d %B %Y} · {days} days left")
-        else:
-            st.caption("72nd BPSC Prelims · Daily practice")
+        countdown = (f'<span>Planning date {exam:%d %b %Y} &middot; {days} days left</span>'
+                     if days >= 0 else "")
+        st.html(f'<div class="ef-date"><strong>{date.today():%A, %d %B}</strong>'
+                f' &middot; 72nd BPSC Prelims {countdown}</div>')
     else:
         st.title("Practice")
-        st.caption("Check answers as you go, practise under time pressure or sit a past paper.")
+        st.caption("Choose a session or find a specific question by keyword or ID.")
 
     draft = store.load_draft_session()
     pending = bool(draft and not draft.get("submitted"))
@@ -318,9 +345,11 @@ def render_test_studio(
                                       if row["question_id"] in orders else row for row in rows]
                 st.session_state["wp31_quiz"] = draft
                 st.rerun()
-            if discard.button("Discard unfinished session", type="tertiary"):
-                store.clear_draft_session()
-                st.rerun()
+            with discard.popover("Discard unfinished session", type="tertiary"):
+                st.write("Discard your saved answers and start over? This cannot be undone.")
+                if st.button("Discard session", key="confirm_discard"):
+                    store.clear_draft_session()
+                    st.rerun()
         if practice:
             return
 
@@ -358,9 +387,10 @@ def render_test_studio(
                         if st.button("Start revision",type="primary"):
                             launch("MISTAKE_REDRILL",n,{"due_only":True})
                     elif remaining:
-                        st.subheader(" + ".join(subject_label(v,master) for v in pair))
-                        st.write(f"{remaining} questions · About {max(1,round(remaining*.85))} min · Check each answer")
-                        if st.button("Start 2-Subject Check",type="primary"):
+                        short_names = {"HISTORY": "History", "POLITY": "Polity", "SCIENCE": "Science"}
+                        st.subheader(" + ".join(short_names.get(v, subject_label(v, master)) for v in pair))
+                        st.write(f"{remaining} questions · About {max(1,round(remaining*.85))} min")
+                        if st.button("Start 2-Subject Check", type="primary", icon=":material/play_arrow:"):
                             launch("SAME_DAY_TWO_SUBJECT",remaining,{"subjects":pair})
                     else:
                         st.subheader("Mixed practice" if mix_left else "Daily plan complete")
@@ -368,7 +398,7 @@ def render_test_studio(
                     if st.button(f"Start Evening Capsule · {mix_left or mixed} questions",key="btn_launch_capsule",
                                  type="secondary" if remaining or len(due) else "primary"):
                         launch("DAILY_MIXED_CAPSULE",mix_left or mixed,feedback=False,penalty=True)
-        with side, st.container(border=True):
+        with side, st.container(border=True, key="daily_breakdown"):
             st.subheader("Daily plan")
             for name,done,target in [("Subject practice",split["same_day_done"],plan["same_day_target"]),
                                      ("Timed practice",split["mixed_done"],mixed)]:
@@ -384,7 +414,7 @@ def render_test_studio(
                     f"over {len(reconstructed)} attempt(s) — mixed years, excluded from the past-paper average."
                 )
         with main:
-            with st.container(border=True):
+            with st.container(border=True, key="weekly_activity"):
                 activity(attempts_df, daily_target)
             if not attempts_df.empty:
                 with st.container(border=True):
@@ -418,153 +448,176 @@ def render_test_studio(
     if quick in ("Mock tests", "Past papers"):
         st.session_state["practice_kind"] = "Mock"
     _search_questions(bank_df, master)
-    kind = st.segmented_control("Session", ["Learn", "Timed", "Mock", "QB Practice", "Current affairs"],
-                                key="practice_kind", default=None if "practice_kind" in st.session_state else "Learn") or "Learn"
-    if "practice_preferences" not in st.session_state:
-        try:
-            saved_prefs = json.loads(store.get_setting("practice_preferences", "{}"))
-        except (ValueError, TypeError):
-            saved_prefs = {}
-        st.session_state["practice_preferences"] = (
-            {mode: values for mode, values in saved_prefs.items() if isinstance(values, dict)}
-            if isinstance(saved_prefs, dict) else {}
-        )
-    prefs = st.session_state["practice_preferences"].setdefault(kind, {})
-    languages = ["English", "Hindi", "Both"]
-    preferred = prefs.get("language", store.get_setting("stem_language", "Both"))
-    prefs["language"] = st.selectbox("Question language", languages,
-                                     index=languages.index(preferred) if preferred in languages else 2,
-                                     key=f"language_{kind}")
-    if kind == "Mock":
-        papers = bank_df[~bank_df.is_pre_66th.astype(bool) & ~bank_df.is_72nd_ca_counterpart.astype(bool)]
-        cycles = sorted(papers.exam_cycle.unique(), reverse=True)
-        if quick:
-            st.session_state["paper_choice"] = "Reconstructed" if quick == "Mock tests" or not cycles else cycles[0]
-        choice = st.selectbox("Paper", cycles + ["Reconstructed"],key="paper_choice",format_func=lambda v: "Reconstructed · mixed years" if v=="Reconstructed" else cycle_label(v))
-        mode = "RECONSTRUCTED_MOCK" if choice=="Reconstructed" else "FULL_150_MOCK"
-        filters = {"exam_cycle":choice}
-        n = len(select_questions(bank_df,attempts_df,mode=mode,filters=filters))
-        st.subheader(f"{n} questions · {n*48//60} min {n*48%60:02}s")
-        st.caption("Mixed years, sampled without duplicate stems." if choice=="Reconstructed" else "Past paper in original order. Only available, complete questions are included.")
-        st.write("Practice scoring · +1 correct · −⅓ wrong or blank · Explicit skip scores zero")
-        if st.button("Start mock",type="primary",disabled=not n):
-            launch(mode,n,filters,False,True)
-        return
-    if kind == "QB Practice":
-        # EduTeria question-bank practice (non-PYQ): separate pool so PYQ
-        # pacing/coverage denominators stay untouched. Drawn through the
-        # WP43.4 exposure-balanced sampler like Learn/Timed.
-        qb_bank = load_qb_bank_cached()
-        if qb_bank.empty:
-            st.warning("QB practice bank not ingested yet — run `python scripts/ingest_qb_practice_bank.py`.")
+    with st.container(key="session_builder", border=True):
+        kind = st.segmented_control("Session", ["Learn", "Timed", "Mock", "QB Practice", "Current affairs"],
+                                    key="practice_kind", default=None if "practice_kind" in st.session_state else "Learn") or "Learn"
+        if "practice_preferences" not in st.session_state:
+            try:
+                saved_prefs = json.loads(store.get_setting("practice_preferences", "{}"))
+            except (ValueError, TypeError):
+                saved_prefs = {}
+            st.session_state["practice_preferences"] = (
+                {mode: values for mode, values in saved_prefs.items() if isinstance(values, dict)}
+                if isinstance(saved_prefs, dict) else {}
+            )
+        prefs = st.session_state["practice_preferences"].setdefault(kind, {})
+        descriptions = {
+            "Learn": "Past questions with optional instant feedback.",
+            "Timed": "Race the clock across subjects. Review answers at the end.",
+            "Mock": "Simulate a full exam or work through a past paper.",
+            "QB Practice": "Practise by topic and difficulty from the extra question bank.",
+            "Current affairs": "Review recent events separately from your timed scores.",
+        }
+        st.caption(descriptions[kind])
+        languages = ["English", "Hindi", "Both"]
+        preferred = prefs.get("language", store.get_setting("stem_language", "Both"))
+        language, length = st.columns(2, gap="medium") if kind in ("Learn", "Timed", "QB Practice") else (st, st)
+        prefs["language"] = language.selectbox("Question language", languages,
+                                         index=languages.index(preferred) if preferred in languages else 2,
+                                         key=f"language_{kind}")
+        if kind == "Mock":
+            papers = bank_df[~bank_df.is_pre_66th.astype(bool) & ~bank_df.is_72nd_ca_counterpart.astype(bool)]
+            cycles = sorted(papers.exam_cycle.unique(), reverse=True)
+            if quick:
+                st.session_state["paper_choice"] = "Reconstructed" if quick == "Mock tests" or not cycles else cycles[0]
+            choice = st.selectbox("Paper", cycles + ["Reconstructed"],key="paper_choice",format_func=lambda v: "Reconstructed · mixed years" if v=="Reconstructed" else cycle_label(v))
+            mode = "RECONSTRUCTED_MOCK" if choice=="Reconstructed" else "FULL_150_MOCK"
+            filters = {"exam_cycle":choice}
+            n = len(select_questions(bank_df,attempts_df,mode=mode,filters=filters))
+            st.subheader(f"{n} questions · {n*48//60} min {n*48%60:02}s")
+            st.caption("Mixed years, sampled without duplicate stems." if choice=="Reconstructed" else "Past paper in original order. Only available, complete questions are included.")
+            st.write("Practice scoring · +1 correct · −⅓ wrong or blank · Explicit skip scores zero")
+            if st.button("Start mock",type="primary",disabled=not n):
+                launch(mode,n,filters,False,True)
             return
-        with st.container(key="qb_builder", border=True):
-            st.subheader("Build a question set")
-            qb_subjects = sorted(qb_bank["subject_id"].dropna().astype(str).unique())
-            default_qb = [s for s in pair if s in qb_subjects] or qb_subjects[:2]
-            sel_subj = st.multiselect("Subjects", qb_subjects,
-                                      default=[s for s in prefs.get("subjects", default_qb) if s in qb_subjects],
-                                      format_func=lambda v: subject_label(v, master))
-            pool = qb_bank[qb_bank["subject_id"].isin(sel_subj)] if sel_subj else qb_bank
-            unit_options = sorted(pool["unit_id"].dropna().astype(str).unique())
-            sel_units = st.multiselect("Units", unit_options,
-                                       default=[u for u in prefs.get("units", []) if u in unit_options],
-                                       format_func=lambda v: unit_label(v, briefs))
-            if sel_units:
-                pool = pool[pool["unit_id"].isin(sel_units)]
-            difficulties = ["All", "easy", "medium", "hard"]
-            diff = st.selectbox("Difficulty", difficulties, index=difficulties.index(prefs.get("difficulty", "All")),
-                                format_func=lambda v: "All difficulties" if v == "All" else v.title())
-            if diff != "All" and "difficulty" in pool.columns:
-                pool = pool[pool["difficulty"].astype(str).str.lower() == diff]
-            n_q = st.select_slider("Questions", [5, 10, 20, 30, 50, 100], value=prefs.get("count", 20))
-            prefs.update(subjects=sel_subj, units=sel_units, difficulty=diff, count=n_q)
-        take = min(int(n_q), len(pool))
-        if take:
-            st.caption(f"{take} questions this session · {len(pool):,} available with these filters")
-        else:
-            st.info("No questions match. Clear a unit or change the difficulty.")
-        if st.button(f"Start QB Practice · {take} questions", type="primary", disabled=not take, key="btn_launch_qb"):
-            from core.practice.random_sampler import maybe_shuffle_options, sample_session_questions
+        if kind == "QB Practice":
+            # EduTeria question-bank practice (non-PYQ): separate pool so PYQ
+            # pacing/coverage denominators stay untouched. Drawn through the
+            # WP43.4 exposure-balanced sampler like Learn/Timed.
+            qb_bank = load_qb_bank_cached()
+            if qb_bank.empty:
+                st.warning("QB practice bank not ingested yet — run `python scripts/ingest_qb_practice_bank.py`.")
+                return
+            with st.container(key="qb_builder", border=True):
+                st.subheader("Build a question set")
+                qb_subjects = sorted(qb_bank["subject_id"].dropna().astype(str).unique())
+                default_qb = [s for s in pair if s in qb_subjects] or qb_subjects[:2]
+                areas, detail = st.columns(2, gap="medium")
+                sel_subj = areas.multiselect("Subjects", qb_subjects,
+                                          default=[s for s in prefs.get("subjects", default_qb) if s in qb_subjects],
+                                          format_func=lambda v: subject_label(v, master))
+                pool = qb_bank[qb_bank["subject_id"].isin(sel_subj)] if sel_subj else qb_bank
+                with areas:
+                    pool = _branch_filter(pool, prefs, "qb")
+                unit_options = sorted(pool["unit_id"].dropna().astype(str).unique())
+                sel_units = detail.multiselect("Units", unit_options,
+                                           default=[u for u in prefs.get("units", []) if u in unit_options],
+                                           format_func=lambda v: unit_label(v, briefs))
+                if sel_units:
+                    pool = pool[pool["unit_id"].isin(sel_units)]
+                difficulties = ["All", "easy", "medium", "hard"]
+                diff = detail.selectbox("Difficulty", difficulties, index=difficulties.index(prefs.get("difficulty", "All")),
+                                    format_func=lambda v: "All difficulties" if v == "All" else v.title())
+                if diff != "All" and "difficulty" in pool.columns:
+                    pool = pool[pool["difficulty"].astype(str).str.lower() == diff]
+                n_q = length.select_slider("Questions", [5, 10, 20, 30, 50, 100], value=prefs.get("count", 20))
+                prefs.update(subjects=sel_subj, units=sel_units, difficulty=diff, count=n_q)
+            take = min(int(n_q), len(pool))
+            if take:
+                st.caption(f"{take} questions this session · {len(pool):,} available with these filters")
+            else:
+                st.info("No questions match. Clear a unit or change the difficulty.")
+            if st.button(f"Start QB Practice · {take} questions", type="primary", disabled=not take, key="btn_launch_qb"):
+                from core.practice.random_sampler import maybe_shuffle_options, sample_session_questions
 
-            sampled, sess_seed = sample_session_questions(
-                pool, take, attempts_df=attempts_df,
-                recent_draws=store.load_recent_draws() if hasattr(store, "load_recent_draws") else [],
-            )
-            if store.get_setting("shuffle_options", "0") == "1":
-                import random as _random
+                sampled, sess_seed = sample_session_questions(
+                    pool, take, attempts_df=attempts_df,
+                    recent_draws=store.load_recent_draws() if hasattr(store, "load_recent_draws") else [],
+                )
+                if store.get_setting("shuffle_options", "0") == "1":
+                    import random as _random
 
-                _rng = _random.Random(sess_seed)
-                sampled = pd.DataFrame([maybe_shuffle_options(r, _rng) for r in sampled.to_dict("records")])
-            if hasattr(store, "record_question_draws"):
-                store.record_question_draws(sampled["question_id"].astype(str).tolist())
-            quiz = new_quiz_state("QB_PRACTICE", ",".join(sel_subj) or "ALL", sampled,
-                                  feedback=True, blank_pen=default_blank)
-            quiz["language"] = prefs["language"]
-            quiz["session_seed"] = sess_seed
-            remember_preferences()
-            st.session_state["wp31_quiz"] = quiz
-            st.session_state["active_session"] = quiz["session_id"]
+                    _rng = _random.Random(sess_seed)
+                    sampled = pd.DataFrame([maybe_shuffle_options(r, _rng) for r in sampled.to_dict("records")])
+                if hasattr(store, "record_question_draws"):
+                    store.record_question_draws(sampled["question_id"].astype(str).tolist())
+                quiz = new_quiz_state("QB_PRACTICE", ",".join(sel_subj) or "ALL", sampled,
+                                      feedback=True, blank_pen=default_blank)
+                quiz["language"] = prefs["language"]
+                quiz["session_seed"] = sess_seed
+                remember_preferences()
+                st.session_state["wp31_quiz"] = quiz
+                st.session_state["active_session"] = quiz["session_id"]
+                st.rerun()
+            _qb_fact_browser()
+            return
+        if kind == "Current affairs":
+            scope = st.radio("Question source", ["72nd Updated", "Bihar CA"], horizontal=True)
+            base_filters = {"ca_recency": "72nd Updated",
+                            "ca_scope": "Bihar" if scope == "Bihar CA" else "All CA"}
+            st.caption("Events from the past 365 days · Sources checked within 90 days")
+            pool = select_questions(bank_df,attempts_df,mode="CA_PATTERN_LAB",filters=base_filters,
+                                    n_questions=len(bank_df))
+            pool_units = set(pool["unit_id"].astype(str)) if not pool.empty else set()
+            from ui.priority_view import current_affairs
+            current_affairs(master, pool)
+            ordered = [u["unit_id"] for u in master.get("unit", []) if u["subject_id"] == "CURRENT_AFFAIRS"]
+            avail_units = [u for u in ordered if u in pool_units] + sorted(pool_units.difference(ordered))
+            if avail_units:
+                units = st.multiselect("Topics",avail_units,format_func=unit_label)
+            else:
+                units = []
+                st.caption("No questions available in this source yet.")
+            filters = {**base_filters, "ca_units": units}
+            n = len(select_questions(bank_df,attempts_df,mode="CA_PATTERN_LAB",filters=filters,n_questions=15))
+            if n == 0 and avail_units:
+                st.caption(
+                    "No questions match this combination — clear Topics or choose another source. "
+                    f"“{scope}” currently has {len(pool)} question(s) across "
+                    f"{len(avail_units)} topic(s): " + ", ".join(unit_label(u, briefs) for u in avail_units) + "."
+                )
+            st.caption("Review mode · Excluded from timed performance")
+            if st.button(f"Start current affairs · {n} questions",type="primary",disabled=not n):
+                launch("CA_PATTERN_LAB",n,filters)
+            return
+        if kind == "Timed":
+            n = length.select_slider("Questions",[10,20,30,50,75],value=prefs.get("count", 30))
+            prefs["count"] = n
+            st.write(f"Mixed subjects · {max(600,n*48)//60} minutes · −⅓ for wrong or blank · Review at the end")
+            if st.button("Start timed set",type="primary"):
+                launch("DAILY_MIXED_CAPSULE",n,feedback=False,penalty=True)
+            return
+        areas, detail = st.columns(2, gap="medium")
+        selected = areas.multiselect("Subjects", subjects,
+                                  default=[s for s in prefs.get("subjects", pair) if s in subjects],
+                                  format_func=lambda v: subject_label(v, master))
+        if len(selected)==2 and selected!=pair and st.button("Use these subjects for Today"):
+            store.set_setting("today_subjects",",".join(selected))
             st.rerun()
-        _qb_fact_browser()
-        return
-    if kind == "Current affairs":
-        scope = st.radio("Question source", ["72nd Updated", "Bihar CA"], horizontal=True)
-        base_filters = {"ca_recency": "72nd Updated",
-                        "ca_scope": "Bihar" if scope == "Bihar CA" else "All CA"}
-        st.caption("Events from the past 365 days · Sources checked within 90 days")
-        pool = select_questions(bank_df,attempts_df,mode="CA_PATTERN_LAB",filters=base_filters,
-                                n_questions=len(bank_df))
-        pool_units = set(pool["unit_id"].astype(str)) if not pool.empty else set()
-        avail_units = [u for u in CA_ARCHETYPE_UNITS if u in pool_units]
-        if avail_units:
-            units = st.multiselect("Topics",avail_units,format_func=unit_label)
-        else:
-            units = []
-            st.caption("No questions available in this source yet.")
-        filters = {**base_filters, "ca_units": units}
-        n = len(select_questions(bank_df,attempts_df,mode="CA_PATTERN_LAB",filters=filters,n_questions=15))
-        if n == 0 and avail_units:
-            st.caption(
-                "No questions match this combination — clear Topics or choose another source. "
-                f"“{scope}” currently has {len(pool)} question(s) across "
-                f"{len(avail_units)} topic(s): " + ", ".join(unit_label(u, briefs) for u in avail_units) + "."
-            )
-        st.caption("Review mode · Excluded from timed performance")
-        if st.button(f"Start current affairs · {n} questions",type="primary",disabled=not n):
-            launch("CA_PATTERN_LAB",n,filters)
-        return
-    if kind == "Timed":
-        n = st.select_slider("Questions",[10,20,30,50,75],value=prefs.get("count", 30))
-        prefs["count"] = n
-        st.write(f"Mixed subjects · {max(600,n*48)//60} minutes · −⅓ for wrong or blank · Review at the end")
-        if st.button("Start timed set",type="primary"):
-            launch("DAILY_MIXED_CAPSULE",n,feedback=False,penalty=True)
-        return
-    selected = st.multiselect("Subjects", subjects,
-                              default=[s for s in prefs.get("subjects", pair) if s in subjects],
-                              format_func=lambda v: subject_label(v, master))
-    if len(selected)==2 and selected!=pair and st.button("Use these subjects for Today"):
-        store.set_setting("today_subjects",",".join(selected))
-        st.rerun()
-    pool = bank_df[bank_df.subject_id.isin(selected)] if selected else bank_df
-    unit_options = sorted(pool.unit_id.dropna().unique())
-    units = st.multiselect("Units", unit_options,
-                           default=[u for u in prefs.get("units", []) if u in unit_options],
-                           format_func=lambda v: unit_label(v, briefs))
-    cycles = ["ALL", *sorted(pool.exam_cycle.unique())]
-    previous_cycle = prefs.get("cycle", "ALL")
-    cycle = st.selectbox("Exam cycle", cycles, index=cycles.index(previous_cycle) if previous_cycle in cycles else 0,
-                         format_func=lambda v: "All cycles" if v == "ALL" else cycle_label(v))
-    n = st.select_slider("Questions",[5,10,20,30,50,150],value=prefs.get("count", 20))
-    prefs.update(subjects=selected, units=units, cycle=cycle, count=n)
-    with st.expander("Custom test options"):
-        watch = st.checkbox("Only common confusing options")
-        unseen = st.toggle("Unseen first",value=default_unseen)
-        blank = st.toggle("Deduct ⅓ for blanks",value=default_blank)
-        feedback = st.toggle("Check answers during practice",value=True)
-    mode = "DISTRACTOR_WATCHLIST" if watch else "DAILY_SUBJECT_DRILL"
-    filters = {"subjects":selected,"units":units,"exam_cycle":cycle,"include_pre66":True}
-    available = len(select_questions(bank_df,attempts_df,mode=mode,filters=filters,n_questions=n))
-    if st.button(f"Start practice · {available} questions",type="primary",disabled=not available):
-        launch(mode,n,filters,feedback,blank,unseen)
+        pool = bank_df[bank_df.subject_id.isin(selected)] if selected else bank_df
+        with areas:
+            pool = _branch_filter(pool, prefs, "learn")
+        unit_options = sorted(pool.unit_id.dropna().unique())
+        units = detail.multiselect("Units", unit_options,
+                               default=[u for u in prefs.get("units", []) if u in unit_options],
+                               format_func=lambda v: unit_label(v, briefs))
+        cycles = ["ALL", *sorted(pool.exam_cycle.unique())]
+        previous_cycle = prefs.get("cycle", "ALL")
+        cycle = detail.selectbox("Exam cycle", cycles, index=cycles.index(previous_cycle) if previous_cycle in cycles else 0,
+                             format_func=lambda v: "All cycles" if v == "ALL" else cycle_label(v))
+        n = length.select_slider("Questions",[5,10,20,30,50,150],value=prefs.get("count", 20))
+        prefs.update(subjects=selected, units=units, cycle=cycle, count=n)
+        with st.expander("Custom test options"):
+            watch = st.checkbox("Only common confusing options")
+            unseen = st.toggle("Unseen first",value=default_unseen)
+            blank = st.toggle("Deduct ⅓ for blanks",value=default_blank)
+            feedback = st.toggle("Check answers during practice",value=True)
+        mode = "DISTRACTOR_WATCHLIST" if watch else "DAILY_SUBJECT_DRILL"
+        filters = {"subjects":selected,"branches":prefs["branches"],"units":units,"exam_cycle":cycle,"include_pre66":True}
+        available = len(select_questions(bank_df,attempts_df,mode=mode,filters=filters,n_questions=n))
+        if not available:
+            st.info("No matches. Clear a unit or change the exam cycle to widen your selection.")
+        elif available < n:
+            st.caption(f"Your filters match {available} of the {n} questions requested.")
+        if st.button(f"Start practice · {available} questions",type="primary",disabled=not available):
+            launch(mode,n,filters,feedback,blank,unseen)

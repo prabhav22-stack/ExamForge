@@ -220,6 +220,10 @@ def test_revision_studio_has_separate_notes_and_anki_buttons(tmp_path: Path, mon
     )
     at = AppTest.from_file(str(harness), default_timeout=90).run()
     assert len(at.exception) == 0, f"vault harness raised: {at.exception}"
+    assert not any(b.label == "Generate Revision Notes" for b in at.button)
+    at.session_state["notes_anki_studio"] = True
+    at.run()
+    assert not at.exception
     labels = [b.label or "" for b in at.button]
     assert "Generate Revision Notes" in labels
     assert "Generate Anki Cards" in labels

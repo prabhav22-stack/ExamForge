@@ -65,3 +65,30 @@
 .ef-browser-controls [data-status="SKIPPED"] { border-style: dashed; }
 .ef-browser-controls [aria-current="step"] { outline: 2px solid var(--st-primary-color); outline-offset: 1px; }
 .ef-browser-controls .ef-tile-icons { display: block; font-size: .76em; min-height: 1.1em; }
+.ef-browser-controls {min-width:0;gap:.65rem;}
+.ef-browser-controls .ef-choice {line-height:1.55;align-items:baseline;min-height:3.5rem;border-radius:.9rem;gap:.9rem;}
+.ef-browser-controls .ef-choice strong {
+    font-size:.88em;line-height:1.85rem;background:var(--ef-wash);color:var(--st-primary-color);
+    text-align:center;border-radius:.52rem;font-weight:700;
+}
+.ef-browser-controls .ef-choice[aria-pressed=true] strong {background:#5447cb;color:white;}
+.ef-browser-controls .ef-choice[aria-pressed=true] {box-shadow:inset 0 0 0 1px var(--st-primary-color);}
+.ef-browser-controls .ef-strike {background:transparent;border-color:transparent;font-size:1.2rem;color:var(--ef-muted);}
+.ef-browser-controls .ef-skip {background:transparent;border-style:dashed;font-size:.93rem;}
+.ef-browser-controls summary {cursor:pointer;font-size:.93rem;font-weight:600;padding:.55rem 0;}
+.ef-browser-controls progress {width:100%;height:.38rem;accent-color:#13ad90;margin:0 0 .35rem;}
+.ef-browser-controls .ef-filters button {font-size:.83rem;padding:.35rem .55rem;min-height:2.35rem;border-radius:2rem;}
+.ef-browser-controls .ef-filters button[aria-pressed=true] {font-weight:650;}
+.ef-browser-controls .ef-tiles {grid-template-columns:repeat(5,minmax(0,1fr));gap:.5rem;}
+.ef-browser-controls .ef-tiles button {position:relative;min-height:2.9rem;font-weight:600;border-radius:.7rem;font-size:.92rem;}
+.ef-browser-controls .ef-tiles [data-status^="ANSWERED"] {background:color-mix(in srgb,#13b894 16%,var(--ef-panel));}
+.ef-browser-controls .ef-tiles [data-marked] {border-color:#aa82ed;box-shadow:inset 0 -3px #aa82ed;}
+.ef-browser-controls .ef-tiles [data-status="SKIPPED"] {border-color:#c78418;background:#f0ac2417;}
+.ef-browser-controls .ef-tiles [aria-current] {outline-offset:2px;}
+.ef-browser-controls .ef-tile-icons {position:absolute;right:2px;top:0;font-size:.68rem;line-height:1;}
+.ef-browser-controls .ef-tiles button:focus-visible {outline:3px solid currentColor;}
+@media(max-width:767px) {
+    .ef-browser-controls .ef-choice {padding:.6rem;gap:.55rem;}
+    .ef-browser-controls .ef-filters button {min-height:44px;}
+    .ef-browser-controls .ef-choice-row {gap:.1rem;}
+}

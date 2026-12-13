@@ -2,16 +2,12 @@
 backend/focus_recommender.py
 WP42.4: Mistake-driven Unit (43) & Subtopic (134) Focus Recommender.
 
-Units rank by recency/severity-weighted mistake score x 72nd expected weight,
-net bleed and unresolved vault load (expected_q from the frozen forecast
-master; reliability from the round-3 audit). Subtopics rank tested leaks by
-severity x log bank density, and separately surface high-density untested
-subtopics — never by noisy Stage-3 point forecasts.
+Units rank by recorded errors, then historical cycle mean. Personal learner
+statistics remain separate from the exam evidence.
 """
 
 from __future__ import annotations
 
-import math
 from typing import Any, Dict, List, Optional
 
 import numpy as np
@@ -166,13 +162,7 @@ def compute_unit_focus_recommendations(
                 dom_fmt = _dominant(wgrp["question_format"]) if "question_format" in wgrp.columns else ""
 
         vault_c = int(vault_unit.get(ur.unit_id, 0))
-        focus_score = round(
-            severity
-            + 2.0 * float(ur.expected_72nd_q) * max(0.0, 0.82 - float(ur.shrunk_mastery))
-            + 1.5 * float(ur.net_bleed)
-            + 0.75 * float(vault_c),
-            3,
-        )
+        focus_score = float(wrong_c)
         why = (
             f"{wrong_c} error(s) losing {ur.net_bleed:.2f} marks, adjusted mastery "
             f"{ur.shrunk_mastery:.0%}, {vault_c} unresolved in Mistake Vault"
@@ -204,7 +194,7 @@ def compute_unit_focus_recommendations(
                 drill_question_ids=_drill_ids_for(enriched, bank_active, "unit_id", ur.unit_id, limit=15, solved_qids=solved_qids),
             )
         )
-    recs.sort(key=lambda r: (-r.focus_score, -r.mistake_severity_score, r.unit_id))
+    recs.sort(key=lambda r: (-r.focus_score, -r.expected_72nd_q, r.unit_id))
     return recs[: max(1, int(top_n))]
 
 
@@ -224,7 +214,7 @@ def compute_subtopic_focus_recommendations(
     solved_qids = set(enriched["question_id"].astype(str)) if not enriched.empty else set()
 
     # Subtopic universe: forecast matrix first, bank uniques as fallback/supplement
-    matrix = (master_json or {}).get("subtopic_priority_matrix", []) or []
+    matrix = (master_json or {}).get("subtopic") or (master_json or {}).get("subtopic_priority_matrix", [])
     meta: Dict[str, Dict[str, Any]] = {}
     for s in matrix:
         meta[str(s["subtopic_id"])] = {
@@ -301,7 +291,7 @@ def compute_subtopic_focus_recommendations(
 
         if n_att > 0 and wrong_c > 0:
             bucket = "MISTAKE_HOTSPOTS"
-            focus = round(severity * math.log1p(float(b_cnt)) + 0.5 * float(v_cnt) + float(bleed), 3)
+            focus = float(wrong_c)
             why = f"{wrong_c} error(s) in {n_att} attempts, adjusted mastery {mastery:.0%}, {v_cnt} unresolved in vault"
             if dom_tag != "NONE":
                 why += f"; dominant error: {dom_tag.replace('_', ' ').title()}"
@@ -335,7 +325,7 @@ def compute_subtopic_focus_recommendations(
             )
             untested.append(rec)
 
-    hotspots.sort(key=lambda r: (-r.focus_score, -r.mistake_severity_score, r.subtopic_id))
+    hotspots.sort(key=lambda r: (-r.focus_score, -r.bank_pyq_count, r.subtopic_id))
     untested.sort(key=lambda r: (-r.bank_pyq_count, r.subtopic_id))
     combined = hotspots + untested
     return combined[: max(1, int(top_n))]
