@@ -44,26 +44,42 @@ export function ExamRunner({
   const total = questions.length;
   const isLearn = session.instant_feedback;
 
-  const [idx, setIdx] = useState(0);
-  const [lang, setLang] = useState<"English" | "Hindi" | "Both">(initialLanguage);
-  const [answers, setAnswers] = useState<Record<string, string>>({});
-  const [marked, setMarked] = useState<Record<string, boolean>>({});
+  const draft = session.resume;
+  const flags = (ids?: string[]) => Object.fromEntries((ids || []).map(id => [id, true]));
+  const [idx, setIdx] = useState(draft?.current_index ?? 0);
+  const [roughWork, setRoughWork] = useState<Record<string,string>>(draft?.rough_work || {});
+  const [highlights, setHighlights] = useState<Record<string,string>>(draft?.highlights || {});
+  const [saveState, setSaveState] = useState("Pending");
+  const [pausing, setPausing] = useState(false);
+  const saving = useRef(Promise.resolve());
+  const stem = useRef<HTMLDivElement>(null);
+  const autoSubmitted = useRef(false);
+  const [lang, setLang] = useState<"English" | "Hindi" | "Both">(draft?.language || initialLanguage);
+  const [answers, setAnswers] = useState<Record<string, string>>(draft?.answers || {});
+  const [marked, setMarked] = useState<Record<string, boolean>>(flags(draft?.marked));
   const [visited, setVisited] = useState<Record<string, boolean>>(() =>
-    questions[0] ? { [questions[0].question_id]: true } : {}
+    flags(draft?.visited)
   );
-  const [struck, setStruck] = useState<Record<string, string[]>>({});
-  const [confidence, setConfidence] = useState<Record<string, string>>({});
-  const [errorTags, setErrorTags] = useState<Record<string, string>>({});
-  const [checked, setChecked] = useState<Record<string, boolean>>({});
-  const [bookmarked, setBookmarked] = useState<Record<string, boolean>>({});
-  const [notes, setNotes] = useState<Record<string, string>>({});
-  const [timeSpent, setTimeSpent] = useState<Record<string, number>>({});
-  const [elapsedSec, setElapsedSec] = useState(0);
-  const [paletteFilter, setPaletteFilter] = useState<"all" | "unanswered" | "marked" | "answered">("all");
-  const [paletteOpen, setPaletteOpen] = useState(true);
+  const [struck, setStruck] = useState<Record<string, string[]>>(draft?.struck || {});
+  const [confidence, setConfidence] = useState<Record<string, string>>(draft?.confidence || {});
+  const [errorTags, setErrorTags] = useState<Record<string, string>>(draft?.error_tags || {});
+  const [checked, setChecked] = useState<Record<string, boolean>>(flags(draft?.checked));
+  const [bookmarked, setBookmarked] = useState<Record<string, boolean>>(flags(draft?.bookmarked));
+  const [notes, setNotes] = useState<Record<string, string>>(draft?.notes || {});
+  const [timeSpent, setTimeSpent] = useState<Record<string, number>>(draft?.q_times || {});
+  const [elapsedSec, setElapsedSec] = useState(draft?.elapsed_sec || 0);
+  const [paletteFilter, setPaletteFilter] = useState<"all" | "unanswered" | "marked" | "skipped" | "markedBlank" | "answered">("all");
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  const [range, setRange] = useState(Math.floor(idx / 25));
+  useEffect(() => {
+    setRange(Math.floor(idx / 25));
+    stem.current?.focus({ preventScroll: true });
+    window.scrollTo(0, 0);
+  }, [idx]);
   const [submitting, setSubmitting] = useState(false);
   const [confirmSubmit, setConfirmSubmit] = useState(false);
   const [report, setReport] = useState<SubmitSessionResponse | null>(null);
+  const [solutionIndex, setSolutionIndex] = useState(0);
   const [reportFilter, setReportFilter] = useState<"ALL" | "WRONG" | "SKIPPED" | "BLANK" | "MARKED" | "CORRECT">("ALL");
   const [errorMsg, setErrorMsg] = useState("");
 
@@ -84,10 +100,11 @@ export function ExamRunner({
   }, [currentQ]);
 
   useEffect(() => {
-    if (report) return;
-    const timer = setInterval(() => {
+    if (report || pausing || submitting) return;
+    lastTickRef.current = Date.now();
+    const tick = () => {
       const now = Date.now();
-      const delta = Math.max(1, Math.round((now - lastTickRef.current) / 1000));
+      const delta = Math.max(0, (now - lastTickRef.current) / 1000);
       lastTickRef.current = now;
       setElapsedSec((prev) => prev + delta);
       if (currentQ) {
@@ -96,36 +113,54 @@ export function ExamRunner({
           [currentQ.question_id]: (prev[currentQ.question_id] || 0) + delta,
         }));
       }
-    }, 1000);
-    return () => clearInterval(timer);
-  }, [currentQ, report]);
+    };
+    const timer = setInterval(tick, 1000);
+    return () => { clearInterval(timer); tick(); };
+  }, [currentQ, report, pausing, submitting]);
 
   const flushDraft = useCallback(() => {
-    if (report || total === 0) return;
-    api
-      .saveDraft({
-        session_id: session.session_id,
-        mode: session.mode,
-        pool: session.pool,
-        subject_filter: session.subject_filter,
-        question_ids: questions.map((q) => q.question_id),
-        answers,
-        marked: Object.keys(marked).filter((k) => marked[k]),
-        struck,
-        confidence,
-        current_index: idx,
-        elapsed_sec: elapsedSec,
+    const enabled = (map: Record<string, boolean>) => Object.keys(map).filter(id => map[id]);
+    setSaveState("Saving...");
+    const request = saving.current.then(async () => {
+      await api.saveDraft({
+        session_id: session.session_id, mode: session.mode, pool: session.pool,
+        subject_filter: session.subject_filter, started_at: session.started_at,
+        timed: session.timed, instant_feedback: isLearn,
+        enforce_blank_penalty: session.enforce_blank_penalty,
         duration_limit_sec: session.duration_limit_sec,
-      })
-      .catch(() => {});
-  }, [answers, marked, struck, confidence, idx, elapsedSec, report, session, questions, total]);
+        question_ids: questions.map(q => q.question_id),
+        option_orders: Object.fromEntries(questions.map(q => [q.question_id, q.option_order])),
+        rough_work: roughWork, highlights,
+        answers, marked: enabled(marked), checked: enabled(checked), visited: enabled(visited),
+        bookmarked: enabled(bookmarked), notes, error_tags: errorTags, q_times: timeSpent,
+        struck, confidence, current_index: idx, elapsed_sec: elapsedSec, language: lang,
+      });
+    });
+    saving.current = request.catch(() => {});
+    return request.then(() => {
+      setSaveState("Saved");
+      return true;
+    }, (error) => {
+      setSaveState("Save failed");
+      setErrorMsg(error instanceof Error ? error.message : "Unable to save. Try Pause again.");
+      return false;
+    });
+  }, [roughWork, highlights, session, questions, isLearn, answers, marked, checked, visited, bookmarked, notes,
+      errorTags, timeSpent, struck, confidence, idx, elapsedSec, lang]);
 
-  // Debounced 15s background draft autosave
+  const latestSave = useRef(flushDraft);
+  useEffect(() => { latestSave.current = flushDraft; }, [flushDraft]);
   useEffect(() => {
-    if (report || total === 0) return;
-    const t = setTimeout(flushDraft, 15000);
-    return () => clearTimeout(t);
-  }, [flushDraft, report, total]);
+    if (report || submitting || pausing || !total) return;
+    const timer = setInterval(() => void latestSave.current(), 30000);
+    return () => clearInterval(timer);
+  }, [report, submitting, pausing, total]);
+  useEffect(() => {
+    if (report || submitting || pausing || !total) return;
+    setSaveState("Pending");
+    const timer = setTimeout(() => void latestSave.current(), 1200);
+    return () => clearTimeout(timer);
+  }, [highlights, roughWork, answers, idx, marked, checked, struck, confidence, notes, errorTags, lang, report, submitting, pausing, total]);
 
   const handleSubmit = useCallback(async () => {
     if (submitting || report) return;
@@ -151,6 +186,7 @@ export function ExamRunner({
           struck_options: struck[q.question_id] || [],
         })),
       };
+      await saving.current;
       const res = await api.submitSession(payload);
       setReport(res);
       setConfirmSubmit(false);
@@ -175,21 +211,24 @@ export function ExamRunner({
   ]);
 
   useEffect(() => {
-    if (session.timed && session.duration_limit_sec > 0 && elapsedSec >= session.duration_limit_sec && !report) {
+    if (session.timed && session.duration_limit_sec > 0 && elapsedSec >= session.duration_limit_sec && !report && !autoSubmitted.current) {
+      autoSubmitted.current = true;
       handleSubmit();
     }
   }, [elapsedSec, session.timed, session.duration_limit_sec, report, handleSubmit]);
 
   useEffect(() => {
-    if (report || !currentQ) return;
+    if (report || !currentQ || pausing || submitting || confirmSubmit) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement || e.target instanceof HTMLSelectElement) {
         return;
       }
+      if (e.repeat || e.metaKey || e.ctrlKey || e.altKey || document.documentElement.dataset.shortcuts === "off") return;
       const k = e.key.toUpperCase();
       if (k === "ARROWRIGHT" || k === "N") setIdx((i) => Math.min(total - 1, i + 1));
       else if (k === "ARROWLEFT" || k === "P") setIdx((i) => Math.max(0, i - 1));
       else if (k === "M") setMarked((prev) => ({ ...prev, [currentQ.question_id]: !prev[currentQ.question_id] }));
+      else if (checked[currentQ.question_id]) return;
       else if (k === "S") setAnswers((prev) => ({ ...prev, [currentQ.question_id]: "SKIP" }));
       else if (["1", "2", "3", "4", "5"].includes(k)) {
         const letter = Object.keys(currentQ.options)[Number(k) - 1];
@@ -200,7 +239,7 @@ export function ExamRunner({
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [currentQ, total, report]);
+  }, [currentQ, total, report, checked, pausing, submitting, confirmSubmit]);
 
   const counts = useMemo(() => {
     let answered = 0;
@@ -244,7 +283,8 @@ export function ExamRunner({
     try {
       await api.upsertVault({ question_id: qid, bookmarked: next });
     } catch {
-      // ignore
+      setBookmarked(prev => ({ ...prev, [qid]: !next }));
+      setErrorMsg("Bookmark save failed. Try again.")
     }
   };
 
@@ -253,7 +293,7 @@ export function ExamRunner({
     try {
       await api.upsertVault({ question_id: qid, personal_note: text });
     } catch {
-      // ignore
+      setErrorMsg("Note save failed. Edit the note to retry.")
     }
   };
 
@@ -278,8 +318,8 @@ export function ExamRunner({
       const res = resMap[q.question_id];
       const out = res?.outcome || "";
       if (reportFilter === "WRONG") return out === "WRONG";
-      if (reportFilter === "SKIPPED") return out === "SKIPPED_E";
-      if (reportFilter === "BLANK") return out === "BLANK_PENALTY";
+      if (reportFilter === "SKIPPED") return res?.selected_option === "SKIP";
+      if (reportFilter === "BLANK") return !res?.selected_option;
       if (reportFilter === "MARKED") return Boolean(marked[q.question_id]);
       if (reportFilter === "CORRECT") return out === "CORRECT";
       return true;
@@ -298,7 +338,7 @@ export function ExamRunner({
               </h2>
               <p className="text-sm text-[var(--ef-muted)]">
                 Scaled /150: <strong className="text-[var(--st-text-color)]">{s.scaled_150_score}</strong> · Time{" "}
-                {formatTimer(elapsedSec)}
+                {formatTimer(Math.floor(elapsedSec))}
               </p>
             </div>
             <button onClick={onExit} className="ef-btn-primary">
@@ -309,9 +349,9 @@ export function ExamRunner({
           <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
             {[
               { label: "Correct", val: s.correct, cls: "text-emerald-400" },
-              { label: "Wrong", val: s.wrong, cls: "text-rose-400" },
-              { label: "Skipped", val: s.skipped_e, cls: "text-amber-300" },
-              { label: "Blank Penalty", val: s.blank_penalized, cls: "text-orange-400" },
+              { label: "Incorrect", val: s.wrong, cls: "text-rose-400" },
+              { label: "Skipped", val: counts.skipped, cls: "text-amber-300" },
+              { label: "Left blank", val: total - counts.skipped - counts.answered, cls: "text-orange-400" },
               { label: "Accuracy", val: `${acc}%`, cls: "text-[var(--st-primary-color)]" },
             ].map((m) => (
               <div key={m.label} className="ef-metric-card">
@@ -333,8 +373,9 @@ export function ExamRunner({
                     <th className="py-2 pr-4">Subject</th>
                     <th className="py-2 pr-4">Questions</th>
                     <th className="py-2 pr-4">Correct</th>
-                    <th className="py-2 pr-4">Wrong</th>
+                    <th className="py-2 pr-4">Incorrect</th>
                     <th className="py-2 pr-4">Skipped</th>
+                    <th className="py-2 pr-4">Blank</th>
                     <th className="py-2 text-right">Net Marks</th>
                   </tr>
                 </thead>
@@ -346,6 +387,7 @@ export function ExamRunner({
                       <td className="py-2 pr-4 text-emerald-400">{sb.correct}</td>
                       <td className="py-2 pr-4 text-rose-400">{sb.wrong}</td>
                       <td className="py-2 pr-4 text-amber-300">{sb.skipped}</td>
+                      <td>{sb.total - sb.correct - sb.wrong - sb.skipped}</td>
                       <td className="py-2 text-right font-mono">{sb.marks.toFixed(2)}</td>
                     </tr>
                   ))}
@@ -360,16 +402,16 @@ export function ExamRunner({
           {(
             [
               ["ALL", `All (${total})`],
-              ["WRONG", `Wrong (${s.wrong})`],
-              ["SKIPPED", `Skipped (${s.skipped_e})`],
-              ["BLANK", `Blank (${s.blank_penalized})`],
+              ["WRONG", `Incorrect (${s.wrong})`],
+              ["SKIPPED", `Skipped (${counts.skipped})`],
+              ["BLANK", `Blank (${total - counts.skipped - counts.answered})`],
               ["MARKED", `Marked (${counts.marked})`],
               ["CORRECT", `Correct (${s.correct})`],
             ] as [typeof reportFilter, string][]
           ).map(([id, label]) => (
             <button
               key={id}
-              onClick={() => setReportFilter(id)}
+              onClick={() => { setReportFilter(id); setSolutionIndex(0); }}
               className={`px-3.5 py-2 rounded-xl text-xs font-semibold border transition-colors ${
                 reportFilter === id
                   ? "border-[var(--st-primary-color)] bg-[var(--ef-wash)] text-[var(--st-primary-color)]"
@@ -383,13 +425,22 @@ export function ExamRunner({
 
         {/* Solution Explorer */}
         <div className="space-y-4">
-          {filteredQs.map((q) => {
+          {filteredQs.length ? <div className="flex flex-wrap items-center gap-2">
+            <button className="ef-btn-secondary" disabled={!solutionIndex} onClick={() => setSolutionIndex(i => i-1)}>Previous</button>
+            <select aria-label="Choose solution" className="ef-btn-secondary min-w-0 flex-1" value={solutionIndex}
+              onChange={e => setSolutionIndex(Number(e.target.value))}>
+              {filteredQs.map((q,i) => <option key={q.question_id} value={i}>{i+1} of {filteredQs.length} - Q{questions.indexOf(q)+1} - {q.subject_name}</option>)}
+            </select>
+            <button className="ef-btn-secondary" disabled={solutionIndex+1 >= filteredQs.length} onClick={() => setSolutionIndex(i => i+1)}>Next</button>
+            {onLaunchIds && <button className="ef-btn-primary" onClick={() => onLaunchIds(filteredQs.map(q => q.question_id))}>Retry these questions</button>}
+          </div> : <p>No questions match this filter.</p>}
+          {filteredQs.slice(solutionIndex, solutionIndex+1).map((q) => {
             const origIdx = questions.findIndex((x) => x.question_id === q.question_id);
             const res = resMap[q.question_id];
             const ok = res?.outcome === "CORRECT";
-            const sk = res?.outcome === "SKIPPED_E";
+            const sk = !res?.selected_option || res.selected_option === "SKIP";
             return (
-              <details key={q.question_id} className="ef-surface p-5" open={!ok}>
+              <details key={q.question_id} className="ef-surface p-5" open>
                 <summary className="cursor-pointer flex items-center justify-between gap-3 text-sm font-semibold">
                   <span className="flex items-center gap-2">
                     {ok ? (
@@ -411,7 +462,7 @@ export function ExamRunner({
                   <div className="ef-response">
                     <div>
                       <small>Your answer</small>
-                      {res?.selected_option
+                      {res?.selected_option === "SKIP" ? "Explicitly skipped" : res?.selected_option
                         ? `${res.selected_option}. ${q.options[res.selected_option] || res.selected_option}`
                         : "Blank"}
                     </div>
@@ -420,6 +471,11 @@ export function ExamRunner({
                       {q.correct_option}. {q.options[q.correct_option] || ""}
                     </div>
                   </div>
+                  <details>
+                    <summary className="cursor-pointer">View all {Object.keys(q.options).length} options</summary>
+                    {Object.entries(q.options).map(([key,text]) =>
+                      <p key={key} className="py-2">{key}. {text} {key === q.correct_option && "(Key)"} {key === res?.selected_option && "(Your choice)"}</p>)}
+                  </details>
                   <SolutionPanel q={q} allowPractise={Boolean(onLaunchIds)} onPractiseIds={onLaunchIds} />
                 </div>
               </details>
@@ -445,10 +501,20 @@ export function ExamRunner({
   const isChecked = currentQ ? Boolean(checked[currentQ.question_id]) : false;
   const struckList = currentQ ? struck[currentQ.question_id] || [] : [];
 
+  const highlightText = (text: string) => {
+    const selection = highlights[currentQ.question_id];
+    if (!text || !selection || !text.includes(selection)) return text;
+    const start = text.indexOf(selection);
+    return <>{text.slice(0, start)}<mark>{selection}</mark>{text.slice(start + selection.length)}</>;
+  };
+
   const filteredPalette = questions
     .map((q, i) => ({ q, i }))
-    .filter(({ q }) => {
+    .filter(({ q, i }) => {
+      if (paletteFilter === "all" && total > 25 && Math.floor(i / 25) !== range) return false;
       const sel = answers[q.question_id];
+      if (paletteFilter === "markedBlank") return !sel && marked[q.question_id];
+      if (paletteFilter === "skipped") return sel === "SKIP";
       if (paletteFilter === "unanswered") return !sel;
       if (paletteFilter === "marked") return Boolean(marked[q.question_id]);
       if (paletteFilter === "answered") return Boolean(sel && sel !== "SKIP");
@@ -456,21 +522,24 @@ export function ExamRunner({
     });
 
   return (
-    <div className="space-y-4">
+    <div inert={pausing || submitting} className="space-y-4">
       {/* Top Exam Header Bar — matches .ef-exam-topbar */}
       <div className="ef-exam-topbar sticky top-0 z-20 backdrop-blur">
         <div className="ef-pacing-meta">
           <button
             type="button"
-            onClick={() => {
-              flushDraft();
-              onExit();
+            disabled={submitting || pausing}
+            onClick={async () => {
+              setPausing(true);
+              if (await flushDraft()) onExit();
+              else setPausing(false);
             }}
             className="ef-btn-secondary inline-flex items-center gap-1.5 text-xs !min-h-9 !px-3"
           >
             <Pause className="w-3.5 h-3.5" />
-            <span>Pause</span>
+            <span>{pausing ? "Saving..." : "Pause"}</span>
           </button>
+          <small role="status">{saveState}</small>
           <span className="font-semibold">
             Q {idx + 1} of {total}
           </span>
@@ -493,7 +562,7 @@ export function ExamRunner({
 
           <div className={timerCls}>
             <Clock className="w-3.5 h-3.5" />
-            <span>{formatTimer(remainSec)}</span>
+            <span>{formatTimer(Math.floor(Math.max(0, remainSec)))}</span>
           </div>
 
           <button
@@ -501,15 +570,15 @@ export function ExamRunner({
             onClick={() => setPaletteOpen((v) => !v)}
             className="lg:hidden ef-btn-secondary text-xs !min-h-9 !px-3"
           >
-            Palette
+            Questions {idx + 1}/{total}
           </button>
 
           <button
             type="button"
-            onClick={() => setConfirmSubmit(true)}
-            className="ef-btn-primary text-xs sm:text-sm !min-h-9"
+            onClick={() => { setConfirmSubmit(true); window.scrollTo(0, 0); }}
+            className="ef-btn-primary text-xs sm:text-sm !min-h-9 !px-2"
           >
-            Submit Test
+            <span className="sm:hidden">Review</span><span className="hidden sm:inline">Review &amp; submit</span>
           </button>
         </div>
       </div>
@@ -524,7 +593,12 @@ export function ExamRunner({
         <div className="ef-surface p-4 border-amber-500/50 flex flex-wrap items-center justify-between gap-3">
           <div className="text-sm">
             Ready to submit? <strong>{counts.answered}</strong> answered · <strong>{counts.skipped}</strong> skipped ·{" "}
-            <strong>{total - counts.answered - counts.skipped}</strong> unanswered.
+            <strong>{total - counts.answered - counts.skipped}</strong> left blank. {counts.marked} marked for review.
+            <p>Correct +1 - Incorrect -0.33 - Skip 0 - Blank {session.enforce_blank_penalty ? "-0.33" : "0"}</p>
+            {questions.some(q => !answers[q.question_id]) && <button className="ef-btn-secondary mt-2"
+              onClick={() => { setIdx(questions.findIndex(q => !answers[q.question_id])); setConfirmSubmit(false); }}>
+              First unanswered
+            </button>}
           </div>
           <div className="flex gap-2">
             <button onClick={() => setConfirmSubmit(false)} className="ef-btn-secondary text-xs">
@@ -569,7 +643,7 @@ export function ExamRunner({
                   }`}
                 >
                   <Bookmark className="w-3.5 h-3.5" />
-                  <span>{bookmarked[currentQ.question_id] ? "Saved" : "Bookmark"}</span>
+                  <span>{bookmarked[currentQ.question_id] ? "Saved" : "Save for revision"}</span>
                 </button>
                 <button
                   type="button"
@@ -583,21 +657,21 @@ export function ExamRunner({
                   }`}
                 >
                   <Flag className="w-3.5 h-3.5" />
-                  <span>{marked[currentQ.question_id] ? "Marked" : "Mark"}</span>
+                  <span>{marked[currentQ.question_id] ? "Marked" : "Mark for this test"}</span>
                 </button>
               </div>
             </div>
 
             {/* Stem (English / Hindi / Both) */}
-            <div className="space-y-3">
-              {(lang === "English" || lang === "Both") && (
+            <div ref={stem} tabIndex={-1} className="space-y-3 outline-none" aria-label={`Question ${idx + 1}`}>
+              {(lang === "English" || lang === "Both" || !currentQ.stem_hi) && (
                 <div className="text-[1.08rem] leading-[1.7] font-medium whitespace-pre-wrap max-w-[78ch]">
-                  {currentQ.stem_en}
+                  {highlightText(currentQ.stem_en)}
                 </div>
               )}
               {(lang === "Hindi" || lang === "Both") && currentQ.stem_hi && (
                 <div className="text-[0.95rem] leading-[1.6] text-[var(--ef-muted)] whitespace-pre-wrap max-w-[78ch]">
-                  {currentQ.stem_hi}
+                  {highlightText(currentQ.stem_hi)}
                 </div>
               )}
             </div>
@@ -630,6 +704,8 @@ export function ExamRunner({
                   <div key={letter} className="grid grid-cols-[minmax(0,1fr)_auto] gap-1.5 items-stretch">
                     <button
                       type="button"
+                      aria-pressed={isSelected}
+                      disabled={isChecked}
                       onClick={() =>
                         setAnswers((prev) => ({ ...prev, [currentQ.question_id]: letter }))
                       }
@@ -665,6 +741,27 @@ export function ExamRunner({
               })}
             </div>
 
+            <div className="flex items-center flex-wrap gap-4 text-sm">
+              <button type="button" className="underline underline-offset-4"
+                onMouseDown={event => event.preventDefault()}
+                onClick={() => {
+                  const selection = window.getSelection();
+                  const value = selection?.toString().trim() || "";
+                  if (!highlights[currentQ.question_id] && (!value || !stem.current?.contains(selection?.anchorNode || null))) {
+                    setErrorMsg("Select text in the question first.");
+                    return;
+                  }
+                  setErrorMsg("");
+                  setHighlights(prev => ({...prev, [currentQ.question_id]: prev[currentQ.question_id] ? "" : value}));
+                  selection?.removeAllRanges();
+                }}>{highlights[currentQ.question_id] ? "Clear highlight" : "Highlight selection"}</button>
+              <details className="grow" key={currentQ.question_id}>
+                <summary className="cursor-pointer">Rough work</summary>
+                <textarea aria-label="Rough work" rows={4} value={roughWork[currentQ.question_id] || ""}
+                  className="w-full p-3 rounded-xl mt-2 bg-[var(--st-background-color)]"
+                  onChange={event => setRoughWork(prev => ({...prev, [currentQ.question_id]: event.target.value}))}/>
+              </details>
+            </div>
             {/* Skip / Clear / Confidence / Check Answer */}
             <div className="pt-3 border-t border-[var(--ef-line)] flex flex-wrap items-center justify-between gap-3">
               <div className="flex flex-wrap items-center gap-1.5">
@@ -696,6 +793,7 @@ export function ExamRunner({
               <div className="flex flex-wrap items-center gap-2">
                 <button
                   type="button"
+                  disabled={isChecked}
                   onClick={() => setAnswers((prev) => ({ ...prev, [currentQ.question_id]: "SKIP" }))}
                   className={`px-3 py-1.5 rounded-lg border border-dashed text-xs inline-flex items-center gap-1.5 ${
                     selected === "SKIP"
@@ -707,7 +805,7 @@ export function ExamRunner({
                   <span>Skip</span>
                 </button>
 
-                {selected && (
+                {selected && !isChecked && (
                   <button
                     type="button"
                     onClick={() =>
@@ -726,13 +824,14 @@ export function ExamRunner({
                 {isLearn && (
                   <button
                     type="button"
+                    disabled={isChecked || !selected || selected === "SKIP"}
                     onClick={() =>
                       setChecked((prev) => ({ ...prev, [currentQ.question_id]: !prev[currentQ.question_id] }))
                     }
                     className="ef-btn-primary text-xs !min-h-9 inline-flex items-center gap-1.5"
                   >
                     <Sparkles className="w-3.5 h-3.5" />
-                    <span>{isChecked ? "Hide Answer" : "Check Answer"}</span>
+                    <span>{isChecked ? "Answer checked" : "Check Answer"}</span>
                   </button>
                 )}
               </div>
@@ -784,14 +883,15 @@ export function ExamRunner({
                   </select>
                 </div>
 
-                <SolutionPanel q={currentQ} allowPractise={Boolean(onLaunchIds)} onPractiseIds={onLaunchIds} />
+                <SolutionPanel key={currentQ.question_id} q={currentQ} />
 
                 <details className="rounded-xl border border-[var(--ef-line)] p-3 text-xs">
                   <summary className="cursor-pointer font-semibold">Personal note</summary>
                   <textarea
                     rows={2}
                     value={notes[currentQ.question_id] || ""}
-                    onChange={(e) => saveNote(currentQ.question_id, e.target.value)}
+                    onChange={e => setNotes(prev => ({ ...prev, [currentQ.question_id]: e.target.value }))}
+                    onBlur={e => void saveNote(currentQ.question_id, e.target.value)}
                     placeholder="Write a quick personal mnemonic or trap note…"
                     className="mt-2 w-full rounded-lg border border-[var(--ef-line)] bg-[var(--st-background-color)] p-2 text-xs"
                   />
@@ -822,7 +922,7 @@ export function ExamRunner({
               ) : (
                 <button
                   type="button"
-                  onClick={() => setConfirmSubmit(true)}
+                  onClick={() => { setConfirmSubmit(true); window.scrollTo(0, 0); }}
                   className="ef-btn-primary text-sm"
                 >
                   Review &amp; Submit
@@ -835,11 +935,12 @@ export function ExamRunner({
         {/* Question Palette Drawer */}
         <aside
           className={`lg:col-span-4 ef-surface p-4 space-y-3.5 ${
-            paletteOpen ? "block" : "hidden lg:block"
+            paletteOpen ? "ef-palette-open" : "hidden lg:block"
           }`}
         >
           <div className="flex items-center justify-between">
-            <h3 className="text-base font-bold">Question palette</h3>
+            <h3 className="text-base font-bold">Question {idx + 1} of {total}</h3>
+            <button className="lg:hidden ef-btn-secondary" onClick={() => setPaletteOpen(false)}>Close</button>
             <span className="text-xs text-[var(--ef-muted)]">
               {counts.answered} of {total}
             </span>
@@ -863,6 +964,8 @@ export function ExamRunner({
                 ["all", "All"],
                 ["unanswered", "Unanswered"],
                 ["marked", "Marked"],
+                ["markedBlank", "Marked and unanswered"],
+                ["skipped", "Skipped"],
                 ["answered", "Answered"],
               ] as [typeof paletteFilter, string][]
             ).map(([fid, flbl]) => (
@@ -881,7 +984,15 @@ export function ExamRunner({
             ))}
           </div>
 
-          <div className="grid grid-cols-5 gap-2 max-h-[54vh] overflow-y-auto pr-1">
+          {total > 25 && paletteFilter === "all" && (
+            <select aria-label="Question range" className="ef-btn-secondary w-full" value={range}
+              onChange={event => setRange(Number(event.target.value))}>
+              {Array.from({length: Math.ceil(total / 25)}, (_, n) =>
+                <option key={n} value={n}>{25*n+1} - {Math.min(total,25*n+25)}</option>)}
+            </select>
+          )}
+          {!filteredPalette.length && <p role="status">No questions match this filter.</p>}
+          <div className="grid grid-cols-5 gap-2 max-h-[54vh] overflow-y-auto p-1.5">
             {filteredPalette.map(({ q, i }) => {
               const sel = answers[q.question_id];
               const isMarked = marked[q.question_id];
@@ -904,24 +1015,34 @@ export function ExamRunner({
                 <button
                   key={q.question_id}
                   type="button"
-                  onClick={() => setIdx(i)}
+                  aria-label={[`Question ${i+1}`, sel === "SKIP" ? "skipped" : sel ? "answered" : isVis ? "blank" : "unvisited", isMarked && "marked"].filter(Boolean).join(", ")}
+                  onClick={() => { setIdx(i); setPaletteOpen(false); stem.current?.focus(); }}
                   aria-current={isCur ? "step" : undefined}
-                  className={`h-11 rounded-[0.7rem] border text-sm font-semibold transition-transform hover:-translate-y-0.5 ${tile} ${
+                  className={`relative h-11 rounded-[0.7rem] border text-sm font-semibold transition-transform hover:-translate-y-0.5 ${tile} ${
                     isCur ? "outline-2 outline-[var(--st-primary-color)] outline-offset-2" : ""
                   }`}
                 >
                   {i + 1}
+                  {isMarked && <Flag size={12} className="absolute top-1 right-1 text-violet-400"/>}
+                  {sel && sel !== "SKIP" && <CheckCircle2 size={12} className="absolute left-1 bottom-1 text-emerald-400"/>}
                 </button>
               );
             })}
           </div>
 
+          <button type="button" className="ef-btn-secondary w-full"
+            disabled={counts.answered + counts.skipped === total}
+            onClick={() => {
+              const next = questions.findIndex((q,i) => i > idx && !answers[q.question_id]);
+              setIdx(next < 0 ? questions.findIndex(q => !answers[q.question_id]) : next);
+              setPaletteOpen(false);
+            }}>Next unanswered</button>
           <button
             type="button"
-            onClick={() => setConfirmSubmit(true)}
+            onClick={() => { setConfirmSubmit(true); window.scrollTo(0, 0); }}
             className="hidden lg:block w-full ef-btn-primary text-sm"
           >
-            Submit Test
+            <span className="sm:hidden">Review</span><span className="hidden sm:inline">Review &amp; submit</span>
           </button>
         </aside>
       </div>

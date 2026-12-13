@@ -60,6 +60,7 @@ from core.practice.question_bank import (
     load_question_bank,
 )
 from core.practice.random_sampler import (
+    apply_option_order,
     fresh_session_seed,
     maybe_shuffle_options,
     sample_session_questions,
@@ -338,6 +339,9 @@ def get_workspace_overview() -> Dict[str, Any]:
     split = compute_today_split_progress(sessions_df, attempts_df)
     pair = _today_subject_pair(bank_df, store)
     draft = store.load_draft_session()
+    if draft:
+        draft["question_ids"] = [q["question_id"] for q in draft["questions"]]
+        draft["current_index"] = draft.get("q_idx", 0)
 
     mocks = sessions_df[sessions_df["mode"].isin(["FULL_150_MOCK", "FULL_MOCK"])] if not sessions_df.empty else pd.DataFrame()
     reconstructed = sessions_df[sessions_df["mode"].eq("RECONSTRUCTED_MOCK")] if not sessions_df.empty else pd.DataFrame()
@@ -573,6 +577,29 @@ def get_practice_filters() -> Dict[str, Any]:
     }
 
 
+def resume_practice_session() -> Dict[str, Any]:
+    draft = get_store().load_draft_session()
+    if not draft:
+        raise ValueError("No saved session. Refresh Today.")
+    ids = [q["question_id"] for q in draft["questions"]]
+    rows = _find_questions_by_ids(ids).to_dict("records")
+    if len(rows) != len(ids):
+        raise ValueError("Some saved questions are unavailable. Check your draft on Today.")
+    orders = draft.get("option_orders", {})
+    questions = [_serialize_question(apply_option_order(row, orders.get(row["question_id"], "ABCD")))
+                 for row in rows]
+    elapsed = draft.get("elapsed_sec", sum(draft.get("q_times", {}).values()))
+    feedback = draft.get("feedback_mode", False)
+    return {
+        **draft, "questions": questions, "instant_feedback": feedback,
+        "timed": draft.get("timed", not feedback),
+        "duration_limit_sec": draft.get("duration_limit_sec", 0 if feedback else len(ids)*48),
+        "enforce_blank_penalty": draft.get("enforce_blank", False),
+        "resume": {**draft, "elapsed_sec": elapsed, "current_index": draft.get("q_idx", 0),
+                   "confidence": draft.get("confidences", {}), "struck": draft.get("eliminated", {})},
+    }
+
+
 def start_practice_session(
     mode: str = "LEARN",
     pool: str = "PYQ",
@@ -755,6 +782,8 @@ def submit_practice_session(payload: Dict[str, Any]) -> Dict[str, Any]:
     qids = [str(a["question_id"]) for a in answers if a.get("question_id")]
     q_df = _find_questions_by_ids(qids)
     q_map = {str(r["question_id"]): r for r in q_df.to_dict("records")} if not q_df.empty else {}
+    if not answers or len(q_map) != len(answers):
+        raise ValueError("Session contains duplicate or unavailable questions.")
 
     attempt_rows: List[Dict[str, Any]] = []
     per_question: List[Dict[str, Any]] = []
@@ -762,9 +791,10 @@ def submit_practice_session(payload: Dict[str, Any]) -> Dict[str, Any]:
     for item in answers:
         qid = str(item["question_id"])
         meta = q_map.get(qid, {})
-        cor = str(item.get("correct_option") or meta.get("correct_option") or "").strip().upper()
+        restored = apply_option_order(meta, str(item.get("option_order") or "ABCD"))
+        cor = str(restored.get("correct_option") or "").strip().upper()
         sel = str(item.get("selected_option") or "").strip().upper()
-        sub_e = bool(item.get("option_e_substantive", is_substantive_option_e(meta.get("option_e"))))
+        sub_e = is_substantive_option_e(meta.get("option_e"))
         outcome, delta = score_response(
             selected_option=sel,
             correct_option=cor,
@@ -803,12 +833,14 @@ def submit_practice_session(payload: Dict[str, Any]) -> Dict[str, Any]:
         sb["total"] += 1
         if outcome == "CORRECT":
             sb["correct"] += 1
-        elif outcome in ("WRONG", "BLANK_PENALTY"):
+        elif outcome == "WRONG":
             sb["wrong"] += 1
-        else:
+        elif sel == "SKIP":
             sb["skipped"] += 1
-        sb["marks"] = round(sb["marks"] + delta, 2)
+        sb["marks"] += delta
 
+    for subject in by_subject.values():
+        subject["marks"] = round(subject["marks"], 2)
     summary = store.save_session_attempts(
         session_id=session_id,
         mode=mode,
@@ -817,7 +849,9 @@ def submit_practice_session(payload: Dict[str, Any]) -> Dict[str, Any]:
         subject_filter=subject_filter,
         started_at=started_at,
     )
-    store.clear_draft_session()
+    draft = store.load_draft_session()
+    if draft and draft["session_id"] == session_id:
+        store.clear_draft_session()
     return {
         "summary": summary,
         "results": per_question,

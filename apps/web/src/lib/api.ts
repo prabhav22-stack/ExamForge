@@ -65,6 +65,7 @@ export const api = {
       method: "POST",
       body: JSON.stringify(payload),
     }),
+  resumeSession: () => apiFetch<PracticeSession>("/practice/session/resume"),
   saveDraft: (payload: Record<string, unknown>) =>
     apiFetch<{ saved: boolean }>("/practice/session/draft", {
       method: "POST",

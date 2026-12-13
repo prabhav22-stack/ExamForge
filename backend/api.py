@@ -7,6 +7,7 @@ Run locally with: uvicorn backend.api:app --reload --port 8000
 from __future__ import annotations
 
 from pathlib import Path
+from time import time
 from typing import Any, Dict, List, Optional
 
 from fastapi import APIRouter, FastAPI, HTTPException, Query
@@ -50,6 +51,7 @@ from backend.workspace_service import (
     search_qb_facts,
     search_questions,
     start_practice_session,
+    resume_practice_session,
     submit_practice_session,
     update_settings_payload,
 )
@@ -164,6 +166,8 @@ class StartSessionRequest(BaseModel):
 
 @router.post("/v1/practice/session/start")
 def api_practice_session_start(req: StartSessionRequest) -> dict:
+    if get_store().load_draft_session():
+        raise HTTPException(409, "Resume or discard your saved session on Today first.")
     return start_practice_session(**req.model_dump())
 
 
@@ -177,6 +181,20 @@ class SaveDraftRequest(BaseModel):
     marked: List[str] = []
     struck: Dict[str, List[str]] = {}
     confidence: Dict[str, str] = {}
+    option_orders: Dict[str, str] = {}
+    checked: List[str] = []
+    visited: List[str] = []
+    bookmarked: List[str] = []
+    error_tags: Dict[str, str] = {}
+    notes: Dict[str, str] = {}
+    rough_work: Dict[str, str] = {}
+    highlights: Dict[str, str] = {}
+    q_times: Dict[str, float] = {}
+    language: str = "Both"
+    started_at: str = ""
+    instant_feedback: bool = True
+    timed: bool = False
+    enforce_blank_penalty: bool = False
     current_index: int = 0
     elapsed_sec: float = 0.0
     duration_limit_sec: int = 0
@@ -185,8 +203,29 @@ class SaveDraftRequest(BaseModel):
 @router.post("/v1/practice/session/draft")
 def api_practice_save_draft(req: SaveDraftRequest) -> dict:
     store = get_store()
-    store.save_draft_session(req.model_dump())
+    existing = store.load_draft_session()
+    if existing and existing["session_id"] != req.session_id:
+        raise HTTPException(409, "Resume or discard the saved session on Today first.")
+    draft = req.model_dump()
+    if not 0 <= req.current_index < len(req.question_ids) or len(set(req.question_ids)) != len(req.question_ids):
+        raise HTTPException(422, "Invalid question list or position.")
+    now = time()
+    draft.update(questions=req.question_ids, q_idx=req.current_index, confidences=req.confidence,
+                 start_ts=now - req.elapsed_sec, q_enter_ts=now, draft_saved_ts=now,
+                 paused=True, paused_accum_sec=0, pause_started_ts=now, submitted=False,
+                 ca_notes={}, flagged=req.marked,
+                 eliminated=req.struck, feedback_mode=req.instant_feedback, enforce_blank=req.enforce_blank_penalty)
+    store.save_draft_session(draft)
+    store.flush_pending()
     return {"saved": True, "session_id": req.session_id}
+
+
+@router.get("/v1/practice/session/resume")
+def api_resume_session() -> dict:
+    try:
+        return resume_practice_session()
+    except ValueError as exc:
+        raise HTTPException(409, str(exc)) from exc
 
 
 @router.delete("/v1/practice/session/draft")
@@ -208,7 +247,10 @@ class SubmitSessionRequest(BaseModel):
 
 @router.post("/v1/practice/session/submit")
 def api_practice_submit_session(req: SubmitSessionRequest) -> dict:
-    return submit_practice_session(req.model_dump())
+    try:
+        return submit_practice_session(req.model_dump())
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
 
 
 @router.get("/v1/performance/focus")

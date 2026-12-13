@@ -219,7 +219,7 @@ function SyllabusInner() {
   };
 
   if (session) {
-    return <ExamRunner session={session} onExit={() => setSession(null)} />;
+    return <ExamRunner key={session.session_id} session={session} onExit={() => setSession(null)} />;
   }
 
   return (

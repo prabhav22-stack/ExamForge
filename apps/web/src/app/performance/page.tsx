@@ -38,8 +38,8 @@ export default function PerformancePage() {
   const [pool, setPool] = useState<"PYQ" | "QB" | "CA">("PYQ");
   const [subjectId, setSubjectId] = useState("ALL");
   const [branchId, setBranchId] = useState("All branches");
-  const [level, setLevel] = useState<"subject" | "branch" | "unit" | "subtopic">("unit");
-  const [historical, setHistorical] = useState(true);
+  const [level, setLevel] = useState<"subject" | "branch" | "unit" | "subtopic">("subtopic");
+  const [historical, setHistorical] = useState(false);
   const [topicView, setTopicView] = useState<"Priority order" | "Open mistakes" | "Unanswered" | "Untested">("Priority order");
   const [pickedTopicIdx, setPickedTopicIdx] = useState(0);
   const [drillKind, setDrillKind] = useState("");
@@ -68,14 +68,18 @@ export default function PerformancePage() {
   const [error, setError] = useState("");
 
   useEffect(() => {
+    let active = true;
     setError("");
+    setFocusData(null);
     api
       .getPerformanceFocus({ pool, level, subject_id: subjectId, branch_id: branchId, historical })
       .then((d) => {
+        if (!active) return;
         setFocusData(d);
         setPickedTopicIdx(0);
       })
-      .catch((e) => setError(e instanceof Error ? e.message : "Failed to load study focus"));
+      .catch((e) => active && setError(e instanceof Error ? e.message : "Failed to load study focus"));
+    return () => { active = false; };
   }, [pool, level, subjectId, branchId, historical]);
 
   useEffect(() => {
@@ -253,7 +257,7 @@ export default function PerformancePage() {
               <label className="block text-xs font-semibold mb-1.5">Compare by</label>
               <select
                 value={level}
-                onChange={(e) => setLevel(e.target.value as typeof level)}
+                onChange={(e) => { setLevel(e.target.value as typeof level); setBranchId("All branches"); }}
                 className="w-full rounded-xl border border-[var(--ef-line)] bg-[var(--ef-panel)] px-3 py-2 text-sm"
               >
                 <option value="subject">Subject</option>
@@ -533,7 +537,7 @@ export default function PerformancePage() {
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-[var(--ef-line)]">
-                        {filteredTopics.slice(0, 60).map((r) => (
+                        {filteredTopics.map((r) => (
                           <tr key={r.path.join("|")} className="hover:bg-[var(--ef-wash)]/40">
                             <td className="px-3 py-2 font-medium">{r.name}</td>
                             <td className="px-3 py-2 text-[var(--ef-muted)]">{r.subject_name}</td>

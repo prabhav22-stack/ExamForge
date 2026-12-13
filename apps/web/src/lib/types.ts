@@ -134,6 +134,23 @@ export interface QuestionCard {
 }
 
 export interface PracticeSession {
+  resume?: {
+    current_index: number;
+    elapsed_sec: number;
+    language: "English" | "Hindi" | "Both";
+    answers: Record<string, string>;
+    confidence: Record<string, string>;
+    struck: Record<string, string[]>;
+    error_tags: Record<string, string>;
+    notes: Record<string, string>;
+    q_times: Record<string, number>;
+    rough_work: Record<string, string>;
+    highlights: Record<string, string>;
+    marked: string[];
+    visited: string[];
+    checked: string[];
+    bookmarked: string[];
+  };
   session_id: string;
   mode: string;
   pool: string;

@@ -40,12 +40,14 @@ export default function TodayPage() {
   };
 
   const launchDraft = async () => {
-    const draft = data?.active_draft as { question_ids?: string[]; mode?: string } | null;
-    if (!draft?.question_ids?.length) return;
-    await launch({
-      mode: draft.mode || "DAILY_SUBJECT_DRILL",
-      question_ids: draft.question_ids,
-    });
+    setLaunching(true);
+    try {
+      setActiveSession(await api.resumeSession());
+    } catch (error) {
+      setError(error instanceof Error ? error.message : "Unable to resume");
+    } finally {
+      setLaunching(false);
+    }
   };
 
   const discardDraft = async () => {
@@ -56,7 +58,7 @@ export default function TodayPage() {
 
   if (activeSession) {
     return (
-      <ExamRunner
+      <ExamRunner key={activeSession.session_id}
         session={activeSession}
         onExit={() => {
           setActiveSession(null);
@@ -67,6 +69,7 @@ export default function TodayPage() {
     );
   }
 
+  if (!data && !error) return <p role="status" className="ef-surface p-6">Loading your study plan...</p>;
   const pctGoal = data ? Math.min(100, Math.round((data.today_count * 100) / Math.max(1, data.daily_target))) : 0;
   const ceiling = Math.max(1, data?.daily_target || 50, ...(data?.activity_7d.map((d) => d.count) || [0]));
   const remainingSubject = data ? Math.max(0, data.routine_plan.same_day_target - data.split.same_day_done) : 0;

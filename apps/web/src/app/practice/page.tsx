@@ -50,6 +50,33 @@ function PracticeStudioInner() {
     pages: 0,
   });
 
+  function restorePreferences(mode: PracticeModeTab, subjects: string[] = [], defaultLanguage: typeof language = "Both") {
+    let saved;
+    try {
+      saved = JSON.parse(localStorage.getItem("examforge.practice." + mode) || "{}");
+    } catch {
+      saved = {};
+    }
+    setSelectedSubjects(saved?.subjects ?? subjects);
+    setSelectedUnits(saved?.units ?? []);
+    setSelectedBranches(saved?.branches ?? []);
+    setCount(saved?.count ?? 20);
+    setLanguage(saved?.language ?? defaultLanguage);
+    setDifficulty(saved?.difficulty ?? "All");
+    setInstantFeedback(saved?.feedback ?? true);
+  }
+
+  function rememberPreferences() {
+    try {
+      localStorage.setItem("examforge.practice." + tab, JSON.stringify({
+        subjects: selectedSubjects, branches: selectedBranches, units: selectedUnits,
+        language, difficulty, count, feedback: instantFeedback,
+      }));
+    } catch {
+      // Private browsing can disable storage.
+    }
+  }
+
   useEffect(() => {
     api
       .getPracticeFilters()
@@ -68,12 +95,8 @@ function PracticeStudioInner() {
       .then((s) => {
         setUnseenFirst(s.default_unseen_first);
         setBlankPenalty(s.default_blank_penalty);
-        if (s.stem_language === "English" || s.stem_language === "Hindi" || s.stem_language === "Both") {
-          setLanguage(s.stem_language);
-        }
-        if (s.today_subjects?.length) {
-          setSelectedSubjects(s.today_subjects);
-        }
+        const mode = quickParam === "Mock tests" || quickParam === "Past papers" ? "Mock" : "Learn";
+        restorePreferences(mode, s.today_subjects, s.stem_language as typeof language);
       })
       .catch(() => {});
   }, [quickParam]);
@@ -125,6 +148,7 @@ function PracticeStudioInner() {
     setLoading(true);
     setError("");
     try {
+      rememberPreferences();
       const sess = await api.startSession(payload);
       setSession(sess);
     } catch (e) {
@@ -136,7 +160,7 @@ function PracticeStudioInner() {
 
   if (session) {
     return (
-      <ExamRunner
+      <ExamRunner key={session.session_id}
         session={session}
         initialLanguage={language}
         onExit={() => setSession(null)}
@@ -280,9 +304,9 @@ function PracticeStudioInner() {
                 key={t}
                 type="button"
                 onClick={() => {
+                  rememberPreferences();
                   setTab(t);
-                  setSelectedUnits([]);
-                  setSelectedBranches([]);
+                  restorePreferences(t, [], language);
                 }}
                 className={`px-3.5 py-2 rounded-[0.65rem] text-sm font-semibold border transition-colors ${
                   tab === t
@@ -535,6 +559,7 @@ function PracticeStudioInner() {
                     onClick={() => {
                       setSelectedSubjects((prev) => toggleInList(prev, s.id));
                       setSelectedUnits([]);
+                      setSelectedBranches([]);
                     }}
                     className={`px-3 py-1.5 rounded-full text-xs border ${
                       selectedSubjects.includes(s.id)
@@ -574,7 +599,7 @@ function PracticeStudioInner() {
               <div>
                 <div className="text-xs font-semibold mb-1.5">Units (optional)</div>
                 <div className="flex flex-wrap gap-1.5 max-h-36 overflow-y-auto">
-                  {availUnits.slice(0, 35).map((u) => (
+                  {availUnits.map((u) => (
                     <button
                       key={u.id}
                       type="button"

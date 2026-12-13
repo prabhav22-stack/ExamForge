@@ -39,6 +39,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     api
       .getSettings()
       .then((s) => {
+        const doc = document.documentElement;
+        doc.style.fontSize = (16 * (Number(s.font_scale) || 1)) + "px";
+        doc.dataset.density = s.exam_density;
+        doc.dataset.shortcuts = s.shortcuts ? "on" : "off";
         if (s.reading_appearance && s.reading_appearance !== "System") {
           document.documentElement.setAttribute("data-reading", s.reading_appearance);
         } else {
@@ -64,19 +68,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   const isMoreActive = pathname.startsWith("/syllabus") || pathname.startsWith("/settings");
 
-  if (examRunning) {
-    return (
-      <div className="min-h-screen bg-[var(--st-background-color)] text-[var(--st-text-color)]">
-        <main className="max-w-6xl mx-auto px-4 sm:px-6 py-3">{children}</main>
-      </div>
-    );
-  }
-
   return (
     <div className="min-h-screen flex flex-col md:flex-row bg-[var(--st-background-color)] text-[var(--st-text-color)]">
       {/* Desktop Sidebar — matches .st-key-study_nav */}
       <aside
-        className={`hidden md:flex md:flex-col md:fixed md:inset-y-0 border-r border-[var(--ef-line)] bg-[var(--ef-panel)] transition-all duration-150 z-30 ${
+        className={`${examRunning ? "hidden" : "hidden md:flex"} md:flex-col md:fixed md:inset-y-0 border-r border-[var(--ef-line)] bg-[var(--ef-panel)] transition-all duration-150 z-30 ${
           compact ? "w-20 px-2.5 py-3" : "w-60 px-4 py-5"
         }`}
       >
@@ -208,15 +204,15 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
       {/* Main Content */}
       <main
-        className={`flex-1 pb-24 md:pb-12 transition-all duration-150 ${
+        className={examRunning ? "flex-1 min-w-0" : `flex-1 min-w-0 pb-24 md:pb-12 transition-all duration-150 ${
           compact ? "md:pl-20" : "md:pl-60"
         }`}
       >
-        <div className="max-w-[1180px] mx-auto px-4 sm:px-8 pt-6 md:pt-10">{children}</div>
+        <div className={examRunning ? "max-w-6xl mx-auto px-3 sm:px-6 py-3" : "max-w-[1180px] mx-auto px-4 sm:px-8 pt-6 md:pt-10"}>{children}</div>
       </main>
 
       {/* Mobile Bottom Nav */}
-      <nav className="md:hidden fixed bottom-0 inset-x-0 z-40 border-t border-[var(--ef-line)] bg-[var(--ef-panel)]/95 backdrop-blur grid grid-cols-5 py-1.5">
+      <nav hidden={examRunning} className="md:hidden fixed bottom-0 inset-x-0 z-40 border-t border-[var(--ef-line)] bg-[var(--ef-panel)]/95 backdrop-blur grid grid-cols-5 py-1.5">
         {primary.map(({ href, label, icon: Icon }) => {
           const active = pathname === href || (href !== "/" && pathname.startsWith(href));
           return (
@@ -232,15 +228,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </Link>
           );
         })}
-        <Link
-          href={pathname.startsWith("/settings") ? "/syllabus" : "/settings"}
-          className={`flex flex-col items-center justify-center gap-0.5 py-1 text-[11px] ${
-            isMoreActive ? "text-[var(--st-primary-color)] font-bold" : "text-[var(--ef-muted)]"
-          }`}
-        >
-          <MoreHorizontal className="w-4 h-4" />
-          <span>More</span>
-        </Link>
+        <button aria-expanded={moreOpen} onClick={() => setMoreOpen(v => !v)}
+          className={`flex flex-col items-center justify-center text-xs ${isMoreActive ? "font-bold" : ""}`}>
+          <MoreHorizontal size={18} />More
+        </button>
+        {moreOpen && <div className="absolute bottom-full right-2 ef-surface p-2 grid min-w-48">
+          <Link className="p-3" href="/syllabus" onClick={() => setMoreOpen(false)}>Syllabus</Link>
+          <Link className="p-3" href="/settings" onClick={() => setMoreOpen(false)}>Settings</Link>
+        </div>}
       </nav>
     </div>
   );

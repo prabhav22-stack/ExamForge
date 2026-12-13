@@ -114,6 +114,8 @@ export default function SettingsPage() {
       });
       setSettings(updated);
       applyReadingPrefs(readingAppearance, fontScale);
+      document.documentElement.dataset.density = examDensity;
+      document.documentElement.dataset.shortcuts = shortcuts ? "on" : "off";
       setSavedMsg("Settings saved across your workspace.");
     } catch (e) {
       setError(e instanceof Error ? e.message : "Save failed");

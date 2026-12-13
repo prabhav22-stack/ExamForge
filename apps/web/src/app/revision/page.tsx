@@ -122,7 +122,7 @@ function RevisionInner() {
 
   if (session) {
     return (
-      <ExamRunner
+      <ExamRunner key={session.session_id}
         session={session}
         onExit={() => {
           setSession(null);
