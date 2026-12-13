@@ -1,12 +1,4 @@
-"""
-ui/page_ledger.py
-WP38.5 Page 2: Diagnostics & Focus Advisor Hub powered by backend.service.DiagnosticService.
-4-Tab Architecture:
-  1. Action Center (Prescriptions, Guessing EV, Pacing & Fatigue, Score Trend)
-  2. Unit & Subtopic Matrix (43 Units & 134 Subtopics with Mastery Badges)
-  3. AI Coach & Autopsy (WP36 Executive Brief, Semantic Autopsy, Ask My Ledger)
-  4. Session History & Export (CA Coverage, Searchable Ledger, Sync & CSV)
-"""
+"""Personal focus, trends, exam insights and attempt history."""
 
 from __future__ import annotations
 
@@ -27,16 +19,7 @@ from backend.service import DiagnosticService
 from core.practice.analytics import select_questions
 from core.practice.attempt_store import AttemptStore, sync_to_mock_logs
 from ui.components.exam_runner import new_quiz_state
-from ui.labels import clean_caption, GLOSSARY, booklet_label, subject_label, unit_label
-
-MASTERY_BADGE_MAP = {
-    "CRITICAL_LEAK": ("Critical Leak", "ef-badge-danger"),
-    "NEEDS_WORK": ("Needs Work", "ef-badge-warn"),
-    "DEVELOPING": ("Developing", "ef-badge-accent"),
-    "SOLID": ("Solid", "ef-badge-success"),
-    "UNMEASURED": ("Unmeasured", ""),
-}
-
+from ui.labels import booklet_label, subject_label, unit_label
 
 @st.cache_data(scope="session", max_entries=12, show_spinner=False)
 def _run_diagnostics_cached(
@@ -99,12 +82,17 @@ def render_ledger_page(
 ) -> None:
     st.title("Performance")
     att_df = store.load_attempts_df()
-    if att_df.empty:
-        with st.container(border=True, key="empty_performance"):
-            st.subheader("Start your first session")
-            st.write("Complete a set to see your accuracy, pace and the topics worth revisiting.")
-            if test_studio_page is not None and st.button("Go to Today", type="primary", key="ledger_first_run_cta"):
-                st.switch_page(test_studio_page)
+    st.caption("Find recurring mistakes, test uncertain answers and choose your next drill.")
+    t_focus, t_trends, t_err, t_ai, t_history = st.tabs(
+        ["Study focus", "Trends & pace", "Error & CA Themes", "AI coach", "History"],
+        key="performance_tab", on_change="rerun")
+    if t_focus.open:
+        from ui.learning_focus import render_focus
+        with t_focus:
+            render_focus(att_df, bank_df, master, store, test_studio_page)
+        return
+    if att_df.empty and not t_history.open:
+        st.info("Finish a session to unlock trends and detailed diagnostics.")
         return
     sess_df = store.load_sessions_df()
     vault_df = store.load_vault_df()
@@ -158,103 +146,18 @@ def render_ledger_page(
         if test_studio_page is not None:
             st.switch_page(test_studio_page)
 
-    modes = sess_df.set_index("session_id")["mode"]
-    attempt_modes = att_df.session_id.map(modes)
-    first = att_df.drop_duplicates("question_id")
-    revision = att_df[attempt_modes.eq("MISTAKE_REDRILL")]
-    timed = att_df[attempt_modes.eq("DAILY_MIXED_CAPSULE")]
-    # Headline mock average uses real past papers only; reconstructed mocks
-    # (random mixed-year sample) are charted separately in History below.
     mocks = sess_df[sess_df["mode"].isin(["FULL_150_MOCK", "FULL_MOCK"])]
-    with st.container(key="daily_stats"):
-        columns = st.columns(4)
-        for col, title, frame in zip(columns, ["First attempt", "Revision", "Timed mixed"], [first, revision, timed]):
-            picks = frame[frame.outcome.isin(["CORRECT", "WRONG"])]
-            value = f"{picks.outcome.eq('CORRECT').mean():.0%}" if len(picks) else "—"
-            col.metric(title,value,help=f"Accuracy over {len(picks)} answer choices. Skips excluded.")
-        score = mocks.tail(5).scaled_150_score.mean() if len(mocks) else None
-        columns[3].metric("Last 5 past-paper mocks · /150", f"{score:.1f}" if score is not None else "—")
-    target = float((master or {}).get("target_exam", {}).get("safety_net_target_net", 95) or 95)
-    st.caption(f"Mock target · {target:g} / 150     •     {len(first)} unique questions     •     "
-               f"{att_df.time_spent_sec.mean():.0f} seconds per question across sessions")
-
-    from ui.components.progress import insights
-    with st.container(border=True):
-        insights(att_df, sess_df, bank_df, master)
-
-    t_action, t_matrix, t_err, t_ai, t_history = st.tabs([
-        "Overview",
-        "Mastery",
-        "Error & CA Themes",
-        "AI coach",
-        "History",
-    ], key="performance_tab", on_change="rerun")
-
-    if t_action.open or t_matrix.open or t_ai.open:
+    if t_trends.open or (t_ai.open and resolve_gemini_api_key()):
         report = _run_diagnostics_cached(
-            sig,
-            bank_df if bank_df is not None else pd.DataFrame(),
-            att_df,
-            sess_df,
-            vault_df,
-            master,
-            r3_audit,
-        )
-
-    # ------------------------------------------------------------------
-    # TAB 1: Action Center
-    # ------------------------------------------------------------------
-    if t_action.open:
-        with t_action:
-            prescriptions = report["action_plan"]["prescriptions"]
-            # Backend-generated prescription text embeds raw unit IDs (GEO_INDIAN…);
-            # swap in display names at render time without touching the payload.
-            _all_briefs = {b["unit_id"]: b for b in (master.get("unit_intelligence_briefs") or [])} if isinstance(master, dict) else {}
-            _known_units = sorted(
-                {str(u.get("unit_id")) for u in (report.get("unit_focus") or []) if u.get("unit_id")}
-                | {str(u) for c in prescriptions for u in ((c.get("drill_payload") or {}).get("units") or [])},
-                key=len, reverse=True,
-            )
-
-            def _human(txt: str) -> str:
-                out = str(txt or "")
-                for _uid in _known_units:
-                    out = out.replace(_uid, unit_label(_uid, _all_briefs))
-                out = out.replace(" and review WP22 pages (EXTERNAL_PREP)", "")
-                for sid in att_df.subject_id.dropna().unique():
-                    out = out.replace(f"({sid})", f"({subject_label(sid,master)})")
-                return clean_caption(out.replace("EXTERNAL_PREP", "External reference").replace("-0.00", "0.00"))
-            with st.container(border=True):
-                st.markdown("##### What to Focus On Next")
-                if not prescriptions:
-                    st.info("Complete your first test session on **Today** to unlock personalized mark-recovery prescriptions.")
-                else:
-                    p_cols = st.columns(min(4, len(prescriptions)), gap="medium")
-                    for idx_p, card in enumerate(prescriptions[:4]):
-                        with p_cols[idx_p]:
-                            with st.container(border=True):
-                                sev = card["severity"]
-                                sev_cls = "ef-badge-danger" if sev == "HIGH" else ("ef-badge-warn" if sev == "MEDIUM" else "ef-badge-success")
-                                st.html(f"<span class='ef-badge {sev_cls}'>{html.escape(sev)}</span>")
-                                st.markdown(f"**{_human(card['title'])}**")
-                                st.caption(_human(card["evidence_metric"]))
-                                st.write(_human(card["recommended_action"]))
-                                if card.get("booklet_refs") and card["booklet_refs"] != "EXTERNAL_PREP":
-                                    st.caption(booklet_label(card["booklet_refs"]))
-                                dp = card.get("drill_payload") or {}
-                                if st.button(
-                                    f"Drill This Now ({dp.get('n_questions', 15)} Qs)",
-                                    type="primary" if idx_p == 0 else "secondary",
-                                    key=f"adv_drill_{card['card_id']}",
-                                    width="stretch",
-                                ):
-                                    _launch_drill(
-                                        mode=str(dp.get("mode", "DAILY_SUBJECT_DRILL")),
-                                        subjects=list(dp.get("subjects") or []),
-                                        units=list(dp.get("units") or []),
-                                        n_q=int(dp.get("n_questions", 15)),
-                                    )
-
+            sig, bank_df if bank_df is not None else pd.DataFrame(),
+            att_df, sess_df, vault_df, master, r3_audit)
+    if t_trends.open:
+        with t_trends:
+            from ui.components.progress import insights
+            st.caption("All attempts, including retries. First answers and delayed retests are on Study focus.")
+            with st.container(border=True, key="trend_panel"):
+                insights(att_df, sess_df, bank_df, master)
+            target = (master or {}).get("target_exam", {}).get("safety_net_target_net")
             if not att_df.empty:
                 st.write("")
                 fig = go.Figure()
@@ -265,7 +168,8 @@ def render_ledger_page(
                     if not rows.empty:
                         fig.add_scatter(x=rows.completed_at,y=rows.scaled_150_score,name=label,mode="lines+markers")
                 if fig.data:
-                    fig.add_hline(y=target,line_dash="dot",annotation_text="Mock target")
+                    if target is not None:
+                        fig.add_hline(y=float(target),line_dash="dot",annotation_text="Mock target")
                     fig.update_layout(title="Net scores scaled to 150",height=320,legend=dict(orientation="h"))
                     st.plotly_chart(fig,width="stretch")
                     st.caption("Short sessions fluctuate more. Compare scores within the same mode.")
@@ -295,113 +199,6 @@ def render_ledger_page(
                             st.dataframe(pd.DataFrame(pf["time_trap_units"]), width="stretch", hide_index=True)
                         else:
                             st.caption("No >55s & <50% Time-Trap units flagged yet.")
-
-    # ------------------------------------------------------------------
-    # TAB 2: Unit & Subtopic Matrix
-    # ------------------------------------------------------------------
-    if t_matrix.open:
-        with t_matrix:
-            u_df = pd.DataFrame(report["unit_focus"])
-            st.markdown("##### 43 Canonical Units — Mastery & Mark-Recovery Matrix")
-            if not u_df.empty:
-                tier_counts = u_df["mastery_tier"].value_counts().to_dict()
-                badge_html = []
-                for tier_k, (lbl, cls) in MASTERY_BADGE_MAP.items():
-                    cnt = int(tier_counts.get(tier_k, 0))
-                    if cnt > 0:
-                        badge_html.append(f"<span class='ef-badge {cls}'>{lbl}: {cnt}</span>")
-                st.html(f"<div class='ef-badge-row'>{''.join(badge_html)}</div>")
-
-                u_flt = (
-                    st.segmented_control(
-                        "Unit filter",
-                        ["All Units", "Critical Leaks", "Unmeasured Core", "Solid"],
-                        default="All Units",
-                        key="wp35_unit_flt",
-                    )
-                    or "All Units"
-                )
-                u_view = u_df.copy()
-                if u_flt == "Critical Leaks":
-                    u_view = u_view[u_view["mastery_tier"].isin(["CRITICAL_LEAK", "NEEDS_WORK"])]
-                elif u_flt == "Unmeasured Core":
-                    u_view = u_view[u_view["blindspot_priority"] == "UNMEASURED_CORE"]
-                elif u_flt == "Solid":
-                    u_view = u_view[u_view["mastery_tier"] == "SOLID"]
-
-                u_view["shrunk_mastery_pct"] = (u_view["shrunk_mastery"] * 100.0).round(1)
-                u_view["ci_80"] = u_view.apply(lambda r: f"[{r['ci_low_80']*100:.0f}%, {r['ci_high_80']*100:.0f}%]", axis=1)
-                _briefs = {b["unit_id"]: b for b in (master.get("unit_intelligence_briefs") or [])} if isinstance(master, dict) else {}
-                _rel_lbl = {"INFORMATIVE-ROBUST": "Robust evidence", "PRIOR-DRIVEN": "Prior-driven", "FRAGILE": "Fragile evidence"}
-                u_disp = pd.DataFrame({
-                    "Unit": u_view["unit_id"].map(lambda u: unit_label(u, _briefs)),
-                    "Subject": u_view["subject_id"].map(lambda s: subject_label(s, master)),
-                    "Attempts": u_view["attempts"],
-                    "Adjusted mastery* %": u_view["shrunk_mastery_pct"],
-                    "80% range": u_view["ci_80"],
-                    "Status": u_view["mastery_tier"].map(lambda t: MASTERY_BADGE_MAP.get(str(t), (str(t), ""))[0]),
-                    "Historical Q/cycle": u_view["expected_72nd_q"],
-                    "Marks lost": u_view["net_bleed"],
-                    "Evidence": u_view["reliability_class"].map(lambda r: _rel_lbl.get(str(r), str(r))),
-                    "Common mistake": u_view["dominant_error_tag"],
-                    "Booklet": u_view["booklet_refs"].map(lambda r: booklet_label(r)),
-                })
-                st.caption("*Adjusted mastery shrinks small samples toward the average — early values are estimates, not verdicts.")
-                st.dataframe(
-                    u_disp,
-                    width="stretch",
-                    hide_index=True,
-                    column_config={
-                        "Adjusted mastery* %": st.column_config.ProgressColumn("Adjusted mastery %", min_value=0, max_value=100, format="%.1f%%", help=GLOSSARY["adjusted_mastery"]),
-                        "Historical Q/cycle": st.column_config.NumberColumn("Historical Q/cycle", format="%.2f"),
-                        "Marks lost": st.column_config.NumberColumn("Marks lost", format="%.2f"),
-                    },
-                )
-
-            st.divider()
-            st.markdown("##### 134 Subtopics — Exploratory Focus Matrix")
-            st_df = pd.DataFrame(report["subtopic_focus"])
-            if not st_df.empty:
-                sf1, sf2, sf3 = st.columns([1.2, 1.2, 1.4], vertical_alignment="bottom")
-                b_flt = sf1.selectbox("Bucket", ["ALL", "FIX_NOW", "TEST_NEXT", "ON_TRACK"], key="wp35_st_bucket")
-                s_opts = ["ALL"] + sorted(st_df["subject_id"].unique().tolist())
-                subj_flt = sf2.selectbox("Subject", s_opts, key="wp35_st_subj")
-
-                st_view = st_df.copy()
-                if b_flt != "ALL":
-                    st_view = st_view[st_view["bucket"] == b_flt]
-                if subj_flt != "ALL":
-                    st_view = st_view[st_view["subject_id"] == subj_flt]
-
-                if sf3.button("Drill Top Weak Subtopics (15 Qs)", type="primary", width="stretch"):
-                    top_st_ids = st_view.head(5)["subtopic_id"].astype(str).tolist()
-                    _launch_drill(mode="DAILY_SUBJECT_DRILL", subjects=[], units=[], subtopics=top_st_ids, n_q=15)
-
-                st_view["shrunk_mastery_pct"] = (st_view["shrunk_mastery"] * 100.0).round(1)
-                from ui.labels import subtopic_label as _st_label
-                _briefs2 = {b["unit_id"]: b for b in (master.get("unit_intelligence_briefs") or [])} if isinstance(master, dict) else {}
-                st_disp = pd.DataFrame({
-                    "Subtopic": st_view["subtopic_id"].map(_st_label),
-                    "Unit": st_view["unit_id"].map(lambda u: unit_label(u, _briefs2)),
-                    "Subject": st_view["subject_id"].map(lambda s: subject_label(s, master)),
-                    "Priority": st_view["bucket"],
-                    "Bank questions": st_view["bank_pyq_count"],
-                    "Solved": st_view["solved"],
-                    "Wrong": st_view["wrong_count"],
-                    "Adjusted mastery* %": st_view["shrunk_mastery_pct"],
-                    "In review queue": st_view["unresolved_vault_count"],
-                    "Historical Q/cycle": st_view["focus_score"].round(2),
-                    "Booklet": st_view["booklet_refs"].map(lambda r: booklet_label(r)),
-                })
-                st.dataframe(
-                    st_disp,
-                    width="stretch",
-                    hide_index=True,
-                    column_config={
-                        "Adjusted mastery* %": st.column_config.ProgressColumn("Adjusted mastery %", min_value=0, max_value=100, format="%.1f%%", help=GLOSSARY["adjusted_mastery"]),
-                        "Historical Q/cycle": st.column_config.NumberColumn("Historical Q/cycle", format="%.2f"),
-                    },
-                )
 
     # ------------------------------------------------------------------
     # TAB: WP42 Error Forensics & CA Theme Focus
@@ -452,14 +249,14 @@ def render_ledger_page(
                     st.info(f"{len(ids)} questions queued — open Today to start.")
 
             # --- Section 1: Mistake forensics strip ---
-            st.markdown("##### Mistake Forensics")
+            st.markdown("##### Patterns in your mistakes")
             if _foren.get("total_attempts", 0) == 0:
                 st.info("No attempts in this window yet — forensics populate after your first test. CA blind spots below still use bank density.")
             _elim = _foren.get("elimination_forensics") or {}
             _fx1, _fx2, _fx3, _fx4 = st.columns(4)
-            _fx1.metric("Wrong + Blank", f"{_foren.get('total_wrong', 0) + _foren.get('total_blank_penalized', 0)}",
+            _fx1.metric("Wrong + penalised blanks", f"{_foren.get('total_wrong', 0) + _foren.get('total_blank_penalized', 0)}",
                         delta=f"{_foren.get('total_negative_bleed', 0):.2f} marks lost")
-            _fx2.metric("Overconfident SURE misses", f"{_foren.get('overconfident_sure_misses', 0)}",
+            _fx2.metric("Confident misses", f"{_foren.get('overconfident_sure_misses', 0)}",
                         delta="needs concept re-read" if _foren.get("overconfident_sure_misses", 0) else "none 🎉")
             _fx3.metric("Premature eliminations", f"{_elim.get('premature_correct_eliminations', 0)}",
                         delta="correct option struck out")
@@ -469,7 +266,7 @@ def render_ledger_page(
             _fc1, _fc2 = st.columns([1.0, 1.3], gap="medium")
             with _fc1:
                 with st.container(border=True):
-                    st.markdown("**Where your marks leak (by error type)**")
+                    st.markdown("**Mistakes by cause**")
                     _tag_rows = [r for r in (_foren.get("error_tag_breakdown") or []) if r.get("count")]
                     if _tag_rows:
                         st.dataframe(pd.DataFrame(_tag_rows), width="stretch", hide_index=True, column_config={
@@ -480,7 +277,7 @@ def render_ledger_page(
                     else:
                         st.caption("No errors recorded in this window.")
                     if _foren.get("recoverable_option_e_marks", 0):
-                        st.caption(f"Skipping instead of guessing on below-breakeven tiers would recover ~{_foren['recoverable_option_e_marks']:.2f} marks.")
+                        st.caption(f"In these past attempts, skipping groups with a negative average would have saved ~{_foren['recoverable_option_e_marks']:.2f} marks.")
             with _fc2:
                 with st.container(border=True):
                     st.markdown("**Question-format traps**")
@@ -640,30 +437,32 @@ def render_ledger_page(
             if not resolve_gemini_api_key():
                 st.info("Add `GEMINI_API_KEY` in Settings or Streamlit Secrets to unlock the Gemini AI Diagnostic Coach.")
             else:
-                coach = GeminiCoach(
-                    deep_model=store.get_setting("ai_deep_model", DEFAULT_DEEP_MODEL),
-                    fast_model=store.get_setting("ai_fast_model", DEFAULT_FAST_MODEL),
-                    store=store,
-                )
+                def coach():
+                    # Defer network-client setup until an explicit request.
+                    return GeminiCoach(
+                        deep_model=store.get_setting("ai_deep_model", DEFAULT_DEEP_MODEL),
+                        fast_model=store.get_setting("ai_fast_model", DEFAULT_FAST_MODEL),
+                        store=store,
+                    )
                 summary_obj = DiagnosticsSummaryResponse(**report)
                 plan_obj = FocusActionPlan(**report["action_plan"])
                 fp_now = store.compute_ledger_fingerprint()
 
                 st.markdown("##### Section A — 3-Day Executive Prescription Brief")
                 b_gen, b_reg = st.columns([1.8, 1.0])
-                if b_gen.button("Generate / Refresh 3-Day Brief", type="primary", width="stretch"):
+                if b_gen.button("Build a three-day plan", type="primary", width="stretch"):
                     with st.spinner("Generating 3-Day Executive Brief..."):
                         try:
                             days_rem = max(1, (exam_d - date.today()).days)
-                            brief = coach.generate_executive_brief(summary_obj, plan_obj, days_rem, regenerate=False)
+                            brief = coach().generate_executive_brief(summary_obj, plan_obj, days_rem, regenerate=False)
                             st.session_state["wp36_exec_brief"] = brief.model_dump()
                         except Exception as exc:
                             st.error(f"AI Brief error: {exc}")
-                if b_reg.button("Regenerate Fresh", key="wp36_regen_brief", width="stretch"):
+                if b_reg.button("Regenerate", key="wp36_regen_brief", width="stretch"):
                     with st.spinner("Regenerating fresh brief..."):
                         try:
                             days_rem = max(1, (exam_d - date.today()).days)
-                            brief = coach.generate_executive_brief(summary_obj, plan_obj, days_rem, regenerate=True)
+                            brief = coach().generate_executive_brief(summary_obj, plan_obj, days_rem, regenerate=True)
                             st.session_state["wp36_exec_brief"] = brief.model_dump()
                         except Exception as exc:
                             st.error(f"AI Brief error: {exc}")
@@ -702,12 +501,12 @@ def render_ledger_page(
 
                 st.divider()
                 st.markdown("##### Section B — Semantic Mistake Autopsy & Elimination Forensics")
-                if st.button("Run Mistake Autopsy (Last 30 Misses)", width="stretch"):
+                if st.button("Analyse the last 30 mistakes", width="stretch"):
                     with st.spinner("Running semantic mistake autopsy..."):
                         try:
                             missed = att_df[att_df["outcome"].isin(["WRONG", "BLANK_PENALTY"])].to_dict(orient="records") if not att_df.empty else []
                             blk = {str(r["question_id"]): dict(r) for _, r in bank_df.iterrows()} if bank_df is not None and not bank_df.empty else {}
-                            autopsy = coach.run_mistake_autopsy(missed, blk)
+                            autopsy = coach().run_mistake_autopsy(missed, blk)
                             st.session_state["wp36_autopsy"] = autopsy.model_dump()
                         except Exception as exc:
                             st.error(f"Autopsy error: {exc}")
@@ -757,7 +556,7 @@ def render_ledger_page(
                         with st.spinner("Analyzing your ledger..."):
                             try:
                                 vtop = vault_df.head(10).to_dict(orient="records") if not vault_df.empty else []
-                                ans_txt = coach.ask_ledger(user_q, prev_hist, summary_obj, plan_obj, vtop)
+                                ans_txt = coach().ask_ledger(user_q, prev_hist, summary_obj, plan_obj, vtop)
                             except Exception as exc:
                                 ans_txt = f"AI Coach error: {exc}"
                             st.markdown(ans_txt)
