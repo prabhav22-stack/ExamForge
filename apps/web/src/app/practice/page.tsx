@@ -60,7 +60,7 @@ function PracticeStudioInner() {
     setSelectedSubjects(saved?.subjects ?? subjects);
     setSelectedUnits(saved?.units ?? []);
     setSelectedBranches(saved?.branches ?? []);
-    setCount(saved?.count ?? 20);
+    setCount(saved?.count ?? (mode === "Timed" ? 50 : 20));
     setLanguage(saved?.language ?? defaultLanguage);
     setDifficulty(saved?.difficulty ?? "All");
     setInstantFeedback(saved?.feedback ?? true);

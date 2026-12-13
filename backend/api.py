@@ -166,7 +166,7 @@ class StartSessionRequest(BaseModel):
     ca_scope: Optional[str] = None
     difficulty: Optional[str] = None
     question_ids: Optional[List[str]] = None
-    count: int = 20
+    count: Optional[int] = None
     timed: bool = False
     duration_minutes: Optional[int] = None
     shuffle_options: Optional[bool] = None

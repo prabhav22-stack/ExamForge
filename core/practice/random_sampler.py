@@ -178,6 +178,75 @@ def sample_session_questions(
     return pd.DataFrame(ordered).reset_index(drop=True), session_seed
 
 
+def proportional_subject_strata(
+    pool: pd.DataFrame,
+    target_n: int,
+    subject_weights: Optional[Dict[str, float]] = None,
+    strata_col: str = "subject_id",
+) -> Dict[str, int]:
+    """Allocate `target_n` slots across subjects in `pool` using Largest Remainder
+    (Hamilton) apportionment over `subject_weights` (e.g., full-paper subject means).
+    Each subject's quota is capped at its available count in `pool`, with any remainder
+    redistributed proportionally across subjects that still have spare capacity.
+    """
+    if pool is None or pool.empty or target_n <= 0 or strata_col not in pool.columns:
+        return {}
+    avail_series = pool[strata_col].astype(str).value_counts()
+    avail = {str(k): int(v) for k, v in avail_series.items() if str(k).strip() and int(v) > 0}
+    if not avail:
+        return {}
+
+    total_cap = sum(avail.values())
+    goal = min(int(target_n), total_cap)
+    weights = {
+        sid: max(0.0, float((subject_weights or {}).get(sid, 0.0)))
+        for sid in avail
+    }
+    if sum(weights.values()) <= 0.0:
+        weights = {sid: float(cap) for sid, cap in avail.items()}
+
+    quotas: Dict[str, int] = {sid: 0 for sid in avail}
+    remaining = goal
+    while remaining > 0:
+        eligible = [sid for sid in avail if quotas[sid] < avail[sid]]
+        if not eligible:
+            break
+        w_sum = sum(weights[sid] for sid in eligible)
+        if w_sum <= 0.0:
+            w_sum = float(len(eligible))
+            eff_w = {sid: 1.0 for sid in eligible}
+        else:
+            eff_w = {sid: weights[sid] for sid in eligible}
+
+        step_alloc: Dict[str, int] = {}
+        remainders: List[Tuple[float, str]] = []
+        for sid in eligible:
+            exact = (eff_w[sid] / w_sum) * remaining
+            base = min(avail[sid] - quotas[sid], int(exact))
+            step_alloc[sid] = base
+            remainders.append((exact - int(exact), sid))
+
+        allocated_now = sum(step_alloc.values())
+        for sid, add in step_alloc.items():
+            quotas[sid] += add
+        remaining -= allocated_now
+
+        if remaining > 0:
+            remainders.sort(key=lambda x: (-x[0], -eff_w[x[1]], x[1]))
+            progressed = False
+            for _, sid in remainders:
+                if remaining <= 0:
+                    break
+                if quotas[sid] < avail[sid]:
+                    quotas[sid] += 1
+                    remaining -= 1
+                    progressed = True
+            if not progressed:
+                break
+
+    return {sid: q for sid, q in quotas.items() if q > 0}
+
+
 def has_option_dependencies(question: Dict[str, Any]) -> bool:
     """True when permuting options would change meaning (letter references,
     'All/None of the above', match codes, statement references)."""

@@ -133,3 +133,36 @@ def test_review_recovery_and_qb_exports(tmp_path, monkeypatch):
     assert ids[0] in bundle["source_question_ids"]
     deck = client.post("/api/v1/study/export-apkg", json={"cards":bundle["cards"]})
     assert "collection.anki2" in zipfile.ZipFile(io.BytesIO(deck.content)).namelist()
+
+
+def test_timed_mix_50_proportional_subject_ratios(tmp_path, monkeypatch):
+    from collections import Counter
+    from fastapi.testclient import TestClient
+    from backend.api import app
+
+    monkeypatch.setenv("EXAMFORGE_PERSONAL_DIR", str(tmp_path))
+    monkeypatch.delenv("DATABASE_URL", raising=False)
+    monkeypatch.delenv("GITHUB_TOKEN", raising=False)
+    client = TestClient(app)
+
+    resp = client.post(
+        "/api/v1/practice/session/start",
+        json={"mode": "DAILY_MIXED_CAPSULE", "pool": "PYQ", "timed": True},
+    )
+    assert resp.status_code == 200
+    questions = resp.json()["questions"]
+    assert len(questions) == 50
+
+    counts = Counter(q["subject_id"] for q in questions)
+    # Current Affairs is capped at the 6 fresh 72nd-relevant CA items in the pool;
+    # the remaining 44 slots are apportioned proportionally across the other subjects.
+    assert counts == {
+        "HISTORY": 12,
+        "SCIENCE": 10,
+        "CURRENT_AFFAIRS": 6,
+        "GEOGRAPHY": 6,
+        "POLITY": 5,
+        "BIHAR_SPECIAL": 4,
+        "MENTAL_ABILITY": 4,
+        "ECONOMY": 3,
+    }

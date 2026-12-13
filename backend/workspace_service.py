@@ -63,6 +63,7 @@ from core.practice.random_sampler import (
     apply_option_order,
     fresh_session_seed,
     maybe_shuffle_options,
+    proportional_subject_strata,
     sample_session_questions,
 )
 from core.priorities import build_priorities
@@ -614,7 +615,7 @@ def start_practice_session(
     ca_scope: Optional[str] = None,
     difficulty: Optional[str] = None,
     question_ids: Optional[List[str]] = None,
-    count: int = 20,
+    count: Optional[int] = None,
     timed: bool = False,
     duration_minutes: Optional[int] = None,
     shuffle_options: Optional[bool] = None,
@@ -641,6 +642,7 @@ def start_practice_session(
     if unit_id and unit_id.upper() != "ALL" and unit_id not in unit_list:
         unit_list.append(unit_id)
 
+    eff_count_default = int(count) if count is not None else 20
     if question_ids:
         selected_df = _find_questions_by_ids(question_ids[:150])
         session_mode = mode or "TARGETED_DRILL"
@@ -657,7 +659,7 @@ def start_practice_session(
             df = df[df["difficulty"].astype(str).str.lower() == difficulty.lower()]
         selected_df, _ = sample_session_questions(
             df,
-            min(count, len(df)) if not df.empty else 0,
+            min(eff_count_default, len(df)) if not df.empty else 0,
             attempts_df=attempts_df,
             seed=fresh_session_seed(),
             recent_draws=store.load_recent_draws(),
@@ -675,7 +677,7 @@ def start_practice_session(
         cand = select_questions(pyq, attempts_df, vault_df, mode="CA_PATTERN_LAB", filters=filters, n_questions=len(pyq))
         selected_df, _ = sample_session_questions(
             cand,
-            min(count, len(cand)) if not cand.empty else 0,
+            min(eff_count_default, len(cand)) if not cand.empty else 0,
             attempts_df=attempts_df,
             seed=fresh_session_seed(),
             recent_draws=store.load_recent_draws(),
@@ -705,7 +707,7 @@ def start_practice_session(
         qb = get_qb_bank()
         combined = pd.concat([pyq, qb], ignore_index=True) if not qb.empty else pyq
         selected_df = select_questions(
-            combined, attempts_df, vault_df, mode="MISTAKE_REDRILL", filters={"due_only": True}, n_questions=count
+            combined, attempts_df, vault_df, mode="MISTAKE_REDRILL", filters={"due_only": True}, n_questions=eff_count_default
         )
         session_mode = "MISTAKE_REDRILL"
         instant_feedback = True
@@ -714,6 +716,7 @@ def start_practice_session(
         eff_mode = mode if mode in ("SAME_DAY_TWO_SUBJECT", "DAILY_MIXED_CAPSULE", "DISTRACTOR_WATCHLIST") else (
             "DISTRACTOR_WATCHLIST" if watchlist_only else ("DAILY_MIXED_CAPSULE" if timed else "DAILY_SUBJECT_DRILL")
         )
+        eff_count = int(count) if count is not None else (50 if eff_mode == "DAILY_MIXED_CAPSULE" else 20)
         filters = {"include_pre66": True}
         if subj_list:
             filters["subjects"] = subj_list
@@ -727,13 +730,22 @@ def start_practice_session(
             pyq, attempts_df, vault_df, mode=eff_mode, filters=filters,
             n_questions=len(pyq), unseen_first=unseen_first,
         )
+        target_n = min(eff_count, len(cand)) if not cand.empty else 0
         strata = None
         if eff_mode == "SAME_DAY_TWO_SUBJECT" and len(subj_list) >= 2:
-            n_a = int(count) // 2
-            strata = {subj_list[0]: n_a, subj_list[1]: int(count) - n_a}
+            n_a = eff_count // 2
+            strata = {subj_list[0]: n_a, subj_list[1]: eff_count - n_a}
+        elif eff_mode == "DAILY_MIXED_CAPSULE" and len(subj_list) != 1 and target_n > 0:
+            master = get_master_priorities()
+            subj_weights = {
+                str(s["subject_id"]): float(s.get("mean") or 0.0)
+                for s in master.get("subject", [])
+                if s.get("subject_id")
+            }
+            strata = proportional_subject_strata(cand, target_n, subj_weights)
         selected_df, _ = sample_session_questions(
             cand,
-            min(count, len(cand)) if not cand.empty else 0,
+            target_n,
             attempts_df=attempts_df,
             seed=fresh_session_seed(),
             recent_draws=store.load_recent_draws(),

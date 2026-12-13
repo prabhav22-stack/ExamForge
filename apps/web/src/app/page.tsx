@@ -75,7 +75,8 @@ export default function TodayPage() {
   const pctGoal = data ? Math.min(100, Math.round((data.today_count * 100) / Math.max(1, data.daily_target))) : 0;
   const ceiling = Math.max(1, data?.daily_target || 50, ...(data?.activity_7d.map((d) => d.count) || [0]));
   const remainingSubject = data ? Math.max(0, data.routine_plan.same_day_target - data.split.same_day_done) : 0;
-  const mixLeft = data ? Math.max(0, data.routine_plan.mixed_target - data.split.mixed_done) : 0;
+  const timedMixTarget = Math.max(50, data?.routine_plan.mixed_target || 50);
+  const mixLeft = data ? Math.max(0, timedMixTarget - data.split.mixed_done) : timedMixTarget;
   const pending = Boolean(data?.active_draft);
   const accDaily = data?.trends?.accuracy_daily || [];
   const subjScores = data?.trends?.subject_scores || [];
@@ -172,7 +173,7 @@ export default function TodayPage() {
                         launch({
                           mode: "DAILY_MIXED_CAPSULE",
                           pool: "PYQ",
-                          count: mixLeft || data.routine_plan.mixed_target,
+                          count: mixLeft || timedMixTarget,
                           timed: true,
                           feedback: false,
                           enforce_blank_penalty: true,
@@ -180,7 +181,7 @@ export default function TodayPage() {
                       }
                       className="px-4 py-2.5 rounded-xl bg-[#282366]/70 border border-white/40 text-white font-semibold text-sm hover:border-white"
                     >
-                      Timed mix · {mixLeft || data.routine_plan.mixed_target} questions
+                      Timed mix · {mixLeft || timedMixTarget} questions
                     </button>
                   </div>
                 </>
@@ -214,7 +215,7 @@ export default function TodayPage() {
                         launch({
                           mode: "DAILY_MIXED_CAPSULE",
                           pool: "PYQ",
-                          count: mixLeft || data.routine_plan.mixed_target,
+                          count: mixLeft || timedMixTarget,
                           timed: true,
                           feedback: false,
                           enforce_blank_penalty: true,
@@ -222,7 +223,7 @@ export default function TodayPage() {
                       }
                       className="px-4 py-2.5 rounded-xl bg-[#282366]/70 border border-white/40 text-white font-semibold text-sm hover:border-white"
                     >
-                      Timed mix · {mixLeft || data.routine_plan.mixed_target} questions
+                      Timed mix · {mixLeft || timedMixTarget} questions
                     </button>
                   </div>
                 </>
@@ -240,7 +241,7 @@ export default function TodayPage() {
                       launch({
                         mode: "DAILY_MIXED_CAPSULE",
                         pool: "PYQ",
-                        count: mixLeft || data?.routine_plan.mixed_target || 30,
+                        count: mixLeft || timedMixTarget,
                         timed: true,
                         feedback: false,
                         enforce_blank_penalty: true,
@@ -248,7 +249,7 @@ export default function TodayPage() {
                     }
                     className="px-4 py-2.5 rounded-xl bg-white text-[#282366] font-semibold text-sm hover:bg-[#e6eaff]"
                   >
-                    Timed mix · {mixLeft || data?.routine_plan.mixed_target || 30} questions
+                    Timed mix · {mixLeft || timedMixTarget} questions
                   </button>
                 </>
               )}
@@ -424,7 +425,7 @@ export default function TodayPage() {
                   {
                     name: "Timed practice",
                     done: data.split.mixed_done,
-                    target: data.routine_plan.mixed_target,
+                    target: timedMixTarget,
                   },
                 ]
                   .filter((x) => x.target > 0)
