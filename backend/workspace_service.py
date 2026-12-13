@@ -625,6 +625,7 @@ def start_practice_session(
     enforce_blank_penalty: Optional[bool] = None,
     feedback: Optional[bool] = None,
     watchlist_only: bool = False,
+    background_tasks: Optional[Any] = None,
 ) -> Dict[str, Any]:
     store = get_store()
     attempts_df = store.load_attempts_df()
@@ -782,7 +783,11 @@ def start_practice_session(
 
     questions = [_serialize_question(r) for r in rows]
     if questions:
-        store.record_question_draws([q["question_id"] for q in questions])
+        drawn_ids = [q["question_id"] for q in questions]
+        if background_tasks is not None:
+            background_tasks.add_task(store.record_question_draws, drawn_ids)
+        else:
+            store.record_question_draws(drawn_ids)
 
     sid = f"S_{datetime.now(timezone.utc).strftime('%Y%m%d_%H%M%S')}_{uuid.uuid4().hex[:6]}"
     dur_sec = (

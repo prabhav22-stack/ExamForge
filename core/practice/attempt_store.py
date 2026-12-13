@@ -266,10 +266,18 @@ class AttemptStore:
                 raise
 
     def _pg_load_or_seed(self) -> Tuple[Dict[str, Any], int]:
-        """Load (doc, version); on a fresh DB row, seed from GitHub/local."""
+        """Load (doc, version); fast-path 1-query SELECT when table/row already exist."""
         def _op(conn):
             with conn:
                 with conn.cursor() as cur:
+                    try:
+                        cur.execute("SELECT doc, version FROM examforge_ledger WHERE id = 1")
+                        row = cur.fetchone()
+                        if row is not None:
+                            doc = normalize_ledger_doc(row[0] if isinstance(row[0], dict) else json.loads(row[0]))
+                            return doc, int(row[1])
+                    except Exception:
+                        conn.rollback()
                     cur.execute(_PG_SCHEMA_SQL)
                     cur.execute(
                         "INSERT INTO examforge_ledger (id, doc, version) VALUES (1, %s::jsonb, 1) "

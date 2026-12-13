@@ -26,6 +26,8 @@ export default function TodayPage() {
 
   useEffect(() => {
     load();
+    const timer = setTimeout(() => api.prefetchPracticeFilters(), 350);
+    return () => clearTimeout(timer);
   }, []);
 
   const launch = async (payload: Parameters<typeof api.startSession>[0]) => {

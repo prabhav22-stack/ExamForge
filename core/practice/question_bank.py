@@ -20,8 +20,6 @@ except ImportError:
 
 import numpy as np
 import pandas as pd
-from sklearn.feature_extraction.text import TfidfVectorizer
-from sklearn.metrics.pairwise import cosine_similarity
 
 
 VALID_OPTIONS = {"A", "B", "C", "D", "E"}
@@ -580,8 +578,11 @@ def load_unified_question_bank(
 
     # Pre-index EduTeria 66th-71st rows by cycle for deterministic TF-IDF stem matching
     edu_by_cycle: Dict[str, pd.DataFrame] = {}
-    edu_vecs_by_cycle: Dict[str, tuple[TfidfVectorizer, Any]] = {}
+    edu_vecs_by_cycle: Dict[str, Any] = {}
     if not df_edu.empty:
+        from sklearn.feature_extraction.text import TfidfVectorizer
+        from sklearn.metrics.pairwise import cosine_similarity
+
         df_edu_post = df_edu[~df_edu["is_pre_66th"].astype(bool)].copy()
         for cyc, sub_e in df_edu_post.groupby("cycle_label"):
             sub_e = sub_e.reset_index(drop=True)

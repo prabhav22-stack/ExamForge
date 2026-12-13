@@ -14,12 +14,11 @@ from datetime import datetime, timezone, timedelta
 from typing import Literal
 from typing import Any, Dict, List, Optional
 
-from fastapi import APIRouter, FastAPI, HTTPException, Query
+from fastapi import APIRouter, BackgroundTasks, FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import Response
 from pydantic import BaseModel
 
-from backend.ai_coach import GeminiCoach
 from backend.ai_schemas import (
     CAMirrorUpdate,
     ComparativeCheatSheet,
@@ -112,7 +111,9 @@ def _load_service(extra_ids=()) -> tuple[DiagnosticService, str, dict]:
     return svc, backend_mode, pb
 
 
-def _require_coach(store) -> GeminiCoach:
+def _require_coach(store):
+    from backend.ai_coach import GeminiCoach
+
     coach = GeminiCoach(store=store, deep_model=store.get_setting("ai_deep_model", ""),
                         fast_model=store.get_setting("ai_fast_model", ""))
     if not coach.is_configured:
@@ -177,10 +178,10 @@ class StartSessionRequest(BaseModel):
 
 
 @router.post("/v1/practice/session/start")
-def api_practice_session_start(req: StartSessionRequest) -> dict:
+def api_practice_session_start(req: StartSessionRequest, background_tasks: BackgroundTasks) -> dict:
     if get_store().load_draft_session():
         raise HTTPException(409, "Resume or discard your saved session on Today first.")
-    return start_practice_session(**req.model_dump())
+    return start_practice_session(**req.model_dump(), background_tasks=background_tasks)
 
 
 class SaveDraftRequest(BaseModel):

@@ -11,18 +11,40 @@ import type {
 
 const API_BASE = "/api/v1";
 
-// Share in-flight reads within this tab. Any write invalidates prior reads.
+// Share in-flight reads and cache short-lived GETs within this tab; any write invalidates.
+const READ_TTL_MS = 25_000;
+const NO_CACHE_PREFIXES = ["/practice/session/resume", "/practice/search"];
 const reads = new Map<string, Promise<unknown>>();
+const readCache = new Map<string, { ts: number; data: unknown }>();
+
 function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
   if (init?.method && init.method !== "GET") {
     reads.clear();
-    return request<T>(path, init).finally(() => reads.clear());
+    readCache.clear();
+    return request<T>(path, init).finally(() => {
+      reads.clear();
+      readCache.clear();
+    });
+  }
+  const cacheable = !NO_CACHE_PREFIXES.some((p) => path.startsWith(p));
+  if (cacheable) {
+    const hit = readCache.get(path);
+    if (hit && Date.now() - hit.ts < READ_TTL_MS) {
+      return Promise.resolve(hit.data as T);
+    }
   }
   const existing = reads.get(path);
   if (existing) return existing as Promise<T>;
-  const pending = request<T>(path, init).finally(() => {
-    if (reads.get(path) === pending) reads.delete(path);
-  });
+  const pending = request<T>(path, init)
+    .then((data) => {
+      if (cacheable) {
+        readCache.set(path, { ts: Date.now(), data });
+      }
+      return data;
+    })
+    .finally(() => {
+      if (reads.get(path) === pending) reads.delete(path);
+    });
   reads.set(path, pending);
   return pending;
 }
@@ -54,6 +76,9 @@ export const api = {
   debrief: (id:string) => apiFetch<Record<string,string>>("/ai/debrief?session_id="+encodeURIComponent(id),{method:"POST"}),
   getOverview: () => apiFetch<WorkspaceOverview>("/workspace/overview"),
   getPracticeFilters: () => apiFetch<PracticeFilters>("/practice/filters"),
+  prefetchPracticeFilters: () => {
+    apiFetch<PracticeFilters>("/practice/filters").catch(() => {});
+  },
   searchQuestions: (q: string, source = "PYQs and QB") =>
     apiFetch<{ total_matches: number; results: QuestionCard[] }>(
       `/practice/search?q=${encodeURIComponent(q)}&source=${encodeURIComponent(source)}`
