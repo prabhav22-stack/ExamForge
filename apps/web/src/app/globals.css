@@ -475,3 +475,42 @@ button:enabled {touch-action:manipulation}
  .ef-week button {font-size:.75rem}
  nav.fixed.bottom-0 {padding-bottom:max(.4rem,env(safe-area-inset-bottom))}
 }
+
+/* Live exam */
+.ef-live-card,.ef-navigator {min-width:0}
+.ef-live-card {border-top:2px solid var(--st-primary-color)}
+.ef-live-card .ef-badge {white-space:normal;overflow-wrap:anywhere;font-size:.74rem}
+.ef-live-card .ef-badge:not(.ef-badge-accent) {background:transparent;color:var(--ef-muted);padding-inline:.25rem}
+.ef-live-stem {padding-top:1.1rem;border-top:1px solid var(--ef-line);overflow-wrap:anywhere}
+.ef-live-stem>div:first-child {font-size:1.15rem;line-height:1.65;font-weight:550}
+.ef-answer-row {position:relative}
+.ef-answer-row>button:first-child {width:100%;padding-right:3.5rem;overflow-wrap:anywhere;transition:border-color .12s,background-color .12s}
+.ef-strike {position:absolute;right:.35rem;top:50%;transform:translateY(-50%);display:grid;place-items:center;width:42px;height:42px;color:var(--ef-muted);border-radius:.7rem}
+.ef-strike:enabled:hover,.ef-answer-row:has(.line-through) .ef-strike {background:var(--ef-wash);color:var(--st-primary-color)}
+.ef-exam-topbar button,.ef-exam-topbar select {font-size:.84rem}
+.ef-pacing-meta small {color:var(--ef-muted)}
+.ef-navigator {scrollbar-width:thin;scrollbar-color:var(--ef-line) transparent}
+.ef-completion {height:6px;border-radius:9px;display:flex;background:var(--ef-line);overflow:hidden}
+.ef-completion i {background:#24c6a3}
+.ef-completion i+i {background:#e8a744}
+.ef-counts {display:grid;grid-template-columns:1fr 1fr;gap:.35rem}
+.ef-counts button {display:flex;align-items:center;justify-content:space-between;gap:.25rem;font-size:.77rem;color:var(--ef-muted);padding:.5rem;border:1px solid var(--ef-line);border-radius:.65rem}
+.ef-counts b {color:var(--st-text-color);font-size:.88rem}
+.ef-counts span:before {content:"";display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:.4rem;background:#28bf9e}
+.ef-counts button:nth-child(2) span:before {background:#a78bfa}
+.ef-counts button:nth-child(3) span:before {background:#93a4bc}
+.ef-counts button:last-child span:before {background:#e8a744}
+.ef-counts button[aria-pressed=true] {background:var(--ef-wash)}
+.ef-navigator select.ef-btn-secondary {font-size:.83rem;padding:.45rem;min-height:38px}
+.ef-numbers {padding:.32rem;scrollbar-width:thin}
+.ef-numbers button {font-variant-numeric:tabular-nums;height:clamp(36px,5vh,46px);border-radius:.6rem}
+.ef-numbers button[aria-current=step] {background:#6353d7;color:white;border-color:transparent;outline-offset:2px}
+.ef-numbers button[aria-current=step] svg {color:white}
+@media(min-width:1024px) and (max-width:1130px){
+ .ef-counts button{font-size:.72rem;padding:.4rem .25rem}
+ .ef-counts span:before{margin-right:.2rem}
+}
+@media(max-width:1023px){
+ .ef-numbers button,.ef-counts button {min-height:44px}
+ .ef-live-stem>div:first-child {font-size:1.05rem}
+}

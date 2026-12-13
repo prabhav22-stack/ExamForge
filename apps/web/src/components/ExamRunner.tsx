@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
-  Bookmark,
+  Bookmark, Strikethrough, LayoutGrid,
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
@@ -525,7 +525,7 @@ export function ExamRunner({
   const filteredPalette = questions
     .map((q, i) => ({ q, i }))
     .filter(({ q, i }) => {
-      if (paletteFilter === "all" && total > 25 && Math.floor(i / 25) !== range) return false;
+      if (paletteFilter === "all" && total > 30 && Math.floor(i / 25) !== range) return false;
       const sel = answers[q.question_id];
       if (paletteFilter === "markedBlank") return !sel && marked[q.question_id];
       if (paletteFilter === "skipped") return sel === "SKIP";
@@ -578,7 +578,7 @@ export function ExamRunner({
             {Math.round(elapsedSec / Math.max(1, counts.answered + counts.skipped))}s per response
           </span>}
           <button className="hidden lg:block ef-btn-secondary" aria-expanded={expanded}
-            onClick={() => setDesktopPalette(!expanded)}>{expanded ? "Hide questions" : "Show questions"}</button>
+            onClick={() => setDesktopPalette(!expanded)}>{expanded ? "Hide grid" : "Show questions"}</button>
           <div className={timerCls}>
             <Clock className="w-3.5 h-3.5" />
             <span>{formatTimer(Math.floor(Math.max(0, remainSec)))}</span>
@@ -634,7 +634,7 @@ export function ExamRunner({
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
         {/* Question Card */}
         {currentQ && (
-          <div className={`ef-surface p-4 sm:p-6 space-y-5 ${expanded ? "lg:col-span-8" : "lg:col-span-12"}`}>
+          <div className={`ef-live-card ef-surface p-4 sm:p-6 space-y-5 ${expanded ? "lg:col-span-8" : "lg:col-span-12"}`}>
             {/* Metadata & Badges */}
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div hidden={preferences.focus_mode} className="flex flex-wrap items-center gap-1.5">
@@ -682,7 +682,7 @@ export function ExamRunner({
             </div>
 
             {/* Stem (English / Hindi / Both) */}
-            <div ref={stem} tabIndex={-1} className="space-y-3 outline-none" aria-label={`Question ${idx + 1}`}>
+            <div ref={stem} tabIndex={-1} className="ef-live-stem space-y-3 outline-none" aria-label={`Question ${idx + 1}`}>
               {(lang === "English" || lang === "Both" || !currentQ.stem_hi) && (
                 <div className="text-[1.08rem] leading-[1.7] font-medium whitespace-pre-wrap max-w-[78ch]">
                   {highlightText(currentQ.stem_en)}
@@ -720,7 +720,7 @@ export function ExamRunner({
                 }
 
                 return (
-                  <div key={letter} className="grid grid-cols-[minmax(0,1fr)_auto] gap-1.5 items-stretch">
+                  <div key={letter} className="ef-answer-row">
                     <button
                       type="button"
                       aria-pressed={isSelected}
@@ -749,11 +749,13 @@ export function ExamRunner({
                     </button>
                     <button
                       type="button"
-                      title="Cross out option"
+                      title={isStruck ? "Restore option" : "Cross out option"}
+                      aria-label={`${isStruck ? "Restore" : "Cross out"} option ${letter}`}
+                      disabled={isChecked}
                       onClick={() => toggleStrike(currentQ.question_id, letter)}
-                      className="min-w-[44px] text-lg text-[var(--ef-muted)] hover:text-[var(--st-text-color)] rounded-xl"
+                      className="ef-strike"
                     >
-                      ✕
+                      <Strikethrough size={16}/>
                     </button>
                   </div>
                 );
@@ -960,65 +962,48 @@ export function ExamRunner({
         {paletteOpen && <button aria-label="Dismiss question list" className="fixed inset-0 z-30 lg:hidden" onClick={() => setPaletteOpen(false)}/>}
         {/* Question Palette Drawer */}
         <aside
-          className={`lg:col-span-4 ef-surface p-4 space-y-3.5 ${
+          className={`ef-navigator lg:col-span-4 ef-surface p-4 space-y-3.5 ${
             paletteOpen ? "ef-palette-open" : expanded ? "hidden lg:block" : "hidden"
           }`}
         >
-          <div className="flex items-center justify-between">
-            <h3 className="text-base font-bold">Question {idx + 1} of {total}</h3>
+          <div className="flex items-center gap-2">
+            <LayoutGrid size={17} className="text-[var(--st-primary-color)]"/>
+            <h3 className="font-semibold flex-1">Questions</h3>
+            <span className="text-sm font-semibold tabular-nums">{idx+1} / {total}</span>
             <button className="lg:hidden ef-btn-secondary" onClick={() => setPaletteOpen(false)}>Close</button>
-            <span className="text-xs text-[var(--ef-muted)]">
-              {counts.answered} of {total}
-            </span>
           </div>
-
-          <div className="w-full h-1.5 rounded-full bg-[var(--ef-line)] overflow-hidden">
-            <div
-              className="h-full bg-[#13ad90] transition-all"
-              style={{ width: `${Math.round(((counts.answered + counts.skipped) / total) * 100)}%` }}
-            />
+          <div className="ef-completion" role="img" aria-label={`${counts.answered} answered, ${counts.skipped} skipped, ${counts.seenBlank} seen blank, ${counts.toVisit} unvisited`}>
+            <i style={{width: counts.answered/total*100+"%"}}/>
+            <i style={{width: counts.skipped/total*100+"%"}}/>
           </div>
-
-          <div className="text-xs text-[var(--ef-muted)]">
-            ✓ {counts.answered} answered · ! {counts.seenBlank} seen blank · ⚑ {counts.marked} marked · –{" "}
-            {counts.skipped} skipped · {counts.toVisit} to visit
+          <div className="ef-counts" aria-label="Filter questions by status">
+            {([["answered","Answered",counts.answered],["marked","Marked",counts.marked],
+               ["unanswered","Unanswered",counts.seenBlank+counts.toVisit],["skipped","Skipped",counts.skipped]] as const)
+              .map(([id,label,count]) => <button key={id} aria-pressed={paletteFilter===id}
+                onClick={()=>setPaletteFilter(paletteFilter===id?"all":id)}>
+                <span>{label}</span><b>{count}</b>
+              </button>)}
           </div>
-
-          <div className="flex flex-wrap gap-1.5">
-            {(
-              [
-                ["all", "All"],
-                ["unanswered", "Unanswered"],
-                ["marked", "Marked"],
-                ["markedBlank", "Marked and unanswered"],
-                ["skipped", "Skipped"],
-                ["answered", "Answered"],
-              ] as [typeof paletteFilter, string][]
-            ).map(([fid, flbl]) => (
-              <button
-                key={fid}
-                type="button"
-                onClick={() => setPaletteFilter(fid)}
-                className={`px-2.5 py-1 rounded-full text-xs border ${
-                  paletteFilter === fid
-                    ? "border-[var(--st-primary-color)] bg-[var(--ef-wash)] text-[var(--st-primary-color)] font-semibold"
-                    : "border-[var(--ef-line)] text-[var(--ef-muted)]"
-                }`}
-              >
-                {flbl}
-              </button>
-            ))}
-          </div>
-
-          {total > 25 && paletteFilter === "all" && (
-            <select aria-label="Question range" className="ef-btn-secondary w-full" value={range}
+          <div className="flex gap-2">
+            <select aria-label="Filter questions" className="ef-btn-secondary min-w-0 flex-1" value={paletteFilter}
+              onChange={event=>setPaletteFilter(event.target.value as typeof paletteFilter)}>
+              <option value="all">All questions</option>
+              <option value="unanswered">Unanswered</option>
+              <option value="marked">Marked</option>
+              <option value="markedBlank">Marked and unanswered</option>
+              <option value="skipped">Skipped</option>
+              <option value="answered">Answered</option>
+            </select>
+          {total > 30 && paletteFilter === "all" && (
+            <select aria-label="Question range" className="ef-btn-secondary" value={range}
               onChange={event => setRange(Number(event.target.value))}>
               {Array.from({length: Math.ceil(total / 25)}, (_, n) =>
                 <option key={n} value={n}>{25*n+1} - {Math.min(total,25*n+25)}</option>)}
             </select>
           )}
+          </div>
           {!filteredPalette.length && <p role="status">No questions match this filter.</p>}
-          <div className="grid grid-cols-5 gap-2 max-h-[54vh] overflow-y-auto p-1.5">
+          <div className="ef-numbers grid grid-cols-5 gap-2 max-h-[54vh] overflow-y-auto p-1.5">
             {filteredPalette.map(({ q, i }) => {
               const sel = answers[q.question_id];
               const isMarked = marked[q.question_id];
@@ -1030,7 +1015,7 @@ export function ExamRunner({
                 tile = "border-[#c78418] border-dashed bg-[#f0ac2417] text-amber-300";
               } else if (sel) {
                 tile = "border-[#34b899] bg-[color-mix(in_srgb,#13b894_16%,var(--ef-panel))] text-[var(--st-text-color)]";
-              } else if (isVis) {
+              } else if (isVis && !isCur) {
                 tile = "border-rose-400/50 bg-rose-500/10 text-rose-300";
               }
               if (isMarked) {
@@ -1063,13 +1048,6 @@ export function ExamRunner({
               setIdx(next < 0 ? questions.findIndex(q => !answers[q.question_id]) : next);
               setPaletteOpen(false);
             }}>Next unanswered</button>
-          <button
-            type="button"
-            onClick={() => { setConfirmSubmit(true); window.scrollTo(0, 0); }}
-            className="hidden lg:block w-full ef-btn-primary text-sm"
-          >
-            <span className="sm:hidden">Review</span><span className="hidden sm:inline">Review &amp; submit</span>
-          </button>
         </aside>
       </div>
     </div>
