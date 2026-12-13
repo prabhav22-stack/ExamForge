@@ -1,0 +1,13 @@
+Prelims revision booklets/
+data/raw/
+data/personal/
+outputs/
+scratch/
+tools/
+tests/
+.pytest_cache/
+.streamlit/
+__pycache__/
+*.pyc
+*.pdf
+*.bak
