@@ -167,12 +167,16 @@ if _in_streamlit_runtime():
         _font_scale = float(store.get_setting("font_scale", "1.0") or 1.0)
     except (TypeError, ValueError):
         _font_scale = 1.0
-    inject_cockpit_css(
+    style_options = dict(
         font_scale=_font_scale,
         focus_mode=(store.get_setting("focus_mode", "0") == "1" and bool(st.session_state.get("wp31_quiz"))),
         appearance=store.get_setting("reading_appearance", "System"),
         density=store.get_setting("exam_density", "Comfortable"),
     )
+
+    # A warm Streamlit worker may still have the previous styles module loaded.
+    supported = inspect.signature(inject_cockpit_css).parameters
+    inject_cockpit_css(**{k: v for k, v in style_options.items() if k in supported})
 
     def _p_studio():
         render_test_studio(_practice_bank(), store, master, MOCK_LOGS_PATH)
