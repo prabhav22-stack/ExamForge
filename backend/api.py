@@ -14,6 +14,7 @@ from datetime import datetime, timezone, timedelta
 from typing import Literal
 from typing import Any, Dict, List, Optional
 
+from backend.study_guide import GuideRequest, respond
 from fastapi import APIRouter, BackgroundTasks, FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import Response
@@ -693,6 +694,37 @@ def post_ai_ask_ledger(req: AskLedgerRequest) -> dict:
     vdf = svc.vault_df.head(10).to_dict(orient="records") if not svc.vault_df.empty else []
     ans = coach.ask_ledger(req.question, req.chat_history, svc.get_full_report(), svc.get_action_plan(), vdf)
     return {"answer": ans}
+
+
+@router.get("/v1/ai/scopes")
+def assessment_scopes(source: Literal["Both", "QB", "PYQ"] = "Both"):
+    from backend.tutor_assessment import assessment_items, scope_labels
+    options = scope_labels(assessment_items(get_store(), source))
+    return sorted({name for _, _, name in options.values()})
+
+
+@router.get("/v1/ai/assessment")
+def assessment_report(session_id: str = Query(min_length=1, max_length=150)):
+    from backend.tutor_assessment import diagnostic
+    return diagnostic(get_store(), "Both", "", session_id)
+
+
+@router.post("/v1/ai/guide")
+def study_guide(req: GuideRequest):
+    from backend.ai_coach import GeminiCoach
+
+    store = get_store()
+    coach = GeminiCoach(store=store, fast_model=store.get_setting("ai_fast_model", ""))
+    try:
+        return respond(req, coach)
+    except ValueError as exc:
+        if not coach.is_configured:
+            raise HTTPException(503, "Choose Test to search by topic while Gemini is unavailable.") from exc
+        raise HTTPException(502, "Could not interpret this request. Try rephrasing it.") from exc
+    except RuntimeError as exc:
+        if "429" in str(exc):
+            raise HTTPException(429, "Gemini quota reached. Try a bank test or retry later.") from exc
+        raise HTTPException(503, "Gemini could not respond. Please try again.") from exc
 
 
 app.include_router(router)

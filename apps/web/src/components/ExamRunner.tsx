@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { api } from "@/lib/api";
 import type { PracticeSession, QuestionCard, SubmitSessionResponse } from "@/lib/types";
+import { SessionAssessment } from "./TutorAssessment";
 import { ReviewTools, Debrief } from "./ReviewTools";
 import { SolutionPanel } from "@/components/SolutionPanel";
 
@@ -373,6 +374,7 @@ export function ExamRunner({
           </div>
         </div>
 
+        {session.mode === "DIAGNOSTIC" && <SessionAssessment sessionId={session.session_id}/>}
         <Debrief session={session.session_id} />
         {/* Subject-wise breakdown */}
         {report.subject_breakdown && report.subject_breakdown.length > 0 && (

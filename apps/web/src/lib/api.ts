@@ -1,3 +1,4 @@
+import type { Assessment } from "@/components/TutorAssessment";
 import type {
   PerformanceFocusResponse,
   PracticeFilters,
@@ -278,6 +279,20 @@ export const api = {
       method: "POST",
       body: JSON.stringify({ question_id: questionId }),
     }),
+  assessmentScopes: (source: string) => apiFetch<string[]>("/ai/scopes?source="+encodeURIComponent(source)),
+  assessment: (sessionId:string) => apiFetch<Assessment>("/ai/assessment?session_id="+encodeURIComponent(sessionId)),
+  guide: (question: string, context: string, mode: string, source: string) =>
+    apiFetch<{
+      assessment?: Assessment;
+      answer: string;
+      kind: string;
+      limit?: number;
+      items: {id:string; source:string; stem:string; unit:string}[];
+      cards?: {front:string; back:string}[];
+      sources?: {title:string; url:string}[];
+    }>(
+      "/ai/guide", {method:"POST", body:JSON.stringify({question, context, mode, source})}
+    ),
   aiAskLedger: (question: string, chatHistory: { role: string; content: string }[]) =>
     apiFetch<{ answer: string }>("/ai/ask-ledger", {
       method: "POST",

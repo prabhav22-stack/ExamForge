@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import {
-  Layers, Search,
+  Layers, Search, Sparkles,
   Bookmark,
   BookmarkCheck,
   BookOpen,
@@ -79,7 +79,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     { href: "/revision", label: dueCount > 0 ? `Revision · ${dueCount}` : "Revision", icon: BookmarkCheck },
   ];
 
-  const isMoreActive = pathname.startsWith("/syllabus") || pathname.startsWith("/settings");
+  const isMoreActive = pathname === "/guide" || pathname.startsWith("/syllabus") || pathname.startsWith("/settings");
 
   return (
     <div className="min-h-screen flex flex-col md:flex-row bg-[var(--st-background-color)] text-[var(--st-text-color)]">
@@ -122,6 +122,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             );
           })}
 
+          <Link href="/guide" title="Study Tutor" aria-current={pathname === "/guide" ? "page" : undefined}
+            className={`flex items-center gap-3 rounded-xl py-2 text-sm ${compact ? "justify-center" : "px-3"}`}>
+            <Sparkles size={16} className="text-amber-400"/>{!compact && "Study Tutor"}
+          </Link>
           <Link href="/syllabus" title="Syllabus"
             aria-current={pathname.startsWith("/syllabus") ? "page" : undefined}
             className={`flex items-center gap-3 rounded-xl py-2 text-sm ${compact ? "justify-center" : "px-3"}`}>
@@ -212,6 +216,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <MoreHorizontal size={18} />More
         </button>
         {moreOpen && <div className="absolute bottom-full right-2 ef-surface p-2 grid min-w-48">
+          <Link className="p-3" href="/guide" onClick={() => setMoreOpen(false)}>Study Tutor</Link>
           <Link className="p-3" href="/practice?quick=Mock+tests" onClick={() => setMoreOpen(false)}>Mock tests</Link>
           <Link className="p-3" href="/revision?quick=Bookmarked" onClick={() => setMoreOpen(false)}>Bookmarks</Link>
           <Link className="p-3" href="/revision?quick=Personal+notes" onClick={() => setMoreOpen(false)}>Personal notes</Link>

@@ -1,0 +1,68 @@
+.guide {
+  max-width: 52rem;
+  margin: 0 auto;
+  display: grid;
+  gap: 1rem;
+  padding-bottom: 2rem;
+  overflow-wrap: anywhere;
+}
+.guide header, .row, .examples b {
+  display: flex;
+  align-items: center;
+  gap: .65rem;
+  flex-wrap: wrap;
+}
+.guide svg {color: var(--st-primary-color)}
+.guide h1 {font-size: clamp(1.6rem, 4vw, 2.1rem); font-weight: 700; letter-spacing: -.04em}
+.composer {
+  background: radial-gradient(ellipse at top right, var(--ef-wash), transparent 65%), var(--ef-panel);
+  border: 1px solid var(--ef-line);
+  border-radius: 1.4rem;
+  padding: clamp(.8rem, 3vw, 1.4rem);
+}
+.composer:focus-within {border-color:var(--st-primary-color)}
+.composer textarea {
+  width: 100%;
+  margin: 1rem 0;
+  line-height: 1.6;
+  padding: .75rem;
+  resize: vertical;
+  background: transparent;
+  border: none;
+  font-size: 1.08rem;
+}
+.row {gap: .35rem}
+.row button[aria-pressed] {
+  padding: .55rem .65rem;
+  border-radius: .8rem;
+  color:var(--ef-muted);
+  font-size: .86rem;
+}
+.row button[aria-pressed=true] {background: var(--ef-wash);color:var(--st-primary-color);font-weight:650}
+.examples {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,19rem),1fr));gap:.85rem}
+.examples button {
+  background: var(--ef-panel);
+  border: 1px solid var(--ef-line);
+  border-radius: 1rem;
+  padding: 1.2rem;
+  text-align: left;
+  color: var(--ef-muted);
+  font-size: .92rem;
+  line-height: 1.6;
+}
+.examples button:hover {border-color:var(--st-primary-color)}
+.examples b {color:var(--st-text-color);margin-bottom:.5rem}
+.answer {white-space:pre-wrap;line-height:1.75;margin-block:.85rem}
+.list {max-height:24rem;overflow:auto}
+.list label {display:flex;gap:.7rem;padding:.8rem;border-bottom:1px solid var(--ef-line);cursor:pointer}
+.list small {display:block;color:var(--st-primary-color);text-transform:capitalize}
+.guide input {accent-color:var(--st-primary-color)}
+@media(max-width:480px) {
+  .row button[aria-pressed] {padding:.5rem .35rem;font-size:.8rem}
+  .row select {max-width:100%}
+}
+
+.guide > * {min-width:0}
+.guide summary {cursor:pointer; font-weight:600}
+.guide select {max-width:100%; min-width:0; text-overflow:ellipsis}
+.guide details p {line-height:1.6}

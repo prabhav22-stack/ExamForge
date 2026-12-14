@@ -241,5 +241,5 @@ def test_wp36_graceful_offline_and_api_503(tmp_path, monkeypatch):
     assert r.status_code == 503
     assert "GEMINI_API_KEY" in r.json()["detail"]
 
-    at = AppTest.from_file(str(REPO_ROOT / "app.py"), default_timeout=30).run()
+    at = AppTest.from_file(str(REPO_ROOT / "archive" / "streamlit" / "app.py"), default_timeout=30).run()
     assert len(at.exception) == 0, f"Offline app raised: {at.exception}"
