@@ -295,11 +295,12 @@ export const api = {
       cards?: {front:string; back:string}[];
       sources?: {title:string; url:string}[];
     }>(
-      "/ai/guide", {method:"POST", body:JSON.stringify({question, context, mode, source})}
+      "/ai/guide", {method:"POST", signal: AbortSignal.timeout(90000), body:JSON.stringify({question, context, mode, source})}
     ),
   aiAskLedger: (question: string, chatHistory: { role: string; content: string }[]) =>
     apiFetch<{ answer: string }>("/ai/ask-ledger", {
       method: "POST",
+      signal: AbortSignal.timeout(90000),
       body: JSON.stringify({ question, chat_history: chatHistory }),
     }),
 };

@@ -38,6 +38,7 @@ export default function StudyTutor() {
 
   const [blocked, setBlocked] = useState<{selected: string[], diagnostic: boolean, savedId: string, clock: boolean}>();
   const notice = useRef<HTMLDivElement>(null);
+  const asking = useRef(false);
   const launching = useRef(false);
   useEffect(() => {
     if (error || blocked) notice.current?.scrollIntoView({block:"center"});
@@ -56,7 +57,8 @@ export default function StudyTutor() {
 
   async function ask() {
     const prompt = question.trim();
-    if (!prompt || busy) return;
+    if (!prompt || busy || asking.current) return;
+    asking.current = true;
     setBusy(true);
     setError("");
     setBlocked(undefined);
@@ -78,8 +80,11 @@ export default function StudyTutor() {
       setTimed(clock);
       if (response.start_now && selected.length) await launch(selected, true, undefined, clock);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Please try again.");
+      setError(e instanceof Error && e.name === "TimeoutError"
+        ? "The tutor took too long. Your question is still here. Try again or choose a shorter topic."
+        : e instanceof Error ? e.message : "Please try again.");
     } finally {
+      asking.current = false;
       setBusy(false);
     }
   }
@@ -225,7 +230,7 @@ export default function StudyTutor() {
       {result.items.length > 0 && <>
         <div className={styles.row}>
           <label><input type="checkbox" checked={timed} onChange={event=>{setBlocked(undefined); setTimed(event.target.checked)}}/> Timed</label>
-          <button className="ef-btn-primary ml-auto" disabled={busy || !ids.length} onClick={()=>launch(ids, result.diagnostic, undefined, timed)}>
+          <button className="ef-btn-primary ml-auto" disabled={busy || !ids.length || !!blocked} onClick={()=>launch(ids, result.diagnostic, undefined, timed)}>
             Start {ids.length} questions
           </button>
         </div>
