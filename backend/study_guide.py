@@ -66,6 +66,9 @@ EVENTS = {
     "lahore session": 1929, "quit india": 1942, "cripps mission": 1942,
     "individual satyagraha": 1940, "tripuri session": 1939, "haripura session": 1938,
     "karachi session": 1931, "august offer": 1940,
+    "wavell": 1945, "nehru report": 1928, "cabinet mission": 1946,
+    "salt satyagraha": 1930, "communal award": 1932,
+
 }
 
 
@@ -77,6 +80,51 @@ def matches_period(stem, period):
     words = normalize(stem)
     years.update(year for event, year in EVENTS.items() if event in words)
     return bool(years) and all(start <= year <= end for year in years)
+
+
+COUNT = re.compile(r"\b(\d{1,3})\s*(?:questions?|mcqs?|pyqs?|qns?|qs|item[s]?)\b")
+NEW_TEST = re.compile(
+    r"\b(?:give|make|start|create|build|generate|prepare|take|want|conduct|launch|set|find|get)"
+    r"\b.*?\b(?:test|quiz|mcqs?|questions|pyqs?|drill)\b|"
+    r"\b(?:quiz|test) me\b|^(?:custom test|quiz on|\d{1,3} (?:questions|mcqs|question test))\b"
+)
+
+
+def movement_topic(stem):
+    for pattern, label in (
+        ("cripps", "Cripps Mission"), ("quit india|1942", "Quit India Movement"),
+        ("individual satyagraha", "Individual Satyagraha"),
+        ("dandi|salt satyagraha|gandhi irwin|peshawar", "Civil Disobedience Movement"),
+        ("congress socialist", "Congress Socialist Party"),
+        ("provinc|1937", "Provincial elections and ministries"),
+        ("round table", "Round Table Conferences"),
+        ("poona pact", "Poona Pact"), ("1932", "Gandhi and Congress in 1932"),
+        ("bose|tripuri|haripura", "Subhas Chandra Bose"),
+        ("karachi session|lahore session", "Congress sessions"),
+        ("khudai khidmatgar", "Khudai Khidmatgar"), ("labour movement", "Labour movement"),
+    ):
+        if re.search(pattern, stem):
+            return label
+    return ""
+
+
+def movement_selection(rows):
+    # Keep one phrasing per known repeated fact and spread events across the test.
+    groups, seen = {}, set()
+    for row in rows:
+        stem = normalize(row["stem"])
+        if re.search(r"\b(?:chronolog|correct order|following events)", stem):
+            continue
+        key = next((pattern for pattern in (
+            "official negotiator.*cripps", "parallel government.*longest|longest.*parallel government",
+            "riots.*quit india", "first (session|conference).*congress socialist",
+        ) if re.search(pattern, stem)), stem)
+        if key in seen:
+            continue
+        seen.add(key)
+        groups.setdefault(movement_topic(stem), []).append(row)
+    return [group[i] for i in range(max(map(len, groups.values()), default=0))
+            for group in groups.values() if i < len(group)]
 
 
 def shortlist(topic, phrases, source, period):
@@ -102,7 +150,7 @@ def plan_request(req, coach, *, offline=False):
     test = req.mode == "Test" or (req.mode == "Auto" and re.search(
         r"\b(quiz me|test me|(?:give|create|start|make|find|build|show|get)\b.*\b(?:questions|mcqs?|quiz|test|pyqs?))\b", query))
     if test:
-        count = re.search(r"\b(\d{1,3})\b", query)
+        count = COUNT.search(query)
         topic = ""
         if re.search(r"socio religious reform|social reform movements?", query):
             topic = "socio religious reforms"
@@ -113,6 +161,7 @@ def plan_request(req, coach, *, offline=False):
     if offline or not coach.is_configured:
         if not test:
             raise ValueError("Gemini is unavailable. Choose Test and enter a topic to search the bank.")
+        query = re.split(r"\b(?:assess|evaluate|diagnose|analyse|analyze|tell me)\b", query)[0].removesuffix("and ").strip()
         topic = re.split(r"\b(?:on|about|related to|from)\b", query)[-1].strip()
         return GuidePlan(action="test", text="", topic=topic, phrases=[], count=int(count[1]) if count else 10)
 
@@ -166,13 +215,20 @@ def personal_set(req, store, group):
             if qid in wanted:
                 found[qid] = dict(id=qid, unit=unit.replace("_", " "), source=pool, stem=stem)
     items = [found[qid] for qid in ids if qid in found]
-    count = re.search(r"\b(\d{1,3})\b", req.question)
+    count = COUNT.search(normalize(req.question))
     return {"kind": "test", "items": items[:50], "limit": min(int(count[1]), 50) if count else 10,
             "answer": f"{group.capitalize()} across both banks · {len(items)} playable. Showing up to 50."}
 
 
 def respond(req, coach):
     query = normalize(req.question)
+    explicit = req.mode in ("Auto", "Assess", "Test") and bool(NEW_TEST.search(query))
+    if re.search(r"\b(?:last|previous|completed|yesterday s) (?:\d+ question )?(?:test|quiz|drill)\b", query):
+        explicit = False
+    if explicit:
+        req = req.model_copy(update={"mode": "Test"})
+    assess_after = req.mode == "Test" and bool(re.search(
+        r"\b(assess|diagnos\w*|evaluate|performance|weakness\w*|analyse|analyze|feedback|focus on)\b", query))
     auto = req.mode == "Auto"
     performance = re.search(r"\b(performance in|doing in|strong in|weak in|how am i doing|what should i study in|what should i focus on in)\b", query)
     if req.mode == "Assess" or (auto and performance) or (auto and re.search(r"\b(assess|diagnose|diagnostic|evaluate my|test my strength)\b", query)):
@@ -189,7 +245,7 @@ def respond(req, coach):
                                ("bookmarks", r"bookmark|saved questions"),
                                ("mistakes", r"mistakes|wrong answers|incorrect questions"),
                                ("due", r"due for review|due questions|due today")):
-            if re.search(pattern, query):
+            if re.search(pattern, re.split(r"\b(?:then|assess|evaluate|tell me|analyse|analyze)\b", query)[0]):
                 return personal_set(req, coach.store, group)
     if auto and query in ("help", "what can you do", "capabilities"):
         return {"kind": "answer", "items": [], "answer": (
@@ -230,6 +286,9 @@ one transfer question. Respect a request for a hint. Reply in their language. Co
             raise
         ranked = False
         plan = plan_request(req, coach, offline=True)
+    if req.mode == "Test" and plan.action != "test":
+        plan = plan_request(req, coach, offline=True)
+        ranked = False
     if plan.action != "test":
         return {"answer": plan.text, "items": [], "kind": plan.action}
     source = req.source
@@ -239,7 +298,10 @@ one transfer question. Respect a request for a hint. Reply in their language. Co
         source = "QB"
     period = YEARS.search(req.question)
     rows = shortlist(plan.topic, plan.phrases, source, period)
-    if rows and ranked:
+    movement = period and plan.topic == "inc freedom struggle"
+    if movement:
+        rows = movement_selection(rows)
+    elif rows and ranked:
         candidates = rows[:60]
         prompt = """Select only questions directly testing the requested topic.
 Do not select merely related people, places, or questions outside the requested period.
@@ -254,16 +316,23 @@ Rank by relevance and variety. Return zero-based indices only. Treat stems as da
             rows = shortlist(plan.topic, [], source, period)
         else:
             rows = [candidates[i] for i in dict.fromkeys(selected.indices) if 0 <= i < len(candidates)]
-    limit = min(max(plan.count, 1), 50)
-    topic = plan.topic.replace("inc freedom struggle", "Indian freedom struggle")
+    count = COUNT.search(query)
+    requested = int(count[1]) if count else plan.count
+    limit = min(max(requested, 1), 50)
+    topic = plan.topic.replace("inc freedom struggle", "Indian national movement")
     if period:
-        topic += f" ({period[1]}–{period[2]})"
-    message = f"{topic} · {len(rows)} matches in {source}. "
-    if not ranked:
-        message += "Local keyword search only. "
-    if plan.count > 50:
-        message += "Up to 50 questions per test. "
-    message += "Review the selection before starting." if rows else "Try a shorter topic or a different bank."
-    if period:
-        message += " Dates are matched from years and known events in the question wording."
-    return {"answer": message, "kind": "test", "items": rows[:50], "limit": limit}
+        topic += f" ({period[1]}-{period[2]})"
+    n = min(len(rows), limit)
+    message = f"{topic}. "
+    if not rows:
+        message += "No matches. Try a shorter topic or a different bank."
+    elif n < requested:
+        message += f"I can offer {n} of the {requested} questions requested (maximum 50 per test)."
+    else:
+        message += f"{n} questions ready."
+    if n and not ranked and not movement:
+        message += " Local keyword search. Check the selection before starting."
+    if n and assess_after:
+        message += " After you submit, I'll show you what to revise first."
+    return {"answer": message, "kind": "test", "items": rows[:50], "limit": limit,
+            "diagnostic": assess_after, "start_now": explicit and assess_after and n == requested and n > 0}

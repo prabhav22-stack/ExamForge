@@ -111,3 +111,42 @@ def test_modern_history_sparse_report(tmp_path, monkeypatch):
     assert all(row["n"] == 0 and row["appearances"] >= 5 for row in result["focus"])
     assert all(set(ids).isdisjoint(row["practice"]) for row in result["focus"])
     assert len(result["ids"]) == 37
+
+
+def test_custom_test_before_assessment_and_restore(tmp_path, monkeypatch):
+    store = ws.AttemptStore(json_path=tmp_path / "session.json", database_url="", github_token="")
+    monkeypatch.setattr(ws, "_STORE_CACHE", store)
+    client = TestClient(app)
+    query = "Give me a custom test of 30 questions on Modern History subtopic Indian national movement 1929-1942, assess my performance in that and tell me my weaknesses and what I need to focus on"
+    for mode, source in [("Auto", "QB"), ("Assess", "Both"), ("Test", "Both")]:
+        result = respond(GuideRequest(question=query, mode=mode, source=source), SimpleNamespace(is_configured=True))
+        assert result["kind"] == "test" and result["limit"] == 30
+        assert result["diagnostic"] and result["start_now"]
+        ids = [q["id"] for q in result["items"][:30]]
+        assert len(set(ids)) == 30
+        assert not {"QB_ET-0480", "QB_ET-1802"}.intersection(ids)
+    base = "/api/v1/practice/session/"
+    old = dict(session_id="old", question_ids=ids[:2], marked=[ids[0]], answers={ids[0]: "A"},
+               current_index=1, option_orders={ids[0]: "BACD"})
+    assert client.post(base+"draft", json=old).is_success
+    request = dict(mode="DIAGNOSTIC", question_ids=ids, timed=True, feedback=False)
+    conflict = client.post(base+"start", json=request)
+    assert conflict.status_code == 409 and conflict.headers["X-Saved-Session"] == "old"
+    request.update(keep_session_id="old")
+    session = client.post(base+"start", json=request).json()
+    assert len(session["questions"]) == 30 and session["duration_limit_sec"] == 1440
+    assert client.post(base+"start", json=request).status_code == 409
+    assert client.post(base+"draft", json=old).status_code == 409
+    assert client.get(base+"resume").json()["session_id"] == session["session_id"]
+    session["question_ids"] = ids
+    assert client.post(base+"draft", json=session).is_success
+    answers = [dict(question_id=q["question_id"], option_order=q["option_order"],
+                    selected_option="B" if q["correct_option"] == "A" else "A", time_spent_sec=25)
+               for q in session.pop("questions")]
+    assert client.post(base+"submit", json=dict(**session, answers=answers)).is_success
+    restored = client.get(base+"resume").json()["resume"]
+    for key in old:
+        assert restored[key] == old[key]
+    report = client.get("/api/v1/ai/assessment", params={"session_id": session["session_id"]}).json()
+    assert report["stats"]["n"] == 30 and len(report["groups"]) >= 5
+    assert any("Quit India" in row["topic"] for row in report["groups"])

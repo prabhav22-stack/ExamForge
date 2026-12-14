@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { ArrowUpRight, BookOpen, Download, ListChecks, Sparkles, TrendingUp } from "lucide-react";
 import { AssessmentPanel } from "@/components/TutorAssessment";
 import { ExamRunner } from "@/components/ExamRunner";
@@ -36,6 +36,14 @@ export default function StudyTutor() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
+  const [blocked, setBlocked] = useState<{selected: string[], diagnostic: boolean, savedId: string, clock: boolean}>();
+  const notice = useRef<HTMLDivElement>(null);
+  const launching = useRef(false);
+  useEffect(() => {
+    if (error || blocked) notice.current?.scrollIntoView({block:"center"});
+    if (session) window.scrollTo(0, 0);
+  }, [error, blocked, session]);
+
   const [scopes, setScopes] = useState<string[]>([]);
   useEffect(() => {
     if (mode !== "Assess") return;
@@ -51,19 +59,24 @@ export default function StudyTutor() {
     if (!prompt || busy) return;
     setBusy(true);
     setError("");
+    setBlocked(undefined);
     try {
       const context = history.slice(-6);
       const scoped = /performance in|doing in|strong in|weak in|how am i doing|what should i (study|focus on) in/i.test(prompt);
-      const progress = !scoped && (mode === "My progress" || (mode === "Auto" && !/assess|diagnos/i.test(prompt) &&
+      const test = /\b(test|quiz|mcqs?|questions|pyqs?|drill)\b/i.test(prompt) && /\b(give|make|start|create|build|generate|prepare|take|want|conduct|launch|set|find|get|quiz me|test me|custom test|\d+[- ]questions?)\b/i.test(prompt);
+      const progress = !test && !scoped && (mode === "My progress" || (mode === "Auto" && !/assess|diagnos/i.test(prompt) &&
         /my (progress|performance|accuracy|weaknesses|weak areas|scores)|based on my attempts/i.test(prompt)));
-      const response = progress
+      const response: Result = progress
         ? { ...await api.aiAskLedger(prompt, context), items: [], kind: "answer", limit: 0 }
         : await api.guide(prompt, JSON.stringify(context).slice(-3000), mode === "My progress" ? "Assess" : mode, source);
       setResult(response);
       setHistory([...context, {role:"user", content:prompt}, {role:"assistant", content:response.answer}]);
-      setIds(response.items.slice(0, response.limit).map(item => item.id));
+      const selected = response.items.slice(0, response.limit).map(item => item.id);
+      setIds(selected);
       setQuestion("");
-      setTimed(prompt === "Pace drill" || /\btimed\b/i.test(prompt));
+      const clock = prompt === "Pace drill" || /\btimed\b/i.test(prompt) || (!!response.diagnostic && !/\buntimed\b/i.test(prompt));
+      setTimed(clock);
+      if (response.start_now && selected.length) await launch(selected, true, undefined, clock);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Please try again.");
     } finally {
@@ -71,20 +84,26 @@ export default function StudyTutor() {
     }
   }
 
-  async function launch(selected: string[], diagnostic = false) {
+  async function launch(selected: string[], diagnostic = false, savedId?: string, clock = diagnostic || timed) {
+    if (launching.current || !selected.length) return;
+    launching.current = true;
     setBusy(true);
     setError("");
+    setBlocked(undefined);
     try {
       const next = await api.startSession({
         mode: diagnostic ? "DIAGNOSTIC" : "TARGETED_DRILL",
-        question_ids: selected, timed: diagnostic || timed, feedback: !diagnostic && !timed,
+        keep_session_id: savedId, question_ids: selected, timed: clock, feedback: !diagnostic && !clock,
         pool: selected.every(id => id.startsWith("QB_")) ? "QB" : "PYQ",
       });
       if (!next.questions.length) throw new Error("No playable questions. Try a different selection.");
       setSession(next);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not start your test.");
+      if (e instanceof Error && "savedId" in e && typeof e.savedId === "string" && e.savedId) {
+        setBlocked({selected, diagnostic, clock, savedId: e.savedId});
+      } else setError(e instanceof Error ? e.message : "Could not start your test.");
     } finally {
+      launching.current = false;
       setBusy(false);
     }
   }
@@ -92,6 +111,7 @@ export default function StudyTutor() {
   async function exportCards() {
     setBusy(true);
     setError("");
+    setBlocked(undefined);
     try {
       const escape = (text: string) => text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
       const deck = result?.cards?.map(card => ({
@@ -121,7 +141,7 @@ export default function StudyTutor() {
       <Sparkles size={28}/>
       <h1>Study Tutor</h1>
       {result && <button disabled={busy} className="ef-btn-secondary ml-auto" onClick={() => {
-        setHistory([]); setResult(undefined); setQuestion(""); setError(""); setMode("Auto");
+        setBlocked(undefined); setHistory([]); setResult(undefined); setQuestion(""); setError(""); setMode("Auto");
       }}>New chat</button>}
     </header>
     <form className={styles.composer} onSubmit={event => {event.preventDefault(); ask();}}>
@@ -156,7 +176,20 @@ export default function StudyTutor() {
     <p className="text-xs text-[var(--ef-muted)]" role="status">
       {mode === "My progress" ? "Uses your performance summary and revision history." : "Gemini can make mistakes. Verify dates and current affairs. Tests use existing bank questions."}
     </p>
-    {error && <p role="alert">{error}</p>}
+    <div ref={notice} aria-live="polite">
+      {busy && <p role="status">{launching.current ? "Opening your test..." : "Working..."}</p>}
+      {error && <p role="alert">{error} <a className="underline" href="/">Go to Today</a></p>}
+      {blocked && <section className="ef-metric-card space-y-3">
+        <h3 className="font-semibold">You have an unfinished session</h3>
+        <p>Keep it on hold while you take this test. It will be back on Today when you submit or discard this test.</p>
+        <div className={styles.row}>
+          <button className="ef-btn-primary" disabled={busy} onClick={()=>launch(blocked.selected, blocked.diagnostic, blocked.savedId, blocked.clock)}>
+            Keep saved session and start {blocked.selected.length} questions
+          </button>
+          <a className="ef-btn-secondary" href="/">Resume from Today</a>
+        </div>
+      </section>}
+    </div>
     {!result && <div className={styles.row}>
       {["Practise my bookmarks", "Quiz me on due questions", "Delayed retest",
         "Retry confident errors", "Quiz me on guessed answers", "Pace drill", "What can you do?"].map(text =>
@@ -191,8 +224,8 @@ export default function StudyTutor() {
       </button>}
       {result.items.length > 0 && <>
         <div className={styles.row}>
-          <label><input type="checkbox" checked={timed} onChange={event=>setTimed(event.target.checked)}/> Timed</label>
-          <button className="ef-btn-primary ml-auto" disabled={busy || !ids.length} onClick={()=>launch(ids)}>
+          <label><input type="checkbox" checked={timed} onChange={event=>{setBlocked(undefined); setTimed(event.target.checked)}}/> Timed</label>
+          <button className="ef-btn-primary ml-auto" disabled={busy || !ids.length} onClick={()=>launch(ids, result.diagnostic, undefined, timed)}>
             Start {ids.length} questions
           </button>
         </div>
@@ -200,8 +233,8 @@ export default function StudyTutor() {
           <summary className="cursor-pointer">Edit selection · {result.items.length} candidates</summary>
           <div className={styles.list}>
             {result.items.map(item => <label key={item.id}>
-              <input type="checkbox" checked={ids.includes(item.id)} onChange={event =>
-                setIds(event.target.checked ? [...ids,item.id] : ids.filter(id=>id!==item.id))}/>
+              <input type="checkbox" checked={ids.includes(item.id)} disabled={busy} onChange={event => {
+                setBlocked(undefined); setIds(event.target.checked ? [...ids,item.id] : ids.filter(id=>id!==item.id)); }}/>
               <span><small>{item.source} · {item.unit}</small>{item.stem}</span>
             </label>)}
           </div>

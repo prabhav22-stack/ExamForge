@@ -623,7 +623,7 @@ class AttemptStore:
         self._doc["user_settings"][str(key)] = str(value)
         self._commit_deferred(message=f"Update setting {key}")
 
-    def save_draft_session(self, draft: Dict[str, Any]) -> None:
+    def save_draft_session(self, draft: Dict[str, Any], *, keep_id: Optional[str] = None) -> None:
         """Persist an unfinished exam session so a refresh/close never loses it.
 
         Stored as JSON inside user_settings (survives local JSON and GitHub
@@ -641,7 +641,15 @@ class AttemptStore:
             {"question_id": str(q.get("question_id"))} if isinstance(q, dict) else {"question_id": str(q)}
             for q in (draft.get("questions") or [])
         ]
-        self._doc["user_settings"]["_draft_session_json"] = _json.dumps(slim, ensure_ascii=False, default=str)
+        settings = self._doc["user_settings"]
+        encoded = _json.dumps(slim, ensure_ascii=False, default=str)
+        if keep_id:
+            if settings.get("_parked_session_json"):
+                raise ValueError("One session is already on hold. Finish the current test on Today first.")
+            if (self.load_draft_session() or {}).get("session_id") != keep_id:
+                raise ValueError("Saved session changed. Please retry.")
+            settings["_parked_session_json"] = settings["_draft_session_json"]
+        settings["_draft_session_json"] = encoded
         self._commit_deferred(message="Autosave unfinished exam session")
 
     def record_question_draws(self, question_ids: List[str]) -> None:
@@ -696,7 +704,10 @@ class AttemptStore:
 
     def clear_draft_session(self) -> None:
         if self._doc.get("user_settings", {}).get("_draft_session_json"):
-            self._doc["user_settings"].pop("_draft_session_json", None)
+            settings = self._doc["user_settings"]
+            settings.pop("_draft_session_json", None)
+            if settings.get("_parked_session_json"):
+                settings["_draft_session_json"] = settings.pop("_parked_session_json")
             self._commit(message="Clear exam draft")
 
     def save_classification_override(

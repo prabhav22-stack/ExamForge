@@ -99,6 +99,13 @@ def diagnostic(store, source, query, session_id=""):
         previous = set(attempts.loc[attempts.session_id != session_id, "question_id"])
         attempts = attempts[attempts.session_id == session_id]
         items = items[items.question_id.isin(attempts.question_id)]
+        from backend.study_guide import movement_topic
+        items = items.copy()
+        movement = items.unit_id.str.lower().str.contains("inc_freedom_struggle")
+        for idx in items.index[movement]:
+            label = movement_topic(items.at[idx, "stem"])
+            if label:
+                items.at[idx, "subtopic_id"] = label
         name = "This assessment"
     else:
         name, items = choose_scope(query, items)
@@ -159,7 +166,11 @@ def diagnostic(store, source, query, session_id=""):
             practice = part.question_id.tolist()
         if detail.get("subtopic_name"):
             path = [detail["subtopic_name"]]
-        groups.append((priority, dict(**stats, unit=parent.get("unit_name") or unit_label(unit),
+        title = parent.get("unit_name") or unit_label(unit)
+        if session_id and unit.lower() == "inc_freedom_struggle":
+            title = "Indian national movement"
+            path = [topic if subtopic != unit else "Freedom struggle"]
+        groups.append((priority, dict(**stats, unit=title,
                                       appearances=historical.get("appearances"),
                                       historyLevel="topic" if detail else "unit",
                                       practice=practice[:5], topic=" · ".join(path), action=recommendation(stats))))

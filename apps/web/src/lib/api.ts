@@ -106,11 +106,12 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     let detail = `${res.status} ${res.statusText}`;
     try {
       const body = await res.json();
-      if (body?.detail) detail = String(body.detail);
+      if (Array.isArray(body?.detail)) detail = body.detail.map((d: {msg: string}) => d.msg).join(". ");
+      else if (body?.detail) detail = String(body.detail);
     } catch {
       // ignore
     }
-    throw new Error(detail);
+    throw Object.assign(new Error(detail), { savedId: res.headers.get("X-Saved-Session") });
   }
   return res.json() as Promise<T>;
 }
@@ -130,6 +131,7 @@ export const api = {
       `/practice/search?q=${encodeURIComponent(q)}&source=${encodeURIComponent(source)}`
     ),
   startSession: (payload: {
+    keep_session_id?: string;
     mode?: string;
     pool?: string;
     subject_id?: string | null;
@@ -284,6 +286,8 @@ export const api = {
   guide: (question: string, context: string, mode: string, source: string) =>
     apiFetch<{
       assessment?: Assessment;
+      diagnostic?: boolean;
+      start_now?: boolean;
       answer: string;
       kind: string;
       limit?: number;

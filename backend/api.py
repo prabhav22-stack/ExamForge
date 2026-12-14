@@ -157,6 +157,7 @@ def api_practice_search(
 
 
 class StartSessionRequest(BaseModel):
+    keep_session_id: Optional[str] = None
     mode: str = "LEARN"
     pool: str = "PYQ"
     subject_id: Optional[str] = None
@@ -180,9 +181,21 @@ class StartSessionRequest(BaseModel):
 
 @router.post("/v1/practice/session/start")
 def api_practice_session_start(req: StartSessionRequest, background_tasks: BackgroundTasks) -> dict:
-    if get_store().load_draft_session():
-        raise HTTPException(409, "Resume or discard your saved session on Today first.")
-    return start_practice_session(**req.model_dump(), background_tasks=background_tasks)
+    draft = get_store().load_draft_session()
+    if draft and not req.keep_session_id:
+        raise HTTPException(409, "You have an unfinished session.", headers={"X-Saved-Session": draft["session_id"]})
+    if req.keep_session_id and (not draft or draft["session_id"] != req.keep_session_id):
+        raise HTTPException(409, "Your saved session changed. Please try starting again.")
+    session = start_practice_session(**req.model_dump(exclude={"keep_session_id"}), background_tasks=background_tasks)
+    if req.question_ids:
+        ids = [q["question_id"] for q in session["questions"]]
+        if sorted(ids) != sorted(req.question_ids):
+            raise HTTPException(422, "Some selected questions are unavailable. Please refresh your selection.")
+    if req.keep_session_id:
+        orders = {q["question_id"]: q["option_order"] for q in session["questions"]}
+        initial = SaveDraftRequest(**{**session, "question_ids": list(orders), "option_orders": orders})
+        _save_draft(initial, req.keep_session_id)
+    return session
 
 
 class SaveDraftRequest(BaseModel):
@@ -216,9 +229,15 @@ class SaveDraftRequest(BaseModel):
 
 @router.post("/v1/practice/session/draft")
 def api_practice_save_draft(req: SaveDraftRequest) -> dict:
+    return _save_draft(req)
+
+
+def _save_draft(req: SaveDraftRequest, keep_id: Optional[str] = None) -> dict:
     store = get_store()
     existing = store.load_draft_session()
-    if existing and existing["session_id"] != req.session_id:
+    if keep_id and (not existing or existing["session_id"] != keep_id):
+        raise HTTPException(409, "Saved session changed. Please retry.")
+    if not keep_id and existing and existing["session_id"] != req.session_id:
         raise HTTPException(409, "Resume or discard the saved session on Today first.")
     draft = req.model_dump()
     if not 0 <= req.current_index < len(req.question_ids) or len(set(req.question_ids)) != len(req.question_ids):
@@ -229,7 +248,10 @@ def api_practice_save_draft(req: SaveDraftRequest) -> dict:
                  paused=True, paused_accum_sec=0, pause_started_ts=now, submitted=False,
                  ca_notes={}, flagged=req.marked,
                  eliminated=req.struck, feedback_mode=req.instant_feedback, enforce_blank=req.enforce_blank_penalty)
-    store.save_draft_session(draft)
+    try:
+        store.save_draft_session(draft, keep_id=keep_id)
+    except ValueError as exc:
+        raise HTTPException(409, str(exc)) from exc
     store.flush_pending()
     return {"saved": True, "session_id": req.session_id}
 
