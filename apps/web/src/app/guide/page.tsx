@@ -53,11 +53,12 @@ export default function StudyTutor() {
     setError("");
     try {
       const context = history.slice(-6);
-      const progress = mode === "My progress" || (mode === "Auto" && !/assess|diagnos/i.test(prompt) &&
-        /my (progress|performance|accuracy|weaknesses|weak areas|scores)|based on my attempts/i.test(prompt));
+      const scoped = /performance in|doing in|strong in|weak in|how am i doing|what should i (study|focus on) in/i.test(prompt);
+      const progress = !scoped && (mode === "My progress" || (mode === "Auto" && !/assess|diagnos/i.test(prompt) &&
+        /my (progress|performance|accuracy|weaknesses|weak areas|scores)|based on my attempts/i.test(prompt)));
       const response = progress
         ? { ...await api.aiAskLedger(prompt, context), items: [], kind: "answer", limit: 0 }
-        : await api.guide(prompt, JSON.stringify(context).slice(-3000), mode, source);
+        : await api.guide(prompt, JSON.stringify(context).slice(-3000), mode === "My progress" ? "Assess" : mode, source);
       setResult(response);
       setHistory([...context, {role:"user", content:prompt}, {role:"assistant", content:response.answer}]);
       setIds(response.items.slice(0, response.limit).map(item => item.id));
@@ -170,12 +171,13 @@ export default function StudyTutor() {
         </button>)}
     </div> : <section className="ef-surface p-5 space-y-4" aria-live="polite">
       <h2 className="font-semibold">{history.at(-2)?.content}</h2>
-      <p className={styles.answer}>{result.answer}</p>
+      {!result.assessment && <p className={styles.answer}>{result.answer}</p>}
       {result.assessment && <>
-        <AssessmentPanel data={result.assessment}/>
+        <AssessmentPanel data={result.assessment} busy={busy} practise={ids=>launch(ids)}/>
+        {result.assessment.ids.length > 0 && <p className="text-sm">For a broader check, allow {Math.ceil(result.assessment.ids.length * 48 / 60)} minutes for a timed test across this selection.</p>}
         {result.assessment.ids.length ? <button className="ef-btn-primary" disabled={busy}
           onClick={() => launch(result.assessment!.ids, true)}>
-          Start timed diagnostic · {result.assessment.ids.length} questions
+          Check my level · {result.assessment.ids.length} questions
         </button> : <p>No fresh questions remain in this scope. Try a mistake drill or a broader topic.</p>}
       </>}
       {result.sources?.map(source => <a key={source.url} className="block underline"

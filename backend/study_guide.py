@@ -174,7 +174,8 @@ def personal_set(req, store, group):
 def respond(req, coach):
     query = normalize(req.question)
     auto = req.mode == "Auto"
-    if req.mode == "Assess" or (auto and re.search(r"\b(assess|diagnose|diagnostic|evaluate my|test my strength)\b", query)):
+    performance = re.search(r"\b(performance in|doing in|strong in|weak in|how am i doing|what should i study in|what should i focus on in)\b", query)
+    if req.mode == "Assess" or (auto and performance) or (auto and re.search(r"\b(assess|diagnose|diagnostic|evaluate my|test my strength)\b", query)):
         from backend.tutor_assessment import diagnostic
         assessment = diagnostic(coach.store, req.source, req.question)
         if "stats" not in assessment:

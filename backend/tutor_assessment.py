@@ -7,7 +7,7 @@ import pandas as pd
 
 from backend.labels import subject_label, unit_label, subtopic_label
 from backend.learning_focus import assessment_bank, inventory, item_evidence, summarize, wilson
-from backend.workspace_service import get_pyq_bank, get_qb_bank
+from backend.workspace_service import get_master_priorities, get_pyq_bank, get_qb_bank
 from core.practice.analytics import eligible_questions
 
 
@@ -122,6 +122,9 @@ def diagnostic(store, source, query, session_id=""):
     totals = summarize(items.question_id, records)
     seen_stems = set(items.loc[items.question_id.isin(records), "stem"])
     rng = SystemRandom()
+    master = get_master_priorities()
+    history = {level: {(row["subject_id"], row[level + "_id"]): row
+                       for row in master[level]} for level in ("unit", "subtopic")}
     groups = []
     queues = []
     fields = ["subject_id", "branch_id", "unit_id", "subtopic_id"]
@@ -130,12 +133,36 @@ def diagnostic(store, source, query, session_id=""):
         topic = subtopic_label(subtopic) if subtopic else unit_label(unit)
         path = list(dict.fromkeys(filter(None, [branch or subject_label(sid), unit_label(unit), topic])))
         risk = wilson(stats["open"], stats["n"])[0] or 0
-        priority = (stats["open"] >= 2, risk, stats["sure"], stats["guessed"], -stats["n"])
+        parent = history["unit"].get((sid, unit), {})
+        detail = history["subtopic"].get((sid, subtopic), {})
+        if detail.get("unit_id") != unit:
+            detail = {}
+        # Only assign cycle evidence at the level actually matched in the registry.
+        historical = detail or parent
+        if stats["open"] >= 2 or stats["sure"] or stats["repeated"]:
+            tier = 3
+        elif stats["open"] or stats["guessed"] or stats["skips"] or stats["blanks"]:
+            tier = 2
+        elif not stats["n"]:
+            tier = 1
+        else:
+            tier = 0
+        priority = (tier, risk, stats["sure"], stats["guessed"],
+                    detail.get("mean", 0), parent.get("mean", 0), -stats["n"])
         fresh = [(qid, stem) for qid, stem in zip(part.question_id, part.stem)
                  if qid not in records and stem and stem not in seen_stems]
         rng.shuffle(fresh)
         queues.append((priority, fresh))
-        groups.append((priority, dict(**stats, topic=" · ".join(path), action=recommendation(stats))))
+        missed = [qid for qid in part.question_id if qid in records and records[qid].open_error]
+        practice = [qid for qid, _ in fresh] + missed
+        if not practice:
+            practice = part.question_id.tolist()
+        if detail.get("subtopic_name"):
+            path = [detail["subtopic_name"]]
+        groups.append((priority, dict(**stats, unit=parent.get("unit_name") or unit_label(unit),
+                                      appearances=historical.get("appearances"),
+                                      historyLevel="topic" if detail else "unit",
+                                      practice=practice[:5], topic=" · ".join(path), action=recommendation(stats))))
 
     # Randomize equal priorities so early alphabetic subjects do not dominate short tests.
     rng.shuffle(queues)
@@ -157,6 +184,10 @@ def diagnostic(store, source, query, session_id=""):
         if before == len(draw):
             break
     rows = [row for _, row in groups if row["seen"]]
+    # Include untouched high-frequency topics even when the learner has very few attempts.
+    focus = [row for priority, row in groups if priority[0] > 0][:3]
+    if not focus:
+        focus = sorted(rows, key=lambda row: (row["n"], -(row["seconds"] or 0)))[:3]
     subjects = {subject_label(sid): summarize(part.question_id, records)
                 for sid, part in items.groupby("subject_id")}
     by_source = {}
@@ -164,6 +195,7 @@ def diagnostic(store, source, query, session_id=""):
         by_source["QB" if pool else "PYQ"] = summarize(part.question_id, records)
     return {
         "kind": "assessment", "answer": name, "items": [], "ids": draw,
+        "focus": focus, "cycles": master["cycles"],
         "stats": totals, "groups": rows, "available": len(groups), "by_source": by_source,
         "retests": len(previous.intersection(items.question_id)),
         "timing": timing, "confidence": confidence, "subjects": subjects,

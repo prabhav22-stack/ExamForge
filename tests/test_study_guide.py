@@ -89,3 +89,25 @@ def test_quota_fallback():
     coach = SimpleNamespace(is_configured=True, fast_model="test", _call_structured=exhausted)
     result = respond(GuideRequest(question="socio religious reforms", mode="Test"), coach)
     assert result["items"] and "Local keyword" in result["answer"]
+
+def test_modern_history_sparse_report(tmp_path, monkeypatch):
+    monkeypatch.setattr("backend.ai_coach.resolve_gemini_api_key", lambda: "")
+    store = ws.AttemptStore(json_path=tmp_path / "modern.json", database_url="", github_token="")
+    monkeypatch.setattr(ws, "_STORE_CACHE", store)
+    client = TestClient(app)
+    bank = ws.get_pyq_bank()
+    ids = bank.loc[bank.subtopic_id.eq("HIS_GAN_QUIT_INDIA_42"), "question_id"].tolist()[:2]
+    session = client.post("/api/v1/practice/session/start", json={"question_ids": ids}).json()
+    questions = session.pop("questions")
+    answers = [dict(question_id=q["question_id"], option_order=q["option_order"],
+                    selected_option=q["correct_option"], time_spent_sec=9) for q in questions]
+    assert client.post("/api/v1/practice/session/submit", json=dict(**session, answers=answers)).is_success
+    result = client.post("/api/v1/ai/guide", json={
+        "question": "How's my performance in Modern History so far?", "source": "Both"
+    }).json()["assessment"]
+    assert result["stats"]["correct"] == 2
+    assert len(result["groups"]) == 1
+    assert len(result["focus"]) == 3
+    assert all(row["n"] == 0 and row["appearances"] >= 5 for row in result["focus"])
+    assert all(set(ids).isdisjoint(row["practice"]) for row in result["focus"])
+    assert len(result["ids"]) == 37
