@@ -25,6 +25,8 @@ export default function TodayPage() {
   };
 
   useEffect(() => {
+    const cached = api.getCachedOverview();
+    if (cached) setData(cached);
     load();
     const timer = setTimeout(() => api.prefetchPracticeFilters(), 350);
     return () => clearTimeout(timer);
@@ -79,7 +81,29 @@ export default function TodayPage() {
     );
   }
 
-  if (!data && !error) return <p role="status" className="ef-surface p-6">Loading your study plan...</p>;
+  if (!data && !error) {
+    return (
+      <div className="space-y-5 animate-pulse" aria-busy="true" aria-label="Loading your study plan">
+        <div className="flex items-center justify-between gap-4">
+          <div className="space-y-2">
+            <div className="h-4 w-36 rounded bg-[var(--ef-line)]" />
+            <div className="h-9 w-48 rounded-lg bg-[var(--ef-line)]" />
+          </div>
+          <div className="h-14 w-36 rounded-2xl bg-[var(--ef-line)]" />
+        </div>
+        <div className="grid grid-cols-1 lg:grid-cols-[2.15fr_1fr] gap-5 items-start">
+          <div className="space-y-5">
+            <div className="ef-next-session h-48 opacity-80" />
+            <div className="ef-surface p-6 h-56" />
+          </div>
+          <div className="space-y-5">
+            <div className="ef-surface p-5 h-44" />
+            <div className="ef-surface p-5 h-40" />
+          </div>
+        </div>
+      </div>
+    );
+  }
   const pctGoal = data ? Math.min(100, Math.round((data.today_count * 100) / Math.max(1, data.daily_target))) : 0;
   const ceiling = Math.max(1, data?.daily_target || 50, ...(data?.activity_7d.map((d) => d.count) || [0]));
   const remainingSubject = data ? Math.max(0, data.routine_plan.same_day_target - data.split.same_day_done) : 0;

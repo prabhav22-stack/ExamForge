@@ -78,6 +78,8 @@ function PracticeStudioInner() {
   }
 
   useEffect(() => {
+    const cachedFilters = api.getCachedPracticeFilters();
+    if (cachedFilters) setFilters(cachedFilters);
     api
       .getPracticeFilters()
       .then((f) => {

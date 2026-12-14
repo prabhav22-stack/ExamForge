@@ -14,16 +14,58 @@ const API_BASE = "/api/v1";
 // Share in-flight reads and cache short-lived GETs within this tab; any write invalidates.
 const READ_TTL_MS = 25_000;
 const NO_CACHE_PREFIXES = ["/practice/session/resume", "/practice/search"];
+const PERSIST_KEYS: Record<string, string> = {
+  "/workspace/overview": "examforge.swr.overview",
+  "/practice/filters": "examforge.swr.filters",
+};
 const reads = new Map<string, Promise<unknown>>();
 const readCache = new Map<string, { ts: number; data: unknown }>();
+
+function readPersist<T>(path: string): T | null {
+  if (typeof window === "undefined") return null;
+  const key = PERSIST_KEYS[path];
+  if (!key) return null;
+  try {
+    const raw = window.localStorage.getItem(key);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as { data?: T };
+    return parsed?.data ?? null;
+  } catch {
+    return null;
+  }
+}
+
+function writePersist(path: string, data: unknown): void {
+  if (typeof window === "undefined") return;
+  const key = PERSIST_KEYS[path];
+  if (!key) return;
+  try {
+    window.localStorage.setItem(key, JSON.stringify({ ts: Date.now(), data }));
+  } catch {
+    // ignore quota errors
+  }
+}
+
+function clearPersist(): void {
+  if (typeof window === "undefined") return;
+  try {
+    for (const key of Object.values(PERSIST_KEYS)) {
+      window.localStorage.removeItem(key);
+    }
+  } catch {
+    // ignore
+  }
+}
 
 function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
   if (init?.method && init.method !== "GET") {
     reads.clear();
     readCache.clear();
+    clearPersist();
     return request<T>(path, init).finally(() => {
       reads.clear();
       readCache.clear();
+      clearPersist();
     });
   }
   const cacheable = !NO_CACHE_PREFIXES.some((p) => path.startsWith(p));
@@ -39,6 +81,7 @@ function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
     .then((data) => {
       if (cacheable) {
         readCache.set(path, { ts: Date.now(), data });
+        writePersist(path, data);
       }
       return data;
     })
@@ -74,7 +117,9 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 export const api = {
   reflect: (data: Record<string,string>) => apiFetch("/review/reflection", {method:"POST",body:JSON.stringify(data)}),
   debrief: (id:string) => apiFetch<Record<string,string>>("/ai/debrief?session_id="+encodeURIComponent(id),{method:"POST"}),
+  getCachedOverview: () => readPersist<WorkspaceOverview>("/workspace/overview"),
   getOverview: () => apiFetch<WorkspaceOverview>("/workspace/overview"),
+  getCachedPracticeFilters: () => readPersist<PracticeFilters>("/practice/filters"),
   getPracticeFilters: () => apiFetch<PracticeFilters>("/practice/filters"),
   prefetchPracticeFilters: () => {
     apiFetch<PracticeFilters>("/practice/filters").catch(() => {});
