@@ -288,6 +288,9 @@ _SLICE_SUBJECT_ALIASES: Tuple[Tuple[str, str, Optional[str], str], ...] = (
     (r"indian\s+geography", "GEOGRAPHY", "Indian Geography", "Indian Geography"),
     (r"physical\s+geography", "GEOGRAPHY", "Physical Geography", "Physical Geography"),
     (r"world\s+geography", "GEOGRAPHY", "World Geography", "World Geography"),
+    (r"art\s*(?:&|and)?\s*culture", "HISTORY", "Art & Culture", "Art & Culture"),
+    (r"environment\s*(?:&|and)?\s*ecology", "SCIENCE", "Environment & Ecology", "Environment & Ecology"),
+    (r"science\s*(?:&|and)\s*tech(?:nology)?", "SCIENCE", "Science & Tech", "Science & Tech"),
     (r"history|इतिहास", "HISTORY", None, "History"),
     (r"polity|constitution|संविधान", "POLITY", None, "Polity"),
     (r"geography|भूगोल", "GEOGRAPHY", None, "Geography"),
@@ -308,7 +311,11 @@ def _parse_subject_slices(raw_question: str, total_requested: Optional[int]) -> 
     """Parse explicit mixes like '30 Modern History + 20 Bihar Special + 10 Polity' or multi-subject lists."""
     slices: List[BlueprintSubjectSlice] = []
     # Pattern 1: explicit counts per subject/branch
-    for m in re.finditer(r"\b(\d{1,3})\s+([a-zA-Z][a-zA-Z\s&]{2,32}?)(?=\s*(?:\+|,|and\b|questions?\b|mcqs?\b|pyqs?\b|$))", raw_question, re.I):
+    for m in re.finditer(
+        r"\b(\d{1,3})\s+(?:(?:questions?|mcqs?|pyqs?|qns?|qs|items?)\s+)?(?:(?:on|in|from|of|about)\s+)?([a-zA-Z][a-zA-Z\s&]{2,32}?)(?=\s*(?:\+|,|and\b|questions?\b|mcqs?\b|pyqs?\b|$))",
+        raw_question,
+        re.I,
+    ):
         cnt = int(m.group(1))
         seg = m.group(2).strip()
         if re.match(r"^(?:questions?|mcqs?|pyqs?|qns?|qs|items?|unseen|wrong|due|untimed|timed)\b", seg, re.I):
@@ -359,6 +366,30 @@ def _parse_subject_slices(raw_question: str, total_requested: Optional[int]) -> 
                     count=cnt,
                     branch_ids=[branch] if branch else [],
                 ))
+        return slices
+
+    # Pattern 3: pure single subject/branch test request (e.g. "Make a 40 questions test on Modern History")
+    if not YEARS.search(raw_question) and not _parse_exam_cycles(low) and not re.search(r"\brepeated\b|\blink(?:ed)?\b", low):
+        stripped = re.sub(
+            r"\b(?:give|make|start|create|build|generate|prepare|take|want|conduct|launch|set|find|get|"
+            r"me|a|an|the|questions?|mcqs?|pyqs?|qns?|qs|items?|test|quiz|drill|mock|"
+            r"on|in|from|of|about|for|with|and|timed|untimed|negative|marking|"
+            r"unseen|wrong|mistakes?|bookmarks?|due|confident|errors?|lucky|guess|qb|pyq|both|\d+)\b",
+            " ",
+            low,
+        )
+        stripped = " ".join(stripped.split())
+        if stripped and len(stripped.split()) <= 4:
+            hit = _match_slice_target(stripped)
+            if hit:
+                sid, branch, label = hit
+                if normalize(label) == stripped or any(re.fullmatch(pat, stripped) for pat, *_ in _SLICE_SUBJECT_ALIASES):
+                    slices.append(BlueprintSubjectSlice(
+                        subject_id=sid,
+                        subject_name=label,
+                        count=min(max(total_requested or 10, 1), MAX_TEST_QUESTIONS),
+                        branch_ids=[branch] if branch else [],
+                    ))
     return slices
 
 
@@ -1504,7 +1535,7 @@ def respond(req: GuideRequest, coach: Any) -> Dict[str, Any]:
     req_count = _extract_requested_count(req.question)
     requested = min(max(req_count if req_count is not None else (plan.count or 10), 1), MAX_TEST_QUESTIONS)
     slices = _parse_subject_slices(req.question, requested)
-    if slices and req_count is None:
+    if slices and (len(slices) >= 2 or req_count is None):
         slice_sum = sum(max(1, s.count) for s in slices)
         if slice_sum > 0:
             requested = min(max(slice_sum, 1), MAX_TEST_QUESTIONS)
@@ -1578,8 +1609,14 @@ def respond(req: GuideRequest, coach: Any) -> Dict[str, Any]:
     # Case 3: Topic / Cycle / Composable Status Filter test
     subject_filter = _detect_subject_filter(query) if (exam_cycles or repeated_only or attempt_status != "ALL") else ""
     allowed_ids, excluded_ids = _matching_status_ids(store, attempt_status)
+    topic_arg = plan.topic
+    if subject_filter and normalize(topic_arg) in (
+        subject_filter.lower().replace("_", " "),
+        "history", "polity", "geography", "economy", "science", "bihar special", "current affairs", "mental ability",
+    ):
+        topic_arg = ""
     rows = shortlist(
-        plan.topic,
+        topic_arg,
         plan.phrases,
         source,
         period,
