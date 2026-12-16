@@ -1,78 +1,117 @@
-# ExamForge — Deterministic Exam Forecasting & Syllabus Weighting Engine
+# ExamForge — Deterministic Exam Forecasting, Practice & Study Tutor Platform
 
-**Scope:** Multi-Cycle Past-Paper Classification, Hierarchical Count Forecasting & Syllabus Weighting  
-**Architecture:** Zero-LLM Deterministic Runtime Core (`seed=42`; 127 historical PYQ overrides promoted via offline Groq-assisted / human audit in `verified_labels.csv`)
+ExamForge is a full-stack exam preparation and analytics platform combining a **zero-LLM deterministic forecasting & classification core**, a **FastAPI** API service, and a **Next.js 16 + React 19** interactive study workspace with an AI-assisted **Study Tutor**.
 
 ---
 
-## 1. Non-Negotiable Architectural Invariants
+## 1. Core Architecture & Key Features
 
-1. **Zero-LLM Runtime Core & Offline Audit:** Zero external inference SDKs, prompts, or API keys in `core/`, `scripts/`, or `app.py`. Classification runs 3 active tiers (verified overrides + regex routers + BM25/TF-IDF/Entity/Booklet; Tier 4 `LinearSVC` dormant below `loeo_min_labeled=250`). `127` historical PYQ overrides were curated via offline Groq-assisted / human-promoted audit (`tools/groq_label_auditor.py`).
-2. **Dynamic Schema & Dual SHA-256 Locks:** All subjects, units, and subtopics load dynamically from SHA-256-verified CSVs/YAMLs in `data/registry/` (`registry_manifest.json`), with secondary input locking in `data/processed/inputs_manifest.json`.
-3. **Nested Bayesian Stacking & Exploratory Subtopics:** Cycle-grouped rolling-origin CV (`N_eff_unweighted=6.0`, `Kish ESS=5.6115`, `4` evaluation cycle groups) fits strictly nested out-of-sample `M_STACK` weights; 134-subtopic ranking is exploratory and cold-start net marks are prior-conditional until `>=2` mock logs are added.
-4. **Exhaustive 5-Stage Parity Gate:** All Streamlit tabs, Markdown dossiers, CSVs, and byte-identical ReportLab PDFs render exclusively from the master forecast JSON (`data/processed/*_FORECAST_MASTER.json`).
+### Study Workspace (`apps/web/`)
+- **Today (`/`)**: Daily mixed capsule, pending due reviews, study targets, and quick-launch drills.
+- **Practice (`/practice`) & `ExamRunner`**:
+  - Timed (`48s/Q` pace or custom duration) and untimed Practice / Learning modes across verified Past-Year Question (`PYQ`), Question Bank (`QB`), and Current Affairs (`CA`) pools.
+  - `localStorage` draft backup/recovery (`examforge.draft.<session_id>`), per-question timing, confidence tags (`SURE`, `FIFTY_FIFTY`, `GUESS`), error tagging, rough work pad, stem highlighting, bilingual English/Hindi stem toggle, and post-test `SessionAssessment`.
+- **Study Tutor (`/guide`)**:
+  - **Structured Custom Test & Mix Builder (1–150 Qs)**: Parses multi-subject allocations and composable filters (`source`, `attempt_status`, `exam_cycles`, timing, `-1/3` negative marking) into an interactive `TestBlueprintCard` backed by `POST /v1/ai/test-blueprint/rebuild`. Strictly enforces **Zero Fabricated MCQs** (every question originates from verified local Parquet banks).
+  - **Time-Boxed Study Sprints & Structured Visuals**: Generates `StudySprintPlan` checklists, `ComparisonMatrix` tables with exam-trap callouts, `ChronologicalTimeline` views, and rapid-fire mnemonics.
+  - **Local BM25 RAG & Hybrid Bilingual Retrieval**: `LocalStudyRetriever` grounds Notes, Flashcards, and Teach Back over local booklet chunks, PYQ anchors, facts, and verified explanations with English/Hindi/Hinglish term expansion.
+  - **Stateful Teach-Back Engine**: Multi-turn `TeachBackState` (`mastery_level` 0–3, covered/missing concepts, misconceptions) with an optional browser Web Speech API (STT/TTS) voice toggle.
+  - **Behavioral Autopsy & Option-Elimination Coach**: Analyzes `-1/3` negative-marking skip-vs-attempt decisions and distractor traps, linked directly from reviewed questions (`/guide?qid=...`).
+  - **Confirmation-Gated Agentic Actions**: Proposes and executes Vault additions, delayed retests, saved flashcards, study preference updates, and Anki `.apkg` exports via `POST /v1/ai/actions/execute`.
+  - **Unified Ask & SSE Streaming**: Unifies `/v1/ai/guide`, `/v1/ai/ask`, and `/v1/ai/ask-ledger`, with live streaming progress on `POST /v1/ai/guide/stream`.
+- **Performance (`/performance`)**: Shrunk Bayesian unit/subtopic mastery, pacing & fatigue curves, Current Affairs freshness/themes, **Behavioral Mistake Clusters** (rushed `<15s` misses, `SURE` overconfident misses, negative-stem traps, premature eliminations), and `-1/3` **Expected Mark Yield Calibration** (`mark_ev_table`).
+- **Revision Vault (`/revision`)**: Confidence-weighted spaced repetition queue, IST-accurate due filtering, subject filtering & pagination, **Saved Flashcards** deck, **Scheduled Retests**, and Anki `.apkg` deck export (`backend/anki_exporter.py`).
+- **Syllabus (`/syllabus`)**: Hierarchical subject/unit/subtopic weightings, **High-Yield Gap** indicators (`gap_score`, `gap_tier`), subtopic-targeted drill launches (`subtopic_id`), and direct **Ask Tutor** deep links.
+
+### Backend & Deterministic Analytics Core (`backend/`, `core/`)
+- **Zero-LLM Deterministic Runtime Core (`core/`)**: Past-paper classification, rolling-origin CV evaluators, Dirichlet-Multinomial / Empirical Bayes / hurdle count forecasting, MC/MILP coverage optimization, `ConceptGraph`, and `AttemptStore`.
+- **Resilient Persistence (`AttemptStore`)**: Supports Supabase/Neon Postgres JSONB (`DATABASE_URL` with thread-safe locking, `statement_timeout`, and transient recovery), GitHub ledger sync, or local/temp JSON fallback (with read-only filesystem `/tmp` handling).
+- **Verified Staging Explanation Overlay**: `core/practice/question_bank.py` cleanly overlays verified explanations from `question_explanations_staging.parquet` (when present) with explicit `explanation_source` and `has_verified_explanation` metadata.
+- **Gemini AI Resilience (`backend/ai_coach.py`)**: Env-overridable model chains, `10000`ms default HTTP timeout (`EXAMFORGE_GEMINI_TIMEOUT_MS`), exponential backoff on transient `429`/`503` errors, decoupled Google Search grounding, JSON fence guards, and deterministic offline fallbacks.
 
 ---
 
 ## 2. Quick Start
 
+### Prerequisites
+- Python 3.12+ (`.venv` recommended)
+- Node.js 20+ & npm (for `apps/web`)
+
+### 1. Install Dependencies
 ```powershell
-# Install dependencies
-pip install -r requirements.txt
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
 
-# Phase 1: Acquire & parse historical examination papers
-python scripts/acquire_pyqs.py
-
-# Phase 3: Run 100% Zero-LLM deterministic classification & audits
-python scripts/classify_corpus.py
-
-# Full Pipeline: Classification, Walk-Forward Ablation, MC/MILP Frontiers, MASTER JSON & PDF
-python scripts/run_pipeline.py
-
-# Verify JSON-to-PDF parity & cleanroom invariants
-python scripts/verify_parity.py
-
-# Run full pytest cleanroom suite
-python -m pytest tests/ -v
-
-# Launch interactive 6-page study workspace (Today, Practice, Performance, Revision, Syllabus, Settings)
-streamlit run app.py
-
-# Isolated local preview (separate gitignored ledger in scratch/preview/, no GitHub sync):
-#   Preview-ExamForge.cmd        (Windows; prefers .venv\Scripts\python.exe, port 8589)
-#   python -m streamlit run app.py -- --preview
+cd apps\web
+npm ci
+cd ..\..
 ```
 
-Requires Streamlit 1.67 (`streamlit>=1.67.0,<1.68.0` in `requirements.txt`).
-
-Run `python -m scripts.build_runtime_pyq` after updating the curated PYQ bank or its text cleanup rules. Include the regenerated `data/processed/practice_bank_runtime.parquet` with the release. ExamForge validates its source fingerprint and falls back to the regular loader when the prepared bank is unavailable or stale.
-
-The answer controls and question palette use Streamlit Components v2. Settings offers standard Streamlit controls as an alternative. The browser Performance timeline records `examforge:choices:feedback`, `examforge:choices:result` and the corresponding `navigate` measures for local profiling.
-
-**Ledger backend (optional Postgres):** set `DATABASE_URL` in Streamlit secrets (Supabase/Neon pooler connection string) and the ledger moves from the GitHub `ledger-data` branch to Postgres — single-row writes in tens of ms instead of whole-file GitHub API commits. On a fresh database it auto-seeds from the existing GitHub/local ledger; if Postgres is unreachable it falls back to GitHub/local automatically. Verify with `python scripts/migrate_ledger_to_postgres.py`. Settings shows the active backend label.
-
-### Running the Diagnostics API
-
+### 2. Run Locally (Backend + Frontend)
+On Windows, you can launch both servers with:
 ```powershell
-uvicorn backend.api:app --reload --port 8000
+.\Start-ExamForge-Web.cmd
+```
+Or run them separately:
+```powershell
+# Terminal 1: FastAPI backend (http://127.0.0.1:8000)
+.\.venv\Scripts\python.exe -m uvicorn backend.api:app --reload --port 8000
+
+# Terminal 2: Next.js frontend (http://localhost:3000)
+npm --prefix apps\web run dev
 ```
 
-Endpoints: `/v1/health`, `/v1/diagnostics/summary`, `/v1/diagnostics/units`, `/v1/diagnostics/subtopics`, and `/v1/prescriptions/action-plan`.
+### 3. Verify & Test
+```powershell
+# Backend Pytest suites
+.\.venv\Scripts\python.exe -m pytest -q
+
+# Frontend checks
+cd apps\web
+npx tsc --noEmit
+npm run lint
+npm run build
+```
 
 ---
 
-## 3. Repository Layout
+## 3. Environment & Deployment Notes
 
-- `config/engine_config.yaml`, `config/*_cycle_rules.yaml` — Engine hyperparameters & read-only cycle audit metadata
-- `data/registry/` — Dynamic canonical taxonomy CSVs, domain lexicons, cutoff records, and `registry_manifest.json`
-- `core/syllabus/registry.py` — Consolidated fail-loud canonical syllabus registry
-- `core/historical_data/` — Multi-source PYQ fetcher (`acquire.py`), bilingual column parser (`pdf_parser.py`), corpus validator (`corpus.py`)
-- `core/classification/` — Zero-LLM text cleaner, CA detector, BM25+TF-IDF classifier, regional context tagger, 7-archetype detector, margin audit queue
-- `core/forecasting/` — Dirichlet-Multinomial (`150` conserved), Empirical Bayes Gamma-Poisson / NegBin + Hurdle, Beta-Binomial, permutation regime-shift & BH-FDR trends, LSA repeat-concept miner
-- `core/calibration/evaluator.py` — Rolling-origin walk-forward count (`NLL`, `RPS`, `MAE`, `PI80`) & binary (`Brier`, `BSS`, `ECE`) evaluator
-- `core/portfolio_optimisation/coverage_optimizer.py` — 25,000-draw joint hierarchical MC + HiGHS MILP worst-case & CVaR-10% frontiers
-- `core/preparation/` — Empirical CA lookback window & data-derived unit briefs
-- `core/reporting/pdf_builder.py`, `core/reporting/hierarchy_pdf_builder.py` — Deterministic ReportLab PDF report & syllabus weighting guide generators
-- `outputs/` — Generated PDFs, Markdown summary, diagnostic reports, and review CSVs
-- `app.py` — 6-page Streamlit study workspace: Today, Practice, Performance, Revision, Syllabus, Settings (`core/reporting/portal_loaders.py` payloads preserved for parity tests)
-- `tests/` — Automated cleanroom, statistical, and metamorphic audit verification tests
+Copy `.env.example` to `.env` (gitignored) and configure as needed:
+- `DATABASE_URL`: Optional Postgres session-pooler URL (Supabase/Neon, SSL enabled). If unset, `AttemptStore` falls back to GitHub/local JSON (`EXAMFORGE_PERSONAL_DIR` overrides storage directory).
+- `GEMINI_API_KEY`: Optional API key for Study Tutor AI synthesis & `GeminiCoach`.
+- `EXAMFORGE_GEMINI_TIMEOUT_MS`: Per-call Gemini timeout in ms (defaults to `10000`).
+- `EXAMFORGE_GEMINI_DEEP_MODEL`, `EXAMFORGE_GEMINI_FAST_MODEL`, `EXAMFORGE_GEMINI_FALLBACK_MODELS`: Optional model ID overrides.
+- `BACKEND_INTERNAL_URL`: Backend URL used by `apps/web/next.config.ts` rewrites when frontend and backend are deployed separately.
+- `vercel.json`: Configures region `bom1` (Mumbai) and `/api/v1/*` rewrites. Note that `scipy`, `scikit-learn`, `pyarrow`, and `pandas` can exceed serverless 250 MB bundle limits unless slimmed or hosted on a container backend (`BACKEND_INTERNAL_URL`).
+
+---
+
+## 4. Data & Offline Tooling
+
+- Rebuild the precompiled runtime bank after updating curated bank data or cleanup rules:
+  ```powershell
+  .\.venv\Scripts\python.exe -m scripts.build_runtime_pyq
+  ```
+- Safely validate and merge staged verified explanations (`question_explanations_staging.parquet`):
+  ```powershell
+  .\.venv\Scripts\python.exe tools\wp43_repair_and_explain\merge_verified_explanations.py --dry-run
+  .\.venv\Scripts\python.exe tools\wp43_repair_and_explain\merge_verified_explanations.py --apply --rebuild-runtime
+  ```
+- Migrate local/GitHub ledger data to Postgres:
+  ```powershell
+  .\.venv\Scripts\python.exe scripts\migrate_ledger_to_postgres.py
+  ```
+
+---
+
+## 5. Repository Layout
+
+- `apps/web/` — Next.js 16 + React 19 frontend (`src/app/`, `src/components/`, `src/lib/`)
+- `backend/` — FastAPI app (`api.py`), workspace service, Study Tutor (`study_guide.py`, `tutor_assessment.py`, `study_synthesizer.py`), AI coach, diagnostics, error forensics, and Anki exporter
+- `core/` — Deterministic forecasting, classification, registry, booklet indexing, concept graph, analytics, and `AttemptStore`
+- `data/` — Registry taxonomies (`data/registry/`), processed Parquet banks/indices (`data/processed/`), and gitignored personal state (`data/personal/`)
+- `scripts/` & `tools/` — Bank build/audit scripts, Postgres migration, and offline explanation/verification workers (`tools/wp43_repair_and_explain/`, `tools/wp40_verifier/`)
+- `tests/` — Automated Pytest unit, invariant, contract, and integration test suites
+- `archive/streamlit/` — Archived legacy Streamlit UI
+- `AUDIT_AND_ENHANCEMENT_REPORT.md` — Detailed audit findings, before/after architecture, verification results, and deployment checklist
