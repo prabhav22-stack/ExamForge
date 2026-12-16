@@ -215,6 +215,20 @@ def _extract_requested_count(raw_question: str) -> Optional[int]:
     m2 = re.search(r"(?:^|\s)(-?\d+)\s*[- ]*question\s+(?:test|quiz|drill|mock)\b", raw_question, re.I)
     if m2:
         return int(m2.group(1))
+    # Match "<count> [modifiers/subject] (questions|mcqs|pyqs|test|quiz|drill)" when no '+' multi-slice mix
+    if "+" not in raw_question:
+        pat3 = (
+            r"(?:^|\s)(-?\d+)\s+(?!(?:st|nd|rd|th)\b)"
+            r"(?:[a-zA-Z-]+\s+){1,4}(?:questions?|mcqs?|pyqs?|qns?|qs|items?|test|quiz|drill)\b"
+        )
+        for m3 in re.finditer(pat3, raw_question, re.I):
+            val = int(m3.group(1))
+            if 1800 <= val <= 2100:
+                continue
+            prefix = normalize(raw_question[:m3.start()])
+            if re.search(r"\b(?:article|art|section|sec|amendment|schedule|act|chapter|part|rule|para|last)\s*$", prefix):
+                continue
+            return val
     return None
 
 
@@ -1490,6 +1504,10 @@ def respond(req: GuideRequest, coach: Any) -> Dict[str, Any]:
     req_count = _extract_requested_count(req.question)
     requested = min(max(req_count if req_count is not None else (plan.count or 10), 1), MAX_TEST_QUESTIONS)
     slices = _parse_subject_slices(req.question, requested)
+    if slices and req_count is None:
+        slice_sum = sum(max(1, s.count) for s in slices)
+        if slice_sum > 0:
+            requested = min(max(slice_sum, 1), MAX_TEST_QUESTIONS)
     ca_static_link = bool(
         re.search(r"\b(?:current affairs|72nd|ca72)\b", query)
         and re.search(r"\b(?:link|linked|static)\b", query)
