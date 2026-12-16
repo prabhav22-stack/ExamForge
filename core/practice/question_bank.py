@@ -9,6 +9,7 @@ page citations (72ND_BPSC_FORECAST_MASTER.json), plus pre-66th EduTeria drills.
 from __future__ import annotations
 
 import json
+import os
 import re
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
@@ -755,6 +756,176 @@ def load_bank_quality_summary(root_dir: Optional[Path] = None) -> Optional[Dict[
         return None
 
 
+_QB_PRACTICE_COLUMNS: Tuple[str, ...] = (
+    "question_id",
+    "exam_cycle",
+    "q_num",
+    "is_pre_66th",
+    "subject_id",
+    "unit_id",
+    "subtopic_id",
+    "stem_en",
+    "stem_hi",
+    "option_a",
+    "option_b",
+    "option_c",
+    "option_d",
+    "option_e",
+    "correct_option",
+    "explanation_text",
+    "explanation_structured_json",
+    "explanation_source",
+    "verified_as_of",
+    "booklet_refs",
+    "difficulty",
+    "is_bihar_relevant",
+    "is_active_practice",
+)
+
+_STAGING_EXPL_COLUMNS: Tuple[str, ...] = (
+    "question_id",
+    "explanation_text",
+    "explanation_structured_json",
+    "explanation_source",
+    "provider",
+    "model",
+    "verified_as_of",
+    "status",
+    "qa_disposition",
+    "verified",
+)
+
+
+def _has_nonempty_structured_json(val: Any) -> bool:
+    if isinstance(val, dict):
+        return bool(str(val.get("core_answer") or "").strip()) or bool(val)
+    s = _clean_text(val)
+    if not s or s == "{}":
+        return False
+    try:
+        parsed = json.loads(s)
+        return isinstance(parsed, dict) and (bool(str(parsed.get("core_answer") or "").strip()) or bool(parsed))
+    except Exception:
+        return False
+
+
+def _normalize_staging_source(raw_source: Any, provider: Any = "", model: Any = "") -> str:
+    src = _clean_text(raw_source).lower()
+    if src in {"staging_gemini", "staging_groq", "structured_wp43", "eduteria", "qb_inline"}:
+        return src
+    blob = f"{src} {_clean_text(provider)} {_clean_text(model)}".lower()
+    if "groq" in blob:
+        return "staging_groq"
+    return "staging_gemini"
+
+
+def _apply_staging_explanations(df: pd.DataFrame, root_dir: Optional[Path] = None) -> pd.DataFrame:
+    """Overlay verified staging explanations (if present) without mutating source Parquets."""
+    if df is None or df.empty or "question_id" not in df.columns:
+        return df
+    base = Path(root_dir) if root_dir is not None else Path(__file__).resolve().parents[2]
+    env_staging = os.environ.get("EXAMFORGE_EXPLANATIONS_STAGING_PATH", "").strip()
+    staging_path = Path(env_staging) if env_staging else (base / "data" / "processed" / "question_explanations_staging.parquet")
+    if not staging_path.is_file():
+        return df
+    try:
+        import pyarrow.parquet as pq
+
+        pf = pq.ParquetFile(staging_path)
+        avail = set(pf.schema_arrow.names)
+        cols = [c for c in _STAGING_EXPL_COLUMNS if c in avail]
+        if "question_id" not in cols:
+            return df
+        st_df = pf.read(columns=cols).to_pandas()
+    except Exception:
+        return df
+
+    if st_df.empty:
+        return df
+
+    # Filter out rejected/unverified staging rows
+    if "verified" in st_df.columns:
+        st_df = st_df[st_df["verified"].fillna(True).astype(bool)]
+    for col in ("status", "qa_disposition"):
+        if col in st_df.columns:
+            bad = {"REJECTED", "FAILED", "QUARANTINE", "ERROR", "INVALID"}
+            st_df = st_df[~st_df[col].fillna("").astype(str).str.upper().isin(bad)]
+    if st_df.empty:
+        return df
+
+    st_df = st_df.drop_duplicates(subset=["question_id"], keep="last")
+    st_map = {str(r["question_id"]): r for _, r in st_df.iterrows()}
+
+    out = df.copy()
+    if "explanation_structured_json" not in out.columns:
+        out["explanation_structured_json"] = ""
+    if "explanation_source" not in out.columns:
+        out["explanation_source"] = ""
+
+    qids = out["question_id"].astype(str)
+    matched = qids.isin(st_map)
+    if not matched.any():
+        return out
+
+    for idx in out.index[matched]:
+        qid = str(out.at[idx, "question_id"])
+        sr = st_map[qid]
+        st_text = _clean_text(sr.get("explanation_text", ""))
+        st_struct = _clean_text(sr.get("explanation_structured_json", ""))
+        if st_struct and not _has_nonempty_structured_json(out.at[idx, "explanation_structured_json"]):
+            out.at[idx, "explanation_structured_json"] = st_struct
+        if st_text and not _clean_text(out.at[idx, "explanation_text"] if "explanation_text" in out.columns else ""):
+            out.at[idx, "explanation_text"] = st_text
+        if st_text or st_struct:
+            out.at[idx, "explanation_source"] = _normalize_staging_source(
+                sr.get("explanation_source", ""),
+                sr.get("provider", ""),
+                sr.get("model", ""),
+            )
+            if "verified_as_of" in out.columns and _clean_text(sr.get("verified_as_of", "")):
+                if not _clean_text(out.at[idx, "verified_as_of"]):
+                    out.at[idx, "verified_as_of"] = _clean_text(sr.get("verified_as_of", ""))
+    return out
+
+
+def _annotate_explanation_metadata(df: pd.DataFrame, default_inline_source: str = "eduteria") -> pd.DataFrame:
+    """Populate `explanation_source` and `has_verified_explanation` deterministically."""
+    if df is None or df.empty:
+        return df
+    out = df.copy()
+    if "explanation_text" not in out.columns:
+        out["explanation_text"] = ""
+    if "explanation_structured_json" not in out.columns:
+        out["explanation_structured_json"] = ""
+    if "explanation_source" not in out.columns:
+        out["explanation_source"] = ""
+
+    sources: List[str] = []
+    verified_flags: List[bool] = []
+    for _, row in out.iterrows():
+        explicit_src = _clean_text(row.get("explanation_source", ""))
+        has_struct = _has_nonempty_structured_json(row.get("explanation_structured_json"))
+        has_text = bool(_clean_text(row.get("explanation_text", "")))
+        if explicit_src in {"staging_gemini", "staging_groq", "structured_wp43", "eduteria", "qb_inline"} and (has_struct or has_text):
+            src = explicit_src
+            has_ver = True
+        elif has_struct:
+            src = "structured_wp43"
+            has_ver = True
+        elif has_text:
+            src = default_inline_source
+            has_ver = True
+        else:
+            src = "none"
+            has_ver = False
+        sources.append(src)
+        verified_flags.append(has_ver)
+
+    out["explanation_source"] = sources
+    out["has_verified_explanation"] = verified_flags
+    return out
+
+
 def load_question_bank(
     root_dir: Optional[Path] = None,
     include_pre66: bool = True,
@@ -770,10 +941,12 @@ def load_question_bank(
 
         prepared = read_precompiled_bank(base)
         if prepared is not None:
-            return _apply_classification_overrides(
+            prepared = _apply_classification_overrides(
                 prepared, classification_overrides, proc / "72ND_BPSC_FORECAST_MASTER.json"
             )
-    return load_unified_question_bank(
+            prepared = _apply_staging_explanations(prepared, base)
+            return _annotate_explanation_metadata(prepared, default_inline_source="eduteria")
+    df = load_unified_question_bank(
         corpus_csv_path=proc / "bpsc_classified_corpus.csv",
         eduteria_parquet_path=proc / "eduteria_pyq_reference.parquet",
         master_json_path=proc / "72ND_BPSC_FORECAST_MASTER.json",
@@ -783,6 +956,8 @@ def load_question_bank(
         include_obsolete_ca=include_obsolete_ca,
         classification_overrides=classification_overrides,
     )
+    df = _apply_staging_explanations(df, base)
+    return _annotate_explanation_metadata(df, default_inline_source="eduteria")
 
 
 def load_qb_practice_bank(root_dir: Optional[Path] = None) -> pd.DataFrame:
@@ -793,8 +968,16 @@ def load_qb_practice_bank(root_dir: Optional[Path] = None) -> pd.DataFrame:
     path = base / "data" / "processed" / "qb_practice_bank.parquet"
     if not path.exists():
         return pd.DataFrame()
+    import pyarrow.parquet as pq
     from core.practice.analytics import eligible_questions
-    return eligible_questions(pd.read_parquet(path)).reset_index(drop=True)
+
+    pf = pq.ParquetFile(path)
+    avail = set(pf.schema_arrow.names)
+    cols = [c for c in _QB_PRACTICE_COLUMNS if c in avail]
+    df = pf.read(columns=cols).to_pandas() if cols else pf.read().to_pandas()
+    df = eligible_questions(df).reset_index(drop=True)
+    df = _apply_staging_explanations(df, base)
+    return _annotate_explanation_metadata(df, default_inline_source="qb_inline")
 
 
 def load_qb_facts(root_dir: Optional[Path] = None) -> pd.DataFrame:

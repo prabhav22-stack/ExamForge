@@ -17,7 +17,7 @@ def ask(question, mode="Auto", coach=None):
 @pytest.mark.parametrize("count", [1, 5, 10, 30, 50, 100])
 def test_size(prefix, count):
     r = ask(f"{prefix} a {count}-question test on Indian national movement 1929-1942 and assess my performance")
-    assert r["limit"] == min(50, count)
+    assert r["limit"] == min(150, count)
     assert r["start_now"] == (count <= len(r["items"]))
     assert len({i["id"] for i in r["items"]}) == len(r["items"])
 

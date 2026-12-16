@@ -13,6 +13,7 @@ import numpy as np
 import pandas as pd
 from scipy.stats import beta as beta_dist
 
+from backend.error_schemas import MarkEvRow
 from backend.schemas import (
     GuessingEVReport,
     GuessingTierRow,
@@ -144,7 +145,8 @@ def compute_shrunk_mastery(
 
         raw_acc = (float(cor_c) / float(n_scored)) if n_scored > 0 else 0.0
         bleed = float(wrg_c) * NEG_PENALTY
-        avg_sec = float(grp["_time"].mean()) if len(grp) > 0 else 0.0
+        timed_pos = grp.loc[grp["_time"] > 0, "_time"]
+        avg_sec = float(timed_pos.mean()) if not timed_pos.empty else 0.0
 
         dom_err = "NONE"
         bad_tags = grp.loc[is_wrg, "error_tag"].fillna("NONE").astype(str)
@@ -219,9 +221,25 @@ def rank_unit_focus(
         p_hat = float(st_u["shrunk_mastery"])
         bleed = float(st_u["net_bleed"])
 
-        if "appearances" in u:
+        if "appearances" in u and master_json.get("cycles"):
             rel_cls = f"{u['appearances']}/{len(master_json['cycles'])} cycles"
         blindspot = "UNMEASURED_CORE" if n_att == 0 and exp_q > 0 else ""
+
+        rec_marks = 0.0
+        if attempts_df is not None and not attempts_df.empty and "unit_id" in attempts_df.columns:
+            u_att = attempts_df[attempts_df["unit_id"].fillna("").astype(str) == uid]
+            if not u_att.empty:
+                blk_u = int((u_att["outcome"] == "BLANK_PENALTY").sum())
+                rec_marks += float(blk_u) * NEG_PENALTY
+                conf_u = u_att.get("confidence_tag", pd.Series("NONE", index=u_att.index)).fillna("NONE").astype(str).str.upper()
+                for ctag in ("GUESS", "FIFTY_FIFTY"):
+                    sub_c = u_att[conf_u == ctag]
+                    att_c = int(sub_c["outcome"].isin(["CORRECT", "WRONG"]).sum()) if not sub_c.empty else 0
+                    if att_c > 0:
+                        cor_c = int((sub_c["outcome"] == "CORRECT").sum())
+                        wrg_c = int((sub_c["outcome"] == "WRONG").sum())
+                        if (float(cor_c) / float(att_c)) < 0.25:
+                            rec_marks += max(0.0, float(wrg_c) * NEG_PENALTY - float(cor_c))
 
         rows.append(
             UnitMasteryRow(
@@ -240,6 +258,7 @@ def rank_unit_focus(
                 net_bleed=bleed,
                 avg_sec_per_q=st_u["avg_sec_per_q"],
                 expected_72nd_q=round(exp_q, 2),
+                recoverable_marks=round(rec_marks, 2),
                 mastery_tier=st_u["mastery_tier"],
                 blindspot_priority=blindspot,
                 reliability_class=rel_cls,
@@ -271,7 +290,8 @@ def rank_subtopic_focus(
     # Map subtopics in unresolved vault
     unres_vault_counts: Dict[str, int] = {}
     if vault_df is not None and not vault_df.empty and bank_df is not None and not bank_df.empty:
-        unres_qids = set(vault_df[vault_df["review_stage"].astype(int) < 3]["question_id"].astype(str).tolist())
+        unres_stages = pd.to_numeric(vault_df["review_stage"], errors="coerce").fillna(0).astype(int)
+        unres_qids = set(vault_df[unres_stages < 3]["question_id"].astype(str).tolist())
         if unres_qids:
             q_st = bank_df[bank_df["question_id"].astype(str).isin(unres_qids)]
             vc_v = q_st[q_st["subtopic_id"].fillna("").astype(str) != ""]["subtopic_id"].astype(str).value_counts()
@@ -337,6 +357,39 @@ def rank_subtopic_focus(
     return rows
 
 
+def compute_mark_ev_table(attempts_df: pd.DataFrame) -> List[MarkEvRow]:
+    """BPSC -1/3 calibration per confidence tier (breakeven = 25%)."""
+    rows: List[MarkEvRow] = []
+    for tag in ("SURE", "FIFTY_FIFTY", "GUESS", "NONE"):
+        if attempts_df is not None and not attempts_df.empty and "confidence_tag" in attempts_df.columns:
+            conf_s = attempts_df["confidence_tag"].fillna("NONE").astype(str).str.upper()
+            sub = attempts_df[conf_s == tag]
+        else:
+            sub = pd.DataFrame()
+        sub_out = sub["outcome"].fillna("").astype(str).str.upper() if not sub.empty else pd.Series(dtype=str)
+        att = int(sub_out.isin(["CORRECT", "WRONG"]).sum()) if not sub.empty else 0
+        cor = int((sub_out == "CORRECT").sum()) if not sub.empty else 0
+        wrg = int((sub_out == "WRONG").sum()) if not sub.empty else 0
+        acc = (float(cor) / float(att)) if att > 0 else 0.0
+        yld = ((float(cor) - NEG_PENALTY * float(wrg)) / float(att)) if att > 0 else 0.0
+        should_skip = bool(att > 0 and acc < 0.25)
+        gain_vs_skip = max(0.0, float(wrg) * NEG_PENALTY - float(cor)) if should_skip else 0.0
+        rows.append(
+            MarkEvRow(
+                tier=tag,
+                attempted=att,
+                correct=cor,
+                wrong=wrg,
+                accuracy=round(acc, 4),
+                expected_mark_yield=round(yld, 4),
+                breakeven_accuracy=0.25,
+                should_skip_e=should_skip,
+                net_gain_vs_skip_e=round(gain_vs_skip, 2),
+            )
+        )
+    return rows
+
+
 def compute_guessing_ev_report(attempts_df: pd.DataFrame) -> GuessingEVReport:
     tiers = ["SURE", "FIFTY_FIFTY", "GUESS", "NONE"]
     tier_rows: List[GuessingTierRow] = []
@@ -394,7 +447,8 @@ def compute_pacing_and_fatigue(
         att = int((grp["outcome"].isin(["CORRECT", "WRONG"])).sum())
         cor = int((grp["outcome"] == "CORRECT").sum())
         acc = (float(cor) / float(att)) if att > 0 else 0.0
-        avg_t = float(grp["time_spent_sec"].mean())
+        timed_grp = grp[grp["time_spent_sec"] > 0]
+        avg_t = float(timed_grp["time_spent_sec"].mean()) if not timed_grp.empty else 0.0
         if avg_t > 55.0 and acc < 0.50 and att > 0:
             traps.append(
                 TimeTrapUnit(
@@ -405,14 +459,23 @@ def compute_pacing_and_fatigue(
                 )
             )
 
-    rushed_cnt = int(((df["time_spent_sec"] < 12.0) & (df["outcome"] == "WRONG")).sum())
+    rushed_cnt = int(((df["time_spent_sec"] > 0.0) & (df["time_spent_sec"] < 12.0) & (df["outcome"] == "WRONG")).sum())
     tot_scored = int((df["outcome"].isin(["CORRECT", "WRONG"])).sum())
     rushed_rate = round(100.0 * float(rushed_cnt) / float(max(1, tot_scored)), 1)
 
     # Fatigue delta across sessions with >= 20 questions
+    excluded_sids: set = set()
+    if sessions_df is not None and not sessions_df.empty and "exclude_from_score_pace" in sessions_df.columns:
+        excl_mask = sessions_df["exclude_from_score_pace"].fillna(False).astype(bool)
+        excluded_sids = set(sessions_df.loc[excl_mask, "session_id"].astype(str).tolist())
+
     deltas: List[float] = []
     if sessions_df is not None and not sessions_df.empty:
         for sid, sgrp in df.groupby("session_id"):
+            if str(sid) in excluded_sids:
+                continue
+            if "created_at" in sgrp.columns:
+                sgrp = sgrp.sort_values("created_at", kind="stable")
             scored = sgrp[sgrp["outcome"].isin(["CORRECT", "WRONG"])]
             if len(scored) >= 20:
                 mid = len(scored) // 2

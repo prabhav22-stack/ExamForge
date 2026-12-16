@@ -10,8 +10,8 @@ from datetime import date, timedelta
 from pathlib import Path
 
 import pandas as pd
+import pytest
 
-import app
 from core.practice.analytics import compute_optimal_daily_target, select_questions
 from core.practice.question_bank import load_practice_bundle
 
@@ -75,6 +75,7 @@ def test_wp32_daily_mixed_capsule_distribution():
 def test_wp32_headless_cockpit_and_quick_launch(tmp_path, monkeypatch):
     monkeypatch.setenv("EXAMFORGE_PERSONAL_DIR", str(tmp_path / "personal"))
     from streamlit.testing.v1 import AppTest
+    app = pytest.importorskip("app", reason="Legacy Streamlit app archived to archive/streamlit/")
     import ui.page_ledger
     import ui.page_mistake_vault
     import ui.page_syllabus_ref

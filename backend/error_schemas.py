@@ -59,6 +59,27 @@ class RepeatConceptLeak(BaseModel):
     question_ids: List[str] = Field(default_factory=list)
 
 
+class BehavioralClusterRow(BaseModel):
+    cluster_id: str
+    label: str
+    count: int = 0
+    marks_lost: float = 0.0
+    question_ids: List[str] = Field(default_factory=list)
+    recommended_fix: str = ""
+
+
+class MarkEvRow(BaseModel):
+    tier: str
+    attempted: int = 0
+    correct: int = 0
+    wrong: int = 0
+    accuracy: float = 0.0
+    expected_mark_yield: float = 0.0
+    breakeven_accuracy: float = 0.25
+    should_skip_e: bool = False
+    net_gain_vs_skip_e: float = 0.0
+
+
 class ErrorForensicsSummary(BaseModel):
     total_attempts: int = 0
     total_wrong: int = 0
@@ -73,6 +94,8 @@ class ErrorForensicsSummary(BaseModel):
     format_error_profile: List[FormatErrorRow] = Field(default_factory=list)
     elimination_forensics: EliminationForensicsSummary = Field(default_factory=EliminationForensicsSummary)
     repeat_concept_leaks: List[RepeatConceptLeak] = Field(default_factory=list)
+    behavioral_clusters: List[BehavioralClusterRow] = Field(default_factory=list)
+    mark_ev_table: List[MarkEvRow] = Field(default_factory=list)
 
 
 class UnitFocusRecommendation(BaseModel):

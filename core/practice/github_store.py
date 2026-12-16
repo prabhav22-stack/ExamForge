@@ -24,6 +24,8 @@ def empty_ledger_doc() -> Dict[str, Any]:
         "sessions": [],
         "attempts": [],
         "mistake_vault": [],
+        "scheduled_retests": [],
+        "saved_flashcards": [],
         "user_settings": {},
         "ai_coach_cache": {},
         "user_classification_overrides": {},
@@ -35,9 +37,9 @@ def normalize_ledger_doc(doc: Optional[Dict[str, Any]]) -> Dict[str, Any]:
     base = empty_ledger_doc()
     if not isinstance(doc, dict):
         return base
-    for k in ("sessions", "attempts", "mistake_vault"):
+    for k in ("sessions", "attempts", "mistake_vault", "scheduled_retests", "saved_flashcards"):
         if isinstance(doc.get(k), list):
-            base[k] = doc[k]
+            base[k] = [dict(x) for x in doc[k] if isinstance(x, dict)] if k in ("scheduled_retests", "saved_flashcards") else doc[k]
     if isinstance(doc.get("user_settings"), dict):
         base["user_settings"] = {str(k): str(v) for k, v in doc["user_settings"].items()}
     if isinstance(doc.get("ai_coach_cache"), dict):
@@ -99,10 +101,40 @@ def merge_ledger_docs(remote_doc: Optional[Dict[str, Any]], local_doc: Optional[
                 if t_cur >= t_prev:
                     overrides_map[qid] = dict(ov)
 
+    retest_map: Dict[str, Dict[str, Any]] = {}
+    for item in rem.get("scheduled_retests", []) + loc.get("scheduled_retests", []):
+        if not isinstance(item, dict) or not item.get("retest_id"):
+            continue
+        rid = str(item["retest_id"])
+        prev = retest_map.get(rid)
+        if prev is None:
+            retest_map[rid] = dict(item)
+        else:
+            t_prev = str(prev.get("updated_at") or prev.get("created_at") or "")
+            t_cur = str(item.get("updated_at") or item.get("created_at") or "")
+            if t_cur >= t_prev:
+                retest_map[rid] = dict(item)
+
+    flashcard_map: Dict[str, Dict[str, Any]] = {}
+    for item in rem.get("saved_flashcards", []) + loc.get("saved_flashcards", []):
+        if not isinstance(item, dict) or not item.get("card_id"):
+            continue
+        cid = str(item["card_id"])
+        prev = flashcard_map.get(cid)
+        if prev is None:
+            flashcard_map[cid] = dict(item)
+        else:
+            t_prev = str(prev.get("updated_at") or prev.get("created_at") or "")
+            t_cur = str(item.get("updated_at") or item.get("created_at") or "")
+            if t_cur >= t_prev:
+                flashcard_map[cid] = dict(item)
+
     return {
         "sessions": list(sess_map.values()),
         "attempts": list(att_map.values()),
         "mistake_vault": list(vault_map.values()),
+        "scheduled_retests": list(retest_map.values()),
+        "saved_flashcards": list(flashcard_map.values()),
         "user_settings": {**rem["user_settings"], **loc["user_settings"]},
         "ai_coach_cache": {**rem["ai_coach_cache"], **loc["ai_coach_cache"]},
         "user_classification_overrides": overrides_map,

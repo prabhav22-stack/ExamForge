@@ -2,15 +2,20 @@
 from pathlib import Path
 
 import pandas as pd
+import pytest
 
 from core.practice.attempt_store import AttemptStore
-from ui.labels import booklet_label, cycle_label, subject_label, subtopic_label, unit_label
-from ui.styles import COCKPIT_CSS
 
 ROOT = Path(__file__).resolve().parent.parent
 
 
 def test_human_labels():
+    labels = pytest.importorskip("ui.labels", reason="Legacy Streamlit UI archived to archive/streamlit/")
+    booklet_label = labels.booklet_label
+    cycle_label = labels.cycle_label
+    subject_label = labels.subject_label
+    subtopic_label = labels.subtopic_label
+    unit_label = labels.unit_label
     assert subject_label("CURRENT_AFFAIRS") == "Current Affairs"
     assert subject_label("BIHAR_SPECIAL") == "Bihar Special"
     assert unit_label("HIS_PEASANT_TRIBAL_BIHAR") == "Peasant Tribal Bihar"
@@ -35,6 +40,7 @@ def test_draft_session_roundtrip(tmp_path: Path):
 
 
 def test_accessibility_and_tablet_css():
+    COCKPIT_CSS = pytest.importorskip("ui.styles", reason="Legacy Streamlit UI archived to archive/streamlit/").COCKPIT_CSS
     assert "44px" in COCKPIT_CSS
     assert ":focus-visible" in COCKPIT_CSS
     assert "prefers-reduced-motion" in COCKPIT_CSS
@@ -45,7 +51,10 @@ def test_accessibility_and_tablet_css():
 
 
 def test_no_stacktrace_in_config():
-    cfg = (ROOT / ".streamlit" / "config.toml").read_text(encoding="utf-8")
+    cfg_path = ROOT / ".streamlit" / "config.toml"
+    if not cfg_path.exists():
+        pytest.skip("Legacy .streamlit/config.toml moved to archive/streamlit/")
+    cfg = cfg_path.read_text(encoding="utf-8")
     assert 'showErrorDetails = "none"' in cfg
 
 
@@ -70,6 +79,9 @@ def test_daily_target_is_50_every_day():
 
 
 def test_default_page_uses_empty_url_path():
-    src = (ROOT / "app.py").read_text(encoding="utf-8")
+    app_path = ROOT / "app.py"
+    if not app_path.exists():
+        pytest.skip("Legacy Streamlit app.py archived to archive/streamlit/")
+    src = app_path.read_text(encoding="utf-8")
     assert 'url_path=""' in src
     assert 'url_path="studio"' not in src

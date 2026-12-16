@@ -12,8 +12,8 @@ from datetime import date
 from pathlib import Path
 
 import pandas as pd
+import pytest
 
-import app
 from core.practice.analytics import (
     _cycle_num,
     compute_daily_routine_plan,
@@ -174,6 +174,7 @@ def test_wp33_backward_compatible_old_ledger_and_apptest(tmp_path: Path, monkeyp
     assert bool(v_df.iloc[0]["is_ca_update_hook"]) is False
     assert v_df.iloc[0]["ca_update_note"] == ""
 
+    app = pytest.importorskip("app", reason="Legacy Streamlit app archived to archive/streamlit/")
     payload = app.build_studio_payloads(REPO_ROOT)
     assert payload["ready"] is True
 

@@ -123,3 +123,14 @@ class HealthResponse(BaseModel):
     bank_size: int
     attempt_count: int
     session_count: int
+    db_configured: bool = False
+    db_connected: bool = False
+    pg_version: Optional[int] = None
+    pg_error: Optional[str] = None
+    gemini_configured: bool = False
+    qb_bank_size: int = 0
+    runtime_bank_precompiled: bool = False
+    concept_graph_cached: bool = False
+    region: str = ""
+    uptime_sec: float = 0.0
+    latency_ms: float = 0.0

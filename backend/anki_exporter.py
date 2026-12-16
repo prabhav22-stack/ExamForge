@@ -7,6 +7,8 @@ updated deck updates existing cards instead of duplicating them.
 from __future__ import annotations
 
 import hashlib
+import html
+import re
 import tempfile
 from pathlib import Path
 from typing import List
@@ -53,7 +55,42 @@ def cloze_model_id() -> int:
     return _stable_id("ExamForge Cloze v1")
 
 
+_CLOZE_RE = re.compile(r"\{\{c\d+::.+?\}\}", re.DOTALL)
+
+
+def _format_card_html(text: str) -> str:
+    escaped = html.escape(str(text or "").strip(), quote=False)
+    return escaped.replace("\r\n", "\n").replace("\r", "\n").replace("\n", "<br>")
+
+
+def _ensure_cloze_front(front: str, back: str) -> str:
+    front_html = _format_card_html(front)
+    if _CLOZE_RE.search(front_html):
+        return front_html
+    back_clean = str(back or "").strip()
+    if back_clean and len(back_clean) <= 60:
+        back_esc = html.escape(back_clean, quote=False)
+        idx = front_html.lower().find(back_esc.lower())
+        if idx >= 0:
+            matched = front_html[idx : idx + len(back_esc)]
+            return f"{front_html[:idx]}{{{{c1::{matched}}}}}{front_html[idx + len(back_esc):]}"
+        return f"{front_html}<br>{{{{c1::{back_esc}}}}}"
+    return f"{{{{c1::{front_html or 'Review'}}}}}"
+
+
+def _sanitize_tags(tags: List[str] | None) -> List[str]:
+    clean: List[str] = []
+    for t in tags or []:
+        tok = re.sub(r"\s+", "_", str(t or "").strip())
+        if tok and tok not in clean:
+            clean.append(tok)
+    return clean
+
+
 def export_anki_apkg(cards: List[AtomicAnkiCard], deck_name: str = "ExamForge Revision") -> bytes:
+    if not cards:
+        raise ValueError("Cannot export an empty Anki deck.")
+
     import genanki
 
     basic_model = genanki.Model(
@@ -81,11 +118,12 @@ def export_anki_apkg(cards: List[AtomicAnkiCard], deck_name: str = "ExamForge Re
     )
     deck = genanki.Deck(deck_id=deck_id_for(deck_name), name=deck_name)
     for card in cards:
+        back_html = _format_card_html(card.back)
         if card.card_type == "CLOZE":
-            model, fields = cloze_model, [card.front, card.back]
+            model, fields = cloze_model, [_ensure_cloze_front(card.front, card.back), back_html]
         else:
-            model, fields = basic_model, [card.front, card.back]
-        deck.add_note(genanki.Note(model=model, fields=fields, tags=list(card.tags or []),
+            model, fields = basic_model, [_format_card_html(card.front), back_html]
+        deck.add_note(genanki.Note(model=model, fields=fields, tags=_sanitize_tags(list(card.tags or [])),
                                    guid=_card_guid(card.card_id)))
     deck.add_model(basic_model)
     deck.add_model(cloze_model)

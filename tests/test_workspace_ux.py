@@ -1,6 +1,8 @@
 """Regression checks for quick search and interactive study progress."""
 import pandas as pd
+import pytest
 
+pytest.importorskip("ui.components.progress", reason="Legacy Streamlit UI archived to archive/streamlit/")
 from ui.components.progress import daily_counts
 from ui.page_test_studio import _find_matches
 

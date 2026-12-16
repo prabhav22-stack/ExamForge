@@ -3,6 +3,7 @@ from pathlib import Path
 import pytest
 from streamlit.testing.v1 import AppTest
 
+pytest.importorskip("ui.styles", reason="Legacy Streamlit UI archived to archive/streamlit/")
 import ui.styles
 
 

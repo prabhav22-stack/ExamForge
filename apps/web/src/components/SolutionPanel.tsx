@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { ExternalLink, Network } from "lucide-react";
+import Link from "next/link";
+import { ExternalLink, Network, Sparkles } from "lucide-react";
 import { api } from "@/lib/api";
 import type { QuestionCard } from "@/lib/types";
 
@@ -34,11 +35,14 @@ export function SolutionPanel({
   q,
   allowPractise = false,
   onPractiseIds,
+  language = "English",
 }: {
   q: QuestionCard;
   allowPractise?: boolean;
   onPractiseIds?: (ids: string[]) => void;
+  language?: "English" | "Hindi" | "Both";
 }) {
+  const [showHindiStem, setShowHindiStem] = useState(language === "Hindi" || language === "Both");
   const [connLoading, setConnLoading] = useState(false);
   const [connData, setConnData] = useState<{
     direct_connected_pyqs?: Record<string, unknown>[];
@@ -242,6 +246,38 @@ export function SolutionPanel({
       )}
 
       {q.booklet_label && <div className="text-xs text-[var(--ef-muted)]">{q.booklet_label}</div>}
+
+      {q.stem_hi && showHindiStem && (
+        <div className="rounded-xl border border-[var(--ef-line)] px-3.5 py-2.5 text-xs text-[var(--ef-muted)] whitespace-pre-wrap">
+          <strong className="block text-[var(--st-text-color)] mb-1">Hindi Stem</strong>
+          {q.stem_hi}
+        </div>
+      )}
+
+      <div className="flex flex-wrap items-center gap-2 pt-1">
+        <Link
+          href={`/guide?qid=${encodeURIComponent(q.question_id)}&mode=Auto`}
+          className="ef-btn-secondary !min-h-8 !px-3 text-xs inline-flex items-center gap-1.5"
+        >
+          <Sparkles className="w-3.5 h-3.5" />
+          <span>Discuss with Tutor</span>
+        </Link>
+        <Link
+          href={`/guide?qid=${encodeURIComponent(q.question_id)}&action=eliminate&mode=Notes`}
+          className="ef-btn-secondary !min-h-8 !px-3 text-xs inline-flex items-center gap-1.5"
+        >
+          <span>How to Eliminate Options</span>
+        </Link>
+        {q.stem_hi && (
+          <button
+            type="button"
+            onClick={() => setShowHindiStem((v) => !v)}
+            className="ef-btn-secondary !min-h-8 !px-3 text-xs"
+          >
+            {showHindiStem ? "Hide Hindi stem" : "Show Hindi stem"}
+          </button>
+        )}
+      </div>
     </div>
   );
 }

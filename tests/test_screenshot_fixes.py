@@ -10,6 +10,7 @@ Screenshot-fix verification (from deployed-app screenshots):
 from pathlib import Path
 
 import pandas as pd
+import pytest
 
 from core.practice.question_bank import (
     _clean_display_text,
@@ -20,8 +21,6 @@ from core.practice.question_bank import (
     garble_score_text,
     load_practice_bundle,
 )
-from ui.components.exam_runner import preview_explanation
-from ui.styles import COCKPIT_CSS
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -80,6 +79,10 @@ def test_real_bank_cleaned_at_load():
 
 
 def test_preview_explanation_truncates():
+    preview_explanation = pytest.importorskip(
+        "ui.components.exam_runner",
+        reason="Legacy Streamlit UI archived to archive/streamlit/",
+    ).preview_explanation
     long_text = "Sentence one explains. " + ("Filler explanation sentence. " * 60)
     prev, trunc = preview_explanation(long_text, limit=300)
     assert trunc is True
@@ -219,6 +222,10 @@ def test_booklet_matcher_guards():
 
 
 def test_css_review_selectors_and_nowrap():
+    COCKPIT_CSS = pytest.importorskip(
+        "ui.styles",
+        reason="Legacy Streamlit UI archived to archive/streamlit/",
+    ).COCKPIT_CSS
     # Container keys are opt_row_opt_cor_<sess>_... so selectors must match
     # the token anywhere in the class attribute (the old st-key-opt_cor_
     # selectors were dead — review colours never rendered).

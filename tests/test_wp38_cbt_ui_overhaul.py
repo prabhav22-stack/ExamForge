@@ -10,7 +10,9 @@ import inspect
 from pathlib import Path
 
 import pandas as pd
+import pytest
 
+pytest.importorskip("ui", reason="Legacy Streamlit UI archived to archive/streamlit/")
 import app
 from core.practice.analytics import playable_questions, select_questions, update_spaced_review
 from core.practice.attempt_store import AttemptStore, score_response

@@ -7,18 +7,26 @@ Run locally with: uvicorn backend.api:app --reload --port 8000
 from __future__ import annotations
 
 from pathlib import Path
-from time import time
+import os
+from time import perf_counter, time
 import json
 from uuid import uuid4
 from datetime import datetime, timezone, timedelta
 from typing import Literal
 from typing import Any, Dict, List, Optional
 
-from backend.study_guide import GuideRequest, respond
+from backend.study_guide import (
+    GuideRequest,
+    execute_tutor_action,
+    rebuild_test_blueprint,
+    respond,
+    stream_respond,
+)
+from backend.study_schemas import AgenticActionProposal, AgenticActionResult, TestBlueprint
 from fastapi import APIRouter, BackgroundTasks, FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import Response
-from pydantic import BaseModel
+from fastapi.responses import Response, StreamingResponse
+from pydantic import BaseModel, Field
 
 from backend.ai_schemas import (
     CAMirrorUpdate,
@@ -42,6 +50,9 @@ from backend.schemas import (
 )
 from backend.service import DiagnosticService
 from backend.workspace_service import (
+    _has_gemini_api_key,
+    delete_saved_flashcard,
+    delete_scheduled_retest,
     get_master_priorities,
     get_qb_bank,
     _find_questions_by_ids,
@@ -54,15 +65,20 @@ from backend.workspace_service import (
     get_store,
     get_syllabus_priorities,
     get_workspace_overview,
+    list_saved_flashcards,
+    list_scheduled_retests,
     search_qb_facts,
     search_questions,
     start_practice_session,
     resume_practice_session,
     submit_practice_session,
     update_settings_payload,
+    upsert_saved_flashcards,
+    upsert_scheduled_retest,
 )
 
 ROOT = Path(__file__).resolve().parent.parent
+_APP_START_TIME = time()
 
 app = FastAPI(title="ExamForge API", version="2.0.0")
 app.add_middleware(
@@ -70,8 +86,8 @@ app.add_middleware(
     allow_origins=[
         "http://localhost:3000",
         "http://127.0.0.1:3000",
-        "https://*.vercel.app",
     ],
+    allow_origin_regex=r"^https://.*\.vercel\.app$",
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -123,14 +139,50 @@ def _require_coach(store):
 
 
 @router.get("/v1/health", response_model=HealthResponse)
-def get_health() -> HealthResponse:
-    svc, mode, _ = _load_service()
+def get_health(deep: bool = Query(default=False)) -> HealthResponse:
+    from core.practice.concept_graph import is_concept_graph_cached
+    from core.practice.precompiled_bank import is_precompiled_bank_fresh
+
+    t0 = perf_counter()
+    store = get_store()
+    db_configured = bool(getattr(store, "_configured_pg_url", None))
+    if deep and db_configured and not store.is_postgres:
+        store.maybe_recover_postgres(cooldown_sec=0.0)
+
+    if deep:
+        bank_df = get_pyq_bank()
+        qb_df = get_qb_bank()
+        bank_size = int(len(bank_df))
+        qb_size = int(len(qb_df))
+        cg_cached = is_concept_graph_cached(bank_df)
+    else:
+        bank_df = get_pyq_bank() if get_pyq_bank.cache_info().currsize > 0 else None
+        qb_df = get_qb_bank() if get_qb_bank.cache_info().currsize > 0 else None
+        bank_size = int(len(bank_df)) if bank_df is not None else 0
+        qb_size = int(len(qb_df)) if qb_df is not None else 0
+        cg_cached = is_concept_graph_cached(bank_df)
+
+    attempt_count = int(len(store.load_attempts_df()))
+    session_count = int(len(store.load_sessions_df()))
+    region = os.environ.get("VERCEL_REGION", "").strip() or "local"
+
     return HealthResponse(
         status="ok",
-        backend_mode=mode,
-        bank_size=int(len(svc.bank_df)),
-        attempt_count=int(len(svc.attempts_df)),
-        session_count=int(len(svc.sessions_df)),
+        backend_mode=store.backend_label,
+        bank_size=bank_size,
+        attempt_count=attempt_count,
+        session_count=session_count,
+        db_configured=db_configured,
+        db_connected=bool(store.is_postgres),
+        pg_version=getattr(store, "_pg_version", None) if store.is_postgres else None,
+        pg_error=getattr(store, "_pg_error", None),
+        gemini_configured=_has_gemini_api_key(),
+        qb_bank_size=qb_size,
+        runtime_bank_precompiled=is_precompiled_bank_fresh(ROOT),
+        concept_graph_cached=cg_cached,
+        region=region,
+        uptime_sec=round(max(0.0, time() - _APP_START_TIME), 2),
+        latency_ms=round((perf_counter() - t0) * 1000.0, 2),
     )
 
 
@@ -165,6 +217,8 @@ class StartSessionRequest(BaseModel):
     branches: Optional[List[str]] = None
     unit_id: Optional[str] = None
     units: Optional[List[str]] = None
+    subtopic_id: Optional[str] = None
+    subtopics: List[str] = Field(default_factory=list)
     exam_cycle: Optional[str] = None
     ca_scope: Optional[str] = None
     difficulty: Optional[str] = None
@@ -311,8 +365,79 @@ def api_performance_trends() -> dict:
 def api_revision_vault(
     filter_kind: str = Query(default="due", pattern="^(due|bookmarked|notes|all)$"),
     subject_id: Optional[str] = Query(default=None),
+    limit: int = Query(default=100, ge=1, le=500),
+    offset: int = Query(default=0, ge=0),
 ) -> dict:
-    return get_revision_vault(filter_kind=filter_kind, subject_id=subject_id)
+    return get_revision_vault(filter_kind=filter_kind, subject_id=subject_id, limit=limit, offset=offset)
+
+
+class ScheduledRetestRequest(BaseModel):
+    retest_id: Optional[str] = None
+    topic_label: str = "Scheduled Retest"
+    unit_id: str = ""
+    question_ids: List[str] = Field(default_factory=list)
+    scheduled_for: str = ""
+    status: str = "scheduled"
+    source: str = "manual"
+
+
+@router.get("/v1/revision/retests")
+def api_list_retests(status: Optional[str] = Query(default=None)) -> dict:
+    return list_scheduled_retests(status=status)
+
+
+@router.post("/v1/revision/retests")
+def api_upsert_retest(req: ScheduledRetestRequest) -> dict:
+    return upsert_scheduled_retest(req.model_dump(exclude_none=True))
+
+
+@router.delete("/v1/revision/retests/{retest_id}")
+def api_delete_retest(retest_id: str) -> dict:
+    return delete_scheduled_retest(retest_id)
+
+
+class SaveFlashcardsRequest(BaseModel):
+    cards: List[Dict[str, Any]] = Field(default_factory=list)
+    card_id: Optional[str] = None
+    card_type: str = "CONTRAST_QA"
+    front: Optional[str] = None
+    back: Optional[str] = None
+    tags: List[str] = Field(default_factory=list)
+    source_question_id: str = ""
+    unit_id: str = ""
+
+
+@router.get("/v1/revision/flashcards")
+def api_list_flashcards(unit_id: Optional[str] = Query(default=None)) -> dict:
+    return list_saved_flashcards(unit_id=unit_id)
+
+
+@router.post("/v1/revision/flashcards")
+def api_upsert_flashcards(req: SaveFlashcardsRequest) -> dict:
+    cards = list(req.cards)
+    if not cards and req.front is not None and req.back is not None:
+        cards = [{
+            "card_id": req.card_id or f"FC_{uuid4().hex[:8]}",
+            "card_type": req.card_type,
+            "front": req.front,
+            "back": req.back,
+            "tags": req.tags,
+            "source_question_id": req.source_question_id,
+            "unit_id": req.unit_id,
+        }]
+    if not cards:
+        raise HTTPException(422, "Provide at least one flashcard.")
+    return upsert_saved_flashcards(cards)
+
+
+@router.delete("/v1/revision/flashcards/{card_id}")
+def api_delete_flashcard_by_path(card_id: str) -> dict:
+    return delete_saved_flashcard(card_id)
+
+
+@router.delete("/v1/revision/flashcards")
+def api_delete_flashcard_by_query(card_id: str = Query(...)) -> dict:
+    return delete_saved_flashcard(card_id)
 
 
 class UpsertVaultRequest(BaseModel):
@@ -709,13 +834,35 @@ def post_study_export_apkg(req: ExportApkgRequest) -> Response:
     )
 
 
+def _build_tutor_coach(store):
+    import backend.ai_coach as ai_coach_mod
+
+    return ai_coach_mod.GeminiCoach(
+        store=store,
+        deep_model=store.get_setting("ai_deep_model", ""),
+        fast_model=store.get_setting("ai_fast_model", ""),
+    )
+
+
 @router.post("/v1/ai/ask-ledger")
 def post_ai_ask_ledger(req: AskLedgerRequest) -> dict:
-    svc, _, pb = _load_service()
-    coach = _require_coach(pb.get("store"))
-    vdf = svc.vault_df.head(10).to_dict(orient="records") if not svc.vault_df.empty else []
-    ans = coach.ask_ledger(req.question, req.chat_history, svc.get_full_report(), svc.get_action_plan(), vdf)
-    return {"answer": ans}
+    store = get_store()
+    coach = _build_tutor_coach(store)
+    guide_req = GuideRequest(
+        question=req.question,
+        context=json.dumps(req.chat_history[-6:], ensure_ascii=False) if req.chat_history else "",
+        mode="My progress",
+        source="Both",
+    )
+    res = respond(guide_req, coach)
+    return {**res, "answer": res.get("answer", "")}
+
+
+@router.post("/v1/ai/ask")
+def post_ai_ask(req: GuideRequest) -> dict:
+    store = get_store()
+    coach = _build_tutor_coach(store)
+    return respond(req, coach)
 
 
 @router.get("/v1/ai/scopes")
@@ -731,12 +878,31 @@ def assessment_report(session_id: str = Query(min_length=1, max_length=150)):
     return diagnostic(get_store(), "Both", "", session_id)
 
 
+@router.post("/v1/ai/test-blueprint/rebuild", response_model=TestBlueprint)
+def post_rebuild_test_blueprint(bp: TestBlueprint) -> TestBlueprint:
+    return rebuild_test_blueprint(bp, get_store())
+
+
+@router.post("/v1/ai/actions/execute", response_model=AgenticActionResult)
+def post_execute_tutor_action(action: AgenticActionProposal) -> AgenticActionResult:
+    return execute_tutor_action(action, get_store())
+
+
+@router.post("/v1/ai/guide/stream")
+def study_guide_stream(req: GuideRequest) -> StreamingResponse:
+    store = get_store()
+    coach = _build_tutor_coach(store)
+    return StreamingResponse(
+        stream_respond(req, coach),
+        media_type="text/event-stream",
+        headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
+    )
+
+
 @router.post("/v1/ai/guide")
 def study_guide(req: GuideRequest):
-    from backend.ai_coach import GeminiCoach
-
     store = get_store()
-    coach = GeminiCoach(store=store, fast_model=store.get_setting("ai_fast_model", ""))
+    coach = _build_tutor_coach(store)
     try:
         return respond(req, coach)
     except ValueError as exc:

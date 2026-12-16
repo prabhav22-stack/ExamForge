@@ -83,14 +83,28 @@ export default function PerformancePage() {
   }, [pool, level, subjectId, branchId, historical]);
 
   useEffect(() => {
+    let active = true;
     if (tab === "Trends & pace" || tab === "History") {
-      api.getPerformanceTrends().then(setTrendsData).catch(() => {});
+      api
+        .getPerformanceTrends()
+        .then((d) => { if (active) setTrendsData(d); })
+        .catch((e) => { if (active) setError(e instanceof Error ? e.message : "Failed to load performance trends"); });
     }
     if (tab === "Error & CA Themes") {
-      api.getErrorForensics(errWindow, errSubj).then(setForensics).catch(() => {});
-      api.getErrorFocusRecommendations(errSubj).then(setFocusRecs).catch(() => {});
-      api.getCaThemes().then(setCaThemes).catch(() => {});
+      Promise.all([
+        api.getErrorForensics(errWindow, errSubj),
+        api.getErrorFocusRecommendations(errSubj),
+        api.getCaThemes(),
+      ])
+        .then(([f, r, c]) => {
+          if (!active) return;
+          setForensics(f);
+          setFocusRecs(r);
+          setCaThemes(c);
+        })
+        .catch((e) => { if (active) setError(e instanceof Error ? e.message : "Failed to load error forensics"); });
     }
+    return () => { active = false; };
   }, [tab, errWindow, errSubj]);
 
   const rawTopics = focusData?.topics || [];
@@ -452,17 +466,26 @@ export default function PerformancePage() {
                               </button>
                             ))}
                           </div>
-                          {activeDrillIds.length > 0 && (
+                          <div className="flex flex-wrap gap-2">
+                            {activeDrillIds.length > 0 && (
+                              <Link
+                                href={`/practice?drill=${encodeURIComponent(activeDrillIds.join(","))}`}
+                                className="ef-btn-primary inline-flex items-center gap-1.5 text-sm"
+                              >
+                                <Play className="w-4 h-4" />
+                                <span>
+                                  Practise {activeDrillIds.length} question{activeDrillIds.length === 1 ? "" : "s"}
+                                </span>
+                              </Link>
+                            )}
                             <Link
-                              href={`/practice?drill=${encodeURIComponent(activeDrillIds.join(","))}`}
-                              className="ef-btn-primary inline-flex items-center gap-1.5 text-sm"
+                              href={`/guide?topic=${encodeURIComponent(selectedTopic.name)}&subject_id=${encodeURIComponent(selectedTopic.subject)}&mode=Notes`}
+                              className="ef-btn-secondary inline-flex items-center gap-1.5 text-sm"
                             >
-                              <Play className="w-4 h-4" />
-                              <span>
-                                Practise {activeDrillIds.length} question{activeDrillIds.length === 1 ? "" : "s"}
-                              </span>
+                              <Sparkles className="w-4 h-4" />
+                              <span>Ask Tutor</span>
                             </Link>
-                          )}
+                          </div>
                         </div>
                       )}
 
@@ -799,32 +822,134 @@ export default function PerformancePage() {
               {(() => {
                 const elim = (forensics.elimination_forensics as Record<string, number>) || {};
                 const wrongTot = Number(forensics.total_wrong || 0) + Number(forensics.total_blank_penalized || 0);
+                const clusters = (forensics.behavioral_clusters as {
+                  cluster_id: string;
+                  label: string;
+                  count: number;
+                  marks_lost: number;
+                  question_ids: string[];
+                  recommended_fix: string;
+                }[]) || [];
+                const evRows = (forensics.mark_ev_table as {
+                  tier: string;
+                  attempted: number;
+                  correct: number;
+                  wrong: number;
+                  accuracy: number;
+                  expected_mark_yield: number;
+                  breakeven_accuracy: number;
+                  should_skip_e: boolean;
+                  net_gain_vs_skip_e: number;
+                }[]) || [];
                 return (
-                  <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-                    <div className="ef-metric-card">
-                      <div className="text-xs text-[var(--ef-muted)]">Wrong + penalised blanks</div>
-                      <div className="text-2xl font-bold mt-1">{wrongTot}</div>
-                      <div className="text-xs text-rose-400">
-                        -{Number(forensics.total_negative_bleed || 0).toFixed(2)} marks lost
+                  <div className="space-y-4">
+                    <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+                      <div className="ef-metric-card">
+                        <div className="text-xs text-[var(--ef-muted)]">Wrong + penalised blanks</div>
+                        <div className="text-2xl font-bold mt-1">{wrongTot}</div>
+                        <div className="text-xs text-rose-400">
+                          -{Number(forensics.total_negative_bleed || 0).toFixed(2)} marks lost
+                        </div>
+                      </div>
+                      <div className="ef-metric-card">
+                        <div className="text-xs text-[var(--ef-muted)]">Confident misses</div>
+                        <div className="text-2xl font-bold mt-1">{String(forensics.overconfident_sure_misses || 0)}</div>
+                        <div className="text-xs text-[var(--ef-muted)]">needs concept re-read</div>
+                      </div>
+                      <div className="ef-metric-card">
+                        <div className="text-xs text-[var(--ef-muted)]">Premature eliminations</div>
+                        <div className="text-2xl font-bold mt-1">{elim.premature_correct_eliminations || 0}</div>
+                        <div className="text-xs text-[var(--ef-muted)]">correct option struck out</div>
+                      </div>
+                      <div className="ef-metric-card">
+                        <div className="text-xs text-[var(--ef-muted)]">50-50 conversion</div>
+                        <div className="text-2xl font-bold mt-1">
+                          {Math.round((elim.fifty_fifty_conversion_rate || 0) * 100)}%
+                        </div>
+                        <div className="text-xs text-[var(--ef-muted)]">{elim.fifty_fifty_miss_count || 0} misses</div>
                       </div>
                     </div>
-                    <div className="ef-metric-card">
-                      <div className="text-xs text-[var(--ef-muted)]">Confident misses</div>
-                      <div className="text-2xl font-bold mt-1">{String(forensics.overconfident_sure_misses || 0)}</div>
-                      <div className="text-xs text-[var(--ef-muted)]">needs concept re-read</div>
-                    </div>
-                    <div className="ef-metric-card">
-                      <div className="text-xs text-[var(--ef-muted)]">Premature eliminations</div>
-                      <div className="text-2xl font-bold mt-1">{elim.premature_correct_eliminations || 0}</div>
-                      <div className="text-xs text-[var(--ef-muted)]">correct option struck out</div>
-                    </div>
-                    <div className="ef-metric-card">
-                      <div className="text-xs text-[var(--ef-muted)]">50-50 conversion</div>
-                      <div className="text-2xl font-bold mt-1">
-                        {Math.round((elim.fifty_fifty_conversion_rate || 0) * 100)}%
+
+                    {clusters.length > 0 && (
+                      <div className="ef-surface p-5 space-y-3">
+                        <h4 className="font-bold text-base">Behavioral Mistake Clusters</h4>
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                          {clusters.map((cl) => (
+                            <div key={cl.cluster_id} className="ef-metric-card space-y-2 text-xs">
+                              <div className="flex items-center justify-between gap-2">
+                                <strong className="text-sm">{cl.label}</strong>
+                                <span className="font-mono text-rose-400">
+                                  {cl.count} miss{cl.count === 1 ? "" : "es"} · -{Number(cl.marks_lost || 0).toFixed(2)} marks
+                                </span>
+                              </div>
+                              <p className="text-[var(--ef-muted)]">{cl.recommended_fix}</p>
+                              <div className="flex flex-wrap gap-2 pt-1">
+                                {cl.question_ids?.length > 0 && (
+                                  <Link
+                                    href={`/practice?drill=${encodeURIComponent(cl.question_ids.slice(0, 15).join(","))}`}
+                                    className="ef-btn-secondary !min-h-7 !px-2.5 text-xs"
+                                  >
+                                    Drill ({Math.min(15, cl.question_ids.length)})
+                                  </Link>
+                                )}
+                                {cl.question_ids?.length > 0 && (
+                                  <Link
+                                    href={`/guide?qid=${encodeURIComponent(cl.question_ids[0])}&mode=Auto`}
+                                    className="ef-btn-secondary !min-h-7 !px-2.5 text-xs"
+                                  >
+                                    Review with Tutor
+                                  </Link>
+                                )}
+                              </div>
+                            </div>
+                          ))}
+                        </div>
                       </div>
-                      <div className="text-xs text-[var(--ef-muted)]">{elim.fifty_fifty_miss_count || 0} misses</div>
-                    </div>
+                    )}
+
+                    {evRows.length > 0 && (
+                      <div className="ef-surface p-5 space-y-3">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <h4 className="font-bold text-base">BPSC -1/3 Negative-Marking Yield Calibration</h4>
+                          <span className="text-xs text-[var(--ef-muted)]">Breakeven: 25.0% accuracy</span>
+                        </div>
+                        <div className="overflow-x-auto">
+                          <table className="w-full text-left text-xs">
+                            <thead className="border-b border-[var(--ef-line)] text-[var(--ef-muted)]">
+                              <tr>
+                                <th className="py-2 pr-3">Confidence</th>
+                                <th className="py-2 pr-3">Attempted</th>
+                                <th className="py-2 pr-3">Accuracy</th>
+                                <th className="py-2 pr-3">Expected Yield / Q</th>
+                                <th className="py-2 pr-3">Recommendation</th>
+                                <th className="py-2 text-right">Recoverable via Option E</th>
+                              </tr>
+                            </thead>
+                            <tbody className="divide-y divide-[var(--ef-line)]">
+                              {evRows.map((row) => (
+                                <tr key={row.tier}>
+                                  <td className="py-2 pr-3 font-medium">{row.tier}</td>
+                                  <td className="py-2 pr-3 font-mono">{row.attempted}</td>
+                                  <td className="py-2 pr-3 font-mono">{(row.accuracy * 100).toFixed(1)}%</td>
+                                  <td className={`py-2 pr-3 font-mono ${row.expected_mark_yield < 0 ? "text-rose-400" : "text-emerald-400"}`}>
+                                    {row.expected_mark_yield >= 0 ? "+" : ""}
+                                    {row.expected_mark_yield.toFixed(3)}
+                                  </td>
+                                  <td className="py-2 pr-3">
+                                    <span className={`ef-badge ${row.should_skip_e ? "ef-badge-danger" : "ef-badge-success"}`}>
+                                      {row.attempted === 0 ? "No data" : row.should_skip_e ? "Skip via Option E" : "Positive yield"}
+                                    </span>
+                                  </td>
+                                  <td className="py-2 text-right font-mono">
+                                    {row.net_gain_vs_skip_e > 0 ? `+${row.net_gain_vs_skip_e.toFixed(2)}` : "0.00"}
+                                  </td>
+                                </tr>
+                              ))}
+                            </tbody>
+                          </table>
+                        </div>
+                      </div>
+                    )}
                   </div>
                 );
               })()}

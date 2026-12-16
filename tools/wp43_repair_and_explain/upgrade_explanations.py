@@ -51,8 +51,31 @@ def render_markdown(s: StructuredExplanation) -> str:
     return "\n\n".join(parts)
 
 
+_ANSWER_CONTRADICTION_RE = re.compile(
+    r"(?:"
+    r"\b(?:correct\s+(?:answer|option)|ans|answer)\s*(?:\.\s*|[:=\-]\s*|\s+is\s+)\(?([A-E])\)?"
+    r"|\b(?:correct\s+(?:answer|option)|ans|answer)\s*\(([A-E])\)"
+    r"|\boption\s*\(?([A-E])\)?\s+is\s+(?:the\s+)?(?:correct|right|true)\b"
+    r")(?=$|[\s.,;):])",
+    re.IGNORECASE,
+)
+
+
+def _has_answer_contradiction(official_answer: str, text: str) -> bool:
+    ans = str(official_answer or "").strip().upper()
+    if ans not in {"A", "B", "C", "D", "E"} or not text:
+        return False
+    m = _ANSWER_CONTRADICTION_RE.search(text)
+    if not m:
+        return False
+    stated = next((g for g in m.groups() if g), "").upper()
+    return bool(stated and stated != ans)
+
+
 def _validate_item(row: Mapping[str, Any], s: StructuredExplanation) -> bool:
     if not str(s.core_answer or "").strip():
+        return False
+    if _has_answer_contradiction(str(row.get("correct_option") or ""), s.core_answer):
         return False
     blob = " ".join([s.core_answer, *s.key_facts, *s.option_elimination, s.memory_hook or ""])
     if re.search(r"[A-Za-z]-\s+[a-z]", blob):  # residual hyphen breaks

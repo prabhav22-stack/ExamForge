@@ -1,14 +1,22 @@
 Prelims revision booklets/
 data/raw/
 data/personal/
+data/processed/.cache/
 outputs/
 scratch/
+scripts/
 tools/
 tests/
+docs/
+archive/
 .pytest_cache/
 .streamlit/
-archive/
+.venv/
+apps/web/.next/
+apps/web/node_modules/
 __pycache__/
 *.pyc
 *.pdf
 *.bak
+*.md
+*.cmd

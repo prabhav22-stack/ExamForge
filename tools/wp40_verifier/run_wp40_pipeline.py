@@ -15,6 +15,7 @@ import json
 from pathlib import Path
 import sqlite3
 import sys
+import threading
 from typing import Any, Dict, List, Optional, Sequence
 
 import pandas as pd
@@ -45,13 +46,17 @@ class WP40CheckpointStore:
     def __init__(self, db_path: Path = DEFAULT_CHECKPOINT_DB):
         self.db_path = Path(db_path)
         self.db_path.parent.mkdir(parents=True, exist_ok=True)
+        self._lock = threading.Lock()
         self._init_db()
 
     def _connect(self) -> sqlite3.Connection:
-        return sqlite3.connect(str(self.db_path))
+        conn = sqlite3.connect(str(self.db_path), timeout=30.0)
+        conn.execute("PRAGMA journal_mode=WAL")
+        conn.execute("PRAGMA busy_timeout=30000")
+        return conn
 
     def _init_db(self) -> None:
-        with self._connect() as conn:
+        with self._lock, self._connect() as conn:
             conn.execute(
                 """
                 CREATE TABLE IF NOT EXISTS pass_artifacts (
@@ -94,7 +99,7 @@ class WP40CheckpointStore:
         return datetime.now(timezone.utc).isoformat()
 
     def save_pass_artifact(self, pass_name: str, payload: Dict[str, Any]) -> None:
-        with self._connect() as conn:
+        with self._lock, self._connect() as conn:
             conn.execute(
                 """
                 INSERT INTO pass_artifacts (pass_name, payload_json, updated_at)
@@ -105,14 +110,14 @@ class WP40CheckpointStore:
             )
 
     def get_pass_artifact(self, pass_name: str) -> Optional[Dict[str, Any]]:
-        with self._connect() as conn:
+        with self._lock, self._connect() as conn:
             row = conn.execute(
                 "SELECT payload_json FROM pass_artifacts WHERE pass_name = ?", (pass_name,)
             ).fetchone()
         return json.loads(row[0]) if row else None
 
     def save_pass1_blind(self, question_id: str, payload: Dict[str, Any]) -> None:
-        with self._connect() as conn:
+        with self._lock, self._connect() as conn:
             conn.execute(
                 """
                 INSERT INTO pass1_blind (question_id, payload_json, updated_at)
@@ -123,14 +128,14 @@ class WP40CheckpointStore:
             )
 
     def get_pass1_blind(self, question_id: str) -> Optional[Dict[str, Any]]:
-        with self._connect() as conn:
+        with self._lock, self._connect() as conn:
             row = conn.execute(
                 "SELECT payload_json FROM pass1_blind WHERE question_id = ?", (question_id,)
             ).fetchone()
         return json.loads(row[0]) if row else None
 
     def save_pass2_ca(self, question_id: str, payload: Dict[str, Any]) -> None:
-        with self._connect() as conn:
+        with self._lock, self._connect() as conn:
             conn.execute(
                 """
                 INSERT INTO pass2_ca (question_id, payload_json, updated_at)
@@ -141,14 +146,14 @@ class WP40CheckpointStore:
             )
 
     def get_pass2_ca(self, question_id: str) -> Optional[Dict[str, Any]]:
-        with self._connect() as conn:
+        with self._lock, self._connect() as conn:
             row = conn.execute(
                 "SELECT payload_json FROM pass2_ca WHERE question_id = ?", (question_id,)
             ).fetchone()
         return json.loads(row[0]) if row else None
 
     def save_pass2_key(self, question_id: str, payload: Dict[str, Any]) -> None:
-        with self._connect() as conn:
+        with self._lock, self._connect() as conn:
             conn.execute(
                 """
                 INSERT INTO pass2_key (question_id, payload_json, updated_at)
@@ -159,7 +164,7 @@ class WP40CheckpointStore:
             )
 
     def get_pass2_key(self, question_id: str) -> Optional[Dict[str, Any]]:
-        with self._connect() as conn:
+        with self._lock, self._connect() as conn:
             row = conn.execute(
                 "SELECT payload_json FROM pass2_key WHERE question_id = ?", (question_id,)
             ).fetchone()

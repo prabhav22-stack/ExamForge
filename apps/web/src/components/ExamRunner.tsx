@@ -18,6 +18,61 @@ import type { PracticeSession, QuestionCard, SubmitSessionResponse } from "@/lib
 import { SessionAssessment } from "./TutorAssessment";
 import { ReviewTools, Debrief } from "./ReviewTools";
 import { SolutionPanel } from "@/components/SolutionPanel";
+import { ErrorBoundary } from "@/components/ErrorBoundary";
+
+interface LocalExamDraft {
+  current_index: number;
+  elapsed_sec: number;
+  language: "English" | "Hindi" | "Both";
+  answers: Record<string, string>;
+  confidence: Record<string, string>;
+  struck: Record<string, string[]>;
+  error_tags: Record<string, string>;
+  notes: Record<string, string>;
+  q_times: Record<string, number>;
+  rough_work: Record<string, string>;
+  highlights: Record<string, string>;
+  marked: string[];
+  visited: string[];
+  checked: string[];
+  bookmarked: string[];
+  updated_at: number;
+}
+
+function draftStorageKey(sessionId: string): string {
+  return `examforge.draft.${sessionId}`;
+}
+
+function readLocalDraft(sessionId: string): LocalExamDraft | null {
+  if (typeof window === "undefined" || !sessionId) return null;
+  try {
+    const raw = window.localStorage.getItem(draftStorageKey(sessionId));
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as LocalExamDraft;
+    if (!parsed || typeof parsed !== "object") return null;
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+function writeLocalDraft(sessionId: string, draft: LocalExamDraft): void {
+  if (typeof window === "undefined" || !sessionId) return;
+  try {
+    window.localStorage.setItem(draftStorageKey(sessionId), JSON.stringify(draft));
+  } catch {
+    // ignore storage quota / private mode errors
+  }
+}
+
+function clearLocalDraft(sessionId: string): void {
+  if (typeof window === "undefined" || !sessionId) return;
+  try {
+    window.localStorage.removeItem(draftStorageKey(sessionId));
+  } catch {
+    // ignore
+  }
+}
 
 interface ExamRunnerProps {
   session: PracticeSession;
@@ -46,22 +101,33 @@ export function ExamRunner({
   const total = questions.length;
   const isLearn = session.instant_feedback;
 
-  const draft = session.resume;
-  const flags = (ids?: string[]) => Object.fromEntries((ids || []).map(id => [id, true]));
-  const [idx, setIdx] = useState(draft?.current_index ?? 0);
-  const [roughWork, setRoughWork] = useState<Record<string,string>>(draft?.rough_work || {});
-  const [highlights, setHighlights] = useState<Record<string,string>>(draft?.highlights || {});
+  const serverDraft = session.resume;
+  const draft = useMemo(() => {
+    const local = readLocalDraft(session.session_id);
+    if (!local) return serverDraft;
+    if (!serverDraft) return local;
+    const localAnswerCount = Object.keys(local.answers || {}).length;
+    const serverAnswerCount = Object.keys(serverDraft.answers || {}).length;
+    if (local.elapsed_sec > (serverDraft.elapsed_sec ?? 0) || localAnswerCount > serverAnswerCount) {
+      return local;
+    }
+    return serverDraft;
+  }, [session.session_id, serverDraft]);
+
+  const flags = (ids?: string[]) => Object.fromEntries((ids || []).map((id) => [id, true]));
+  const [idx, setIdx] = useState(Math.min(Math.max(0, draft?.current_index ?? 0), Math.max(0, total - 1)));
+  const [roughWork, setRoughWork] = useState<Record<string, string>>(draft?.rough_work || {});
+  const [highlights, setHighlights] = useState<Record<string, string>>(draft?.highlights || {});
   const [saveState, setSaveState] = useState("Pending");
   const [pausing, setPausing] = useState(false);
   const saving = useRef(Promise.resolve());
   const stem = useRef<HTMLDivElement>(null);
   const autoSubmitted = useRef(false);
+  const [submitFailed, setSubmitFailed] = useState(false);
   const [lang, setLang] = useState<"English" | "Hindi" | "Both">(draft?.language || initialLanguage);
   const [answers, setAnswers] = useState<Record<string, string>>(draft?.answers || {});
   const [marked, setMarked] = useState<Record<string, boolean>>(flags(draft?.marked));
-  const [visited, setVisited] = useState<Record<string, boolean>>(() =>
-    flags(draft?.visited)
-  );
+  const [visited, setVisited] = useState<Record<string, boolean>>(() => flags(draft?.visited));
   const [struck, setStruck] = useState<Record<string, string[]>>(draft?.struck || {});
   const [confidence, setConfidence] = useState<Record<string, string>>(draft?.confidence || {});
   const [errorTags, setErrorTags] = useState<Record<string, string>>(draft?.error_tags || {});
@@ -125,38 +191,152 @@ export function ExamRunner({
     return () => { clearInterval(timer); tick(); };
   }, [currentQ, report, pausing, submitting]);
 
+  const liveStateRef = useRef({
+    idx,
+    roughWork,
+    highlights,
+    answers,
+    marked,
+    visited,
+    struck,
+    confidence,
+    errorTags,
+    checked,
+    bookmarked,
+    notes,
+    timeSpent,
+    elapsedSec,
+    lang,
+  });
+  useEffect(() => {
+    liveStateRef.current = {
+      idx,
+      roughWork,
+      highlights,
+      answers,
+      marked,
+      visited,
+      struck,
+      confidence,
+      errorTags,
+      checked,
+      bookmarked,
+      notes,
+      timeSpent,
+      elapsedSec,
+      lang,
+    };
+  });
+
+  const buildLocalSnapshot = useCallback((): LocalExamDraft => {
+    const enabled = (map: Record<string, boolean>) => Object.keys(map).filter((id) => map[id]);
+    const st = liveStateRef.current;
+    return {
+      current_index: st.idx,
+      elapsed_sec: st.elapsedSec,
+      language: st.lang,
+      answers: st.answers,
+      confidence: st.confidence,
+      struck: st.struck,
+      error_tags: st.errorTags,
+      notes: st.notes,
+      q_times: st.timeSpent,
+      rough_work: st.roughWork,
+      highlights: st.highlights,
+      marked: enabled(st.marked),
+      visited: enabled(st.visited),
+      checked: enabled(st.checked),
+      bookmarked: enabled(st.bookmarked),
+      updated_at: Date.now(),
+    };
+  }, []);
+
+  useEffect(() => {
+    if (report || !total) return;
+    writeLocalDraft(session.session_id, buildLocalSnapshot());
+  }, [
+    session.session_id,
+    report,
+    total,
+    buildLocalSnapshot,
+    highlights,
+    roughWork,
+    answers,
+    idx,
+    marked,
+    checked,
+    visited,
+    bookmarked,
+    struck,
+    confidence,
+    notes,
+    errorTags,
+    lang,
+  ]);
+
+  useEffect(() => {
+    if (report || !total) return;
+    const syncLocal = () => writeLocalDraft(session.session_id, buildLocalSnapshot());
+    const timer = setInterval(syncLocal, 5000);
+    window.addEventListener("beforeunload", syncLocal);
+    return () => {
+      clearInterval(timer);
+      window.removeEventListener("beforeunload", syncLocal);
+    };
+  }, [session.session_id, report, total, buildLocalSnapshot]);
+
   const flushDraft = useCallback(() => {
-    const enabled = (map: Record<string, boolean>) => Object.keys(map).filter(id => map[id]);
+    const enabled = (map: Record<string, boolean>) => Object.keys(map).filter((id) => map[id]);
+    const st = liveStateRef.current;
     setSaveState("Saving...");
     const request = saving.current.then(async () => {
       await api.saveDraft({
-        session_id: session.session_id, mode: session.mode, pool: session.pool,
-        subject_filter: session.subject_filter, started_at: session.started_at,
-        timed: session.timed, instant_feedback: isLearn,
+        session_id: session.session_id,
+        mode: session.mode,
+        pool: session.pool,
+        subject_filter: session.subject_filter,
+        started_at: session.started_at,
+        timed: session.timed,
+        instant_feedback: isLearn,
         enforce_blank_penalty: session.enforce_blank_penalty,
         duration_limit_sec: session.duration_limit_sec,
-        question_ids: questions.map(q => q.question_id),
-        option_orders: Object.fromEntries(questions.map(q => [q.question_id, q.option_order])),
-        rough_work: roughWork, highlights,
-        answers, marked: enabled(marked), checked: enabled(checked), visited: enabled(visited),
-        bookmarked: enabled(bookmarked), notes, error_tags: errorTags, q_times: timeSpent,
-        struck, confidence, current_index: idx, elapsed_sec: elapsedSec, language: lang,
+        question_ids: questions.map((q) => q.question_id),
+        option_orders: Object.fromEntries(questions.map((q) => [q.question_id, q.option_order])),
+        rough_work: st.roughWork,
+        highlights: st.highlights,
+        answers: st.answers,
+        marked: enabled(st.marked),
+        checked: enabled(st.checked),
+        visited: enabled(st.visited),
+        bookmarked: enabled(st.bookmarked),
+        notes: st.notes,
+        error_tags: st.errorTags,
+        q_times: st.timeSpent,
+        struck: st.struck,
+        confidence: st.confidence,
+        current_index: st.idx,
+        elapsed_sec: st.elapsedSec,
+        language: st.lang,
       });
     });
     saving.current = request.catch(() => {});
-    return request.then(() => {
-      setSaveState("Saved");
-      return true;
-    }, (error) => {
-      setSaveState("Save failed");
-      setErrorMsg(error instanceof Error ? error.message : "Unable to save. Try Pause again.");
-      return false;
-    });
-  }, [roughWork, highlights, session, questions, isLearn, answers, marked, checked, visited, bookmarked, notes,
-      errorTags, timeSpent, struck, confidence, idx, elapsedSec, lang]);
+    return request.then(
+      () => {
+        setSaveState("Saved");
+        return true;
+      },
+      (error) => {
+        setSaveState("Save failed");
+        setErrorMsg(error instanceof Error ? error.message : "Unable to save. Progress is backed up locally.");
+        return false;
+      }
+    );
+  }, [session, questions, isLearn]);
 
   const latestSave = useRef(flushDraft);
-  useEffect(() => { latestSave.current = flushDraft; }, [flushDraft]);
+  useEffect(() => {
+    latestSave.current = flushDraft;
+  }, [flushDraft]);
   useEffect(() => {
     if (report || submitting || pausing || !total) return;
     const timer = setInterval(() => void latestSave.current(), 30000);
@@ -169,58 +349,59 @@ export function ExamRunner({
     return () => clearTimeout(timer);
   }, [highlights, roughWork, answers, idx, marked, checked, struck, confidence, notes, errorTags, lang, report, submitting, pausing, total]);
 
+  const submittingRef = useRef(false);
   const handleSubmit = useCallback(async () => {
-    if (submitting || report) return;
+    if (submittingRef.current || report) return;
+    submittingRef.current = true;
     setSubmitting(true);
+    setSubmitFailed(false);
     setErrorMsg("");
     try {
+      const st = liveStateRef.current;
       const payload = {
         session_id: session.session_id,
         mode: session.mode,
         subject_filter: session.subject_filter,
         started_at: session.started_at,
-        duration_sec: elapsedSec,
+        duration_sec: st.elapsedSec,
         enforce_blank_penalty: session.enforce_blank_penalty,
         answers: questions.map((q) => ({
           question_id: q.question_id,
-          selected_option: answers[q.question_id] || "",
+          selected_option: st.answers[q.question_id] || "",
           correct_option: q.correct_option,
           option_order: q.option_order,
           option_e_substantive: q.option_e_substantive,
-          confidence_tag: confidence[q.question_id] || "NONE",
-          error_tag: errorTags[q.question_id] || "NONE",
-          time_spent_sec: timeSpent[q.question_id] || 0,
-          struck_options: struck[q.question_id] || [],
+          confidence_tag: st.confidence[q.question_id] || "NONE",
+          error_tag: st.errorTags[q.question_id] || "NONE",
+          time_spent_sec: st.timeSpent[q.question_id] || 0,
+          struck_options: st.struck[q.question_id] || [],
         })),
       };
       await saving.current;
       const res = await api.submitSession(payload);
+      clearLocalDraft(session.session_id);
       setReport(res);
       setConfirmSubmit(false);
       onCompleted?.(res);
     } catch (e) {
+      setSubmitFailed(true);
       setErrorMsg(e instanceof Error ? e.message : "Failed to submit session");
     } finally {
+      submittingRef.current = false;
       setSubmitting(false);
     }
-  }, [
-    submitting,
-    report,
-    session,
-    elapsedSec,
-    questions,
-    answers,
-    confidence,
-    errorTags,
-    timeSpent,
-    struck,
-    onCompleted,
-  ]);
+  }, [report, session, questions, onCompleted]);
 
   useEffect(() => {
-    if (session.timed && session.duration_limit_sec > 0 && elapsedSec >= session.duration_limit_sec && !report && !autoSubmitted.current) {
+    if (
+      session.timed &&
+      session.duration_limit_sec > 0 &&
+      elapsedSec >= session.duration_limit_sec &&
+      !report &&
+      !autoSubmitted.current
+    ) {
       autoSubmitted.current = true;
-      handleSubmit();
+      void handleSubmit();
     }
   }, [elapsedSec, session.timed, session.duration_limit_sec, report, handleSubmit]);
 
@@ -374,7 +555,11 @@ export function ExamRunner({
           </div>
         </div>
 
-        {session.mode === "DIAGNOSTIC" && <SessionAssessment sessionId={session.session_id}/>}
+        {session.mode === "DIAGNOSTIC" && (
+          <ErrorBoundary title="Diagnostic report unavailable">
+            <SessionAssessment sessionId={session.session_id} />
+          </ErrorBoundary>
+        )}
         <Debrief session={session.session_id} />
         {/* Subject-wise breakdown */}
         {report.subject_breakdown && report.subject_breakdown.length > 0 && (
@@ -472,7 +657,12 @@ export function ExamRunner({
                   </span>
                 </summary>
                 <div className="mt-4 pt-4 border-t border-[var(--ef-line)] space-y-4">
-                  <p className="text-base leading-relaxed whitespace-pre-wrap">{q.stem_en}</p>
+                  {(lang === "English" || lang === "Both" || !q.stem_hi) && (
+                    <p className="text-base leading-relaxed whitespace-pre-wrap">{q.stem_en}</p>
+                  )}
+                  {(lang === "Hindi" || lang === "Both") && q.stem_hi && (
+                    <p className="text-sm leading-relaxed whitespace-pre-wrap text-[var(--ef-muted)]">{q.stem_hi}</p>
+                  )}
                   <div className="ef-response">
                     <div>
                       <small>Your answer</small>
@@ -490,7 +680,7 @@ export function ExamRunner({
                     {Object.entries(q.options).map(([key,text]) =>
                       <p key={key} className="py-2">{key}. {text} {key === q.correct_option && "(Key)"} {key === res?.selected_option && "(Your choice)"}</p>)}
                   </details>
-                  <SolutionPanel q={q} allowPractise={Boolean(onLaunchIds)} onPractiseIds={onLaunchIds} />
+                  <SolutionPanel q={q} allowPractise={Boolean(onLaunchIds)} onPractiseIds={onLaunchIds} language={lang} />
                   <ReviewTools q={q} session={session.session_id} language={lang} answer={res?.selected_option || ""}/>
                 </div>
               </details>
@@ -518,10 +708,19 @@ export function ExamRunner({
   const struckList = currentQ ? struck[currentQ.question_id] || [] : [];
 
   const highlightText = (text: string) => {
-    const selection = highlights[currentQ.question_id];
+    const selection = currentQ ? highlights[currentQ.question_id] : "";
     if (!text || !selection || !text.includes(selection)) return text;
-    const start = text.indexOf(selection);
-    return <>{text.slice(0, start)}<mark>{selection}</mark>{text.slice(start + selection.length)}</>;
+    const parts = text.split(selection);
+    return (
+      <>
+        {parts.map((part, i) => (
+          <span key={i}>
+            {part}
+            {i < parts.length - 1 && <mark>{selection}</mark>}
+          </span>
+        ))}
+      </>
+    );
   };
 
   const filteredPalette = questions
@@ -547,8 +746,12 @@ export function ExamRunner({
             disabled={submitting || pausing}
             onClick={async () => {
               setPausing(true);
-              if (await flushDraft()) onExit();
-              else setPausing(false);
+              if (await flushDraft()) {
+                clearLocalDraft(session.session_id);
+                onExit();
+              } else {
+                setPausing(false);
+              }
             }}
             className="ef-btn-secondary inline-flex items-center gap-1.5 text-xs !min-h-9 !px-3"
           >
@@ -605,8 +808,18 @@ export function ExamRunner({
       </div>
 
       {errorMsg && (
-        <div className="rounded-xl border border-rose-500/40 bg-rose-500/10 px-4 py-2.5 text-sm text-rose-200">
-          {errorMsg}
+        <div className="rounded-xl border border-rose-500/40 bg-rose-500/10 px-4 py-2.5 text-sm text-rose-200 flex flex-wrap items-center justify-between gap-2" role="alert">
+          <span>{errorMsg}</span>
+          {submitFailed && (
+            <button
+              type="button"
+              disabled={submitting}
+              onClick={() => void handleSubmit()}
+              className="ef-btn-primary !min-h-8 !px-3 text-xs"
+            >
+              {submitting ? "Submitting…" : "Retry submission"}
+            </button>
+          )}
         </div>
       )}
 
@@ -911,7 +1124,7 @@ export function ExamRunner({
                     onChange={e => setConfidence(prev => ({...prev,[currentQ.question_id]:e.target.checked ? "GUESS" : "NONE"}))}/>
                   I guessed
                 </label>}
-                <SolutionPanel key={currentQ.question_id} q={currentQ} />
+                <SolutionPanel key={currentQ.question_id} q={currentQ} language={lang} />
                 <ReviewTools key={"review"+currentQ.question_id} q={currentQ} session={session.session_id} language={lang} answer={selected}/>
 
                 <details className="rounded-xl border border-[var(--ef-line)] p-3 text-xs">

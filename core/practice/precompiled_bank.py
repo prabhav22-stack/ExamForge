@@ -26,7 +26,20 @@ def source_fingerprint(root: Path) -> bytes:
     return digest.hexdigest().encode()
 
 
-def read_precompiled_bank(root: Path):
+def is_precompiled_bank_fresh(root: Path) -> bool:
+    """Return True if the precompiled runtime Parquet exists and matches current sources."""
+    path = root / ARTIFACT
+    if not path.is_file():
+        return False
+    try:
+        with pq.ParquetFile(path) as artifact:
+            metadata = artifact.schema_arrow.metadata or {}
+            return metadata.get(FINGERPRINT) == source_fingerprint(root)
+    except (OSError, ValueError):
+        return False
+
+
+def read_precompiled_bank(root: Path, columns=None):
     path = root / ARTIFACT
     if not path.is_file():
         return None
@@ -35,6 +48,10 @@ def read_precompiled_bank(root: Path):
             metadata = artifact.schema_arrow.metadata or {}
             if metadata.get(FINGERPRINT) != source_fingerprint(root):
                 return None
+            if columns is not None:
+                avail = set(artifact.schema_arrow.names)
+                cols = [c for c in columns if c in avail]
+                return artifact.read(columns=cols).to_pandas()
             return artifact.read().to_pandas()
     except (OSError, ValueError):
         return None

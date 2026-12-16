@@ -9,6 +9,9 @@ from __future__ import annotations
 
 import json
 import os
+import random
+import re
+import time
 from typing import Any, Dict, List, Optional, Tuple, Type, TypeVar
 
 from google import genai
@@ -21,16 +24,106 @@ from backend.ai_schemas import (
     ExecutivePrescriptionBrief,
     MistakeAutopsyReport,
     SessionMicroDebrief,
+    StopDoingHabit,
+    StrengthItem,
+    TomorrowPairPlan,
     TrapTwinSet,
+    WeaknessItem,
 )
 from backend.schemas import DiagnosticsSummaryResponse, FocusActionPlan
 from core.practice.attempt_store import AttemptStore
 
 T = TypeVar("T", bound=BaseModel)
 
-DEFAULT_DEEP_MODEL = "gemini-4-hydrogen"
-DEFAULT_FAST_MODEL = "gemini-3.5-flash-lite"
-FALLBACK_CHAIN = ["gemini-4-hydrogen", "gemini-3.8-flash", "gemini-3.5-flash-lite"]
+DEFAULT_DEEP_MODEL = os.environ.get("EXAMFORGE_GEMINI_DEEP_MODEL", "").strip() or "gemini-4-hydrogen"
+DEFAULT_FAST_MODEL = os.environ.get("EXAMFORGE_GEMINI_FAST_MODEL", "").strip() or "gemini-3.5-flash-lite"
+_ENV_FALLBACKS = [
+    m.strip() for m in os.environ.get("EXAMFORGE_GEMINI_FALLBACK_MODELS", "").split(",") if m.strip()
+]
+FALLBACK_CHAIN = _ENV_FALLBACKS or ["gemini-4-hydrogen", "gemini-3.8-flash", "gemini-3.5-flash-lite"]
+FAST_FALLBACK_CHAIN = ["gemini-3.5-flash-lite", "gemini-3.8-flash"]
+DEFAULT_TIMEOUT_MS = max(3000, int(os.environ.get("EXAMFORGE_GEMINI_TIMEOUT_MS", "10000") or "10000"))
+
+_TRANSIENT_MARKERS = (
+    "429", "500", "502", "503", "504",
+    "resource_exhausted", "unavailable", "deadline_exceeded",
+    "rate limit", "quota", "timed out", "timeout", "temporarily",
+)
+_AUTH_OR_BAD_REQ_MARKERS = (
+    "401", "403", "api_key_invalid", "api key not valid",
+    "permission_denied", "unauthenticated", "invalid_argument",
+)
+
+
+def _is_non_transient_error(exc: Exception) -> bool:
+    code = getattr(exc, "status_code", None) or getattr(exc, "code", None)
+    if code in (400, 401, 403, 404):
+        return True
+    msg = f"{type(exc).__name__} {exc}".lower()
+    if any(tok in msg for tok in _TRANSIENT_MARKERS):
+        return False
+    return any(tok in msg for tok in _AUTH_OR_BAD_REQ_MARKERS)
+
+
+def _is_transient_error(exc: Exception) -> bool:
+    if isinstance(exc, (TimeoutError, ConnectionError)):
+        return True
+    msg = f"{type(exc).__name__} {exc}".lower()
+    return any(tok in msg for tok in _TRANSIENT_MARKERS)
+
+
+def _extract_response_text(resp: Any) -> str:
+    try:
+        txt = getattr(resp, "text", None)
+        if txt is not None:
+            return str(txt).strip()
+    except Exception:
+        pass
+    try:
+        cands = getattr(resp, "candidates", None) or []
+        parts_out: List[str] = []
+        for cand in cands:
+            content = getattr(cand, "content", None)
+            for part in (getattr(content, "parts", None) or []):
+                ptxt = getattr(part, "text", None)
+                if ptxt:
+                    parts_out.append(str(ptxt))
+        return "\n".join(parts_out).strip()
+    except Exception:
+        return ""
+
+
+def _strip_json_fences(raw: str) -> str:
+    s = (raw or "").strip()
+    if not s:
+        return ""
+    fence = re.match(r"^```(?:json)?\s*([\s\S]*?)\s*```$", s, flags=re.IGNORECASE)
+    if fence:
+        return fence.group(1).strip()
+    return s
+
+
+def _parse_schema_response(resp: Any, schema: Type[T]) -> T:
+    parsed = getattr(resp, "parsed", None)
+    if parsed is not None:
+        if isinstance(parsed, schema):
+            return parsed
+        if isinstance(parsed, BaseModel):
+            return schema.model_validate(parsed.model_dump())
+        if isinstance(parsed, dict):
+            return schema.model_validate(parsed)
+
+    raw = _strip_json_fences(_extract_response_text(resp))
+    if not raw:
+        raise ValueError(f"Empty response text for schema {schema.__name__}")
+    try:
+        return schema.model_validate_json(raw)
+    except Exception:
+        first_obj = raw.find("{")
+        last_obj = raw.rfind("}")
+        if 0 <= first_obj < last_obj:
+            return schema.model_validate_json(raw[first_obj : last_obj + 1])
+        raise
 
 
 def resolve_gemini_api_key() -> Optional[str]:
@@ -78,20 +171,40 @@ class GeminiCoach:
         deep_model: str = DEFAULT_DEEP_MODEL,
         fast_model: str = DEFAULT_FAST_MODEL,
         store: Optional[AttemptStore] = None,
+        timeout_ms: int = DEFAULT_TIMEOUT_MS,
+        backoff_base_sec: float = 0.25,
     ):
         self.api_key = (api_key if api_key is not None else resolve_gemini_api_key()) or ""
         self.deep_model = deep_model or DEFAULT_DEEP_MODEL
         self.fast_model = fast_model or DEFAULT_FAST_MODEL
         self.store = store
-        self.client = genai.Client(api_key=self.api_key) if self.api_key else None
+        self.timeout_ms = max(1000, int(timeout_ms))
+        self.backoff_base_sec = max(0.0, float(backoff_base_sec))
+        if self.api_key:
+            try:
+                self.client = genai.Client(
+                    api_key=self.api_key,
+                    http_options=types.HttpOptions(timeout=self.timeout_ms),
+                )
+            except TypeError:
+                self.client = genai.Client(api_key=self.api_key)
+        else:
+            self.client = None
 
     @property
     def is_configured(self) -> bool:
         return bool(self.api_key and self.client is not None)
 
     def _model_chain(self, preferred: str) -> List[str]:
-        chain = [preferred] + [m for m in FALLBACK_CHAIN if m != preferred]
+        base_chain = FAST_FALLBACK_CHAIN if preferred == self.fast_model else FALLBACK_CHAIN
+        chain = [preferred] + [m for m in base_chain if m != preferred]
         return chain
+
+    def _sleep_backoff(self, attempt_idx: int) -> None:
+        if self.backoff_base_sec <= 0:
+            return
+        delay = min(2.0, self.backoff_base_sec * (2 ** attempt_idx) + random.uniform(0.0, 0.1))
+        time.sleep(delay)
 
     def _log_usage(self) -> None:
         if self.store is not None:
@@ -111,41 +224,36 @@ class GeminiCoach:
             raise RuntimeError("GEMINI_API_KEY is not configured.")
 
         last_err: Optional[Exception] = None
-        for m_name in self._model_chain(model):
+        chain = self._model_chain(model)
+        for idx, m_name in enumerate(chain):
             try:
                 if use_search:
-                    try:
-                        cfg = types.GenerateContentConfig(
-                            response_mime_type="application/json",
-                            response_schema=schema,
-                            tools=[types.Tool(google_search=types.GoogleSearch())],
-                            temperature=0.2,
-                        )
-                        resp = self.client.models.generate_content(model=m_name, contents=prompt, config=cfg)
-                        sources = _extract_grounding_sources(resp)
-                        parsed = resp.parsed if getattr(resp, "parsed", None) is not None else schema.model_validate_json(resp.text)
-                        self._log_usage()
-                        return parsed, sources
-                    except Exception:
-                        # 2-step grounded-text -> structured-parse fallback
-                        cfg_search = types.GenerateContentConfig(
-                            tools=[types.Tool(google_search=types.GoogleSearch())],
-                            temperature=0.2,
-                        )
-                        r_txt = self.client.models.generate_content(model=m_name, contents=prompt, config=cfg_search)
-                        sources = _extract_grounding_sources(r_txt)
-                        parse_prompt = (
-                            f"Convert the following grounded research into the required JSON schema:\n\n{r_txt.text}"
-                        )
-                        cfg_json = types.GenerateContentConfig(
-                            response_mime_type="application/json",
-                            response_schema=schema,
-                            temperature=0.1,
-                        )
-                        r_json = self.client.models.generate_content(model=m_name, contents=parse_prompt, config=cfg_json)
-                        parsed = r_json.parsed if getattr(r_json, "parsed", None) is not None else schema.model_validate_json(r_json.text)
-                        self._log_usage()
-                        return parsed, sources
+                    # Decouple GoogleSearch grounding from response_schema to avoid
+                    # tool+JSON-schema conflicts and wasted fallback round-trips.
+                    cfg_search = types.GenerateContentConfig(
+                        tools=[types.Tool(google_search=types.GoogleSearch())],
+                        temperature=0.2,
+                    )
+                    r_txt = self.client.models.generate_content(model=m_name, contents=prompt, config=cfg_search)
+                    grounded_txt = _extract_response_text(r_txt)
+                    parse_prompt = (
+                        f"Convert the following grounded research into the required JSON schema:\n\n{grounded_txt}"
+                    )
+                    cfg_json = types.GenerateContentConfig(
+                        response_mime_type="application/json",
+                        response_schema=schema,
+                        temperature=0.1,
+                    )
+                    r_json = self.client.models.generate_content(
+                        model=m_name, contents=parse_prompt, config=cfg_json
+                    )
+                    sources = _extract_grounding_sources(r_txt)
+                    for src in _extract_grounding_sources(r_json):
+                        if all(s.get("url") != src.get("url") for s in sources):
+                            sources.append(src)
+                    parsed = _parse_schema_response(r_json, schema)
+                    self._log_usage()
+                    return parsed, sources
                 else:
                     cfg = types.GenerateContentConfig(
                         response_mime_type="application/json",
@@ -153,11 +261,15 @@ class GeminiCoach:
                         temperature=0.2,
                     )
                     resp = self.client.models.generate_content(model=m_name, contents=prompt, config=cfg)
-                    parsed = resp.parsed if getattr(resp, "parsed", None) is not None else schema.model_validate_json(resp.text)
+                    parsed = _parse_schema_response(resp, schema)
                     self._log_usage()
                     return parsed, []
             except Exception as exc:
                 last_err = exc
+                if _is_non_transient_error(exc):
+                    raise RuntimeError(f"Gemini non-transient error on {m_name}: {exc}") from exc
+                if idx + 1 < len(chain) and _is_transient_error(exc):
+                    self._sleep_backoff(idx)
                 continue
         raise RuntimeError(f"Gemini call failed across fallback chain: {last_err}")
 
@@ -165,19 +277,73 @@ class GeminiCoach:
         if not self.is_configured:
             raise RuntimeError("GEMINI_API_KEY is not configured.")
         last_err: Optional[Exception] = None
-        for m_name in self._model_chain(model):
+        chain = self._model_chain(model)
+        for idx, m_name in enumerate(chain):
             try:
                 resp = self.client.models.generate_content(
                     model=m_name,
                     contents=prompt,
                     config=types.GenerateContentConfig(temperature=0.3),
                 )
+                txt = _extract_response_text(resp)
+                if not txt:
+                    raise ValueError(f"Empty text response from {m_name}")
                 self._log_usage()
-                return str(resp.text or "").strip()
+                return txt
             except Exception as exc:
                 last_err = exc
+                if _is_non_transient_error(exc):
+                    raise RuntimeError(f"Gemini non-transient error on {m_name}: {exc}") from exc
+                if idx + 1 < len(chain) and _is_transient_error(exc):
+                    self._sleep_backoff(idx)
                 continue
         raise RuntimeError(f"Gemini chat failed across fallback chain: {last_err}")
+
+    @staticmethod
+    def build_offline_executive_brief(
+        summary: DiagnosticsSummaryResponse,
+        action_plan: FocusActionPlan,
+        days_remaining: int,
+    ) -> ExecutivePrescriptionBrief:
+        """Deterministic offline fallback brief using precomputed DiagnosticService metrics."""
+        top_u = action_plan.top_units[:2]
+        weaknesses = [
+            WeaknessItem(
+                unit_id=u.unit_id,
+                subtopic_focus=u.unit_name or u.unit_id,
+                root_cause=f"Mastery {u.shrunk_mastery * 100:.0f}% across {u.attempts} attempts ({u.dominant_error_tag}).",
+                exact_booklet_pages=u.booklet_refs or "EXTERNAL_PREP",
+                expected_mark_recovery=f"+{u.recoverable_marks:.1f}",
+                concrete_48h_action=f"Drill 15 targeted PYQs in {u.unit_name or u.unit_id}.",
+            )
+            for u in top_u
+        ]
+        subj_a = top_u[0].subject_id if len(top_u) >= 1 else "HISTORY"
+        subj_b = next((u.subject_id for u in action_plan.top_units if u.subject_id != subj_a), "POLITY")
+        return ExecutivePrescriptionBrief(
+            readiness_headline=(
+                f"{summary.unique_solved_qs}/{summary.total_bank_qs} PYQs solved with {days_remaining}d left (offline mode)."
+            ),
+            strengths_to_protect=[
+                StrengthItem(
+                    unit_or_theme=subj_a,
+                    evidence_metric=f"{summary.total_attempts} total attempts logged",
+                    retention_cadence="10-Q daily spaced check",
+                )
+            ],
+            priority_weaknesses=weaknesses,
+            stop_doing_habit=StopDoingHabit(
+                habit="Low-confidence guessing under -1/3 negative marking",
+                measured_bleed=f"-{summary.guessing_ev.blank_marks_lost:.2f} blank drag",
+                replacement_rule="Use Option E skip whenever elimination is below 2 options.",
+            ),
+            tomorrow_study_pair=TomorrowPairPlan(
+                subject_a=subj_a,
+                subject_b=subj_b,
+                rationale="Highest recoverable mark yield from deterministic focus ranker.",
+                recommended_split="20 + 30 PYQs",
+            ),
+        )
 
     def generate_executive_brief(
         self,

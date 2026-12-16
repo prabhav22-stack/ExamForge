@@ -131,6 +131,8 @@ export interface QuestionCard {
   repeat_cycles: string;
   wp40_verified_status: string;
   difficulty: string;
+  explanation_source?: string;
+  has_verified_explanation?: boolean;
 }
 
 export interface PracticeSession {
@@ -265,6 +267,49 @@ export interface PerformanceFocusResponse {
   sessions: Record<string, unknown>[];
 }
 
+export interface BehavioralClusterRow {
+  cluster_id: string;
+  label: string;
+  count: number;
+  marks_lost: number;
+  question_ids: string[];
+  recommended_fix: string;
+}
+
+export interface MarkEvRow {
+  tier: string;
+  attempted: number;
+  correct: number;
+  wrong: number;
+  accuracy: number;
+  expected_mark_yield: number;
+  breakeven_accuracy: number;
+  should_skip_e: boolean;
+  net_gain_vs_skip_e: number;
+}
+
+export interface SavedFlashcard {
+  card_id: string;
+  card_type?: string;
+  front: string;
+  back: string;
+  tags?: string[];
+  source_question_id?: string;
+  unit_id?: string;
+  review_stage?: number;
+  next_review_date?: string;
+}
+
+export interface ScheduledRetest {
+  retest_id: string;
+  topic_label: string;
+  unit_id?: string;
+  question_ids: string[];
+  scheduled_for: string;
+  status: string;
+  source?: string;
+}
+
 export interface VaultItem {
   question_id: string;
   bookmarked: boolean;
@@ -320,3 +365,250 @@ export interface SettingsPayload {
   bank_quality: Record<string, unknown> | null;
   classification_overrides_count: number;
 }
+
+export type TutorMode =
+  | "Auto"
+  | "Assess"
+  | "Notes"
+  | "Test"
+  | "Teach back"
+  | "Flashcards"
+  | "Research"
+  | "My progress";
+
+export type TutorBankSource = "QB" | "PYQ" | "Both";
+
+export type TutorLanguage = "en" | "hi" | "both";
+
+export type BlueprintAttemptStatus =
+  | "ALL"
+  | "UNSEEN"
+  | "WRONG"
+  | "CONFIDENT_ERROR"
+  | "LUCKY_GUESS"
+  | "BOOKMARKED"
+  | "DUE";
+
+export interface BlueprintSubjectSlice {
+  subject_id: string;
+  subject_name: string;
+  count: number;
+  branch_ids?: string[];
+  unit_ids?: string[];
+  subtopic_ids?: string[];
+}
+
+export interface TestBlueprint {
+  blueprint_id: string;
+  title: string;
+  total_count: number;
+  requested_count: number;
+  available_pool_size: number;
+  source: TutorBankSource;
+  exam_cycles: string[];
+  attempt_status: BlueprintAttemptStatus;
+  include_ca_links: boolean;
+  timed: boolean;
+  duration_min: number;
+  negative_marking: boolean;
+  slices: BlueprintSubjectSlice[];
+  candidate_ids: string[];
+  locked_ids: string[];
+  warnings: string[];
+}
+
+export interface SprintStep {
+  step_id: string;
+  kind: "READ_NOTES" | "DRILL" | "TEACH_BACK" | "REVIEW";
+  title: string;
+  duration_min: number;
+  prompt_or_ids: string[] | string;
+  done?: boolean;
+}
+
+export interface StudySprintPlan {
+  sprint_id: string;
+  title: string;
+  total_minutes: number;
+  steps: SprintStep[];
+}
+
+export interface ComparisonMatrixRow {
+  aspect: string;
+  cells: string[];
+  exam_trap?: string;
+}
+
+export interface ComparisonMatrix {
+  title: string;
+  columns: string[];
+  rows: ComparisonMatrixRow[];
+}
+
+export interface ChronologicalTimelineEvent {
+  date: string;
+  title: string;
+  detail: string;
+  ca_link_qid?: string;
+}
+
+export interface ChronologicalTimeline {
+  title: string;
+  events: ChronologicalTimelineEvent[];
+}
+
+export interface TeachBackState {
+  topic: string;
+  turn: number;
+  score_pct: number;
+  mastery_level: 0 | 1 | 2 | 3;
+  covered_concepts: string[];
+  missing_concepts: string[];
+  misconceptions: string[];
+  mastery_achieved: boolean;
+  next_prompt: string;
+  booklet_refs?: string[];
+  pyq_traps?: string[];
+}
+
+export type AgenticActionType =
+  | "VAULT_ADD"
+  | "SCHEDULE_RETEST"
+  | "EXPORT_APKG"
+  | "UPDATE_PREFS"
+  | "SAVE_FLASHCARDS";
+
+export interface AgenticActionProposal {
+  action_id: string;
+  type: AgenticActionType;
+  label: string;
+  summary: string;
+  payload: Record<string, unknown>;
+  status?: "pending" | "applied" | "dismissed";
+}
+
+export interface AgenticActionResult {
+  action_id: string;
+  type: AgenticActionType;
+  ok: boolean;
+  message: string;
+  data?: Record<string, unknown>;
+}
+
+export interface TutorTelemetry {
+  request_id?: string;
+  intent?: string;
+  latency_ms?: number;
+  llm_calls?: number;
+  models_tried?: string[];
+  fallback_used?: boolean;
+  fallback_reason?: string;
+  rag_chunks_used?: number;
+  cache_hit?: boolean;
+}
+
+export interface TutorItemSummary {
+  id: string;
+  source: string;
+  stem: string;
+  unit: string;
+}
+
+export interface TutorCard {
+  card_id?: string;
+  card_type?: string;
+  front: string;
+  back: string;
+  tags?: string[];
+}
+
+export interface TutorSourceLink {
+  title: string;
+  url: string;
+}
+
+export interface AssessmentEvidence {
+  seen: number;
+  n: number;
+  correct: number;
+  low: number | null;
+  high: number | null;
+  seconds: number | null;
+  open: number;
+  repeated: number;
+  guessed: number;
+  sure: number;
+  skips: number;
+  blanks: number;
+  recovered: number;
+}
+
+export interface AssessmentReport {
+  cycles: string[];
+  focus: (AssessmentEvidence & {
+    topic: string;
+    unit: string;
+    appearances: number | null;
+    historyLevel: string;
+    practice: string[];
+  })[];
+  stats: AssessmentEvidence;
+  ids: string[];
+  answer: string;
+  scope: string;
+  groups: (AssessmentEvidence & { topic: string; action: string })[];
+  available: number;
+  by_source: Record<string, AssessmentEvidence>;
+  retests: number;
+  planned: number;
+  timing: Record<string, { median: number | null; n: number }>;
+  confidence: Record<string, { correct: number; n: number }>;
+  subjects: Record<string, AssessmentEvidence>;
+}
+
+export interface GuideResponse {
+  assessment?: AssessmentReport;
+  diagnostic?: boolean;
+  start_now?: boolean;
+  answer: string;
+  kind: string;
+  limit?: number;
+  items: TutorItemSummary[];
+  cards?: TutorCard[];
+  sources?: TutorSourceLink[];
+  blueprint?: TestBlueprint;
+  sprint?: StudySprintPlan;
+  matrix?: ComparisonMatrix;
+  timeline?: ChronologicalTimeline;
+  teach_back?: TeachBackState;
+  actions?: AgenticActionProposal[];
+  telemetry?: TutorTelemetry;
+  language?: TutorLanguage;
+}
+
+export interface GuideRequestPayload {
+  question: string;
+  context: string;
+  mode: TutorMode | string;
+  source: TutorBankSource | string;
+  language?: TutorLanguage;
+  teach_back_state?: TeachBackState;
+  session_id?: string;
+  question_id?: string;
+}
+
+export type GuideStreamEvent =
+  | { type: "status"; data: { message: string } }
+  | { type: "token"; data: { text: string } }
+  | { type: "blueprint"; data: TestBlueprint }
+  | { type: "sprint"; data: StudySprintPlan }
+  | { type: "matrix"; data: ComparisonMatrix }
+  | { type: "timeline"; data: ChronologicalTimeline }
+  | { type: "cards"; data: TutorCard[] }
+  | { type: "items"; data: { items: TutorItemSummary[]; limit?: number; diagnostic?: boolean; start_now?: boolean } }
+  | { type: "assessment"; data: AssessmentReport }
+  | { type: "teach_back"; data: TeachBackState }
+  | { type: "action"; data: AgenticActionProposal }
+  | { type: "sources"; data: TutorSourceLink[] }
+  | { type: "done"; data: GuideResponse }
+  | { type: "error"; data: { message: string } };

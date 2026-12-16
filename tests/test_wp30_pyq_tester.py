@@ -11,8 +11,8 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
+import pytest
 
-import app
 from core.portfolio_optimisation.mock_tracker import load_or_init_mock_logs, update_proficiency_from_mocks
 from core.practice.analytics import (
     compute_confidence_ev_audit,
@@ -138,6 +138,7 @@ def test_wp30_sqlite_persistence_analytics_and_mock_sync(tmp_path: Path):
 
 
 def test_wp30_headless_8tab_smoke():
+    app = pytest.importorskip("app", reason="Legacy Streamlit app archived to archive/streamlit/")
     bundle = app.load_portal_bundle(REPO_ROOT)
     assert bundle["ready"] is True
     payloads = app.build_tab_payloads(bundle)

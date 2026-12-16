@@ -152,7 +152,8 @@ def compute_optimal_daily_target(
 
     due_review_count = 0
     if vault_df is not None and not vault_df.empty:
-        due_mask = (vault_df["review_stage"].astype(int) < 3) & (
+        stages = pd.to_numeric(vault_df["review_stage"], errors="coerce").fillna(0).astype(int)
+        due_mask = (stages < 3) & (
             vault_df["next_review_date"].fillna("").astype(str) <= today_str
         )
         due_review_count = int(due_mask.sum())
@@ -177,20 +178,45 @@ def compute_optimal_daily_target(
 
 
 def update_spaced_review(
-    vault_row: Dict[str, Any],
+    vault_row: Any,
     outcome: str,
     today: Optional[str] = None,
     recall: str = "",
-) -> Tuple[int, str]:
+    confidence_tag: str = "",
+) -> Any:
     """
-    Spaced repetition schedule:
+    Confidence-weighted spaced repetition schedule:
       - Wrong / Blank-penalized: reset review_stage = 0, next_review_date = today + 1 day
-      - Correct: advance stage (0->1: +3d, 1->2: +7d, 2->3: mastered '9999-12-31')
+      - Correct + GUESS: stage = 0, next_review_date = today (immediate verification)
+      - Correct + FIFTY_FIFTY: shorter +2d confidence-building step before full advance
+      - Correct + SURE/NONE: advance stage (0->1: +3d, 1->2: +7d, 2->3: mastered '9999-12-31')
       - Skipped E: keep existing stage & date
+
+    Accepts either `(vault_row_dict, outcome, today=..., recall=..., confidence_tag=...) -> (stage, date)`
+    or `(vault_rows_list, question_id, outcome, today_str, confidence_tag=...) -> updated_vault_list`.
     """
+    if isinstance(vault_row, list):
+        vault_list = [dict(r) for r in vault_row]
+        qid = str(outcome)
+        real_outcome = str(today or "")
+        real_today = str(recall or "") or None
+        existing = next((r for r in vault_list if str(r.get("question_id")) == qid), {"question_id": qid, "review_stage": 0})
+        stage, next_dt = update_spaced_review(existing, real_outcome, today=real_today, confidence_tag=confidence_tag)
+        updated_row = {
+            **existing,
+            "question_id": qid,
+            "review_stage": int(stage),
+            "next_review_date": next_dt,
+            "last_outcome": str(real_outcome).upper().strip(),
+        }
+        out_list = [r for r in vault_list if str(r.get("question_id")) != qid]
+        out_list.append(updated_row)
+        return out_list
+
     d_today = date.fromisoformat(today[:10]) if today else date.today()
     cur_stage = int(vault_row.get("review_stage", 0) or 0)
     out = str(outcome).upper().strip()
+    conf = str(confidence_tag or "").upper().strip()
 
     if out in {"WRONG", "BLANK_PENALTY"}:
         return (0, (d_today + timedelta(days=1)).isoformat())
@@ -201,6 +227,13 @@ def update_spaced_review(
             return min(cur_stage, 2), (d_today + timedelta(days=2)).isoformat()
         if recall == "Easy" and cur_stage < 2:
             return cur_stage + 1, (d_today + timedelta(days=(5, 10)[cur_stage])).isoformat()
+        if not recall:
+            if conf == "GUESS":
+                return (0, d_today.isoformat())
+            if conf == "FIFTY_FIFTY":
+                if cur_stage < 2:
+                    return (cur_stage + 1, (d_today + timedelta(days=2)).isoformat())
+                return (3, "9999-12-31")
         if cur_stage <= 0:
             return (1, (d_today + timedelta(days=3)).isoformat())
         if cur_stage == 1:
@@ -402,7 +435,7 @@ def compute_pacing_radar(attempts_df: pd.DataFrame) -> Dict[str, Any]:
         att = int((grp["outcome"].isin(["CORRECT", "WRONG"])).sum())
         cor = int((grp["outcome"] == "CORRECT").sum())
         acc = (float(cor) / float(att)) if att > 0 else 0.0
-        avg_t = float(grp["time_spent_sec"].mean())
+        avg_t = float(grp.loc[grp["time_spent_sec"] > 0, "time_spent_sec"].mean()) if (grp["time_spent_sec"] > 0).any() else 0.0
         if avg_t > 55.0 and acc < 0.50 and att > 0:
             trap_rows.append({
                 "unit_id": str(uid),
@@ -411,7 +444,7 @@ def compute_pacing_radar(attempts_df: pd.DataFrame) -> Dict[str, Any]:
                 "avg_sec_per_q": round(avg_t, 1),
             })
 
-    rushed = df[(df["time_spent_sec"] < 12.0) & (df["outcome"] == "WRONG")].copy()
+    rushed = df[(df["time_spent_sec"] > 0.0) & (df["time_spent_sec"] < 12.0) & (df["outcome"] == "WRONG")].copy()
     return {
         "time_trap_units": pd.DataFrame(trap_rows),
         "rushed_mistakes": rushed,
@@ -533,8 +566,9 @@ def select_questions(
         # 1. Up to 25% from due spaced-repetition reviews (oldest due first)
         due_cap = max(0, int(n_questions) // 4)
         if due_cap > 0 and vault_df is not None and not vault_df.empty:
+            stages = pd.to_numeric(vault_df["review_stage"], errors="coerce").fillna(0).astype(int)
             due = vault_df[
-                (vault_df["review_stage"].astype(int) < 3)
+                (stages < 3)
                 & (vault_df["next_review_date"].fillna("").astype(str) <= today_str)
             ].sort_values("next_review_date", ascending=True)
             valid_bank_qids = set(bank_df["question_id"].astype(str).tolist())
@@ -600,18 +634,22 @@ def select_questions(
     if m == "MISTAKE_REDRILL" and flt.get("due_only"):
         if vault_df is None or vault_df.empty:
             return bank_df.iloc[:0]
-        due = vault_df[(vault_df["review_stage"] < 3) & (vault_df["next_review_date"].fillna("") <= today_str)]
-        ids = due.sort_values("next_review_date")["question_id"]
-        return bank_df.set_index("question_id").reindex(ids).dropna(subset=["stem_en"]).head(n_questions).reset_index()
+        stages = pd.to_numeric(vault_df["review_stage"], errors="coerce").fillna(0).astype(int)
+        due = vault_df[(stages < 3) & (vault_df["next_review_date"].fillna("").astype(str) <= today_str)]
+        ids = due.sort_values("next_review_date")["question_id"].astype(str).drop_duplicates()
+        dedup_bank = bank_df.drop_duplicates(subset=["question_id"])
+        return dedup_bank.set_index("question_id").reindex(ids).dropna(subset=["stem_en"]).head(n_questions).reset_index()
 
     if m == "MISTAKE_REDRILL":
         due_qids: List[str] = []
         if vault_df is not None and not vault_df.empty:
+            stages = pd.to_numeric(vault_df["review_stage"], errors="coerce").fillna(0).astype(int)
+            bookmarked = vault_df["bookmarked"].fillna(False).astype(bool)
             due = vault_df[
-                (vault_df["review_stage"].astype(int) < 3)
+                (stages < 3)
                 & (
                     (vault_df["next_review_date"].fillna("").astype(str) <= today_str)
-                    | (vault_df["bookmarked"].astype(bool))
+                    | bookmarked
                 )
             ]
             due_qids.extend(due["question_id"].astype(str).tolist())
@@ -675,6 +713,11 @@ def select_questions(
     if unit_flt:
         sub = sub[sub["unit_id"].astype(str).isin(unit_flt)]
 
+    subtopic_flt = flt.get("subtopics") or ([flt["subtopic_id"]] if flt.get("subtopic_id") and flt["subtopic_id"] != "ALL" else [])
+    subtopic_flt = [s for s in subtopic_flt if s and s != "ALL"]
+    if subtopic_flt and "subtopic_id" in sub.columns:
+        sub = sub[sub["subtopic_id"].astype(str).isin(subtopic_flt)]
+
     if flt.get("exam_cycle") and flt["exam_cycle"] != "ALL":
         sub = sub[sub["exam_cycle"].astype(str) == str(flt["exam_cycle"])]
     if bool(flt.get("bihar_only", False)):
@@ -706,7 +749,9 @@ def fresh_ca_mask(frame: pd.DataFrame, today=None) -> pd.Series:
         return frame.get(name, pd.Series(default, index=frame.index)).fillna(default)
 
     def day(name):
-        return pd.to_datetime(field(name), format="%Y-%m-%d", errors="coerce")
+        raw = field(name).astype(str).str.strip()
+        raw = raw.where(~raw.str.fullmatch(r"\d{4}-\d{2}"), raw + "-01")
+        return pd.to_datetime(raw, format="%Y-%m-%d", errors="coerce")
 
     event, checked = day("ca_event_date"), day("verified_as_of")
     trusted = field("ca_source_url").astype(str).str.match(

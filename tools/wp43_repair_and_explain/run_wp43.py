@@ -65,11 +65,10 @@ def write_report(lines: List[str]) -> None:
     REPORT.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
-def do_apply(cp: Path) -> dict:
+def do_apply(cp: Path, *, dry_run: bool = False, rebuild_runtime: bool = False) -> dict:
+    from tools.wp43_repair_and_explain.upgrade_explanations import _has_answer_contradiction
+
     df = pd.read_parquet(PARQUET)
-    backup = PARQUET.with_suffix(".parquet.bak")
-    if not backup.exists():
-        shutil.copyfile(PARQUET, backup)
     idx = {str(q): i for i, q in enumerate(df["question_id"].astype(str))}
     for col, default in (("explanation_structured_json", ""), ("wp43_reconstructed", False), ("wp43_quarantined", False)):
         if col not in df.columns:
@@ -102,27 +101,49 @@ def do_apply(cp: Path) -> dict:
             quarantined.append(qid)
 
     explained = 0
+    skipped_contradictions = 0
     with sqlite3_connect(cp) as conn:
         erows = conn.execute("SELECT question_id, payload_json FROM results WHERE task=?", (EXPLAIN_TASK,)).fetchall()
     for qid, payload_json in erows:
         if qid not in idx:
             continue
         payload = _json.loads(payload_json)
+        structured = payload.get("structured") or {}
+        core = str(structured.get("core_answer") or "").strip()
         i = idx[qid]
-        df.at[i, "explanation_structured_json"] = _json.dumps(payload.get("structured", {}), ensure_ascii=False)
+        if not core or _has_answer_contradiction(str(df.at[i, "correct_option"] or ""), core):
+            skipped_contradictions += 1
+            continue
+        df.at[i, "explanation_structured_json"] = _json.dumps(structured, ensure_ascii=False)
         if payload.get("markdown"):
             df.at[i, "explanation_text"] = payload["markdown"]
         explained += 1
 
-    df.to_parquet(PARQUET, index=False)
-    return {"reconstructed": reconstructed, "quarantined": quarantined, "explained": explained, "parquet_rows": len(df)}
+    if not dry_run:
+        backup = PARQUET.with_suffix(".parquet.bak")
+        if not backup.exists():
+            shutil.copyfile(PARQUET, backup)
+        tmp_parquet = PARQUET.with_suffix(".parquet.tmp")
+        df.to_parquet(tmp_parquet, index=False)
+        tmp_parquet.replace(PARQUET)
+        if rebuild_runtime:
+            from tools.wp43_repair_and_explain.merge_verified_explanations import rebuild_runtime_bank
+
+            rebuild_runtime_bank(ROOT)
+
+    return {
+        "reconstructed": reconstructed,
+        "quarantined": quarantined,
+        "explained": explained,
+        "skipped_contradictions": skipped_contradictions,
+        "parquet_rows": len(df),
+        "dry_run": dry_run,
+    }
 
 
 def sqlite3_connect(cp: Path):
-    import sqlite3
-
     checkpoint.init_db(cp)
-    return sqlite3.connect(cp)
+    return checkpoint._connect(cp)
 
 
 def main() -> int:
@@ -130,11 +151,13 @@ def main() -> int:
     ap.add_argument("--pass", dest="pass_name", choices=["all", "0", "reconstruct", "explain", "apply"], default="0")
     ap.add_argument("--dry-run", action="store_true", help="report counts only (Pass 0); no API calls")
     ap.add_argument("--limit", type=int, default=None, help="cap questions processed this run")
-    ap.add_argument("--resume", action="store_true", help="reuse checkpointed results (default behaviour)")
+    ap.add_argument("--resume", dest="resume", action="store_true", default=True, help="reuse checkpointed results (default)")
+    ap.add_argument("--no-resume", dest="resume", action="store_false", help="ignore checkpoint cache and re-run API calls")
+    ap.add_argument("--rebuild-runtime", action="store_true", help="rebuild practice_bank_runtime.parquet after apply")
     ap.add_argument("--checkpoint", default=str(checkpoint.DEFAULT_CHECKPOINT))
     args = ap.parse_args()
     cp = Path(args.checkpoint)
-    resume = not args.dry_run  # checkpoint reads/writes are wasted spend without resume semantics
+    resume = bool(args.resume) and not args.dry_run
 
     bank = load_question_bank(ROOT)
     counts = pass0(bank)
@@ -151,7 +174,7 @@ def main() -> int:
         "",
     ]
 
-    if args.pass_name in ("0",) or args.dry_run:
+    if args.pass_name in ("0",) or (args.dry_run and args.pass_name != "apply"):
         lines.append("## Flagged question IDs\n\n" + "\n".join(f"- {q}" for q in counts["flagged_ids"]))
         write_report(lines)
         print(f"Report: {REPORT}")
@@ -162,7 +185,7 @@ def main() -> int:
         if args.limit:
             flagged = flagged.head(args.limit)
         results = reconstruct_rows([r.to_dict() for _, r in flagged.iterrows()],
-                                   checkpoint_path=cp, resume=True)
+                                   checkpoint_path=cp, resume=resume)
         ok = sum(1 for r in results if r["status"] == "RECONSTRUCTED_VERIFIED")
         lines += ["", f"## Reconstruction: {ok}/{len(results)} verified, {len(results) - ok} quarantined"]
         for r in results:
@@ -176,7 +199,7 @@ def main() -> int:
         done = 0
         for start in range(0, len(playable), BATCH):
             batch = playable[start:start + BATCH]
-            got = upgrade_batch(batch, checkpoint_path=cp, resume=True)
+            got = upgrade_batch(batch, checkpoint_path=cp, resume=resume)
             done += len(got)
             print(f"Explain batch {start // BATCH + 1}: {len(got)}/{len(batch)} upgraded (cumulative {done})")
         cached = checkpoint.count_cached(cp, EXPLAIN_TASK)
@@ -184,7 +207,7 @@ def main() -> int:
         print(f"Explanations checkpointed: {cached}")
 
     if args.pass_name in ("all", "apply"):
-        summary = do_apply(cp)
+        summary = do_apply(cp, dry_run=args.dry_run, rebuild_runtime=args.rebuild_runtime)
         after = playable_questions(load_question_bank(ROOT))
         lines += [
             "", f"## Apply: reconstructed={len(summary['reconstructed'])} quarantined={len(summary['quarantined'])} "

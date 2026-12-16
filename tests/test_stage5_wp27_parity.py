@@ -14,8 +14,7 @@ import re
 from pathlib import Path
 
 import pymupdf
-
-import app
+import pytest
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 
@@ -56,6 +55,7 @@ def test_wp27_pdf_and_dossier_zero_nan_and_parity():
 
 
 def test_wp27_headless_streamlit_6tab_smoke():
+    app = pytest.importorskip("app", reason="Legacy Streamlit app archived to archive/streamlit/")
     bundle = app.load_portal_bundle(REPO_ROOT)
     assert bundle["ready"] is True
     payloads = app.build_tab_payloads(bundle)

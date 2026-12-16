@@ -1,11 +1,23 @@
-import type { Assessment } from "@/components/TutorAssessment";
 import type {
+  AgenticActionProposal,
+  AgenticActionResult,
+  AssessmentReport,
+  GuideRequestPayload,
+  GuideResponse,
+  GuideStreamEvent,
   PerformanceFocusResponse,
   PracticeFilters,
   PracticeSession,
   QuestionCard,
+  SavedFlashcard,
+  ScheduledRetest,
   SettingsPayload,
   SubmitSessionResponse,
+  TeachBackState,
+  TestBlueprint,
+  TutorBankSource,
+  TutorLanguage,
+  TutorMode,
   VaultItem,
   WorkspaceOverview,
 } from "./types";
@@ -76,7 +88,8 @@ function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
       return Promise.resolve(hit.data as T);
     }
   }
-  const existing = reads.get(path);
+  const canDedup = !init?.signal;
+  const existing = canDedup ? reads.get(path) : undefined;
   if (existing) return existing as Promise<T>;
   const pending = request<T>(path, init)
     .then((data) => {
@@ -87,10 +100,59 @@ function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
       return data;
     })
     .finally(() => {
-      if (reads.get(path) === pending) reads.delete(path);
+      if (canDedup && reads.get(path) === pending) reads.delete(path);
     });
-  reads.set(path, pending);
+  if (canDedup) reads.set(path, pending);
   return pending;
+}
+
+async function parseErrorDetail(res: Response): Promise<string> {
+  let detail = `${res.status} ${res.statusText}`;
+  try {
+    const body = await res.json();
+    if (Array.isArray(body?.detail)) detail = body.detail.map((d: { msg: string }) => d.msg).join(". ");
+    else if (body?.detail) detail = String(body.detail);
+  } catch {
+    // ignore non-JSON error payloads
+  }
+  return detail;
+}
+
+function withTimeoutAndAbort(timeoutMs: number, externalSignal?: AbortSignal): {
+  signal: AbortSignal;
+  cleanup: () => void;
+} {
+  const controller = new AbortController();
+  let timedOut = false;
+  const timer = setTimeout(() => {
+    timedOut = true;
+    const err = new Error("Request timed out");
+    err.name = "TimeoutError";
+    controller.abort(err);
+  }, timeoutMs);
+
+  const onExternalAbort = () => {
+    clearTimeout(timer);
+    controller.abort(externalSignal?.reason);
+  };
+
+  if (externalSignal) {
+    if (externalSignal.aborted) {
+      onExternalAbort();
+    } else {
+      externalSignal.addEventListener("abort", onExternalAbort, { once: true });
+    }
+  }
+
+  return {
+    signal: controller.signal,
+    cleanup: () => {
+      clearTimeout(timer);
+      if (externalSignal && !timedOut) {
+        externalSignal.removeEventListener("abort", onExternalAbort);
+      }
+    },
+  };
 }
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
@@ -103,14 +165,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     cache: "no-store",
   });
   if (!res.ok) {
-    let detail = `${res.status} ${res.statusText}`;
-    try {
-      const body = await res.json();
-      if (Array.isArray(body?.detail)) detail = body.detail.map((d: {msg: string}) => d.msg).join(". ");
-      else if (body?.detail) detail = String(body.detail);
-    } catch {
-      // ignore
-    }
+    const detail = await parseErrorDetail(res);
     throw Object.assign(new Error(detail), { savedId: res.headers.get("X-Saved-Session") });
   }
   return res.json() as Promise<T>;
@@ -139,6 +194,8 @@ export const api = {
     branches?: string[] | null;
     unit_id?: string | null;
     units?: string[] | null;
+    subtopic_id?: string | null;
+    subtopics?: string[] | null;
     exam_cycle?: string | null;
     ca_scope?: string | null;
     difficulty?: string | null;
@@ -205,11 +262,21 @@ export const api = {
     return apiFetch<Record<string, unknown>>(`/errors/focus-recommendations${qs}`);
   },
   getCaThemes: () => apiFetch<Record<string, unknown>>("/errors/ca-themes"),
-  getRevisionVault: (filterKind: "due" | "bookmarked" | "notes" | "all" = "due", subjectId?: string) => {
-    const qs = new URLSearchParams({ filter_kind: filterKind });
+  getRevisionVault: (
+    filterKind: "due" | "bookmarked" | "notes" | "all" = "due",
+    subjectId?: string,
+    limit = 100,
+    offset = 0,
+  ) => {
+    const qs = new URLSearchParams({
+      filter_kind: filterKind,
+      limit: String(limit),
+      offset: String(offset),
+    });
     if (subjectId && subjectId !== "ALL") qs.set("subject_id", subjectId);
     return apiFetch<{
       items: VaultItem[];
+      total_filtered?: number;
       counts: {
         due: number;
         overdue: number;
@@ -221,6 +288,32 @@ export const api = {
       };
     }>(`/revision/vault?${qs.toString()}`);
   },
+  getRetests: (status?: string) => {
+    const qs = status ? `?status=${encodeURIComponent(status)}` : "";
+    return apiFetch<{ items: ScheduledRetest[] }>(`/revision/retests${qs}`);
+  },
+  upsertRetest: (payload: Partial<ScheduledRetest>) =>
+    apiFetch<{ retest: ScheduledRetest; items: ScheduledRetest[] }>("/revision/retests", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+  deleteRetest: (retestId: string) =>
+    apiFetch<{ deleted: boolean }>(`/revision/retests/${encodeURIComponent(retestId)}`, {
+      method: "DELETE",
+    }),
+  getSavedFlashcards: (unitId?: string) => {
+    const qs = unitId ? `?unit_id=${encodeURIComponent(unitId)}` : "";
+    return apiFetch<{ items: SavedFlashcard[] }>(`/revision/flashcards${qs}`);
+  },
+  saveFlashcards: (cards: SavedFlashcard[]) =>
+    apiFetch<{ saved: number; items: SavedFlashcard[] }>("/revision/flashcards", {
+      method: "POST",
+      body: JSON.stringify({ cards }),
+    }),
+  deleteSavedFlashcard: (cardId: string) =>
+    apiFetch<{ deleted: boolean }>(`/revision/flashcards/${encodeURIComponent(cardId)}`, {
+      method: "DELETE",
+    }),
   upsertVault: (payload: {
     question_id: string;
     bookmarked?: boolean;
@@ -245,7 +338,7 @@ export const api = {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ deck_name: deckName, cards }),
     });
-    if (!res.ok) throw new Error(`Export failed: ${res.status}`);
+    if (!res.ok) throw new Error(await parseErrorDetail(res));
     return res.blob();
   },
   searchQbFacts: (q: string, subjectId?: string, page = 0) => {
@@ -281,26 +374,191 @@ export const api = {
       method: "POST",
       body: JSON.stringify({ question_id: questionId }),
     }),
-  assessmentScopes: (source: string) => apiFetch<string[]>("/ai/scopes?source="+encodeURIComponent(source)),
-  assessment: (sessionId:string) => apiFetch<Assessment>("/ai/assessment?session_id="+encodeURIComponent(sessionId)),
-  guide: (question: string, context: string, mode: string, source: string) =>
-    apiFetch<{
-      assessment?: Assessment;
-      diagnostic?: boolean;
-      start_now?: boolean;
-      answer: string;
-      kind: string;
-      limit?: number;
-      items: {id:string; source:string; stem:string; unit:string}[];
-      cards?: {front:string; back:string}[];
-      sources?: {title:string; url:string}[];
-    }>(
-      "/ai/guide", {method:"POST", signal: AbortSignal.timeout(90000), body:JSON.stringify({question, context, mode, source})}
-    ),
-  aiAskLedger: (question: string, chatHistory: { role: string; content: string }[]) =>
-    apiFetch<{ answer: string }>("/ai/ask-ledger", {
+  assessmentScopes: (source: string, signal?: AbortSignal) =>
+    apiFetch<string[]>("/ai/scopes?source=" + encodeURIComponent(source), signal ? { signal } : undefined),
+  assessment: (sessionId: string, signal?: AbortSignal) =>
+    apiFetch<AssessmentReport>("/ai/assessment?session_id=" + encodeURIComponent(sessionId), signal ? { signal } : undefined),
+  guide: async (
+    question: string,
+    context: string,
+    mode: TutorMode | string,
+    source: TutorBankSource | string,
+    options?: {
+      signal?: AbortSignal;
+      language?: TutorLanguage;
+      teach_back_state?: TeachBackState;
+      session_id?: string;
+      question_id?: string;
+    }
+  ): Promise<GuideResponse> => {
+    const { signal, cleanup } = withTimeoutAndAbort(90_000, options?.signal);
+    try {
+      return await apiFetch<GuideResponse>("/ai/guide", {
+        method: "POST",
+        signal,
+        body: JSON.stringify({
+          question,
+          context,
+          mode,
+          source,
+          ...(options?.language ? { language: options.language } : {}),
+          ...(options?.teach_back_state ? { teach_back_state: options.teach_back_state } : {}),
+          ...(options?.session_id ? { session_id: options.session_id } : {}),
+          ...(options?.question_id ? { question_id: options.question_id } : {}),
+        }),
+      });
+    } finally {
+      cleanup();
+    }
+  },
+  guideStream: async (
+    req: GuideRequestPayload,
+    onEvent: (event: GuideStreamEvent) => void,
+    externalSignal?: AbortSignal
+  ): Promise<GuideResponse> => {
+    const fallback = async (): Promise<GuideResponse> => {
+      const res = await api.guide(req.question, req.context, req.mode, req.source, {
+        signal: externalSignal,
+        language: req.language,
+        teach_back_state: req.teach_back_state,
+        session_id: req.session_id,
+        question_id: req.question_id,
+      });
+      onEvent({ type: "done", data: res });
+      return res;
+    };
+
+    const { signal, cleanup } = withTimeoutAndAbort(90_000, externalSignal);
+    try {
+      const res = await fetch(`${API_BASE}/ai/guide/stream`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Accept: "text/event-stream",
+        },
+        cache: "no-store",
+        signal,
+        body: JSON.stringify(req),
+      });
+
+      if (!res.ok) {
+        if (res.status === 404 || res.status === 405 || res.status === 501) {
+          cleanup();
+          return await fallback();
+        }
+        throw new Error(await parseErrorDetail(res));
+      }
+
+      if (!res.body) {
+        cleanup();
+        return await fallback();
+      }
+
+      const reader = res.body.getReader();
+      const decoder = new TextDecoder("utf-8");
+      let buffer = "";
+      let doneResponse: GuideResponse | null = null;
+      let streamedText = "";
+
+      const processBlock = (rawBlock: string) => {
+        const lines = rawBlock.split("\n");
+        let eventName = "message";
+        const dataLines: string[] = [];
+        for (const line of lines) {
+          if (!line || line.startsWith(":")) continue;
+          if (line.startsWith("event:")) {
+            eventName = line.slice(6).trim();
+          } else if (line.startsWith("data:")) {
+            dataLines.push(line.slice(5).trimStart());
+          }
+        }
+        if (!dataLines.length) return;
+        const rawData = dataLines.join("\n");
+        let parsed: unknown = rawData;
+        try {
+          parsed = JSON.parse(rawData);
+        } catch {
+          // treat as raw text if non-JSON
+        }
+
+        const evtType = eventName as GuideStreamEvent["type"];
+        if (evtType === "token" && typeof parsed === "object" && parsed !== null && "text" in parsed) {
+          streamedText += String((parsed as { text: string }).text || "");
+        }
+        if (evtType === "error") {
+          const msg =
+            typeof parsed === "object" && parsed !== null && "message" in parsed
+              ? String((parsed as { message: string }).message)
+              : "Study Tutor failed while streaming.";
+          const errEvt = { type: "error", data: { message: msg } } as GuideStreamEvent;
+          onEvent(errEvt);
+          throw new Error(msg);
+        }
+        if (evtType === "done" && typeof parsed === "object" && parsed !== null) {
+          doneResponse = parsed as GuideResponse;
+        }
+        onEvent({ type: evtType, data: parsed } as GuideStreamEvent);
+      };
+
+      while (true) {
+        const { done, value } = await reader.read();
+        if (value) {
+          buffer += decoder.decode(value, { stream: true }).replaceAll("\r\n", "\n");
+          let splitIdx = buffer.indexOf("\n\n");
+          while (splitIdx !== -1) {
+            const block = buffer.slice(0, splitIdx).trim();
+            buffer = buffer.slice(splitIdx + 2);
+            if (block) processBlock(block);
+            splitIdx = buffer.indexOf("\n\n");
+          }
+        }
+        if (done) break;
+      }
+
+      if (buffer.trim()) {
+        processBlock(buffer.trim());
+      }
+
+      if (doneResponse) return doneResponse;
+      if (!streamedText) {
+        cleanup();
+        return await fallback();
+      }
+      return {
+        answer: streamedText,
+        kind: "answer",
+        items: [],
+      };
+    } finally {
+      cleanup();
+    }
+  },
+  rebuildTestBlueprint: (blueprint: TestBlueprint, signal?: AbortSignal) =>
+    apiFetch<TestBlueprint>("/ai/test-blueprint/rebuild", {
       method: "POST",
-      signal: AbortSignal.timeout(90000),
-      body: JSON.stringify({ question, chat_history: chatHistory }),
+      ...(signal ? { signal } : {}),
+      body: JSON.stringify(blueprint),
     }),
+  executeTutorAction: (action: AgenticActionProposal, signal?: AbortSignal) =>
+    apiFetch<AgenticActionResult>("/ai/actions/execute", {
+      method: "POST",
+      ...(signal ? { signal } : {}),
+      body: JSON.stringify(action),
+    }),
+  aiAskLedger: async (
+    question: string,
+    chatHistory: { role: string; content: string }[],
+    options?: { signal?: AbortSignal }
+  ): Promise<{ answer: string }> => {
+    const { signal, cleanup } = withTimeoutAndAbort(90_000, options?.signal);
+    try {
+      return await apiFetch<{ answer: string }>("/ai/ask-ledger", {
+        method: "POST",
+        signal,
+        body: JSON.stringify({ question, chat_history: chatHistory }),
+      });
+    } finally {
+      cleanup();
+    }
+  },
 };

@@ -10,10 +10,18 @@ import tomllib
 from pathlib import Path
 from typing import Optional, Tuple
 
-RECONSTRUCT_MODELS = ("gemini-3.8-flash", "gemini-4-hydrogen")
-EXPLAIN_MODEL_CLEAN = "gemini-3.5-flash-lite"
-EXPLAIN_MODEL_COMPLEX = "gemini-3.8-flash"
-GROQ_MODEL = "openai/gpt-oss-120b"
+def _env_models(env_key: str, defaults: Tuple[str, ...]) -> Tuple[str, ...]:
+    raw = os.environ.get(env_key, "").strip()
+    if not raw:
+        return defaults
+    items = tuple(m.strip() for m in raw.split(",") if m.strip())
+    return items or defaults
+
+
+RECONSTRUCT_MODELS = _env_models("WP43_RECONSTRUCT_MODELS", ("gemini-3.8-flash", "gemini-4-hydrogen"))
+EXPLAIN_MODEL_CLEAN = os.environ.get("WP43_EXPLAIN_MODEL_CLEAN", "").strip() or "gemini-3.5-flash-lite"
+EXPLAIN_MODEL_COMPLEX = os.environ.get("WP43_EXPLAIN_MODEL_COMPLEX", "").strip() or "gemini-3.8-flash"
+GROQ_MODEL = os.environ.get("WP43_GROQ_MODEL", "").strip() or "openai/gpt-oss-120b"
 
 _SECRETS_PATH = Path(".streamlit/secrets.toml")
 
@@ -60,10 +68,10 @@ def call_gemini_structured(client, model: str, prompt: str, schema, *, grounded:
 def call_gemini_any_model(models, prompt: str, schema, *, grounded: bool = False) -> Tuple[object, str]:
     """Try models in order (quota/model-availability fallback)."""
     client = gemini_client()
-    last_exc: Optional[Exception] = None
+    errors = []
     for model in models:
         try:
             return call_gemini_structured(client, model, prompt, schema, grounded=grounded), model
         except Exception as exc:  # quota, not-found, transient — try next model
-            last_exc = exc
-    raise RuntimeError(f"all Gemini models failed: {type(last_exc).__name__ if last_exc else 'unknown'}")
+            errors.append(f"{model}:{type(exc).__name__}:{str(exc)[:120]}")
+    raise RuntimeError(f"all Gemini models failed ({'; '.join(errors) or 'unknown'})")

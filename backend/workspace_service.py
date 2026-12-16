@@ -12,7 +12,7 @@ import random
 import threading
 import time
 import uuid
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from functools import lru_cache
 from pathlib import Path
 from typing import Any, Dict, List, Optional
@@ -22,6 +22,7 @@ import pandas as pd
 from backend.diagnostics import (
     compute_guessing_ev_report,
     compute_pacing_and_fatigue,
+    compute_shrunk_mastery,
     rank_subtopic_focus,
     rank_unit_focus,
 )
@@ -51,6 +52,7 @@ from core.practice.analytics import (
 from core.practice.attempt_store import (
     NEG_PENALTY,
     AttemptStore,
+    _default_ledger_path,
     is_substantive_option_e,
     score_response,
 )
@@ -74,6 +76,23 @@ from backend.labels import booklet_label, cycle_label, subject_label, unit_label
 ROOT = Path(__file__).resolve().parent.parent
 _LOCK = threading.Lock()
 _STORE_CACHE: Optional[AttemptStore] = None
+_STORE_CACHE_PERSONAL_DIR: Optional[str] = None
+
+
+def _has_gemini_api_key() -> bool:
+    if os.environ.get("GEMINI_API_KEY", "").strip():
+        return True
+    try:
+        import tomllib
+
+        sec_p = ROOT / ".streamlit" / "secrets.toml"
+        if sec_p.is_file():
+            data = tomllib.loads(sec_p.read_text(encoding="utf-8"))
+            if str(data.get("GEMINI_API_KEY", "") or "").strip():
+                return True
+    except Exception:
+        pass
+    return False
 
 
 @lru_cache(maxsize=1)
@@ -116,27 +135,31 @@ def _correction_sources() -> Dict[str, str]:
 
 
 def get_store(force_reload: bool = False) -> AttemptStore:
-    global _STORE_CACHE
+    global _STORE_CACHE, _STORE_CACHE_PERSONAL_DIR
+    cur_personal_dir = os.environ.get("EXAMFORGE_PERSONAL_DIR", "").strip()
     with _LOCK:
+        if _STORE_CACHE is not None and _STORE_CACHE_PERSONAL_DIR is not None and cur_personal_dir and cur_personal_dir != _STORE_CACHE_PERSONAL_DIR:
+            _STORE_CACHE = None
         if _STORE_CACHE is None:
-            ledger_path = (
-                Path("/tmp/examforge_ledger.json")
-                if os.environ.get("VERCEL")
-                else ROOT / "data" / "personal" / "pyq_ledger.json"
-            )
+            ledger_path = _default_ledger_path() if (cur_personal_dir or os.environ.get("VERCEL")) else (ROOT / "data" / "personal" / "pyq_ledger.json")
             _STORE_CACHE = AttemptStore(json_path=ledger_path)
+            _STORE_CACHE_PERSONAL_DIR = cur_personal_dir or None
         elif force_reload:
             _STORE_CACHE.reload()
-        elif _STORE_CACHE.is_postgres:
-            if (time.monotonic() - getattr(_STORE_CACHE, "_pg_last_sync_mono", 0.0)) > 2.0:
-                _STORE_CACHE.refresh_postgres()
+        else:
+            if not _STORE_CACHE.is_postgres:
+                _STORE_CACHE.maybe_recover_postgres()
+            if _STORE_CACHE.is_postgres:
+                if (time.monotonic() - getattr(_STORE_CACHE, "_pg_last_sync_mono", 0.0)) > 2.0:
+                    _STORE_CACHE.refresh_postgres()
         return _STORE_CACHE
 
 
 def clear_runtime_caches() -> None:
-    global _STORE_CACHE
+    global _STORE_CACHE, _STORE_CACHE_PERSONAL_DIR
     with _LOCK:
         _STORE_CACHE = None
+        _STORE_CACHE_PERSONAL_DIR = None
     get_pyq_bank.cache_clear()
     get_qb_bank.cache_clear()
     get_qb_facts.cache_clear()
@@ -185,6 +208,21 @@ def _serialize_question(row: Dict[str, Any]) -> Dict[str, Any]:
     except (TypeError, ValueError):
         rep_cnt = 0
 
+    expl_text = str(row.get("explanation_text", "") or "")
+    expl_src = str(row.get("explanation_source") or "").strip()
+    if not expl_src:
+        if structured is not None:
+            expl_src = "structured_wp43"
+        elif expl_text.strip():
+            expl_src = "qb_inline" if qid.startswith("QB_") else "eduteria"
+        else:
+            expl_src = "none"
+    raw_verified = row.get("has_verified_explanation")
+    if raw_verified is None or raw_verified == "":
+        has_verified = expl_src != "none" and (structured is not None or bool(expl_text.strip()))
+    else:
+        has_verified = bool(raw_verified)
+
     return {
         "question_id": qid,
         "exam_cycle": str(row.get("exam_cycle", "")),
@@ -202,8 +240,10 @@ def _serialize_question(row: Dict[str, Any]) -> Dict[str, Any]:
         "option_order": str(row.get("option_order") or "".join(options.keys())),
         "option_e_substantive": is_substantive_option_e(row.get("option_e")),
         "correct_option": str(row.get("correct_option", "")).strip().upper(),
-        "explanation_text": str(row.get("explanation_text", "")),
+        "explanation_text": expl_text,
         "explanation_structured": structured,
+        "explanation_source": expl_src,
+        "has_verified_explanation": has_verified,
         "distractor_explanation": str(row.get("distractor_explanation") or ""),
         "key_takeaway": str(row.get("key_takeaway") or ""),
         "booklet_refs": b_ref,
@@ -613,6 +653,8 @@ def start_practice_session(
     branches: Optional[List[str]] = None,
     unit_id: Optional[str] = None,
     units: Optional[List[str]] = None,
+    subtopic_id: Optional[str] = None,
+    subtopics: Optional[List[str]] = None,
     exam_cycle: Optional[str] = None,
     ca_scope: Optional[str] = None,
     difficulty: Optional[str] = None,
@@ -644,6 +686,9 @@ def start_practice_session(
     unit_list = list(units or [])
     if unit_id and unit_id.upper() != "ALL" and unit_id not in unit_list:
         unit_list.append(unit_id)
+    subtopic_list = list(subtopics or [])
+    if subtopic_id and subtopic_id.upper() != "ALL" and subtopic_id not in subtopic_list:
+        subtopic_list.append(subtopic_id)
 
     eff_count_default = int(count) if count is not None else 20
     if question_ids:
@@ -660,6 +705,8 @@ def start_practice_session(
             df = df[branch_labels(df).isin(branches)]
         if unit_list:
             df = df[df["unit_id"].astype(str).isin(unit_list)]
+        if subtopic_list and "subtopic_id" in df.columns:
+            df = df[df["subtopic_id"].astype(str).isin(subtopic_list)]
         if difficulty and difficulty.lower() not in ("all", "any") and "difficulty" in df.columns:
             df = df[df["difficulty"].astype(str).str.lower() == difficulty.lower()]
         target_n = min(qb_count, len(df)) if not df.empty else 0
@@ -746,6 +793,8 @@ def start_practice_session(
             filters["branches"] = branches
         if unit_list:
             filters["units"] = unit_list
+        if subtopic_list:
+            filters["subtopics"] = subtopic_list
         if exam_cycle and exam_cycle != "ALL":
             filters["exam_cycle"] = exam_cycle
         cand = select_questions(
@@ -922,8 +971,21 @@ def get_performance_focus(
         use_historical = False
     else:
         pyq = assessment_bank(get_pyq_bank(), store.get_classification_overrides())
-        current = pyq["question_id"].str.startswith("CA72_", na=False) | pyq["subject_id"].eq("CURRENT_AFFAIRS")
-        bank_df = eligible_questions(pyq[~current]).reset_index(drop=True)
+        is_ca72 = pyq["question_id"].str.startswith("CA72_", na=False)
+        if "is_72nd_ca_counterpart" in pyq.columns:
+            is_ca72 = is_ca72 | pyq["is_72nd_ca_counterpart"].eq(True)
+        non_ca72 = pyq[~is_ca72].copy()
+        # Keep historical CA PYQs in PYQ focus instead of dropping them via fresh_ca_mask.
+        is_hist_ca = non_ca72["subject_id"].eq("CURRENT_AFFAIRS")
+        clean_static = eligible_questions(non_ca72[~is_hist_ca])
+        hist_ca = non_ca72[is_hist_ca]
+        if not hist_ca.empty:
+            for col in ("wp43_quarantined", "garble_quarantined"):
+                if col in hist_ca.columns:
+                    hist_ca = hist_ca[~hist_ca[col].eq(True)]
+            if "is_active_practice" in hist_ca.columns:
+                hist_ca = hist_ca[~hist_ca["is_active_practice"].eq(False)]
+        bank_df = pd.concat([clean_static, hist_ca], ignore_index=True).reset_index(drop=True)
         use_historical = historical
 
     items = inventory(bank_df) if not bank_df.empty else pd.DataFrame(columns=["question_id", "subject_id", "branch_id", "unit_id", "subtopic_id"])
@@ -1103,23 +1165,59 @@ def get_performance_trends() -> Dict[str, Any]:
     }
 
 
-def get_revision_vault(filter_kind: str = "due", subject_id: Optional[str] = None) -> Dict[str, Any]:
+def get_revision_vault(
+    filter_kind: str = "due",
+    subject_id: Optional[str] = None,
+    limit: int = 100,
+    offset: int = 0,
+) -> Dict[str, Any]:
     store = get_store()
     vault_df = store.load_vault_df()
     att_df = store.load_attempts_df()
     if vault_df.empty:
-        return {"items": [], "counts": {"due": 0, "overdue": 0, "unresolved": 0, "bookmarked": 0, "mastered": 0, "repeated": 0, "all": 0}}
+        return {
+            "items": [],
+            "total_filtered": 0,
+            "limit": int(limit),
+            "offset": int(offset),
+            "counts": {"due": 0, "overdue": 0, "unresolved": 0, "bookmarked": 0, "mastered": 0, "repeated": 0, "all": 0},
+        }
 
-    today_iso = date.today().isoformat()
-    due_mask = (vault_df["review_stage"].astype(int) < 3) & (vault_df["next_review_date"].fillna("").astype(str) <= today_iso)
-    unres_mask = vault_df["review_stage"].astype(int) < 3
-    bm_mask = vault_df["bookmarked"].astype(bool)
-    overdue_mask = due_mask & vault_df["next_review_date"].fillna("").astype(str).lt(today_iso)
+    all_qids = vault_df["question_id"].astype(str).tolist()
+    q_df = _find_questions_by_ids(all_qids)
+    q_map = {str(r["question_id"]): _serialize_question(r) for r in q_df.to_dict("records")} if not q_df.empty else {}
+
+    work_df = vault_df.copy()
+    if subject_id and subject_id.upper() != "ALL":
+        keep_mask = work_df["question_id"].astype(str).map(
+            lambda q: (q_map.get(q) or {}).get("subject_id") == subject_id
+        )
+        work_df = work_df[keep_mask].copy()
+
+    if work_df.empty:
+        return {
+            "items": [],
+            "total_filtered": 0,
+            "limit": int(limit),
+            "offset": int(offset),
+            "counts": {"due": 0, "overdue": 0, "unresolved": 0, "bookmarked": 0, "mastered": 0, "repeated": 0, "all": 0},
+        }
+
+    ist_tz = timezone(timedelta(hours=5, minutes=30))
+    today_iso = datetime.now(ist_tz).date().isoformat()
+    stages = pd.to_numeric(work_df["review_stage"], errors="coerce").fillna(0).astype(int)
+    next_dates = work_df["next_review_date"].fillna("").astype(str)
+    due_mask = (stages < 3) & (next_dates <= today_iso)
+    unres_mask = stages < 3
+    bm_mask = work_df["bookmarked"].fillna(False).astype(bool)
+    overdue_mask = due_mask & next_dates.lt(today_iso)
 
     repeated_count = 0
     if not att_df.empty:
-        failures = att_df[att_df["outcome"].isin(["WRONG", "BLANK_PENALTY"])]
-        repeated_count = int((failures["question_id"].value_counts() >= 2).sum())
+        scoped_qids = set(work_df["question_id"].astype(str))
+        failures = att_df[att_df["outcome"].isin(["WRONG", "BLANK_PENALTY"]) & att_df["question_id"].astype(str).isin(scoped_qids)]
+        if not failures.empty:
+            repeated_count = int((failures["question_id"].value_counts() >= 2).sum())
 
     counts = {
         "due": int(due_mask.sum()),
@@ -1128,30 +1226,65 @@ def get_revision_vault(filter_kind: str = "due", subject_id: Optional[str] = Non
         "bookmarked": int(bm_mask.sum()),
         "mastered": int((~unres_mask).sum()),
         "repeated": repeated_count,
-        "all": int(len(vault_df)),
+        "all": int(len(work_df)),
     }
 
     if filter_kind == "due":
-        sub = vault_df[due_mask]
+        sub = work_df[due_mask]
     elif filter_kind == "bookmarked":
-        sub = vault_df[bm_mask]
+        sub = work_df[bm_mask]
     elif filter_kind == "notes":
-        sub = vault_df[vault_df["personal_note"].fillna("").astype(str).str.strip() != ""]
+        sub = work_df[work_df["personal_note"].fillna("").astype(str).str.strip() != ""]
     else:
-        sub = vault_df
-
-    qids = sub["question_id"].astype(str).tolist()
-    q_df = _find_questions_by_ids(qids)
-    q_map = {str(r["question_id"]): _serialize_question(r) for r in q_df.to_dict("records")} if not q_df.empty else {}
+        sub = work_df
 
     items = []
     for row in sub.to_dict("records"):
         qid = str(row["question_id"])
-        q_data = q_map.get(qid)
-        if subject_id and subject_id.upper() != "ALL" and q_data and q_data["subject_id"] != subject_id:
-            continue
-        items.append({**row, "question": q_data})
-    return {"items": items[:100], "counts": counts}
+        items.append({**row, "question": q_map.get(qid)})
+
+    total_filtered = len(items)
+    lim = max(1, min(500, int(limit)))
+    off = max(0, int(offset))
+    return {
+        "items": items[off : off + lim],
+        "total_filtered": total_filtered,
+        "limit": lim,
+        "offset": off,
+        "counts": counts,
+    }
+
+
+def list_scheduled_retests(status: Optional[str] = None) -> Dict[str, Any]:
+    return {"items": get_store().list_scheduled_retests(status=status)}
+
+
+def upsert_scheduled_retest(payload: Dict[str, Any]) -> Dict[str, Any]:
+    store = get_store()
+    saved = store.upsert_scheduled_retest(payload)
+    return {"retest": saved, "items": store.list_scheduled_retests()}
+
+
+def delete_scheduled_retest(retest_id: str) -> Dict[str, Any]:
+    store = get_store()
+    deleted = store.delete_scheduled_retest(retest_id)
+    return {"deleted": deleted, "retest_id": retest_id}
+
+
+def list_saved_flashcards(unit_id: Optional[str] = None) -> Dict[str, Any]:
+    return {"items": get_store().list_saved_flashcards(unit_id=unit_id)}
+
+
+def upsert_saved_flashcards(cards: List[Dict[str, Any]]) -> Dict[str, Any]:
+    store = get_store()
+    saved = store.upsert_saved_flashcards(cards)
+    return {"saved": len(saved), "items": store.list_saved_flashcards()}
+
+
+def delete_saved_flashcard(card_id: str) -> Dict[str, Any]:
+    store = get_store()
+    deleted = store.delete_saved_flashcard(card_id)
+    return {"deleted": deleted, "card_id": card_id}
 
 
 def search_qb_facts(query: str = "", subject_id: Optional[str] = None, limit: int = 20, page: int = 0) -> Dict[str, Any]:
@@ -1191,14 +1324,46 @@ def get_syllabus_priorities(level: str = "unit", subject_id: Optional[str] = Non
     missed_vc = pool[pool["question_id"].isin(missed_ids)][field].value_counts() if len(missed_ids) and field in pool.columns else pd.Series(dtype=int)
 
     names = {s["subject_id"]: s["subject_name"] for s in master.get("subject", [])}
+    row_ids = [str(r["id"]) for r in res.get("rows", [])]
+    mastery_map = (
+        compute_shrunk_mastery(
+            attempts_df=att,
+            group_col=field,
+            group_ids=row_ids,
+            prior_strength=4.0,
+            half_life_days=14.0,
+        )
+        if row_ids
+        else {}
+    )
+    total_cycles = len(master.get("cycles") or [])
     enriched_rows = []
     for r in res.get("rows", []):
-        tid = r["id"]
+        tid = str(r["id"])
+        st = mastery_map.get(tid, {})
+        shrunk_m = float(st.get("shrunk_mastery", 0.5))
+        n_att = int(st.get("attempts", 0))
+        mean_val = float(r.get("mean") or 0.0)
+        missed_q = int(missed_vc.get(tid, 0))
+        if n_att == 0 and mean_val >= 1.0:
+            gap_tier = "UNMEASURED_HIGH_YIELD"
+        elif (mean_val >= 1.0 and shrunk_m < 0.65) or (missed_q > 0 and mean_val >= 1.0):
+            gap_tier = "HIGH_YIELD_GAP"
+        elif n_att > 0 and shrunk_m < 0.80:
+            gap_tier = "CLOSING"
+        else:
+            gap_tier = "COVERED"
         enriched_rows.append({
             **r,
             "subject_name": names.get(r["subject"], r["subject"]),
             "playable": int(playable_vc.get(tid, 0)),
-            "missed_q": int(missed_vc.get(tid, 0)),
+            "missed_q": missed_q,
+            "shrunk_mastery": round(shrunk_m, 4),
+            "attempted": n_att,
+            "cycle_appearances": int(r.get("seen", 0)),
+            "total_cycles": total_cycles,
+            "gap_score": round(mean_val * (1.0 - shrunk_m), 3),
+            "gap_tier": gap_tier,
         })
 
     # Blind spots & watchlist CSVs
@@ -1294,10 +1459,10 @@ def get_settings_payload() -> Dict[str, Any]:
         "shortcuts": store.get_setting("shortcuts", "1") == "1",
         "practice_pace": store.get_setting("practice_pace", "0") == "1",
         "focus_mode": store.get_setting("focus_mode", "0") == "1",
-        "ai_deep_model": store.get_setting("ai_deep_model", "gemini-4-hydrogen") or "gemini-4-hydrogen",
-        "ai_fast_model": store.get_setting("ai_fast_model", "gemini-3.5-flash-lite") or "gemini-3.5-flash-lite",
+        "ai_deep_model": store.get_setting("ai_deep_model", "") or (os.environ.get("EXAMFORGE_GEMINI_DEEP_MODEL", "").strip() or "gemini-4-hydrogen"),
+        "ai_fast_model": store.get_setting("ai_fast_model", "") or (os.environ.get("EXAMFORGE_GEMINI_FAST_MODEL", "").strip() or "gemini-3.5-flash-lite"),
         "ai_usage_today": store.get_ai_usage_today(),
-        "gemini_connected": bool(os.environ.get("GEMINI_API_KEY", "").strip()),
+        "gemini_connected": _has_gemini_api_key(),
         "bank_quality": quality_summary,
         "classification_overrides_count": len(store.get_classification_overrides()),
     }

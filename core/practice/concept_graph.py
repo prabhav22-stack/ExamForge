@@ -12,7 +12,9 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import re
+import tempfile
 import time
 from collections import Counter, defaultdict
 from dataclasses import dataclass, field
@@ -338,21 +340,54 @@ class ConceptGraph:
         return graph
 
 
+def _tmp_graph_dir() -> Path:
+    return Path(tempfile.gettempdir()) / "examforge_concept_graph"
+
+
+def is_concept_graph_cached(bank_df: Optional[pd.DataFrame] = None, artifact_dir: Path = ARTIFACT_DIR) -> bool:
+    """Check whether a valid concept graph cache exists (matching bank_df hash if provided)."""
+    candidates = [artifact_dir, _tmp_graph_dir()]
+    cur_hash = bank_hash(bank_df.reset_index(drop=True)) if bank_df is not None else None
+    cur_qids = bank_df["question_id"].astype(str).tolist() if bank_df is not None and not bank_df.empty else None
+    for cand in candidates:
+        meta_path = cand / GRAPH_META_FILENAME
+        npz_path = cand / GRAPH_FILENAME
+        if meta_path.is_file() and npz_path.is_file():
+            try:
+                meta = json.loads(meta_path.read_text(encoding="utf-8"))
+                if cur_hash is None:
+                    return bool(meta.get("bank_hash"))
+                if meta.get("bank_hash") == cur_hash and meta.get("qids") == cur_qids:
+                    return True
+            except Exception:
+                continue
+    return False
+
+
 def load_or_build(bank_df: pd.DataFrame, artifact_dir: Path = ARTIFACT_DIR) -> ConceptGraph:
-    """Load cached graph when the bank hash matches; otherwise rebuild+save."""
+    """Load cached graph when the bank hash matches; otherwise rebuild+save (with /tmp fallback on read-only FS)."""
     current_hash = bank_hash(bank_df.reset_index(drop=True))
-    meta_path = artifact_dir / GRAPH_META_FILENAME
-    npz_path = artifact_dir / GRAPH_FILENAME
-    if meta_path.exists() and npz_path.exists():
-        try:
-            meta = json.loads(meta_path.read_text(encoding="utf-8"))
-            if meta.get("bank_hash") == current_hash and meta.get("qids") == bank_df["question_id"].astype(str).tolist():
-                return ConceptGraph.load(bank_df, artifact_dir)
-        except Exception:
-            pass
+    qids = bank_df["question_id"].astype(str).tolist() if not bank_df.empty else []
+    for cand in (artifact_dir, _tmp_graph_dir()):
+        meta_path = cand / GRAPH_META_FILENAME
+        npz_path = cand / GRAPH_FILENAME
+        if meta_path.exists() and npz_path.exists():
+            try:
+                meta = json.loads(meta_path.read_text(encoding="utf-8"))
+                if meta.get("bank_hash") == current_hash and meta.get("qids") == qids:
+                    return ConceptGraph.load(bank_df, cand)
+            except Exception:
+                pass
     graph = ConceptGraph.build(bank_df)
+    save_dir = _tmp_graph_dir() if os.environ.get("VERCEL") else artifact_dir
     try:
-        graph.save(artifact_dir)
+        graph.save(save_dir)
+    except OSError:
+        if save_dir != _tmp_graph_dir():
+            try:
+                graph.save(_tmp_graph_dir())
+            except Exception:
+                pass
     except Exception:
         pass
     return graph

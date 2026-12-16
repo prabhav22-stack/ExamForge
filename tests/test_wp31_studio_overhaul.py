@@ -12,8 +12,8 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
+import pytest
 
-import app
 from core.portfolio_optimisation.mock_tracker import load_or_init_mock_logs, update_proficiency_from_mocks
 from core.practice.analytics import (
     compute_confidence_ev_audit,
@@ -189,6 +189,7 @@ def test_wp31_headless_4page_studio_and_apptest(tmp_path, monkeypatch):
     # (a leftover draft from another AppTest hides launch buttons).
     monkeypatch.setenv("EXAMFORGE_PERSONAL_DIR", str(tmp_path / "personal"))
     from streamlit.testing.v1 import AppTest
+    app = pytest.importorskip("app", reason="Legacy Streamlit app archived to archive/streamlit/")
     import ui.page_ledger
     import ui.page_mistake_vault
     import ui.page_syllabus_ref

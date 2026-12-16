@@ -11,9 +11,11 @@ from __future__ import annotations
 
 import copy
 import hashlib
+import inspect
 import json
 import os
 import re
+import tempfile
 import threading
 import time
 import uuid
@@ -132,10 +134,25 @@ def resolve_database_url() -> Optional[str]:
 
 
 def _pg_connect(url: str):
-    """Real psycopg connection. Isolated so tests can fake the transport."""
+    """Real psycopg connection with connect + statement timeout. Isolated so tests can fake the transport."""
     import psycopg
 
-    return psycopg.connect(url, connect_timeout=10)
+    return psycopg.connect(url, connect_timeout=10, options="-c statement_timeout=8000")
+
+
+def _default_ledger_path() -> Path:
+    """Resolve writable default JSON ledger path (Vercel read-only FS safe)."""
+    personal_dir = os.environ.get("EXAMFORGE_PERSONAL_DIR", "").strip()
+    if personal_dir:
+        return Path(personal_dir) / "pyq_ledger.json"
+    if os.environ.get("VERCEL"):
+        return Path(tempfile.gettempdir()) / "examforge_ledger.json"
+    return Path("data/personal/pyq_ledger.json")
+
+
+def _sanitize_pg_error(exc: Exception) -> str:
+    msg = re.sub(r"://[^/@:]+:[^/@]+@", "://***:***@", str(exc))
+    return f"{type(exc).__name__}: {msg[:240]}"
 
 
 _PG_SCHEMA_SQL = """
@@ -187,13 +204,16 @@ class AttemptStore:
         elif sqlite_path is not None:
             self.json_path = Path(sqlite_path).with_suffix(".json")
         else:
-            self.json_path = Path("data/personal/pyq_ledger.json")
+            self.json_path = _default_ledger_path()
 
+        self._configured_pg_url: Optional[str] = pg_url or None
         self._pg_url: Optional[str] = pg_url or None
         self.is_postgres = bool(pg_url)
         self._pg_version = 0
         self._pg_conn: Any = None
         self._pg_last_sync_mono: float = 0.0
+        self._pg_last_retry_mono: float = 0.0
+        self._pg_lock = threading.RLock()
         self.github_client: Optional[GitHubLedgerClient] = (
             GitHubLedgerClient(repo=repo, token=tok, branch=branch) if (tok and repo) else None
         )
@@ -219,12 +239,11 @@ class AttemptStore:
         except Exception as exc:
             if not self.is_postgres:
                 raise
-            # DB unreachable/misconfigured: fall back so the app never breaks,
-            # but record a sanitised reason for the Settings diagnostic.
-            _msg = re.sub(r"://[^/@:]+:[^/@]+@", "://***:***@", str(exc))
-            self._pg_error = f"{type(exc).__name__}: {_msg[:240]}"
+            # DB unreachable/misconfigured on startup: fall back temporarily so the
+            # app stays responsive, while keeping _configured_pg_url for recovery.
+            self._pg_error = _sanitize_pg_error(exc)
+            self._pg_last_retry_mono = time.monotonic()
             self.is_postgres = False
-            self._pg_url = None
             self.is_github = self.github_client is not None
             self.backend_label = "GitHub (fallback)" if self.is_github else "Local JSON (fallback)"
             self.reload()
@@ -240,30 +259,66 @@ class AttemptStore:
             return json.dumps(doc, ensure_ascii=False)
 
     def _run_pg(self, fn):
-        """Run a DB callback reusing the persistent psycopg connection when open;
-        if the cached socket is stale/closed, reconnect once transparently."""
-        for attempt in range(2):
-            conn = self._pg_conn
-            reused = conn is not None and not getattr(conn, "closed", False) and not getattr(conn, "broken", False)
-            if not reused:
-                conn = _pg_connect(self._pg_url or "")
-                self._pg_conn = conn
-            try:
-                res = fn(conn)
-                self._pg_last_sync_mono = time.monotonic()
-                return res
-            except _PgConflict:
-                raise
-            except Exception:
+        """Run a DB callback under _pg_lock, reusing the psycopg connection when open;
+        reconnects with bounded backoff on stale/transient socket or connect failures."""
+        with self._pg_lock:
+            url = self._pg_url or self._configured_pg_url or ""
+            for attempt in range(2):
+                conn = self._pg_conn
+                reused = conn is not None and not getattr(conn, "closed", False) and not getattr(conn, "broken", False)
                 try:
-                    if self._pg_conn is conn and hasattr(conn, "close"):
-                        conn.close()
+                    if not reused:
+                        conn = _pg_connect(url)
+                        self._pg_conn = conn
+                    res = fn(conn)
+                    self._pg_last_sync_mono = time.monotonic()
+                    return res
+                except _PgConflict:
+                    raise
                 except Exception:
-                    pass
-                self._pg_conn = None
-                if attempt == 0 and reused:
-                    continue
-                raise
+                    try:
+                        if self._pg_conn is conn and conn is not None and hasattr(conn, "close"):
+                            conn.close()
+                    except Exception:
+                        pass
+                    self._pg_conn = None
+                    if attempt == 0:
+                        if not reused:
+                            time.sleep(0.05)
+                        continue
+                    raise
+
+    def maybe_recover_postgres(self, cooldown_sec: float = 15.0) -> bool:
+        """Re-promote a transiently failed Postgres store once DB connectivity returns."""
+        if self.is_postgres or not self._configured_pg_url:
+            return self.is_postgres
+        with self._pg_lock:
+            if self.is_postgres:
+                return True
+            now = time.monotonic()
+            if (now - self._pg_last_retry_mono) < cooldown_sec:
+                return False
+            self._pg_last_retry_mono = now
+            self._pg_url = self._configured_pg_url
+            try:
+                remote_doc, remote_version = self._pg_load_or_seed()
+                local_doc = normalize_ledger_doc(self._doc)
+                if local_doc.get("sessions") or local_doc.get("attempts") or local_doc.get("mistake_vault") or local_doc.get("user_settings"):
+                    merged = merge_ledger_docs(remote_doc, local_doc)
+                    if merged != remote_doc:
+                        remote_version = self._pg_save(merged, remote_version)
+                        remote_doc = merged
+                self._doc = remote_doc
+                self._pg_version = remote_version
+                self.is_postgres = True
+                self.is_github = False
+                self._pg_error = None
+                self.backend_label = "Postgres (DATABASE_URL)"
+                return True
+            except Exception as exc:
+                self._pg_error = _sanitize_pg_error(exc)
+                self.is_postgres = False
+                return False
 
     def _pg_load_or_seed(self) -> Tuple[Dict[str, Any], int]:
         """Load (doc, version); fast-path 1-query SELECT when table/row already exist."""
@@ -343,10 +398,25 @@ class AttemptStore:
             self._pg_version = self._pg_save(self._doc, remote_version)
         return str(self._pg_version)
 
+    def _write_local_json(self, doc: Dict[str, Any], *, indent: int = 2) -> None:
+        payload = json.dumps(doc, indent=indent, ensure_ascii=False)
+        try:
+            self.json_path.parent.mkdir(parents=True, exist_ok=True)
+            self.json_path.write_text(payload, encoding="utf-8")
+        except OSError:
+            fallback = Path(tempfile.gettempdir()) / "examforge_ledger.json"
+            if self.json_path != fallback:
+                self.json_path = fallback
+                self.json_path.parent.mkdir(parents=True, exist_ok=True)
+                self.json_path.write_text(payload, encoding="utf-8")
+            else:
+                raise
+
     def reload(self) -> Dict[str, Any]:
         if self.is_postgres:
-            self._doc, self._pg_version = self._pg_load_or_seed()
-            return self._doc
+            with self._pg_lock:
+                self._doc, self._pg_version = self._pg_load_or_seed()
+                return self._doc
         if self.is_github and self.github_client is not None:
             self._doc, self._sha = self.github_client.load_ledger()
         else:
@@ -355,8 +425,7 @@ class AttemptStore:
                 self._doc = normalize_ledger_doc(raw)
             else:
                 self._doc = empty_ledger_doc()
-                self.json_path.parent.mkdir(parents=True, exist_ok=True)
-                self.json_path.write_text(json.dumps(self._doc, indent=2), encoding="utf-8")
+                self._write_local_json(self._doc)
         return self._doc
 
     def _commit(self, message: str) -> Optional[str]:
@@ -365,7 +434,8 @@ class AttemptStore:
         self.flush_pending()
         self._doc = normalize_ledger_doc(self._doc)
         if self.is_postgres:
-            result = self._commit_postgres()
+            with self._pg_lock:
+                result = self._commit_postgres()
             with self._commit_lock:
                 self._dirty = False
             return result
@@ -374,8 +444,7 @@ class AttemptStore:
             with self._commit_lock:
                 self._dirty = False
             return self._sha
-        self.json_path.parent.mkdir(parents=True, exist_ok=True)
-        self.json_path.write_text(json.dumps(self._doc, indent=2, ensure_ascii=False), encoding="utf-8")
+        self._write_local_json(self._doc)
         with self._commit_lock:
             self._dirty = False
         return None
@@ -511,8 +580,11 @@ class AttemptStore:
             guessed = out_str == "CORRECT" and r.get("confidence_tag") == "GUESS"
             if guessed or out_str in {"WRONG", "BLANK_PENALTY"} or qid in vault_map or r.get("recall"):
                 prev_v = vault_map.get(qid, {"review_stage": 0, "bookmarked": False, "personal_note": "", "error_tag": "NONE"})
-                new_stage, next_dt = update_spaced_review(prev_v, out_str, today=today_str, recall=r.get("recall", ""))
-                if guessed:
+                sr_kwargs: Dict[str, Any] = {"today": today_str, "recall": r.get("recall", "")}
+                if "confidence_tag" in inspect.signature(update_spaced_review).parameters:
+                    sr_kwargs["confidence_tag"] = str(r.get("confidence_tag", "NONE"))
+                new_stage, next_dt = update_spaced_review(prev_v, out_str, **sr_kwargs)
+                if guessed and "confidence_tag" not in sr_kwargs:
                     new_stage, next_dt = 0, today_str
                 err_t = str(r.get("error_tag", "NONE"))
                 if err_t == "NONE":
@@ -586,6 +658,104 @@ class AttemptStore:
     def mark_vault_mastered(self, question_id: str) -> None:
         self.upsert_vault_item(question_id, review_stage=3, next_review_date="9999-12-31")
 
+    # -- Scheduled Retests & Saved Flashcards (Phase 2/3) -----------------
+    def list_scheduled_retests(self, status: Optional[str] = None) -> List[Dict[str, Any]]:
+        rows = [dict(r) for r in (self._doc.get("scheduled_retests") or []) if isinstance(r, dict)]
+        if status is not None and str(status).strip():
+            want = str(status).strip().lower()
+            rows = [r for r in rows if str(r.get("status") or "pending").strip().lower() == want]
+        return sorted(rows, key=lambda r: (str(r.get("scheduled_for") or ""), str(r.get("updated_at") or "")))
+
+    def upsert_scheduled_retest(self, retest: Dict[str, Any]) -> Dict[str, Any]:
+        now_iso = datetime.now(timezone.utc).isoformat()
+        rid = str(retest.get("retest_id") or f"RET_{uuid.uuid4().hex[:10]}")
+        existing = [dict(r) for r in (self._doc.get("scheduled_retests") or []) if isinstance(r, dict)]
+        prev = next((r for r in existing if str(r.get("retest_id")) == rid), {})
+        qids = [str(q) for q in (retest.get("question_ids") if retest.get("question_ids") is not None else prev.get("question_ids") or []) if str(q).strip()]
+        entry: Dict[str, Any] = {
+            **prev,
+            **retest,
+            "retest_id": rid,
+            "topic_label": str(retest.get("topic_label") if retest.get("topic_label") is not None else prev.get("topic_label", "")),
+            "unit_id": str(retest.get("unit_id") if retest.get("unit_id") is not None else prev.get("unit_id", "")),
+            "question_ids": qids,
+            "scheduled_for": str(retest.get("scheduled_for") if retest.get("scheduled_for") is not None else prev.get("scheduled_for") or now_iso[:10]),
+            "status": str(retest.get("status") if retest.get("status") is not None else prev.get("status") or "pending"),
+            "source": str(retest.get("source") if retest.get("source") is not None else prev.get("source") or "tutor"),
+            "created_at": str(prev.get("created_at") or retest.get("created_at") or now_iso),
+            "updated_at": now_iso,
+        }
+        updated = [r for r in existing if str(r.get("retest_id")) != rid]
+        updated.append(entry)
+        self._doc["scheduled_retests"] = updated
+        self._commit_deferred(message=f"Upsert scheduled retest {rid}")
+        return dict(entry)
+
+    def delete_scheduled_retest(self, retest_id: str) -> bool:
+        rid = str(retest_id)
+        existing = [dict(r) for r in (self._doc.get("scheduled_retests") or []) if isinstance(r, dict)]
+        filtered = [r for r in existing if str(r.get("retest_id")) != rid]
+        if len(filtered) == len(existing):
+            return False
+        self._doc["scheduled_retests"] = filtered
+        self._commit_deferred(message=f"Delete scheduled retest {rid}")
+        return True
+
+    def list_saved_flashcards(self, unit_id: Optional[str] = None) -> List[Dict[str, Any]]:
+        rows = [dict(c) for c in (self._doc.get("saved_flashcards") or []) if isinstance(c, dict)]
+        if unit_id is not None and str(unit_id).strip() and str(unit_id).upper() != "ALL":
+            want = str(unit_id).strip()
+            rows = [c for c in rows if str(c.get("unit_id") or "").strip() == want]
+        return sorted(rows, key=lambda c: str(c.get("updated_at") or ""), reverse=True)
+
+    def upsert_saved_flashcards(self, cards: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+        if not cards:
+            return []
+        now_iso = datetime.now(timezone.utc).isoformat()
+        card_map = {
+            str(c["card_id"]): dict(c)
+            for c in (self._doc.get("saved_flashcards") or [])
+            if isinstance(c, dict) and c.get("card_id")
+        }
+        saved_out: List[Dict[str, Any]] = []
+        for raw in cards:
+            if not isinstance(raw, dict):
+                continue
+            cid = str(raw.get("card_id") or f"FC_{uuid.uuid4().hex[:10]}")
+            prev = card_map.get(cid, {})
+            tags_raw = raw.get("tags") if raw.get("tags") is not None else prev.get("tags") or []
+            entry: Dict[str, Any] = {
+                **prev,
+                **raw,
+                "card_id": cid,
+                "card_type": str(raw.get("card_type") if raw.get("card_type") is not None else prev.get("card_type") or "BASIC"),
+                "front": str(raw.get("front") if raw.get("front") is not None else prev.get("front", "")),
+                "back": str(raw.get("back") if raw.get("back") is not None else prev.get("back", "")),
+                "tags": [str(t) for t in tags_raw if str(t).strip()],
+                "source_question_id": str(raw.get("source_question_id") if raw.get("source_question_id") is not None else prev.get("source_question_id", "")),
+                "unit_id": str(raw.get("unit_id") if raw.get("unit_id") is not None else prev.get("unit_id", "")),
+                "review_stage": int(raw.get("review_stage") if raw.get("review_stage") is not None else prev.get("review_stage", 0) or 0),
+                "next_review_date": str(raw.get("next_review_date") if raw.get("next_review_date") is not None else prev.get("next_review_date") or now_iso[:10]),
+                "created_at": str(prev.get("created_at") or raw.get("created_at") or now_iso),
+                "updated_at": now_iso,
+            }
+            card_map[cid] = entry
+            saved_out.append(dict(entry))
+        if saved_out:
+            self._doc["saved_flashcards"] = list(card_map.values())
+            self._commit_deferred(message=f"Save {len(saved_out)} tutor flashcards")
+        return saved_out
+
+    def delete_saved_flashcard(self, card_id: str) -> bool:
+        cid = str(card_id)
+        existing = [dict(c) for c in (self._doc.get("saved_flashcards") or []) if isinstance(c, dict)]
+        filtered = [c for c in existing if str(c.get("card_id")) != cid]
+        if len(filtered) == len(existing):
+            return False
+        self._doc["saved_flashcards"] = filtered
+        self._commit_deferred(message=f"Delete saved flashcard {cid}")
+        return True
+
     def update_attempt_error_tag(self, attempt_id: str, error_tag: str) -> None:
         updated = False
         for a in self._doc["attempts"]:
@@ -617,7 +787,8 @@ class AttemptStore:
                     if row and int(row[1]) > self._pg_version:
                         self._doc = normalize_ledger_doc(row[0] if isinstance(row[0], dict) else json.loads(row[0]))
                         self._pg_version = int(row[1])
-        self._run_pg(_op)
+        with self._pg_lock:
+            self._run_pg(_op)
 
     def set_setting(self, key: str, value: str) -> None:
         self._doc["user_settings"][str(key)] = str(value)
@@ -914,10 +1085,18 @@ def sync_to_mock_logs(store_or_path: Union[AttemptStore, Path], mock_logs_csv_pa
     sessions_df = store.load_sessions_df()
     attempts_df = store.load_attempts_df()
 
-    mock_logs_csv_path.parent.mkdir(parents=True, exist_ok=True)
+    def _safe_write_mock_csv(df: pd.DataFrame, target: Path) -> None:
+        try:
+            target.parent.mkdir(parents=True, exist_ok=True)
+            df.to_csv(target, index=False)
+        except OSError:
+            fallback = Path(tempfile.gettempdir()) / target.name
+            fallback.parent.mkdir(parents=True, exist_ok=True)
+            df.to_csv(fallback, index=False)
+
     if sessions_df.empty or attempts_df.empty:
         empty = pd.DataFrame(columns=MOCK_COLUMNS)
-        empty.to_csv(mock_logs_csv_path, index=False)
+        _safe_write_mock_csv(empty, mock_logs_csv_path)
         return empty
 
     comp_sessions = sessions_df[
@@ -948,5 +1127,5 @@ def sync_to_mock_logs(store_or_path: Union[AttemptStore, Path], mock_logs_csv_pa
         })
 
     out = pd.DataFrame(rows, columns=MOCK_COLUMNS)
-    out.to_csv(mock_logs_csv_path, index=False)
+    _safe_write_mock_csv(out, mock_logs_csv_path)
     return out

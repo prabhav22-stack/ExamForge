@@ -1,8 +1,9 @@
 "use client";
 
 import { Suspense, useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { BookOpen, ChevronRight, Layers, Play, Search, ShieldAlert, Target } from "lucide-react";
+import { BookOpen, ChevronRight, Layers, Play, Search, ShieldAlert, Sparkles, Target } from "lucide-react";
 import { api } from "@/lib/api";
 import type { PracticeSession } from "@/lib/types";
 import { MultiSeriesLineChart } from "@/components/Charts";
@@ -60,6 +61,10 @@ interface PlanRow {
   possible: number;
   playable: number;
   missed_q: number;
+  shrunk_mastery?: number;
+  attempted?: number;
+  gap_score?: number;
+  gap_tier?: "HIGH_YIELD_GAP" | "UNMEASURED_HIGH_YIELD" | "CLOSING" | "COVERED" | string;
 }
 
 interface FoldRow {
@@ -102,18 +107,30 @@ function SyllabusInner() {
   const [launching, setLaunching] = useState(false);
 
   useEffect(() => {
-    setLoading(true);
-    setError("");
-    api
-      .getSyllabusPriorities(level, subjectId, budget)
-      .then((res) => {
-        setData(res);
-        if (budget === undefined && typeof res.budget === "number") {
-          setBudget(res.budget);
-        }
-      })
-      .catch((e) => setError(e instanceof Error ? e.message : "Failed to load syllabus priorities"))
-      .finally(() => setLoading(false));
+    let active = true;
+    const timer = setTimeout(() => {
+      setLoading(true);
+      setError("");
+      api
+        .getSyllabusPriorities(level, subjectId, budget)
+        .then((res) => {
+          if (!active) return;
+          setData(res);
+          if (budget === undefined && typeof res.budget === "number") {
+            setBudget(res.budget);
+          }
+        })
+        .catch((e) => {
+          if (active) setError(e instanceof Error ? e.message : "Failed to load syllabus priorities");
+        })
+        .finally(() => {
+          if (active) setLoading(false);
+        });
+    }, budget === undefined ? 0 : 180);
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
   }, [level, subjectId, budget]);
 
   const usable = Number(data?.usable || 0);
@@ -199,13 +216,15 @@ function SyllabusInner() {
     }
   };
 
-  const launchTopicDrill = async (topicId: string, subjId?: string) => {
+  const launchTopicDrill = async (topicId: string, subjId?: string, overrideLevel?: "unit" | "subtopic") => {
     setLaunching(true);
     setError("");
+    const effectiveLevel = overrideLevel ?? (tab === "Subjects" ? "unit" : level);
     try {
       const sess = await api.startSession({
         mode: "DAILY_SUBJECT_DRILL",
-        unit_id: level === "unit" || tab === "Subjects" ? topicId : undefined,
+        unit_id: effectiveLevel === "unit" ? topicId : undefined,
+        subtopic_id: effectiveLevel === "subtopic" ? topicId : undefined,
         subject_id: subjId && subjId !== "ALL" ? subjId : undefined,
         count: 20,
         feedback: true,
@@ -340,14 +359,22 @@ function SyllabusInner() {
                                 {unitCitations[u.unit_id] || "—"}
                               </td>
                               <td className="px-3.5 py-2.5 text-right">
-                                <button
-                                  type="button"
-                                  disabled={launching}
-                                  onClick={() => launchTopicDrill(u.unit_id, subj.subject_id)}
-                                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold border border-[var(--ef-line)] hover:border-[var(--st-primary-color)] hover:bg-[var(--ef-wash)]"
-                                >
-                                  <Play className="w-3 h-3" /> Practise
-                                </button>
+                                <div className="inline-flex items-center gap-2">
+                                  <Link
+                                    href={`/guide?subject_id=${encodeURIComponent(subj.subject_id)}&unit_id=${encodeURIComponent(u.unit_id)}&topic=${encodeURIComponent(u.unit_name)}&mode=Notes`}
+                                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold border border-[var(--ef-line)] hover:border-indigo-400 text-indigo-300"
+                                  >
+                                    <Sparkles className="w-3 h-3" /> Ask Tutor
+                                  </Link>
+                                  <button
+                                    type="button"
+                                    disabled={launching}
+                                    onClick={() => launchTopicDrill(u.unit_id, subj.subject_id, "unit")}
+                                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold border border-[var(--ef-line)] hover:border-[var(--st-primary-color)] hover:bg-[var(--ef-wash)]"
+                                  >
+                                    <Play className="w-3 h-3" /> Practise
+                                  </button>
+                                </div>
                               </td>
                             </tr>
                           ))}
@@ -500,12 +527,21 @@ function SyllabusInner() {
                     <th className="px-4 py-3">Latest</th>
                     <th className="px-4 py-3">Playable</th>
                     <th className="px-4 py-3">Missed</th>
+                    <th className="px-4 py-3">Yield Gap</th>
                     <th className="px-4 py-3">Status</th>
-                    <th className="px-4 py-3 text-right">Drill</th>
+                    <th className="px-4 py-3 text-right">Actions</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[var(--ef-line)]">
-                  {rows.map((r) => (
+                  {rows.map((r) => {
+                    const gapTier =
+                      r.gap_tier ||
+                      (r.missed_q > 0 && Number(r.mean || 0) >= 1.0
+                        ? "HIGH_YIELD_GAP"
+                        : r.attempted === 0 && Number(r.mean || 0) >= 1.0
+                        ? "UNMEASURED_HIGH_YIELD"
+                        : "");
+                    return (
                     <tr key={r.id} className="hover:bg-[var(--ef-wash)]/30">
                       <td className="px-4 py-3 font-mono text-[var(--ef-muted)]">#{r.rank}</td>
                       <td className="px-4 py-3 font-semibold">{r.name || r.id}</td>
@@ -514,6 +550,19 @@ function SyllabusInner() {
                       <td className="px-4 py-3 font-mono">{r.latest}</td>
                       <td className="px-4 py-3 font-mono">{r.playable}</td>
                       <td className="px-4 py-3 font-mono text-rose-300">{r.missed_q}</td>
+                      <td className="px-4 py-3">
+                        {gapTier === "HIGH_YIELD_GAP" ? (
+                          <span className="ef-badge ef-badge-danger">High-Yield Gap</span>
+                        ) : gapTier === "UNMEASURED_HIGH_YIELD" ? (
+                          <span className="ef-badge ef-badge-warn">Untested Yield</span>
+                        ) : typeof r.shrunk_mastery === "number" ? (
+                          <span className="font-mono text-xs text-[var(--ef-muted)]">
+                            {Math.round(r.shrunk_mastery * 100)}%
+                          </span>
+                        ) : (
+                          <span className="text-[var(--ef-muted)]">—</span>
+                        )}
+                      </td>
                       <td className="px-4 py-3">
                         <span
                           className={`ef-badge ${
@@ -528,17 +577,26 @@ function SyllabusInner() {
                         </span>
                       </td>
                       <td className="px-4 py-3 text-right">
-                        <button
-                          type="button"
-                          disabled={launching}
-                          onClick={() => launchTopicDrill(r.id, r.subject)}
-                          className="inline-flex items-center gap-1 text-xs font-semibold text-indigo-300 hover:underline"
-                        >
-                          Practise <ChevronRight className="w-3.5 h-3.5" />
-                        </button>
+                        <div className="inline-flex items-center gap-3">
+                          <Link
+                            href={`/guide?subject_id=${encodeURIComponent(r.subject)}&${level === "unit" ? "unit_id" : "topic"}=${encodeURIComponent(level === "unit" ? r.id : r.name || r.id)}&topic=${encodeURIComponent(r.name || r.id)}&mode=Notes`}
+                            className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-300 hover:underline"
+                          >
+                            <Sparkles className="w-3 h-3" /> Tutor
+                          </Link>
+                          <button
+                            type="button"
+                            disabled={launching}
+                            onClick={() => launchTopicDrill(r.id, r.subject)}
+                            className="inline-flex items-center gap-1 text-xs font-semibold text-indigo-300 hover:underline"
+                          >
+                            Practise <ChevronRight className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
                       </td>
                     </tr>
-                  ))}
+                    );
+                  })}
                 </tbody>
               </table>
             </div>

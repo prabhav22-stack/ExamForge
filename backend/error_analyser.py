@@ -15,19 +15,22 @@ from typing import Any, Dict, List, Optional, Tuple
 import numpy as np
 import pandas as pd
 
+from backend.diagnostics import compute_mark_ev_table
 from backend.error_schemas import (
+    BehavioralClusterRow,
     ConfidenceMistakeRow,
     EliminationForensicsSummary,
     ErrorForensicsSummary,
     ErrorTagRow,
     FormatErrorRow,
+    MarkEvRow,
     RepeatConceptLeak,
 )
 
 NEG_PENALTY = 1.0 / 3.0
 RECENCY_HALF_LIFE_DAYS = 14.0
 
-ERROR_TAGS = ["FACT_GAP", "CONCEPT_TRAP", "SILLY_MISTAKE", "CA_MISS"]
+ERROR_TAGS = ["FACT_GAP", "CONCEPT_TRAP", "SILLY_MISTAKE", "CA_MISS", "UNCLASSIFIED"]
 QUESTION_FORMATS = [
     "NEGATIVE_STEM",
     "STATEMENT_EVAL",
@@ -335,6 +338,69 @@ def compute_error_forensics(
                 )
     leaks.sort(key=lambda r: (-r.repeat_cycle_count, -len(r.question_ids), r.repeat_cluster_id))
 
+    # --- Behavioral mistake clustering (Phase 3) ---
+    stem_lookup: Dict[str, str] = {}
+    if bank_df is not None and not bank_df.empty and "question_id" in bank_df.columns and "stem_en" in bank_df.columns:
+        stem_lookup = dict(zip(bank_df["question_id"].astype(str), bank_df["stem_en"].fillna("").astype(str)))
+
+    times_all = pd.to_numeric(_get_col(df, "time_spent_sec", 0), errors="coerce").fillna(0.0)
+    is_err_all = outcomes.isin(_WRONG_OUTCOMES)
+
+    rushed_df = df[is_err_all & (times_all > 0.0) & (times_all < 15.0)]
+    rushed_qids = sorted({str(q) for q in rushed_df["question_id"].astype(str)})
+
+    sure_df = df[(outcomes == "WRONG") & (conf_all == "SURE")]
+    sure_qids = sorted({str(q) for q in sure_df["question_id"].astype(str)})
+
+    neg_re = re.compile(r"\b(?:not|incorrect|except|false)\b", re.IGNORECASE)
+    neg_qids: List[str] = []
+    neg_err_count = 0
+    for idx in df.index[is_err_all]:
+        qid = str(df.at[idx, "question_id"])
+        fmt = str(df.at[idx, "question_format"] or "")
+        stem_txt = str(df.at[idx, "stem_en"]) if "stem_en" in df.columns else stem_lookup.get(qid, "")
+        if fmt == "NEGATIVE_STEM" or (stem_txt and neg_re.search(stem_txt)):
+            neg_err_count += 1
+            if qid not in neg_qids:
+                neg_qids.append(qid)
+
+    behavioral_clusters = [
+        BehavioralClusterRow(
+            cluster_id="RUSHED_MISS",
+            label="Rushed Misses (<15s)",
+            count=int(len(rushed_df)),
+            marks_lost=round(float(len(rushed_df)) * NEG_PENALTY, 2),
+            question_ids=rushed_qids[:30],
+            recommended_fix="Enforce a 20s minimum stem-read check before locking an option.",
+        ),
+        BehavioralClusterRow(
+            cluster_id="SURE_MISS",
+            label="Overconfident SURE Misses",
+            count=int(len(sure_df)),
+            marks_lost=round(float(len(sure_df)) * NEG_PENALTY, 2),
+            question_ids=sure_qids[:30],
+            recommended_fix="Re-read source booklet notes for SURE misses before any fresh drill.",
+        ),
+        BehavioralClusterRow(
+            cluster_id="NEGATIVE_STEM",
+            label="NOT / INCORRECT Stem Traps",
+            count=int(neg_err_count),
+            marks_lost=round(float(neg_err_count) * NEG_PENALTY, 2),
+            question_ids=sorted(neg_qids)[:30],
+            recommended_fix="Circle negative keywords (NOT / INCORRECT / EXCEPT) before reading options.",
+        ),
+        BehavioralClusterRow(
+            cluster_id="PREMATURE_ELIMINATION",
+            label="Premature Correct Eliminations",
+            count=len(prem_ids),
+            marks_lost=round(float(len(prem_ids)) * NEG_PENALTY, 2),
+            question_ids=prem_ids[:30],
+            recommended_fix="Strike an option only after identifying an explicit factual contradiction.",
+        ),
+    ]
+
+    mark_ev_rows: List[MarkEvRow] = compute_mark_ev_table(df)
+
     return ErrorForensicsSummary(
         total_attempts=int(len(df)),
         total_wrong=n_wrong,
@@ -354,6 +420,8 @@ def compute_error_forensics(
             fifty_fifty_conversion_rate=fifty_conv,
         ),
         repeat_concept_leaks=leaks,
+        behavioral_clusters=behavioral_clusters,
+        mark_ev_table=mark_ev_rows,
     )
 
 
