@@ -16,7 +16,7 @@ function PracticeStudioInner() {
 
   const [tab, setTab] = useState<PracticeModeTab>("Learn");
   const [filters, setFilters] = useState<PracticeFilters | null>(null);
-  const [language, setLanguage] = useState<"English" | "Hindi" | "Both">("Both");
+  const [language, setLanguage] = useState<"English" | "Hindi" | "Both">("English");
   const [selectedSubjects, setSelectedSubjects] = useState<string[]>([]);
   const [selectedBranches, setSelectedBranches] = useState<string[]>([]);
   const [selectedUnits, setSelectedUnits] = useState<string[]>([]);
@@ -50,7 +50,7 @@ function PracticeStudioInner() {
     pages: 0,
   });
 
-  function restorePreferences(mode: PracticeModeTab, subjects: string[] = [], defaultLanguage: typeof language = "Both") {
+  function restorePreferences(mode: PracticeModeTab, subjects: string[] = [], defaultLanguage: typeof language = "English") {
     let saved;
     try {
       saved = JSON.parse(localStorage.getItem("examforge.practice." + mode) || "{}");
@@ -61,7 +61,7 @@ function PracticeStudioInner() {
     setSelectedUnits(saved?.units ?? []);
     setSelectedBranches(saved?.branches ?? []);
     setCount(saved?.count ?? (mode === "Timed" ? 50 : 20));
-    setLanguage(saved?.language ?? defaultLanguage);
+    setLanguage(defaultLanguage);
     setDifficulty(saved?.difficulty ?? "All");
     setInstantFeedback(saved?.feedback ?? true);
   }
@@ -98,7 +98,7 @@ function PracticeStudioInner() {
         setUnseenFirst(s.default_unseen_first);
         setBlankPenalty(s.default_blank_penalty);
         const mode = quickParam === "Mock tests" || quickParam === "Past papers" ? "Mock" : "Learn";
-        restorePreferences(mode, s.today_subjects, s.stem_language as typeof language);
+        restorePreferences(mode, s.today_subjects, "English");
       })
       .catch(() => {});
   }, [quickParam]);
@@ -245,7 +245,7 @@ function PracticeStudioInner() {
             <input
               value={searchQ}
               onChange={(e) => setSearchQ(e.target.value)}
-              placeholder="68th_Q150, Article 32, or Hindi text"
+              placeholder="68th_Q150, Article 32, or keyword"
               className="w-full rounded-xl border border-[var(--ef-line)] bg-[var(--st-background-color)] px-3 py-2 text-sm"
             />
           </div>
@@ -335,20 +335,8 @@ function PracticeStudioInner() {
           <p className="text-xs text-[var(--ef-muted)] mt-2">{descriptions[tab]}</p>
         </div>
 
-        {/* Language + Questions Row */}
+        {/* Questions Row */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div>
-            <label className="block text-xs font-semibold mb-1.5">Question language</label>
-            <select
-              value={language}
-              onChange={(e) => setLanguage(e.target.value as typeof language)}
-              className="w-full rounded-xl border border-[var(--ef-line)] bg-[var(--st-background-color)] px-3 py-2 text-sm"
-            >
-              <option value="English">English</option>
-              <option value="Hindi">Hindi</option>
-              <option value="Both">Both</option>
-            </select>
-          </div>
           {(tab === "Learn" || tab === "Timed" || tab === "QB Practice") && (
             <div>
               <label className="block text-xs font-semibold mb-1.5">Questions: {count}</label>

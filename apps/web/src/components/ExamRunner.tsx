@@ -92,7 +92,7 @@ const ERROR_TAGS = ["NONE", "FACT_GAP", "CONCEPT_TRAP", "SILLY_MISTAKE", "CA_MIS
 
 export function ExamRunner({
   session,
-  initialLanguage = "Both",
+  initialLanguage = "English",
   onExit,
   onLaunchIds,
   onCompleted,
@@ -124,7 +124,7 @@ export function ExamRunner({
   const stem = useRef<HTMLDivElement>(null);
   const autoSubmitted = useRef(false);
   const [submitFailed, setSubmitFailed] = useState(false);
-  const [lang, setLang] = useState<"English" | "Hindi" | "Both">(draft?.language || initialLanguage);
+  const [lang] = useState<"English" | "Hindi" | "Both">("English");
   const [answers, setAnswers] = useState<Record<string, string>>(draft?.answers || {});
   const [marked, setMarked] = useState<Record<string, boolean>>(flags(draft?.marked));
   const [visited, setVisited] = useState<Record<string, boolean>>(() => flags(draft?.visited));
@@ -768,17 +768,6 @@ export function ExamRunner({
         </div>
 
         <div className="flex items-center gap-2">
-          <select
-            value={lang}
-            onChange={(e) => setLang(e.target.value as typeof lang)}
-            className="rounded-lg border border-[var(--ef-line)] bg-[var(--ef-panel)] px-2.5 py-1.5 text-xs"
-            aria-label="Question language"
-          >
-            <option value="English">English</option>
-            <option value="Hindi">Hindi</option>
-            <option value="Both">Both</option>
-          </select>
-
           {preferences.practice_pace && !session.timed && <span className="text-xs">
             {Math.round(elapsedSec / Math.max(1, counts.answered + counts.skipped))}s per response
           </span>}

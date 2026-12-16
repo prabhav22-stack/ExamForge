@@ -148,7 +148,7 @@ function StudyTutorInner() {
 
   const [mode, setMode] = useState<TutorMode>(initialDeepLink?.mode || "Auto");
   const [source, setSource] = useState<TutorBankSource>("Both");
-  const [language, setLanguage] = useState<TutorLanguage>("both");
+  const [language] = useState<TutorLanguage>("en");
   const [question, setQuestion] = useState(initialDeepLink?.prompt || "");
   const [activeQid, setActiveQid] = useState<string | undefined>(initialDeepLink?.qid);
   const [lastPrompt, setLastPrompt] = useState("");
@@ -192,8 +192,6 @@ function StudyTutorInner() {
         if (Array.isArray(s.available_subjects)) {
           setAvailableSubjects(s.available_subjects);
         }
-        if (s.stem_language === "Hindi") setLanguage("hi");
-        else if (s.stem_language === "English") setLanguage("en");
       })
       .catch(() => {});
 
@@ -519,7 +517,7 @@ function StudyTutorInner() {
   }
 
   if (session) {
-    const runnerLang = language === "hi" ? "Hindi" : language === "en" ? "English" : "Both";
+    const runnerLang = "English";
     return (
       <ExamRunner
         key={session.session_id}
@@ -563,17 +561,6 @@ function StudyTutorInner() {
         <Sparkles size={28} />
         <h1>Study Tutor</h1>
         <div className="flex items-center gap-2 ml-auto">
-          <select
-            aria-label="Tutor language"
-            disabled={busy}
-            value={language}
-            onChange={(e) => setLanguage(e.target.value as TutorLanguage)}
-            className="ef-btn-secondary text-xs !min-h-9 !px-2.5"
-          >
-            <option value="both">English + Hindi</option>
-            <option value="en">English</option>
-            <option value="hi">Hindi</option>
-          </select>
           {(result || history.length > 0 || isStreaming) && (
             <button
               type="button"

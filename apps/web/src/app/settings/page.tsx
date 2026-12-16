@@ -29,7 +29,7 @@ export default function SettingsPage() {
 
   const [displayName, setDisplayName] = useState("");
   const [fontScale, setFontScale] = useState("1.0");
-  const [stemLanguage, setStemLanguage] = useState("Both");
+  const [stemLanguage, setStemLanguage] = useState("English");
   const [readingAppearance, setReadingAppearance] = useState("System");
   const [examDensity, setExamDensity] = useState("Comfortable");
   const [shortcuts, setShortcuts] = useState(true);
@@ -57,7 +57,7 @@ export default function SettingsPage() {
         setTodaySubjects(s.today_subjects || []);
         setDisplayName(s.display_name || "");
         setFontScale(s.font_scale || "1.0");
-        setStemLanguage(s.stem_language || "Both");
+        setStemLanguage("English");
         setReadingAppearance(s.reading_appearance || "System");
         setExamDensity(s.exam_density || "Comfortable");
         setShortcuts(s.shortcuts);
@@ -428,26 +428,6 @@ export default function SettingsPage() {
                   }`}
                 >
                   {optScale.label}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div>
-            <label className="block text-xs text-[var(--ef-muted)] mb-1.5">Question language</label>
-            <div className="grid grid-cols-3 gap-1.5">
-              {["English", "Hindi", "Both"].map((lang) => (
-                <button
-                  key={lang}
-                  type="button"
-                  onClick={() => setStemLanguage(lang)}
-                  className={`py-2 rounded-xl text-xs font-semibold border ${
-                    stemLanguage === lang
-                      ? "bg-[var(--st-primary-color)] text-white border-[var(--st-primary-color)]"
-                      : "border-[var(--ef-line)] text-[var(--ef-muted)]"
-                  }`}
-                >
-                  {lang}
                 </button>
               ))}
             </div>
