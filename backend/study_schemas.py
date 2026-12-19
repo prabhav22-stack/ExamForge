@@ -18,6 +18,7 @@ class BlueprintSubjectSlice(BaseModel):
     branch_ids: List[str] = Field(default_factory=list)
     unit_ids: List[str] = Field(default_factory=list)
     subtopic_ids: List[str] = Field(default_factory=list)
+    excluded_branch_ids: List[str] = Field(default_factory=list)
 
 
 class TestBlueprint(BaseModel):
@@ -34,6 +35,8 @@ class TestBlueprint(BaseModel):
     duration_min: int = 0
     negative_marking: bool = False
     slices: List[BlueprintSubjectSlice] = Field(default_factory=list)
+    excluded_subject_ids: List[str] = Field(default_factory=list)
+    excluded_branch_ids: List[str] = Field(default_factory=list)
     candidate_ids: List[str] = Field(default_factory=list)
     locked_ids: List[str] = Field(default_factory=list)
     warnings: List[str] = Field(default_factory=list)

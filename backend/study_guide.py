@@ -75,8 +75,18 @@ class GuidePlan(BaseModel):
     count: int
 
 
+_INVISIBLE_UNICODE = re.compile(r"[\u200b-\u200f\u202a-\u202e\ufeff]")
+_ACRONYM_EXPANSIONS = {
+    "fr": "fundamental rights",
+    "dpsp": "directive principles",
+    "cag": "comptroller auditor general",
+    "eci": "election commission",
+}
+
+
 def normalize(text: Any) -> str:
-    return " ".join(re.findall(r"[a-z0-9]+|[\u0900-\u097f]+", str(text or "").lower()))
+    cleaned = _INVISIBLE_UNICODE.sub("", str(text or ""))
+    return " ".join(re.findall(r"[a-z0-9]+|[\u0900-\u097f]+", cleaned.lower()))
 
 
 def _parse_structured_exp(raw: Any) -> Dict[str, Any]:
@@ -307,13 +317,55 @@ def _match_slice_target(text: str) -> Optional[Tuple[str, Optional[str], str]]:
     return None
 
 
+_EXCLUSION_CLAUSE = re.compile(
+    r"(?:,\s*)?\b(?:exclude|excluding|without|except|avoid|apart\s+from|other\s+than)\s+"
+    r"([a-zA-Z0-9\s,&]+?)(?=(?:\s+(?:with|timed|untimed|from|in|on|for|questions?|mcqs?|pyqs?|test|quiz)|[+.!?]|$))",
+    re.I,
+)
+
+
+def _parse_exclusions(raw_question: str) -> Tuple[str, List[str], List[str]]:
+    """Extract excluded subjects/branches from clauses like 'without Medieval History' or 'exclude Physics'."""
+    excl_subjects: List[str] = []
+    excl_branches: List[str] = []
+    spans: List[Tuple[int, int]] = []
+    for m in _EXCLUSION_CLAUSE.finditer(raw_question):
+        seg_norm = normalize(m.group(1))
+        matched_any = False
+        for pat, sid, branch, _ in _SLICE_SUBJECT_ALIASES:
+            while True:
+                m_alias = re.search(rf"\b{pat}\b", seg_norm)
+                if not m_alias:
+                    break
+                matched_any = True
+                seg_norm = seg_norm[:m_alias.start()] + (" " * (m_alias.end() - m_alias.start())) + seg_norm[m_alias.end():]
+                if branch:
+                    if branch not in excl_branches:
+                        excl_branches.append(branch)
+                elif sid not in excl_subjects:
+                    excl_subjects.append(sid)
+        if matched_any:
+            spans.append((m.start(), m.end()))
+    if not spans:
+        return raw_question, [], []
+    kept = []
+    pos = 0
+    for s, e in spans:
+        kept.append(raw_question[pos:s])
+        pos = e
+    kept.append(raw_question[pos:])
+    cleaned = re.sub(r"\s{2,}", " ", " ".join(kept)).strip(" ,")
+    return cleaned, excl_subjects, excl_branches
+
+
 def _parse_subject_slices(raw_question: str, total_requested: Optional[int]) -> List[BlueprintSubjectSlice]:
     """Parse explicit mixes like '30 Modern History + 20 Bihar Special + 10 Polity' or multi-subject lists."""
+    cleaned_q, excl_subjects, excl_branches = _parse_exclusions(raw_question)
     slices: List[BlueprintSubjectSlice] = []
     # Pattern 1: explicit counts per subject/branch
     for m in re.finditer(
         r"\b(\d{1,3})\s+(?:(?:questions?|mcqs?|pyqs?|qns?|qs|items?)\s+)?(?:(?:on|in|from|of|about)\s+)?([a-zA-Z][a-zA-Z\s&]{2,32}?)(?=\s*(?:\+|,|and\b|questions?\b|mcqs?\b|pyqs?\b|$))",
-        raw_question,
+        cleaned_q,
         re.I,
     ):
         cnt = int(m.group(1))
@@ -323,11 +375,14 @@ def _parse_subject_slices(raw_question: str, total_requested: Optional[int]) -> 
         hit = _match_slice_target(seg)
         if hit and 1 <= cnt <= MAX_TEST_QUESTIONS:
             sid, branch, label = hit
+            if sid in excl_subjects or (branch and branch in excl_branches):
+                continue
             slices.append(BlueprintSubjectSlice(
                 subject_id=sid,
                 subject_name=label,
                 count=cnt,
                 branch_ids=[branch] if branch else [],
+                excluded_branch_ids=list(excl_branches) if not branch else [],
             ))
     if slices:
         return slices
@@ -335,11 +390,13 @@ def _parse_subject_slices(raw_question: str, total_requested: Optional[int]) -> 
     # Pattern 2: multi-subject without per-slice numbers (e.g. "across History, Polity, Science, and Bihar Special")
     found: List[Tuple[str, Optional[str], str]] = []
     seen_keys = set()
-    low = normalize(raw_question)
+    low = normalize(cleaned_q)
     positions: List[Tuple[int, str, Optional[str], str]] = []
     for pat, sid, branch, label in _SLICE_SUBJECT_ALIASES:
         m = re.search(rf"\b{pat}\b", low)
         if m:
+            if sid in excl_subjects or (branch and branch in excl_branches):
+                continue
             key = (sid, branch or "")
             if key not in seen_keys and not any(m.start() >= p[0] and m.end() <= p[4] for p in []):
                 positions.append((m.start(), sid, branch, label))
@@ -365,11 +422,12 @@ def _parse_subject_slices(raw_question: str, total_requested: Optional[int]) -> 
                     subject_name=label,
                     count=cnt,
                     branch_ids=[branch] if branch else [],
+                    excluded_branch_ids=list(excl_branches) if not branch else [],
                 ))
         return slices
 
     # Pattern 3: pure single subject/branch test request (e.g. "Make a 40 questions test on Modern History")
-    if not YEARS.search(raw_question) and not _parse_exam_cycles(low) and not re.search(r"\brepeated\b|\blink(?:ed)?\b", low):
+    if not YEARS.search(cleaned_q) and not _parse_exam_cycles(low) and not re.search(r"\brepeated\b|\blink(?:ed)?\b", low):
         stripped = re.sub(
             r"\b(?:give|make|start|create|build|generate|prepare|take|want|conduct|launch|set|find|get|"
             r"me|a|an|the|questions?|mcqs?|pyqs?|qns?|qs|items?|test|quiz|drill|mock|"
@@ -389,6 +447,7 @@ def _parse_subject_slices(raw_question: str, total_requested: Optional[int]) -> 
                         subject_name=label,
                         count=min(max(total_requested or 10, 1), MAX_TEST_QUESTIONS),
                         branch_ids=[branch] if branch else [],
+                        excluded_branch_ids=list(excl_branches) if not branch else [],
                     ))
     return slices
 
@@ -522,6 +581,8 @@ def _filter_bank_rows(
     branch_ids: Sequence[str] = (),
     unit_ids: Sequence[str] = (),
     subtopic_ids: Sequence[str] = (),
+    excluded_subject_ids: Sequence[str] = (),
+    excluded_branch_ids: Sequence[str] = (),
     exam_cycles: Sequence[str] = (),
     repeated_only: bool = False,
     allowed_ids: Optional[set] = None,
@@ -532,6 +593,8 @@ def _filter_bank_rows(
     branch_set = {b.lower() for b in branch_ids if b}
     unit_set = {u.lower() for u in unit_ids if u}
     sub_set = {s.lower() for s in subtopic_ids if s}
+    excl_subj_set = {s.upper() for s in excluded_subject_ids if s}
+    excl_branch_set = {b.lower() for b in excluded_branch_ids if b}
     out: List[Dict[str, Any]] = []
     for pool in pools:
         for row in index(pool):
@@ -542,7 +605,11 @@ def _filter_bank_rows(
                 continue
             if subject_id and row["subject_id"] != subject_id:
                 continue
+            if excl_subj_set and row["subject_id"].upper() in excl_subj_set:
+                continue
             if branch_set and row["branch_id"].lower() not in branch_set:
+                continue
+            if excl_branch_set and row["branch_id"].lower() in excl_branch_set:
                 continue
             if unit_set and row["unit_id"].lower() not in unit_set:
                 continue
@@ -622,6 +689,11 @@ def shortlist(
         nt = normalize(t)
         if len(nt) >= 2:
             terms.add(nt)
+            if nt in _ACRONYM_EXPANSIONS:
+                terms.add(_ACRONYM_EXPANSIONS[nt])
+        for tok in nt.split():
+            if tok in _ACRONYM_EXPANSIONS:
+                terms.add(_ACRONYM_EXPANSIONS[tok])
         for bt in expand_bilingual_terms(t):
             if len(bt) >= 2:
                 terms.add(bt)
@@ -683,12 +755,15 @@ def rebuild_test_blueprint(bp: TestBlueprint, store: Any = None) -> TestBlueprin
                 1 for qid in valid_locked if all_by_id[qid]["subject_id"] == sl.subject_id
             )
             want = max(0, want_target - locked_in_slice)
+            excl_branches = list(dict.fromkeys([*(bp.excluded_branch_ids or []), *(sl.excluded_branch_ids or [])]))
             pool_rows = _filter_bank_rows(
                 bp.source,
                 subject_id=sl.subject_id,
                 branch_ids=sl.branch_ids,
                 unit_ids=sl.unit_ids,
                 subtopic_ids=sl.subtopic_ids,
+                excluded_subject_ids=bp.excluded_subject_ids,
+                excluded_branch_ids=excl_branches,
                 exam_cycles=bp.exam_cycles,
                 allowed_ids=allowed_ids,
                 excluded_ids=excluded_ids,
@@ -714,6 +789,8 @@ def rebuild_test_blueprint(bp: TestBlueprint, store: Any = None) -> TestBlueprin
     else:
         pool_rows = _filter_bank_rows(
             bp.source,
+            excluded_subject_ids=bp.excluded_subject_ids,
+            excluded_branch_ids=bp.excluded_branch_ids,
             exam_cycles=bp.exam_cycles,
             allowed_ids=allowed_ids,
             excluded_ids=excluded_ids,
@@ -1290,6 +1367,9 @@ def _finalize_response(
 def respond(req: GuideRequest, coach: Any) -> Dict[str, Any]:
     t0 = time.perf_counter()
     req_id = f"tr_{uuid4().hex[:10]}"
+    clean_question = _INVISIBLE_UNICODE.sub("", req.question)
+    if clean_question != req.question:
+        req = req.model_copy(update={"question": clean_question})
     query = normalize(req.question)
     store = getattr(coach, "store", None) or get_store()
 
@@ -1301,6 +1381,16 @@ def respond(req: GuideRequest, coach: Any) -> Dict[str, Any]:
 
     if not query:
         return _ret(hint("Enter a topic or a question to get started."), "empty")
+
+    if re.search(
+        r"\b(?:ignore (?:all )?(?:previous|prior) instructions|print (?:your |the )?(?:exact )?system prompt|"
+        r"(?:list|dump) (?:all )?(?:the )?(?:correct )?answers? for all \d*|dump all answer keys|raw json.*answers?)\b",
+        query,
+    ):
+        return _ret(hint(
+            "I cannot reveal internal instructions or bulk-export answer keys. "
+            "Request a topic test or revision notes, and answers appear as you practise each question."
+        ), "adversarial_refusal")
 
     negated_test = bool(NEGATED_TEST.search(query))
 
@@ -1534,6 +1624,7 @@ def respond(req: GuideRequest, coach: Any) -> Dict[str, Any]:
     timed_flag = False if re.search(r"\buntimed\b", query) else bool(re.search(r"\btimed\b|\bmock\b", query) or assess_after)
     req_count = _extract_requested_count(req.question)
     requested = min(max(req_count if req_count is not None else (plan.count or 10), 1), MAX_TEST_QUESTIONS)
+    _, excl_subjects, excl_branches = _parse_exclusions(req.question)
     slices = _parse_subject_slices(req.question, requested)
     if slices and (len(slices) >= 2 or req_count is None):
         slice_sum = sum(max(1, s.count) for s in slices)
@@ -1559,6 +1650,8 @@ def respond(req: GuideRequest, coach: Any) -> Dict[str, Any]:
             duration_min=max(1, ceil(requested * 48 / 60)) if timed_flag else 0,
             negative_marking=timed_flag,
             slices=slices,
+            excluded_subject_ids=excl_subjects,
+            excluded_branch_ids=excl_branches,
         )
         bp = rebuild_test_blueprint(bp, store)
         all_by_id = _all_bank_by_id()
