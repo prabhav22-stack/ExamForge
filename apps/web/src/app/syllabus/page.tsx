@@ -239,16 +239,14 @@ function SyllabusInner() {
     }
   };
 
-  if (session) {
-    return <ExamRunner key={session.session_id} session={session} onExit={() => setSession(null)} />;
-  }
-
   return (
-    <div className="space-y-6">
+    <>
+    {session && <ExamRunner key={session.session_id} session={session} onExit={() => setSession(null)} />}
+    <div hidden={!!session} className="space-y-4">
       <div>
         <h1 className="text-[2.15rem] font-extrabold tracking-tight leading-tight">Syllabus</h1>
         <p className="text-sm text-[var(--ef-muted)] mt-1">
-          Explore 72nd BPSC forecasts, past question counts and study priorities.
+          72nd BPSC Prelims · Choose what to revise and practise.
         </p>
       </div>
 
@@ -258,6 +256,7 @@ function SyllabusInner() {
           <button
             key={t}
             type="button"
+            aria-pressed={tab === t}
             onClick={() => setTab(t)}
             className={`px-3.5 py-2 rounded-t-lg text-sm font-semibold transition-colors border-b-2 -mb-[5px] ${
               tab === t
@@ -265,7 +264,7 @@ function SyllabusInner() {
                 : "border-transparent text-[var(--ef-muted)] hover:text-[var(--st-text-color)]"
             }`}
           >
-            {t}
+            {t === "72nd forecast" ? "Forecast" : t === "Missing from booklets" ? "Booklet gaps" : t === "Common confusing options" ? "Tricky options" : t}
           </button>
         ))}
       </div>
@@ -809,6 +808,7 @@ function SyllabusInner() {
         </div>
       )}
     </div>
+    </>
   );
 }
 

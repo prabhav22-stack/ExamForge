@@ -1,3 +1,5 @@
+import { ChartNoAxesColumn, Clock3, Search, Target, X } from "lucide-react";
+import styles from "./forecast.module.css";
 import { useState } from "react";
 import type { PaperReport } from "./paperPlan";
 import { PaperAudit } from "./PaperAudit";
@@ -42,9 +44,10 @@ export function AppearanceForecast({ data, drill, busy }: {
   const [subject, setSubject] = useState("");
   const [unit, setUnit] = useState("");
   const [query, setQuery] = useState("");
-  const [mode, setMode] = useState("appearance");
+  const [view, setMode] = useState("appearance");
   const report = data.paper_model?.version === 3 ? data.paper_model : null;
-  const joint = mode !== "appearance" && report;
+  const mode = report ? view : "appearance";
+  const selected = data.units.find(u => u.unit_id === unit);
   const names = new Map(data.subjects.map(s => [s.subject_id, s.subject_name]));
   const units = new Map(data.units.map(u => [u.unit_id, u.unit_name]));
   const validation = data.appearance_validation[level];
@@ -54,20 +57,62 @@ export function AppearanceForecast({ data, drill, busy }: {
       .join(" ").toLowerCase().includes(query.trim().toLowerCase()))
     .sort((a, b) => b.probability - a.probability || b.mean - a.mean);
 
+  const reset = () => { setSubject(""); setUnit(""); setQuery(""); };
+  const filtered = Boolean(subject || query || unit);
+  const views = [
+    { id: "appearance", icon: Target, label: "Most likely" },
+    { id: "counts", icon: ChartNoAxesColumn, label: "Question counts" },
+    { id: "plan", icon: Clock3, label: "Plan my time" },
+  ];
   return (
-    <section className="space-y-4">
-      <div className="ef-surface p-5 space-y-3">
-        <h2 className="text-xl font-bold">{joint ? mode === "plan" ? "Study hours by topic" : "Expected questions per paper" : "Chance of at least one question"}</h2>
-        {report ? <div className="flex flex-wrap gap-2">
-          {Object.entries({appearance:"Appearance", counts:"Question yield · experimental", plan:"Study scenario"}).map(([key,label]) =>
-            <button key={key} aria-pressed={mode === key} className={mode === key ? "ef-btn-primary" : "ef-btn-secondary"}
-              onClick={() => setMode(key)}>{label}</button>)}
-        </div> : <p className="text-sm">The question yield snapshot is missing or out of date. Appearance estimates remain available.</p>}
+    <section className={styles.forecast}>
+      <div className="ef-surface">
+        <div className={styles.tools}>
+          {report && <div className={styles.views} role="group" aria-label="Forecast view">
+            {views.map(({id, icon: Icon, label}) =>
+              <button key={id} aria-pressed={mode === id} onClick={() => setMode(id)}>
+                <Icon size={17} aria-hidden />{label}
+              </button>)}
+          </div>}
+          <p className="text-sm text-[var(--ef-muted)]">
+            {mode === "plan" ? "Choose your available hours. Your practice results help decide where to spend them."
+              : mode === "counts" ? "Compare how many questions each topic might get. These are experimental averages, so the actual paper can differ."
+              : "Each percentage estimates the chance of at least one question. Treat close scores as equal priorities."}
+          </p>
+          {!report && <p className="text-sm">Question counts and time planning are currently unavailable.</p>}
+          {mode === "appearance" && validation.average.calibrated.brier >= validation.average.base_rate.brier &&
+            <p className="text-sm">Past tests found little difference between topics. Use these rankings cautiously.</p>}
+          <div className={styles.filters}>
+            <label className={styles.search}><Search size={17} aria-hidden />
+              <input type="search" aria-label="Search forecasts" placeholder="Search topics or keywords" value={query}
+                onChange={e => setQuery(e.target.value)} />
+            </label>
+            <select aria-label="Forecast subject" value={subject} onChange={e => {setSubject(e.target.value); setUnit("");}}>
+              <option value="">All subjects</option>
+              {data.subjects.map(s => <option key={s.subject_id} value={s.subject_id}>{s.subject_name}</option>)}
+            </select>
+            <div className={styles.toggle} role="group" aria-label="Topic detail">
+              {(["unit","subtopic"] as const).map(l =>
+                <button key={l} aria-pressed={level===l} onClick={() => {setLevel(l); setUnit("");}}>
+                  {l === "unit" ? "Units" : "Subtopics"}
+                </button>)}
+            </div>
+          </div>
+          {selected && <div>
+            <button className="ef-btn-secondary" onClick={() => setUnit("")}>{selected.unit_name} <X size={15} aria-label="Remove unit filter" /></button>
+            {!!selected.study_concepts?.length && <details><summary>Other questions from this unit</summary>
+              {selected.study_concepts.map(c => <p key={c.question_id}>{c.concept} ({c.question_id})</p>)}
+            </details>}
+          </div>}
+        </div>
+        <PaperTable rows={rows} report={report} mode={mode} level={level} cycles={data.cycles}
+          names={names} units={units} busy={busy} drill={drill} reset={filtered ? reset : undefined}
+          select={id => {setUnit(id); setLevel("subtopic"); setQuery("");}} />
+      </div>
+      <details className={styles.audit}>
+        <summary>How the forecast works · {data.usable.toLocaleString()} past questions</summary>
+        <div className="space-y-4 mt-4">
         {report && <PaperAudit report={report} level={level} names={names} />}
-        {joint && joint.metrics[level].blend.brier > validation.average.calibrated.brier &&
-          <p className="text-sm font-medium">For predicting whether a topic appears, the calibrated appearance model was more accurate.
-            Its Brier score was {validation.average.calibrated.brier.toFixed(3)} versus {joint.metrics[level].blend.brier.toFixed(3)} for the count model.
-            Use the experimental counts as a rough guide.</p>}
         <p className="text-sm text-[var(--ef-muted)]">
           Estimates use {data.usable.toLocaleString()} usable PYQs across {data.cycles.length} cycles.
           Each 70th paper carries half weight. Small differences in rank are uncertain.
@@ -100,30 +145,6 @@ export function AppearanceForecast({ data, drill, busy }: {
             along with cancelled, deleted, held and unusable questions.
           </p>
         </details>
-        <div className="flex flex-wrap gap-2">
-          {(["unit", "subtopic"] as const).map(l =>
-            <button key={l} aria-pressed={level === l} className={level === l ? "ef-btn-primary" : "ef-btn-secondary"}
-              onClick={() => { setLevel(l); setUnit(""); setQuery(""); }}>
-              {l === "unit" ? "Units" : "Subtopics"}
-            </button>)}
-          <select aria-label="Forecast subject" className="max-w-full px-3 py-2 rounded-xl bg-[var(--st-background-color)] border border-[var(--ef-line)] text-sm" value={subject}
-            onChange={e => { setSubject(e.target.value); setUnit(""); }}>
-            <option value="">All subjects</option>
-            {data.subjects.map(s => <option key={s.subject_id} value={s.subject_id}>{s.subject_name}</option>)}
-          </select>
-          <input className="max-w-full px-3 py-2 rounded-xl bg-[var(--st-background-color)] border border-[var(--ef-line)] text-sm" aria-label="Search forecasts" placeholder="Search topics"
-            value={query} onChange={e => setQuery(e.target.value)} />
-        </div>
-        {unit && data.units.find(r=>r.unit_id===unit)?.study_concepts?.length ? (
-          <aside className="text-sm"><strong>Also tested in this unit</strong>
-            {data.units.find(r=>r.unit_id===unit)?.study_concepts?.map(c=><p key={c.question_id}>{c.concept} ({c.question_id})</p>)}
-            <p>These questions contribute to the unit total only.</p></aside>
-        ) : null}
-        {unit && <button className="ef-btn-secondary" onClick={() => setUnit("")}>Clear unit filter · {units.get(unit)} ×</button>}
-        {!joint && validation.average.calibrated && validation.average.calibrated.brier >= validation.average.base_rate.brier && (
-          <p className="text-sm font-medium">A common probability for all {level}s scored as well or better in past tests.
-            Use past question counts to compare volume and open a unit for finer priorities.</p>
-        )}
         <details className="text-sm">
           <summary className="cursor-pointer font-semibold">How accurate are the appearance probabilities?</summary>
           <p className="my-3">Across all subjects, each of {validation.folds.length} later cycles was predicted using only earlier papers.
@@ -147,37 +168,8 @@ export function AppearanceForecast({ data, drill, busy }: {
           <p className="mt-3">The model combines appearances and counts, then adjusts the spread using earlier forecast errors.
             The range shows how the estimate changes when one cycle is omitted. It is a sensitivity check, not a confidence interval.</p>
         </details>
-      </div>
-      {joint ? <PaperTable rows={rows} level={level} report={joint} cycles={data.cycles} names={names}
-        planning={mode === "plan"} busy={busy} drill={drill}
-        select={id => {setUnit(id); setLevel("subtopic"); setQuery("");}} /> :
-      <div className="ef-surface overflow-x-auto">
-        <table className="w-full text-left text-sm">
-          <thead className="text-xs text-[var(--ef-muted)]"><tr>
-            {["Rank", level === "unit" ? "Unit" : "Subtopic", "Chance", "Omit one cycle", "Past Q / paper", "Practice"].map(h =>
-              <th className="px-3 py-3" key={h}>{h}</th>)}
-          </tr></thead>
-          <tbody>{rows.map((r, i) =>
-            <tr key={r.subtopic_id ?? r.unit_id} className="border-t border-[var(--ef-line)]">
-              <td className="px-3">{i + 1}</td>
-              <td className="min-w-56 px-3 py-3">
-                <div className="text-xs text-[var(--ef-muted)]">{names.get(r.subject_id)}</div>
-                {level === "unit" ? <button className="text-left font-semibold hover:underline"
-                  onClick={() => { setUnit(r.unit_id); setLevel("subtopic"); setQuery(""); }}>{r.unit_name} ›</button>
-                  : <strong>{r.subtopic_name}</strong>}
-                {r.study_concepts?.map(c=><p className="text-xs" key={c.question_id}>{c.concept} ({c.question_id})</p>)}
-                <div className="text-xs text-[var(--ef-muted)]">{r.hit_history.reduce((a,b) => a+b,0)} / {data.cycles.length} weighted cycles</div>
-              </td>
-              <td className="px-3 font-bold tabular-nums">{percent(r.probability)}
-                <div className="mt-1 h-1 w-16 rounded bg-[var(--ef-wash)]"><div className="h-full rounded bg-indigo-400" style={{width: percent(r.probability)}} /></div></td>
-              <td className="px-3 whitespace-nowrap">{percent(r.omit_low)} – {percent(r.omit_high)}</td>
-              <td className="px-3">{r.mean.toFixed(2)}</td>
-              <td className="px-3"><button className="ef-btn-secondary" disabled={busy}
-                onClick={() => drill(r.subtopic_id ?? r.unit_id, r.subject_id, level)}>Drill</button></td>
-            </tr>)}</tbody>
-        </table>
-        {!rows.length && <p className="p-4">No matches. Try a broader search or clear the filters.</p>}
-      </div>}
+        </div>
+      </details>
     </section>
   );
 }

@@ -1,0 +1,67 @@
+.forecast {
+  --accent: var(--st-primary-color);
+  --muted: var(--ef-muted);
+  --line: 1px solid var(--ef-line);
+  container-type: inline-size;
+  font-size: .9rem;
+}
+.tools { display:grid; gap:14px; padding:20px; min-width:0 }
+.views,.toggle,.filters,.meta,.search,.more,.row>button { display:flex; align-items:center }
+.views,.toggle { border-radius:12px; background:var(--st-background-color); padding:4px; width:fit-content; max-width:100% }
+.views button,.toggle button { display:flex; align-items:center; justify-content:center; gap:8px; padding:10px 16px; font-weight:600; color:var(--muted); border-radius:9px; flex:1 1 auto; line-height:1.3 }
+.views button[aria-pressed=true] { background:#5543ce; color:white }
+.toggle button[aria-pressed=true] { color:var(--accent); background:var(--ef-wash) }
+.filters,.meta { gap:12px; flex-wrap:wrap }
+.search,.forecast select { background:var(--st-background-color); border:var(--line); border-radius:10px; padding:0 12px; height:44px; max-width:100%; min-width:0 }
+.search { flex:1 1 230px; gap:10px; color:var(--muted) }
+.search input { width:100%; min-width:0; color:var(--st-text-color); outline:none }
+.search:focus-within { outline:2px solid var(--accent) }
+.meta { justify-content:space-between; font-size:.82rem; color:var(--muted); padding:11px 20px; background:var(--ef-wash) }
+.meta select { height:36px }
+.meta button,.more,.forecast summary { color:var(--accent); font-weight:600 }
+.item,.planner { border-top:var(--line) }
+.row { display:grid; grid-template-columns:34px minmax(0,1fr) 120px auto; gap:18px; padding:18px 20px; align-items:center }
+.item:hover,.info,.planner,.cycle { background:color-mix(in srgb,var(--accent) 5%,transparent) }
+.number { font-variant-numeric:tabular-nums; color:var(--muted); font-size:.85rem; text-align:center; padding:6px 0; border-radius:10px }
+.item:nth-of-type(-n+3) .number { background:var(--ef-wash); color:var(--accent); font-weight:700 }
+.subject,.score small,.audit { color:var(--muted); font-size:.82rem }
+.title { text-align:left; font-size:1rem; font-weight:600; line-height:1.45; margin-top:3px; overflow-wrap:anywhere }
+.title svg { display:inline; color:var(--muted); margin-left:4px }
+.title[aria-expanded=true] svg { transform:rotate(180deg) }
+.title:hover,.cycle[data-hit=true] { color:var(--accent) }
+.more { gap:5px; font-size:.8rem; margin-top:6px }
+.score { font-size:.8rem; font-variant-numeric:tabular-nums }
+.score strong { font-size:1.05rem }
+.score small { display:block }
+.meter { background:var(--ef-wash); height:5px; border-radius:6px; overflow:hidden; margin-top:5px }
+.meter { width:90px }
+.meter span { display:block; height:100%; background:#8875f8; border-radius:inherit }
+.row>button { gap:6px; white-space:nowrap; justify-content:center; font-size:.875rem }
+.info,.planner { padding:16px 20px; line-height:1.75 }
+.info { padding-left:72px; overflow-wrap:anywhere }
+.cycle { padding:3px 9px; border-radius:6px; font-size:.8rem; color:var(--muted) }
+.planner { display:grid; gap:10px; accent-color:var(--accent) }
+.planner input[type=range] { flex:1; max-width:360px }
+.audit { margin:18px 0; padding:12px; line-height:1.7 }
+.audit details { overflow:auto }
+.audit th,.audit td { padding:6px }
+@container (max-width: 750px) {
+  .tools { padding:14px; gap:12px }
+  .filters { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:8px }
+  .search { grid-column:1/-1 }
+  .views { width:100% }
+  .views button,.toggle button { font-size:.82rem; padding:10px 8px }
+  .row { grid-template-columns:28px minmax(0,1fr) auto; gap:10px; padding:16px 12px }
+  .row>div:first-of-type { grid-column:2/-1 }
+  .score { grid-column:2 }
+  .info { padding:14px }
+  .meta { padding:10px 14px }
+}
+@container (max-width: 480px) {
+  .views button { flex:1; flex-direction:column; font-size:.78rem; align-self:stretch }
+  .filters { grid-template-columns:minmax(0,1fr) }
+  .toggle,.filters select { width:100% }
+  .row>button { padding:10px }
+  .search input { font-size:1rem }
+  .number { align-self:start }
+}
