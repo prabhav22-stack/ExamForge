@@ -544,7 +544,13 @@ class ZeroLLMTaxonomyClassifier:
 
     def _pick_subtopic(self, unit_id: str, weighted_text: str, full_text: str) -> str:
         scored = self._score_subtopics(unit_id, weighted_text, full_text)
-        return scored[0][0] if scored else ""
+        # A confident unit does not establish a leaf. In particular do not
+        # assign the first registry entry on zero evidence or a tie.
+        if not scored or scored[0][1] <= 0:
+            return ""
+        if len(scored) > 1 and scored[0][1]-scored[1][1] <= self.abstention_margin:
+            return ""
+        return scored[0][0]
 
     def _compute_top3_subtopic_probs(
         self,
@@ -557,7 +563,7 @@ class ZeroLLMTaxonomyClassifier:
     ) -> Dict[str, float]:
         if not chosen_stid:
             return {}
-        if is_verified or margin >= self.abstention_margin:
+        if is_verified:
             return {chosen_stid: 1.0}
         scored = self._score_subtopics(unit_id, weighted_text, full_text)[:3]
         if len(scored) <= 1:
@@ -943,7 +949,7 @@ class ZeroLLMTaxonomyClassifier:
 
             top3_probs = self._compute_top3_subtopic_probs(
                 chosen_uid, chosen_stid, txt["weighted_norm"], txt["full_norm"],
-                margin=margin, is_verified=(src == "VERIFIED_OVERRIDE"),
+                margin=margin, is_verified=bool(ov and ov["subtopic_id"]),
             )
 
             records.append({

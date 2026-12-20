@@ -86,7 +86,15 @@ def test_workspace_api_end_to_end(tmp_path: Path, monkeypatch):
 
     # 6. QB facts, syllabus priorities, and settings
     assert client.get("/api/v1/qb/facts", params={"q": "Bihar"}).status_code == 200
-    assert client.get("/api/v1/syllabus/priorities", params={"level": "unit"}).status_code == 200
+    response = client.get("/api/v1/syllabus/priorities", params={"level": "unit"})
+    assert response.status_code == 200
+    model = response.json()["paper_model"]
+    assert model["model"] == "blend" and model["version"] == 3
+    assert model["classification"]["all"]["subject_id"]["scored"] == 859
+    assert "panel" in model["folds"][0]["subtopic"]
+    assert model["forecast"]["subtopic"].keys() == model["mastery"]["subtopic"].keys()
+    assert len(model["folds"]) == 5
+    assert "mastery" not in ws.get_master_priorities()["paper_model"]
     r_set = client.post("/api/v1/settings", json={"daily_target": 60})
     assert r_set.status_code == 200
     assert r_set.json()["daily_target"] == 60

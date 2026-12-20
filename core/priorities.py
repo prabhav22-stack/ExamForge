@@ -46,6 +46,12 @@ def history(root):
         raise ValueError("Duplicate curated PYQ slots")
     curated = curated.to_dict("index")
     decisions = read_decisions(root)
+    concepts = {}
+    for concept in read_csv(reg / "study_concepts.csv"):
+        qid = concept["question_id"]
+        if qid in concepts or not concept["concept"].strip():
+            raise ValueError(f"Invalid study concept {qid}")
+        concepts[qid] = concept
     audit = Counter()
     seen, records, trace = set(), [], {}
     for raw in read_csv(data / "bpsc_classified_corpus.csv"):
@@ -72,6 +78,9 @@ def history(root):
         if label.get("question_id", qid) != qid:
             raise ValueError(f"Question identity mismatch {qid}")
         decision = decisions.get(qid)
+        detail = concepts.pop(qid, None)
+        if detail:
+            check_source(label if slot in curated else dict(raw, question_id=qid, stem_en=raw["question_text"]), detail)
         if decision:
             source = "curated" if slot in curated else "corpus"
             if decision["source"] != source:
@@ -82,6 +91,10 @@ def history(root):
             info["changed"] = any(label[k] != decision[k] for k in fields)
             label = {**label, **{k: decision[k] for k in fields}}
         info.update({f: label[f] for f in fields})
+        if detail:
+            if detail["unit_id"] != label["unit_id"] or label["subtopic_id"]:
+                raise ValueError(f"Review stale study concept {qid}")
+            info["study_concept"] = detail["concept"]
         reason = {"STATIC_GK": "outside_taxonomy", "REVIEW": "review"}.get(label["subject_id"])
         if qid in held:
             reason = "held"
@@ -101,7 +114,10 @@ def history(root):
                 audit["from_ca"] += 1
         audit["unit_changes"] += int(label["unit_id"] != raw["unit_id"])
         audit["missing_topic"] += int(not label["subtopic_id"])
+        audit["study_concepts"] += int(bool(detail))
         records.append((paper, slot in curated, *(label[f] for f in fields)))
+    if concepts:
+        raise ValueError(f"Orphan study concepts {sorted(concepts)}")
     unknown = {k for k, v in decisions.items() if v["source"] == "corpus"} - trace.keys()
     if unknown:
         raise ValueError(f"Missing archived questions: {sorted(unknown)}")
@@ -218,6 +234,13 @@ def build_priorities(root: Path):
                     rank=rank[k], mean=float(means[k]), counts=series, appearances=sum(v>0 for v in series),
                     raw=sum(r[k] for r in counts.values()), curated_rank=clean_rank[k],
                     best=min(d[k] for d in deleted), worst=max(d[k] for d in deleted)))
+    details = defaultdict(list)
+    for record in trace:
+        if record["status"] in {"curated","corpus_only"} and record.get("study_concept"):
+            details[record["unit_id"]].append(dict(question_id=record["question_id"],
+                                                    concept=record["study_concept"]))
+    for row in result["unit"]:
+        row["study_concepts"] = details[row["unit_id"]]
     result["appearance_validation"] = forecast(result, counts)
     # Only the citations are carried over from the archived report.
     old = root / "data/processed/72ND_BPSC_FORECAST_MASTER.json"

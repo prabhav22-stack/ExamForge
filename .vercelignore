@@ -1,4 +1,8 @@
 Prelims revision booklets/
+.env*
+**/.env*
+*.pem
+*.key
 data/raw/
 data/personal/
 data/processed/.cache/

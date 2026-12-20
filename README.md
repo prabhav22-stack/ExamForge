@@ -117,6 +117,12 @@ Copy `.env.example` to `.env` (gitignored) and configure as needed:
 - `AUDIT_AND_ENHANCEMENT_REPORT.md` — Detailed audit findings, before/after architecture, verification results, and deployment checklist
 ## 72nd BPSC appearance forecasts
 
+Version 3 keeps a separate, calibrated appearance estimate and uses it to adjust count distributions. The **Robust trend** option reduces the influence of large counts on the experimental ranking. **Question classification audit** shows both agreement and abstention. Unit rows include specific study concepts for questions with no reviewed subtopic.
+
+Run `python -m scripts.review_syllabus` to replay chronological text classification, `python -m scripts.review_syllabus --new path/to/questions.csv` for suggestions only, or `python -m scripts.export_bpsc_dashboard` for the offline HTML view. See [the model guide](PAPER_MODEL.md) for input fields and evaluation limits.
+
+The **Question yield** and **Study scenario** views add experimental count forecasts and a whole-hour planner to the Syllabus page. Open **Compare question coverage** before choosing a ranking. See [the paper model guide](PAPER_MODEL.md) for the benchmark, assumptions, rebuild instructions and prospective scoring.
+
 Open **Syllabus → 72nd forecast**. The default ranks subtopics by estimated chance of at least one usable question. Select Units and click a unit to narrow the list. Historical average counts remain available for allocating study time. The separate study planner still optimizes historical question coverage.
 
 The live path runs through `core/priorities.py` and `core/appearance.py`. The archived master JSON supplies booklet references only. The input includes seven keyed papers from the 66th through 71st cycles. Partial older collections, practice questions, cancelled papers, deleted slots and review holds are excluded. An unknown subtopic stays in its unit. Predictions concern the local classification of usable PYQs. Classification errors, syllabus changes and the small number of cycles limit interpretation.
@@ -125,7 +131,7 @@ For each item, sum the within-cycle fraction of papers with any hit (H) and the 
 
 - The Beta-Bernoulli component predicts (a+H)/(a+b+n).
 - The Gamma-Poisson component predicts 1−((b+n)/(b+n+1))^(a+C), with b a rate.
-- Each component averages over a fixed discrete hyperprior using marginal likelihood across items at that level. This working independence approximation ignores competition for paper slots. The final estimate averages the two predictions equally and caps subtopic probabilities at their unit probability. These are marginal estimates, unsuitable for multiplying into a joint paper probability.
+- Each component averages over a fixed discrete hyperprior using marginal likelihood across items at that level. This working independence approximation ignores competition for paper slots. An equal blend is the starting point. A regularised slope fitted on earlier forecast errors shrinks extreme log odds towards the level-wide base rate. Subtopic probabilities are capped by their parent unit. These are marginal estimates, unsuitable for multiplying into a joint paper probability.
 - Rolling tests fit each prefix from scratch, use a fixed registry and score the next cycle. Labels were audited retrospectively. Paired papers share a fold and losses are averaged across them. Tied cutoffs receive fractional credit. Log loss clips extremes at 1e-12. Omit-one ranges measure sensitivity only.
 
 The syllabus API returns `probability`, `hit_history`, `omit_low` and `omit_high` alongside historical rows. See `appearance_validation` for per-fold scores, calibration and comparisons. The common hit rate assigns the same training frequency to every item at a level. The Poisson comparator ranks by historical mean count. Run `python -m pytest tests/test_appearance.py` to check the model.

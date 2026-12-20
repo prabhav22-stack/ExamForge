@@ -70,6 +70,7 @@ from core.practice.random_sampler import (
     sample_session_questions,
 )
 from core.priorities import build_priorities
+from core.forecast_snapshot import load_snapshot
 from core.study_plan import plan as build_study_plan
 from backend.labels import booklet_label, cycle_label, subject_label, unit_label
 
@@ -113,6 +114,7 @@ def get_qb_facts() -> pd.DataFrame:
 @lru_cache(maxsize=1)
 def get_master_priorities() -> Dict[str, Any]:
     res = build_priorities(ROOT)
+    res["paper_model"] = load_snapshot(ROOT, res)
     res.pop("trace", None)
     return res
 
@@ -1307,6 +1309,30 @@ def search_qb_facts(query: str = "", subject_id: Optional[str] = None, limit: in
     }
 
 
+def _forecast_view(master, attempts, pool):
+    report = master.get("paper_model")
+    if not report:
+        return None
+    # Never write personal data to the shared cached snapshot. Remap attempts
+    # to current reviewed labels even if the attempt predates a correction.
+    view = {k: report[k] for k in ("target", "as_of", "inputs", "metrics", "weights", "model", "version","classification",
+                                  "penalty", "evidence", "events", "draws_per_variant", "forecast", "diagnostics")}
+    view["folds"] = [{"cycle": f["cycle"], **{
+        l: {k: f[l][k]["top10"] for k in ("mean", "blend", "log", "panel", "stack", "appearance")}
+        for l in ("unit", "subtopic")}} for f in report["folds"]]
+    mastery = {}
+    for level in ("unit", "subtopic"):
+        field = level + "_id"
+        rows = attempts.copy()
+        if not rows.empty:
+            labels = pool.drop_duplicates("question_id").set_index("question_id")[field]
+            rows[field] = rows["question_id"].map(labels)
+        stats = compute_shrunk_mastery(rows, field, list(report["forecast"][level]))
+        mastery[level] = {key: {k: value[k] for k in ("attempts", "shrunk_mastery", "ci_high_80")}
+                          for key, value in stats.items()}
+    return {**view, "mastery": mastery}
+
+
 def get_syllabus_priorities(level: str = "unit", subject_id: Optional[str] = None, budget: Optional[int] = None) -> Dict[str, Any]:
     master = get_master_priorities()
     bank_df = get_pyq_bank()
@@ -1394,6 +1420,7 @@ def get_syllabus_priorities(level: str = "unit", subject_id: Optional[str] = Non
         "units": master.get("unit", []),
         "subtopics": master.get("subtopic", []),
         "appearance_validation": master["appearance_validation"],
+        "paper_model": _forecast_view(master, att, pool),
         "backtests": master.get("backtests", []),
         "unit_citations": briefs,
         "subject_coverage": cov.get("subject_coverage", {}),

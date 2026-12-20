@@ -1,0 +1,168 @@
+"""Rolling paper-level scoring and prospective forecast summaries."""
+import numpy as np
+
+
+from core.appearance import calibrated_path
+from core.bpsc_pooling import predict
+from core.bpsc_distribution import alternatives as calibrated_distributions
+from core.paper_model import (
+    LEVELS, SUPPORT, VARIANTS, alternatives, loss_matrix, mixture_weights,
+    observations, regimes_for, tree, variants,
+)
+
+BUDGETS = (5, 10, 20, 30)
+
+
+def membership(mu, budget=10):
+    mu = mu.round(9)
+    k = min(len(mu), budget)
+    boundary = np.sort(mu)[-k]
+    weights = (mu > boundary).astype(float)
+    ties = mu == boundary
+    weights[ties] = (k - weights.sum()) / ties.sum()
+    return weights
+
+
+def diagnostics(folds, forecasts, level):
+    # Paired cycle deltas avoid treating correlated topics as independent trials.
+    result = {}
+    for b in BUDGETS:
+        if b > len(forecasts[0][0]):
+            continue
+        key = f"top{b}"
+        delta = [f[level]["blend"][key] - f[level]["mean"][key] for f in folds]
+        sets = [membership(mean, b) for mean, _, _ in forecasts]
+        stability = [np.minimum(a, b).sum()/np.maximum(a, b).sum() for a, b in zip(sets, sets[1:])]
+        result[key] = dict(delta=delta, wins=sum(d > 1e-8 for d in delta),
+                           mean_delta=float(np.mean(delta)), worst=float(min(delta)),
+                           jaccard=float(np.mean(stability)) if stability else None)
+    p = np.stack([p for _, p, _ in forecasts])
+    y = np.stack([y for _, _, y in forecasts])
+    bins = np.minimum(4, (p*5).astype(int))
+    result["ece"] = float(sum(abs((p-y)[bins == b].sum()) for b in range(5))/p.size)
+    result["paired"] = {}
+    for metric in ("mae", "crps", "brier", "log_loss"):
+        deltas = np.array([f[level]["blend"][metric]-f[level]["panel"][metric] for f in folds])
+        result["paired"][metric] = dict(delta=deltas.tolist(), wins=int((deltas < 0).sum()),
+                                         mean=float(deltas.mean()), worst=float(deltas.max()))
+    return result
+
+
+def ranking(scores, papers):
+    """Expected gain under uniform tie breaking, including at the cutoff."""
+    order = np.argsort(-scores)
+    _, inverse, size = np.unique(scores, return_inverse=True, return_counts=True)
+    inverse = inverse.ravel()
+    k = min(10, len(scores))
+    discount = 1 / np.log2(np.arange(k) + 2)
+    rows = []
+    for y in papers:
+        gain = (np.bincount(inverse, weights=y) / size)[inverse][order].cumsum()
+        best = np.sort(y)[::-1].cumsum()
+        dcg = np.diff(gain[:k], prepend=0) @ discount
+        ideal = np.diff(best[:k], prepend=0) @ discount
+        row = dict(ndcg10=float(dcg / ideal if ideal else 1.),
+                   regret10=float(best[k-1] - gain[k-1]),
+                   recall10=float(gain[k-1] / max(1, y.sum())))
+        for b in BUDGETS:
+            if b <= len(y):
+                row[f"top{b}"] = float(gain[b-1])
+        rows.append(row)
+    return average(rows)
+
+
+def average(rows):
+    return {key: float(np.mean([row[key] for row in rows])) for key in rows[0]}
+
+
+def quantile(cdf, p):
+    return (cdf < p).sum(1).clip(max=len(SUPPORT)-1)
+
+
+def score(pmf, papers, exact=None):
+    cdf = pmf.cumsum(1)
+    mean = (pmf @ SUPPORT if exact is None else exact).round(9)
+    p = 1 - pmf[:, 0]
+    y = papers > 0
+    q = p.clip(1e-12, 1-1e-12)
+    metrics = ranking(mean, papers)
+    metrics.update(mae=float(np.abs(papers - mean).mean()),
+                   brier=float(((y - p)**2).mean()),
+                   log_loss=float(-np.where(y, np.log(q), np.log1p(-q)).mean()),
+                   crps=float(np.mean(np.sum((cdf - (SUPPORT >= papers[..., None]))**2, axis=-1))))
+    for width in (50, 80, 95):
+        a = (1 - width/100)/2
+        lo, hi = quantile(cdf, a), quantile(cdf, 1-a)
+        metrics[f"coverage{width}"] = float(((papers >= lo) & (papers <= hi)).mean())
+        metrics[f"width{width}"] = float((hi-lo).mean())
+    return metrics
+
+
+def summary(pmf, keys, exact):
+    cdf = pmf.cumsum(1)
+    mu = pmf @ SUPPORT
+    var = pmf @ SUPPORT**2 - mu**2
+    rows = {}
+    for i, key in enumerate(keys):
+        rows[key] = dict(expected=float(exact[i]), variance=float(max(0, var[i])),
+                         median=int(quantile(cdf[i:i+1], .5)[0]),
+                         zero=float(pmf[i, 0]), three_plus=float(pmf[i, 3:].sum()),
+                         intervals={str(w): [int(quantile(cdf[i:i+1], p)[0])
+                                             for p in ((100-w)/200, (100+w)/200)]
+                                    for w in (50, 80, 95)})
+    return rows
+
+
+def evaluate(master, records, rules, draws=50000, seed=7291):
+    ids, actual = observations(master, records)
+    edges = tree(master, ids)
+    regimes = regimes_for(rules, master)
+    units = {row["subtopic_id"]: row["unit_id"] for row in master["subtopic"]}
+    parents = [ids["unit"].index(units[k]) for k in ids["subtopic"]]
+    data = {l: (np.stack([(a > 0).mean(0) for a in arr]),
+                np.stack([a.mean(0) for a in arr])) for l, arr in actual.items()}
+    cycles = master["cycles"]
+    binary = calibrated_path({l: data[l] for l in ("unit", "subtopic")},
+                             list(range(len(cycles))), parents)
+    losses, folds = [], []
+    out_of_fold = {l: [] for l in LEVELS}
+    for t in range(1, len(cycles)+1):
+        hist = {l: data[l][1][:t] for l in LEVELS}
+        past = {l: actual[l][:t] for l in LEVELS}
+        fitted = predict(ids, edges, past)
+        fitted.update(calibrated_distributions(fitted["panel"], binary[t-1], parents, ids, edges, past))
+        forecasts = fitted["blend"]
+        models, means = variants(edges, ids, hist, regimes[:t+1], draws, seed+t)
+        w = mixture_weights(losses)
+        stacked = {l: sum(weight * models[k][l] for k, weight in zip(VARIANTS, w))
+                   for l in LEVELS}
+        weights = dict(zip(VARIANTS, w.tolist()))
+        means["stack"] = {l: sum(weights[k] * means[k][l] for k in VARIANTS) for l in LEVELS}
+        if t == len(cycles):
+            break
+        test = {l: arr[t] for l, arr in actual.items()}
+        legacy = binary[t-1]
+        fold = dict(cycle=cycles[t], trained_on=cycles[:t], weights=weights)
+        for l in LEVELS:
+            out_of_fold[l].append((forecasts[l] @ SUPPORT, 1-forecasts[l][:, 0], (test[l] > 0).mean(0)))
+            candidates = alternatives(hist[l], data[l][0][:t])
+            candidates.update({k: model[l] for k, model in models.items()})
+            candidates["stack"] = stacked[l]
+            candidates.update({k: v[l] for k, v in fitted.items()})
+            fold[l] = {k: score(pmf, test[l], means.get(k, {}).get(l)) for k, pmf in candidates.items()}
+            if l in legacy:
+                fold[l]["appearance"] = ranking(legacy[l]["calibrated"], test[l])
+        folds.append(fold)
+        losses.append(loss_matrix(models, test))
+    if not folds:
+        raise ValueError("At least two completed cycles required")
+    metrics = {l: {k: average([f[l][k] for f in folds]) for k in folds[0][l]} for l in LEVELS}
+    forecast = {l: summary(forecasts[l], ids[l], forecasts[l] @ SUPPORT) for l in LEVELS}
+    for l in LEVELS:
+        for key, previous in zip(ids[l], means["stack"][l]):
+            forecast[l][key]["previous"] = float(previous)
+        for key, robust in zip(ids[l], fitted["log"][l] @ SUPPORT):
+            forecast[l][key]["robust"] = float(robust)
+    return dict(model="blend", draws_per_variant=draws, seed=seed, weights=weights, folds=folds,
+                diagnostics={l: diagnostics(folds, out_of_fold[l], l) for l in LEVELS},
+                metrics=metrics, forecast=forecast)

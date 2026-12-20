@@ -1,0 +1,152 @@
+[
+  {
+    "question_id": "66th_Q7",
+    "source_hash": "f42abc9738ad954e73267ee8230ad8cdb62a9bf0cfa0eb0ddc320b22e51a5b82",
+    "before": [
+      "SCIENCE",
+      "SCI_PHY_OPTICS_MODERN",
+      ""
+    ],
+    "after": [
+      "SCIENCE",
+      "SCI_PHY_ELEC_MAG_UNITS",
+      "SCI_PHY_MAGNETISM_EM_DEVICES"
+    ],
+    "reason": "Speed of electromagnetic waves belongs with electromagnetism."
+  },
+  {
+    "question_id": "66th_Q135",
+    "source_hash": "b8d405e23c3dc6f65883da2341bb534037f2a595fd0e7cf0f297760bdf0f4687",
+    "before": [
+      "HISTORY",
+      "HIS_GANDHIAN_MASS_MOVEMENTS",
+      "HIS_GAN_CDM_DANDI_SALT"
+    ],
+    "after": [
+      "HISTORY",
+      "HIS_CONSTITUTIONAL_SUBHAS_INDEP",
+      "HIS_CON_SIMON_NEHRU_RTC_1935"
+    ],
+    "reason": "Purna Swaraj Day follows the Lahore resolution listed in the constitutional negotiations profile."
+  },
+  {
+    "question_id": "67th_reexam_Q11",
+    "source_hash": "2cf36c24c994d01fee3fa0ae76ce467cee6f44005a0b33feb8afa5a4eab41600",
+    "before": [
+      "HISTORY",
+      "HIS_INC_SWADESHI_REV",
+      "HIS_INC_FOUNDING_MODERATES"
+    ],
+    "after": [
+      "HISTORY",
+      "HIS_CONSTITUTIONAL_SUBHAS_INDEP",
+      "HIS_CON_SIMON_NEHRU_RTC_1935"
+    ],
+    "reason": "The 1929 Lahore resolution falls outside the early INC unit ending in 1916."
+  },
+  {
+    "question_id": "68th_Q137",
+    "source_hash": "451e9c5169fc8ec41593d4b06de2818e71c4c4aabc8d97fd1806983c51ad3a8f",
+    "before": [
+      "GEOGRAPHY",
+      "GEO_MINERALS_ENV",
+      "GEO_ENV_ECOLOGY_BIODIVERSITY"
+    ],
+    "after": [
+      "SCIENCE",
+      "SCI_BIO_CELL_BOTANY_GENETICS",
+      "SCI_BIO_PLANT_BOTANY"
+    ],
+    "reason": "Identification of the partners in a lichen concerns biological classification and symbiosis."
+  },
+  {
+    "question_id": "69th_Q140",
+    "source_hash": "987665c7ad39953ab5600db3c86f94083234cbaab0e218c83e61b3eae5581e7c",
+    "before": [
+      "HISTORY",
+      "HIS_INC_SWADESHI_REV",
+      "HIS_INC_FOUNDING_MODERATES"
+    ],
+    "after": [
+      "HISTORY",
+      "HIS_CONSTITUTIONAL_SUBHAS_INDEP",
+      "HIS_CON_SIMON_NEHRU_RTC_1935"
+    ],
+    "reason": "The resolution on Fundamental Rights belongs to the 1931 Karachi session named in the registry."
+  },
+  {
+    "question_id": "70th_Q38",
+    "source_hash": "75b98eaab606be03f4c0b1465b51b3d7f8ef8650270992d48cd621d9885943bb",
+    "before": [
+      "POLITY",
+      "POL_LOCAL_BODIES_COMMISSIONS",
+      "POL_BODIES_STATUTORY_REFORMS"
+    ],
+    "after": [
+      "POLITY",
+      "POL_PARLIAMENT_EXEC",
+      "POL_EXEC_UNION_STATE"
+    ],
+    "reason": "The question expressly excludes the Tenth Schedule. Article 192 concerns the Governor acting on the election commission opinion."
+  },
+  {
+    "question_id": "70th_reexam_Q54",
+    "source_hash": "2f931bb1efbfc761eb4ff629d6f4463220ce63b9083741f114109896b375a490",
+    "before": [
+      "CURRENT_AFFAIRS",
+      "CA_BOOKS_DAYS_MISC",
+      ""
+    ],
+    "after": [
+      "CURRENT_AFFAIRS",
+      "CA_BOOKS_DAYS_MISC",
+      "CA_MISC_UNESCO_GI_FIRSTS"
+    ],
+    "reason": "The milestone is a first for an Indian company."
+  },
+  {
+    "question_id": "70th_reexam_Q141",
+    "source_hash": "88713126d324d3d937da8eaa91ccdcb3866e9eeaafef8acf41955b32e9469308",
+    "before": [
+      "SCIENCE",
+      "SCI_CHEM_ORGANIC_EVERYDAY",
+      ""
+    ],
+    "after": [
+      "SCIENCE",
+      "SCI_CHEM_ORGANIC_EVERYDAY",
+      "SCI_CHEM_FUELS_POLYMERS"
+    ],
+    "reason": "Steam methane reforming tests hydrogen fuel production."
+  },
+  {
+    "question_id": "71st_Q55",
+    "source_hash": "b421a1bc96811b877388a6e0462c9e3426dad0441b52809ae6afb94d314cf607",
+    "before": [
+      "CURRENT_AFFAIRS",
+      "CA_BUDGET_SURVEY",
+      "CA_BUD_BIHAR_BUDGET_SURVEY"
+    ],
+    "after": [
+      "CURRENT_AFFAIRS",
+      "CA_BUDGET_SURVEY",
+      "CA_BUD_ECO_SURVEY_MACRO"
+    ],
+    "reason": "The cited source is the national PLFS survey. Retain Bihar as geographic context."
+  },
+  {
+    "question_id": "71st_Q98",
+    "source_hash": "158c2964b6570322ad9d2352fb017f13a5226ab0716cd32a9519c9db14aa6404",
+    "before": [
+      "HISTORY",
+      "HIS_REFORMS_PRESS_EDUCATION",
+      ""
+    ],
+    "after": [
+      "HISTORY",
+      "HIS_COLONIAL_EXPANSION_1857",
+      "HIS_COL_CONQUEST_ACTS"
+    ],
+    "reason": "Treaty of Salbai, Wandiwash and Tipu Sultan concern Company expansion."
+  }
+]

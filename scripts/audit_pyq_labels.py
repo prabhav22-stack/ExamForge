@@ -51,7 +51,8 @@ def audit(root=ROOT):
                 subject_id=after[0], unit_id=after[1], subtopic_id=after[2],
                 changed=before != after, is_current_affairs=after[0] == CA,
                 practice_hold=(decision or {}).get("practice_hold", ""),
-                evidence=(decision or {}).get("evidence", ""), stem_en=r["stem_en"]))
+                evidence=(decision or {}).get("evidence", ""), study_concept=record.get("study_concept",""),
+                stem_en=r["stem_en"]))
     report = pd.DataFrame(rows).set_index("question_id")
     if not report.index.is_unique:
         raise ValueError("Duplicate PYQ IDs")

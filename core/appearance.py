@@ -1,6 +1,7 @@
 """Next-paper presence forecasts from audited, cycle-balanced PYQ counts."""
 import numpy as np
 from scipy.special import betaln, gammaln, softmax
+from core.bpsc_occurrence import calibrate
 
 
 def _pool(hits, totals, n):
@@ -54,6 +55,23 @@ def _score(p, y, counts, budget):
                 top_hits=float(weights @ y), top_questions=float(weights @ counts))
 
 
+def calibrated_path(data, train, parents):
+    """Each origin can use only the forecast errors already observed."""
+    past = {level: [] for level in data}
+    path = []
+    for t in range(1, len(train)+1):
+        fit = _fit(data, train[:t], parents)
+        for level, models in fit.items():
+            p, features, _ = calibrate(models["pooled"], models["base_rate"], past[level])
+            if level == "subtopic":
+                p = np.minimum(p, fit["unit"]["calibrated"][parents])
+            models["calibrated"] = p.round(12)
+            if t < len(train):
+                past[level].append((*features, data[level][0][train[t]]))
+        path.append(fit)
+    return path
+
+
 def forecast(master, papers):
     """Fit all scopes jointly before subject filtering. Keep only earlier cycles per fold."""
     cycles = master["cycles"]
@@ -68,22 +86,24 @@ def forecast(master, papers):
     lookup = {r["unit_id"]: i for i, r in enumerate(master["unit"])}
     parents = [lookup[r["unit_id"]] for r in master["subtopic"]]
     train = list(range(len(groups)))
-    final = _fit(data, train, parents)
-    reduced = [_fit(data, train[:i] + train[i+1:], parents) for i in train if len(train) > 1]
+    path = calibrated_path(data, train, parents)
+    final = path[-1]
+    reduced = [calibrated_path(data, train[:i] + train[i+1:], parents)[-1]
+               for i in train if len(train) > 1]
     report = {}
     for level, (presence, counts) in data.items():
-        p = final[level]["pooled"]
-        sensitivity = np.stack([f[level]["pooled"] for f in reduced] or [p])
+        p = final[level]["calibrated"]
+        sensitivity = np.stack([f[level]["calibrated"] for f in reduced] or [p])
         for i, item in enumerate(master[level]):
             item.update(probability=float(p[i]), hit_history=presence[:, i].tolist(),
                         omit_low=float(sensitivity[:, i].min()), omit_high=float(sensitivity[:, i].max()))
         report[level] = dict(budget=min(10, len(p)), folds=[])
     held_out = {level: [] for level in data}
     for t in train[1:]:
-        predictions = _fit(data, train[:t], parents)
+        predictions = path[t-1]
         for level, models in predictions.items():
             y, counts = data[level]
-            held_out[level].append(models["pooled"])
+            held_out[level].append(models["calibrated"])
             stats = report[level]
             stats["folds"].append(dict(cycle=cycles[t], scores={
                 name: _score(p, y[t], counts[t], stats["budget"]) for name, p in models.items()

@@ -68,7 +68,7 @@ def current_affairs(master, pool):
         _validation(master, "CURRENT_AFFAIRS", "unit")
     with st.expander("Primary sources - all current affairs"):
         st.caption("Reading only. Historical counts refer to the topic. The event date can precede publication.")
-        records = list(events(Path(__file__).resolve().parents[1], master, date.today()))
+        records = list(events(Path(__file__).resolve().parents[3], master, date.today()))
         if records:
             frame = pd.DataFrame(records).sort_values("published", ascending=False)
             st.dataframe(frame[["summary", "event_date", "published", "topic", "cycles_seen", "url"]],

@@ -62,7 +62,8 @@ def test_branch_coverage(bank):
         assert {"Environment & Ecology", "Art & Culture"} <= set(labels)
 
 
-def test_syllabus_and_ca_views():
+def test_syllabus_and_ca_views(monkeypatch):
+    monkeypatch.syspath_prepend(str(ROOT / "archive" / "streamlit"))
     from streamlit.testing.v1 import AppTest
     at = AppTest.from_string("""
 import streamlit as st
