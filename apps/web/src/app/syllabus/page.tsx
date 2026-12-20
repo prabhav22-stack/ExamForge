@@ -97,6 +97,7 @@ function SyllabusInner() {
   const [subjectId, setSubjectId] = useState<string>("ALL");
   const [budget, setBudget] = useState<number | undefined>(undefined);
   const [data, setData] = useState<Record<string, unknown> | null>(null);
+  const [loadAttempt, setLoadAttempt] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -133,7 +134,7 @@ function SyllabusInner() {
       active = false;
       clearTimeout(timer);
     };
-  }, [level, subjectId, budget]);
+  }, [level, subjectId, budget, loadAttempt]);
 
   const usable = Number(data?.usable || 0);
   const papers = Object.keys(data?.papers ?? {});
@@ -272,6 +273,7 @@ function SyllabusInner() {
       {error && (
         <div className="rounded-xl border border-rose-500/40 bg-rose-500/10 p-3 text-sm text-rose-200">
           {error}
+          {!data && <button className="ef-btn-secondary ml-2" onClick={() => setLoadAttempt(n => n + 1)}>Retry loading syllabus</button>}
         </div>
       )}
 
@@ -656,14 +658,14 @@ function SyllabusInner() {
               <div className="relative">
                 <Search className="w-3.5 h-3.5 text-[var(--ef-muted)] absolute left-3 top-1/2 -translate-y-1/2" />
                 <input
-                  value={blindQuery}
+                  type="search" aria-label="Search booklet blind spots" value={blindQuery}
                   onChange={(e) => setBlindQuery(e.target.value)}
                   placeholder="Search entity or unit…"
                   className="pl-8 pr-3 py-1.5 rounded-xl bg-[var(--st-background-color)] border border-[var(--ef-line)] text-xs"
                 />
               </div>
               <select
-                value={blindSubject}
+                aria-label="Filter booklet blind spots by subject" value={blindSubject}
                 onChange={(e) => setBlindSubject(e.target.value)}
                 className="px-3 py-1.5 rounded-xl bg-[var(--st-background-color)] border border-[var(--ef-line)] text-xs"
               >
@@ -706,7 +708,7 @@ function SyllabusInner() {
                   {filteredBlindSpots.length === 0 && (
                     <tr>
                       <td colSpan={6} className="px-4 py-6 text-center text-sm text-[var(--ef-muted)]">
-                        No booklet blind spots match your filter.
+                        No booklet blind spots match your filter. {(blindQuery || blindSubject !== "ALL") && <button className="ef-btn-secondary" onClick={() => { setBlindQuery(""); setBlindSubject("ALL"); }}>Clear filters</button>}
                       </td>
                     </tr>
                   )}
@@ -731,14 +733,14 @@ function SyllabusInner() {
               <div className="relative">
                 <Search className="w-3.5 h-3.5 text-[var(--ef-muted)] absolute left-3 top-1/2 -translate-y-1/2" />
                 <input
-                  value={watchQuery}
+                  type="search" aria-label="Search watchlist entries" value={watchQuery}
                   onChange={(e) => setWatchQuery(e.target.value)}
                   placeholder="Filter entity or subtopic…"
                   className="pl-8 pr-3 py-1.5 rounded-xl bg-[var(--st-background-color)] border border-[var(--ef-line)] text-xs"
                 />
               </div>
               <select
-                value={watchSubject}
+                aria-label="Filter watchlist entries by subject" value={watchSubject}
                 onChange={(e) => setWatchSubject(e.target.value)}
                 className="px-3 py-1.5 rounded-xl bg-[var(--st-background-color)] border border-[var(--ef-line)] text-xs"
               >
@@ -797,7 +799,7 @@ function SyllabusInner() {
                   {filteredWatchlist.length === 0 && (
                     <tr>
                       <td colSpan={6} className="px-4 py-6 text-center text-sm text-[var(--ef-muted)]">
-                        No watchlist entries match your filter.
+                        No watchlist entries match your filter. {(watchQuery || watchSubject !== "ALL") && <button className="ef-btn-secondary" onClick={() => { setWatchQuery(""); setWatchSubject("ALL"); }}>Clear filters</button>}
                       </td>
                     </tr>
                   )}

@@ -306,6 +306,7 @@ def diagnostic(store, source, query, session_id=""):
         else:
             tier = 0
         priority = (tier, risk, stats["sure"], stats["guessed"],
+                    (historical.get("appearances") or 0) if tier == 1 else 0,
                     detail.get("mean", 0), parent.get("mean", 0), -stats["n"])
         fresh = [(qid, stem) for qid, stem in zip(part.question_id, part.stem)
                  if qid not in records and stem and stem not in seen_stems]

@@ -43,10 +43,14 @@ export default function SettingsPage() {
   const [savedMsg, setSavedMsg] = useState("");
   const [error, setError] = useState("");
 
+  const [loadAttempt, setLoadAttempt] = useState(0);
   useEffect(() => {
+    let active = true;
+    setError("");
     api
       .getSettings()
       .then((s) => {
+        if (!active) return;
         setSettings(s);
         setDailyTarget(s.daily_target);
         setExamDate(s.exam_date);
@@ -66,8 +70,9 @@ export default function SettingsPage() {
         setAiDeepModel(s.ai_deep_model || "gemini-4-hydrogen");
         setAiFastModel(s.ai_fast_model || "gemini-3.5-flash-lite");
       })
-      .catch((e) => setError(e instanceof Error ? e.message : "Failed to load settings"));
-  }, []);
+      .catch((e) => { if (active) setError(e instanceof Error ? e.message : "Failed to load settings"); });
+    return () => { active = false; };
+  }, [loadAttempt]);
 
   const applyReadingPrefs = (appearance: string, scale: string) => {
     if (typeof document === "undefined") return;
@@ -89,6 +94,12 @@ export default function SettingsPage() {
   };
 
   const handleSave = async () => {
+    if (!settings || saving) return;
+    if (!Number.isInteger(dailyTarget) || dailyTarget < 5 || dailyTarget > 300 || !examDate) {
+      setSavedMsg("");
+      setError("Choose a daily target between 5 and 300 questions and enter an exam date.");
+      return;
+    }
     setSaving(true);
     setSavedMsg("");
     setError("");
@@ -162,7 +173,7 @@ export default function SettingsPage() {
         <button
           type="button"
           onClick={handleSave}
-          disabled={saving}
+          disabled={saving || !settings}
           className="ef-btn-primary inline-flex items-center gap-2 text-sm"
         >
           <Save className="w-4 h-4" />
@@ -171,12 +182,13 @@ export default function SettingsPage() {
       </div>
 
       {error && (
-        <div className="rounded-xl border border-rose-500/40 bg-rose-500/10 p-3 text-sm text-rose-200">
+        <div role="alert" className="rounded-xl border border-rose-500/40 bg-rose-500/10 p-3 text-sm text-rose-200">
           {error}
+          {!settings && <button className="ef-btn-secondary ml-2" onClick={() => setLoadAttempt(n => n + 1)}>Retry loading settings</button>}
         </div>
       )}
       {savedMsg && (
-        <div className="rounded-xl border border-emerald-500/40 bg-emerald-500/10 p-3 text-sm text-emerald-200">
+        <div role="status" className="rounded-xl border border-emerald-500/40 bg-emerald-500/10 p-3 text-sm text-emerald-200">
           {savedMsg}
         </div>
       )}

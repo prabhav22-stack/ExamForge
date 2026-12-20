@@ -523,6 +523,7 @@ export interface TutorCard {
 }
 
 export interface TutorSourceLink {
+  excerpt?: string;
   title: string;
   url: string;
 }

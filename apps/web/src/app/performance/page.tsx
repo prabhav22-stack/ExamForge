@@ -614,7 +614,7 @@ export default function PerformancePage() {
               </div>
             ) : (
               <div className="ef-surface p-6 text-sm text-[var(--ef-muted)]">
-                No matching topics. Select Priority order to see all.
+                No matching topics. {topicView !== "Priority order" && <button className="ef-btn-secondary" onClick={() => setTopicView("Priority order")}>Show priority order</button>}
               </div>
             )}
           </div>

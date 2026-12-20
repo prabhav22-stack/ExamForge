@@ -645,3 +645,14 @@ aside[data-compact=true] .rail-footer {flex-direction:column}
     color:white;
   }
 }
+
+.ef-skip-link {position:fixed;top:.5rem;left:.5rem;z-index:100;background:var(--ef-panel);color:var(--st-text-color);padding:.6rem 1rem;border-radius:.6rem;transform:translateY(-160%)}
+.ef-skip-link:focus {transform:none}
+aside[aria-label="Study navigation"] {overflow-y:auto}
+aside[aria-label="Study navigation"] a[aria-current="page"] {background:var(--ef-wash);color:var(--st-primary-color);font-weight:700}
+nav[aria-label="Mobile study navigation"] {padding-bottom:max(.375rem,env(safe-area-inset-bottom))}
+nav[aria-label="Mobile study navigation"] :is(button,a) {min-height:44px}
+:where(a,button,summary,input,select,textarea):focus-visible {outline:2px solid var(--st-primary-color);outline-offset:2px}
+@media (prefers-reduced-motion:reduce) {
+  *,*::before,*::after {scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+}

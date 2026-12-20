@@ -1183,7 +1183,7 @@ def _build_sprint_response(req: GuideRequest, store: Any) -> Dict[str, Any]:
         "items": drill_items,
         "limit": len(drill_items),
         "sprint": sprint.model_dump(),
-        "sources": [{"title": h.citation or h.title, "url": f"#rag:{h.chunk_id}"} for h in hits[:3]],
+        "sources": [{"title": h.citation or h.title, "url": f"#rag:{h.chunk_id}", "excerpt": h.snippet[:600]} for h in hits[:3]],
     }
 
 
@@ -1566,7 +1566,8 @@ def respond(req: GuideRequest, coach: Any) -> Dict[str, Any]:
     # Notes / Matrix / Timeline / General Conceptual Answer (RAG-grounded!)
     want_matrix = bool(re.search(r"\b(compare|comparison|contrast|difference|vs|versus|distinguish)\b", query))
     want_timeline = bool(re.search(r"\b(timeline|chronolog\w*|sequence|order of events)\b", query))
-    if req.mode == "Notes" or want_matrix or want_timeline:
+    offline_concept = auto and conceptual_only and not getattr(coach, "is_configured", False)
+    if req.mode == "Notes" or want_matrix or want_timeline or offline_concept:
         hits = get_study_retriever().retrieve(req.question, top_k=6)
         related = shortlist(req.question, [], req.source, None)[:6]
         ans, matrix, timeline, _mnem, llm_c, fb_used = synthesize_tutor_notes(
@@ -1584,7 +1585,7 @@ def respond(req: GuideRequest, coach: Any) -> Dict[str, Any]:
             "answer": ans,
             "matrix": matrix.model_dump() if matrix else None,
             "timeline": timeline.model_dump() if timeline else None,
-            "sources": [{"title": h.citation or h.title, "url": f"#rag:{h.chunk_id}"} for h in hits[:4] if h.citation],
+            "sources": [{"title": h.citation or h.title, "url": f"#rag:{h.chunk_id}", "excerpt": h.snippet[:600]} for h in hits[:4] if h.citation],
         }, "notes", llm_calls=llm_c, fallback_used=fb_used, rag_chunks_used=len(hits))
 
     # Plan / General / Test path

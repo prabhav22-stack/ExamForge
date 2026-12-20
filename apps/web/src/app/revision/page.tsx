@@ -503,7 +503,7 @@ function RevisionInner() {
             })}
             {savedCards.length === 0 && (
               <div className="ef-surface p-6 text-sm text-[var(--ef-muted)] md:col-span-2">
-                No saved flashcards yet. Generate flashcards in Study Tutor and save them to your Vault.
+                No saved flashcards yet. <Link className="underline" href="/guide?mode=Flashcards">Create flashcards in Study Tutor</Link> and save them to your Vault.
               </div>
             )}
           </div>
@@ -551,7 +551,7 @@ function RevisionInner() {
           ))}
           {retests.length === 0 && (
             <div className="ef-surface p-6 text-sm text-[var(--ef-muted)]">
-              No scheduled delayed retests yet. Ask Study Tutor to schedule a delayed retest on your weak topics.
+              No scheduled delayed retests yet. <Link className="underline" href="/guide?mode=My+progress">Review weak topics with Study Tutor</Link> to plan a retest.
             </div>
           )}
         </div>

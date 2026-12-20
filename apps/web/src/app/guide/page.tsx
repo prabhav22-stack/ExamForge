@@ -50,6 +50,17 @@ const MODES: TutorMode[] = [
   "My progress",
 ];
 
+const modeHelp: Record<TutorMode, string> = {
+  Auto: "Describe what you want to learn. The tutor will choose a study activity.",
+  Assess: "Choose a topic to check your strengths and find gaps.",
+  Notes: "Name a concept for revision notes, a comparison or a worked example.",
+  Test: "Choose a topic, question count and difficulty for a custom practice set.",
+  "Teach back": "Explain a concept in your own words and get feedback on your reasoning.",
+  Flashcards: "Choose a topic to turn into recall cards you can review or export.",
+  Research: "Ask a current-affairs question and review the sources in the answer.",
+  "My progress": "Ask which mistakes or topics deserve your next study session.",
+};
+
 const examples: { mode: TutorMode; icon: typeof TrendingUp; title: string; prompt: string }[] = [
   { mode: "Assess", icon: TrendingUp, title: "Assess a subject", prompt: "Assess my Modern History strength" },
   { mode: "Assess", icon: TrendingUp, title: "Overall diagnostic", prompt: "All subjects" },
@@ -100,6 +111,16 @@ const examples: { mode: TutorMode; icon: typeof TrendingUp; title: string; promp
 
 type Turn = { role: string; content: string };
 
+function conversationContext(history: Turn[]): string {
+  const turns = history.slice(-6).map(turn => ({ ...turn, content: turn.content.slice(0, 1000) }));
+  while (turns.length > 2 && JSON.stringify(turns).length > 3000) turns.splice(0, 2);
+  while (JSON.stringify(turns).length > 3000) {
+    const longest = turns.reduce((a, b) => a.content.length >= b.content.length ? a : b);
+    longest.content = longest.content.slice(0, Math.floor(longest.content.length * 0.8));
+  }
+  return JSON.stringify(turns);
+}
+
 function inferPool(selected: string[]): "QB" | "PYQ" | "BOTH" {
   if (!selected.length) return "PYQ";
   const qbCount = selected.filter((id) => id.startsWith("QB_")).length;
@@ -146,10 +167,33 @@ function StudyTutorInner() {
   const searchParams = useSearchParams();
   const initialDeepLink = buildDeepLinkPrompt(searchParams);
 
-  const [mode, setMode] = useState<TutorMode>(initialDeepLink?.mode || "Auto");
+  const [mode, setMode] = useState<TutorMode>(initialDeepLink?.mode || MODES.find(value => value === searchParams.get("mode")) || "Auto");
   const [source, setSource] = useState<TutorBankSource>("Both");
   const [language] = useState<TutorLanguage>("en");
   const [question, setQuestion] = useState(initialDeepLink?.prompt || "");
+  const draftEligible = searchParams.size === 0;
+  const [draftReady, setDraftReady] = useState(false);
+  useEffect(() => {
+    if (!draftEligible) return;
+    try {
+      const saved = JSON.parse(sessionStorage.getItem("examforge.tutor.draft") || "null");
+      if (typeof saved?.question === "string" && MODES.includes(saved.mode)) {
+        setQuestion(saved.question.slice(0, 1200));
+        setMode(saved.mode);
+        if (["QB", "PYQ", "Both"].includes(saved.source)) setSource(saved.source);
+      }
+    } catch {}
+    setDraftReady(true);
+  }, [draftEligible]);
+
+  useEffect(() => {
+    if (!draftReady || !draftEligible) return;
+    try {
+      if (question.trim()) sessionStorage.setItem("examforge.tutor.draft", JSON.stringify({ question, mode, source }));
+      else sessionStorage.removeItem("examforge.tutor.draft");
+    } catch {}
+  }, [question, mode, source, draftReady, draftEligible]);
+
   const [activeQid, setActiveQid] = useState<string | undefined>(initialDeepLink?.qid);
   const [lastPrompt, setLastPrompt] = useState("");
   const [history, setHistory] = useState<Turn[]>([]);
@@ -175,6 +219,7 @@ function StudyTutorInner() {
     negativeMarking?: boolean;
   }>();
 
+  const composerInput = useRef<HTMLTextAreaElement>(null);
   const notice = useRef<HTMLDivElement>(null);
   const asking = useRef(false);
   const launching = useRef(false);
@@ -283,13 +328,14 @@ function StudyTutorInner() {
     setBusyKind("ask");
     setError("");
     setBlocked(undefined);
+    setQuestion(prompt);
     setLastPrompt(prompt);
     setStreamStage("Connecting to Study Tutor…");
     setStreamText("");
     setStreamPartial(null);
 
     try {
-      const contextTurns = history.slice(-6);
+      const context = conversationContext(history);
       const effectiveSource: TutorBankSource =
         effMode === "Research" || effMode === "My progress" ? "Both" : source;
       const activeTeachBack = effMode === "Teach back" ? teachBackState : undefined;
@@ -336,7 +382,7 @@ function StudyTutorInner() {
       const response = await api.guideStream(
         {
           question: prompt,
-          context: JSON.stringify(contextTurns).slice(-3000),
+          context,
           mode: effMode,
           source: effectiveSource,
           language,
@@ -393,7 +439,7 @@ function StudyTutorInner() {
         }
       }
     } catch (e) {
-      if (!mounted.current) return;
+      if (!mounted.current || askAbort.current !== controller) return;
       if (e instanceof Error && e.name === "AbortError") {
         setError("Request cancelled. Your question is still in the box.");
       } else if (e instanceof Error && e.name === "TimeoutError") {
@@ -404,20 +450,20 @@ function StudyTutorInner() {
     } finally {
       if (askAbort.current === controller) {
         askAbort.current = null;
-      }
-      asking.current = false;
-      if (mounted.current) {
-        setStreamStage("");
-        setBusy(false);
-        setBusyKind("");
+        asking.current = false;
+        if (mounted.current) {
+          setStreamStage("");
+          setBusy(false);
+          setBusyKind("");
+        }
       }
     }
   }
 
   useEffect(() => {
     if (deepLinkedRef.current || !initialDeepLink?.prompt) return;
-    deepLinkedRef.current = true;
     const timer = setTimeout(() => {
+      deepLinkedRef.current = true;
       void ask(initialDeepLink.prompt, initialDeepLink.mode, initialDeepLink.qid);
     }, 0);
     return () => clearTimeout(timer);
@@ -598,6 +644,8 @@ function StudyTutorInner() {
           ))}
         </div>
 
+        <p id="tutor-mode-help" className={styles.modeHelp}>{modeHelp[mode]}</p>
+
         {mode === "Assess" && (
           <select
             className="ef-btn-secondary w-full mt-3"
@@ -619,7 +667,9 @@ function StudyTutorInner() {
         )}
 
         <textarea
+          ref={composerInput}
           aria-label="Ask Study Tutor"
+          aria-describedby="tutor-mode-help"
           rows={3}
           maxLength={1200}
           disabled={busy}
@@ -636,12 +686,14 @@ function StudyTutorInner() {
           onChange={(event) => setQuestion(event.target.value)}
           onKeyDown={(event) => {
             if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) {
+              event.preventDefault();
               event.currentTarget.form?.requestSubmit();
             }
           }}
         />
 
         <div className={styles.row}>
+          <small className={styles.hint}>{question.length}/1200 · Ctrl/⌘ + Enter to send</small>
           {showBankSource && (
             <select
               aria-label="Test source"
@@ -764,6 +816,7 @@ function StudyTutorInner() {
                 onClick={() => {
                   setQuestion(text);
                   setMode("Auto");
+                  composerInput.current?.focus();
                 }}
               >
                 {text}
@@ -780,6 +833,7 @@ function StudyTutorInner() {
                 onClick={() => {
                   setMode(choice);
                   setQuestion(prompt);
+                  composerInput.current?.focus();
                 }}
               >
                 <b>
@@ -914,7 +968,12 @@ function StudyTutorInner() {
             </div>
           )}
 
-          {displaySources?.map((src) => (
+          {displaySources?.map((src) => src.url.startsWith("#rag:") ? (
+            <details key={src.url} className="ef-metric-card text-sm">
+              <summary>{src.title}</summary>
+              <p className="mt-2">{src.excerpt || "Referenced in your study materials."}</p>
+            </details>
+          ) : (
             <a
               key={src.url}
               className="block underline text-sm"
@@ -928,7 +987,7 @@ function StudyTutorInner() {
 
           {displayCards && displayCards.length > 0 && (
             <FlashcardDeckPanel
-              key={displayCards.map((c) => c.front).join("|").slice(0, 80)}
+              key={JSON.stringify(displayCards.map(c => [c.front, c.back]))}
               cards={displayCards}
               busy={busy}
               language={language}
@@ -1009,7 +1068,7 @@ function StudyTutorInner() {
                   disabled={busy}
                   onClick={() => {
                     setMode("Test");
-                    setQuestion("Give me 10 questions about the topic of the previous answer");
+                    void ask(`Give me 10 questions on this topic: ${(lastUserPrompt || "").slice(0, 1000)}`, "Test");
                   }}
                 >
                   Practise this topic
@@ -1020,7 +1079,7 @@ function StudyTutorInner() {
                   disabled={busy}
                   onClick={() => {
                     setMode("Flashcards");
-                    setQuestion("Make 10 recall cards from your last answer");
+                    void ask(`Make recall cards on this topic: ${(lastUserPrompt || "").slice(0, 1000)}`, "Flashcards");
                   }}
                 >
                   Make flashcards
@@ -1028,6 +1087,14 @@ function StudyTutorInner() {
               </div>
             )}
 
+          {history.length > 0 && !isStreaming && (
+            <a className="ef-btn-secondary justify-self-start" download="ExamForge-study-session.md"
+              href={"data:text/markdown;charset=utf-8," + encodeURIComponent(history.map(turn =>
+                `## ${turn.role === "user" ? "Your question" : "Study Tutor"}\n\n${turn.content}`
+              ).join("\n\n"))}>
+              <Download size={15}/> Save conversation
+            </a>
+          )}
           {history.length > 2 && (
             <details>
               <summary>Earlier messages ({Math.floor((history.length - 2) / 2)})</summary>

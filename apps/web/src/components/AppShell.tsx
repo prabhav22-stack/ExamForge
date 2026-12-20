@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   Layers, Search, Sparkles,
   Bookmark,
@@ -28,6 +28,22 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const [dueCount, setDueCount] = useState(0);
   const [displayName, setDisplayName] = useState("");
   const [examRunning, setExamRunning] = useState(false);
+
+  const mobileNav = useRef<HTMLElement>(null);
+  const moreButton = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    try { setCompact(localStorage.getItem("examforge.sidebar.compact") === "true"); } catch {}
+  }, []);
+
+  useEffect(() => {
+    if (!moreOpen) return;
+    const dismiss = (event: PointerEvent) => {
+      if (!mobileNav.current?.contains(event.target as Node)) setMoreOpen(false);
+    };
+    document.addEventListener("pointerdown", dismiss);
+    return () => document.removeEventListener("pointerdown", dismiss);
+  }, [moreOpen]);
 
   useEffect(() => {
     let active = true;
@@ -63,15 +79,15 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     const shortcuts = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setMoreOpen(false);
-      if (!examRunning && (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+      if (e.key === "Escape" && moreOpen) { setMoreOpen(false); moreButton.current?.focus(); }
+      if (document.documentElement.dataset.shortcuts !== "off" && !examRunning && (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
         document.getElementById("workspace-search")?.focus();
       }
     };
     window.addEventListener("keydown", shortcuts);
     return () => window.removeEventListener("keydown", shortcuts);
-  }, [examRunning]);
+  }, [examRunning, moreOpen]);
   const primary = [
     { href: "/", label: "Today", icon: Home },
     { href: "/practice", label: "Practice", icon: PenSquare },
@@ -83,6 +99,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="min-h-screen flex flex-col md:flex-row bg-[var(--st-background-color)] text-[var(--st-text-color)]">
+      <a href="#workspace-content" className="ef-skip-link">Skip to content</a>
       {/* Desktop Sidebar — matches .st-key-study_nav */}
       <aside aria-label="Study navigation" data-compact={compact}
         className={`${examRunning ? "hidden" : "hidden md:flex"} md:flex-col md:fixed md:inset-y-0 border-r border-[var(--ef-line)] bg-[var(--ef-panel)] transition-all duration-150 z-30 ${
@@ -166,7 +183,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             {!compact && <span className="truncate">{displayName || "Settings"}</span>}
           </Link>
           <button type="button" aria-label={compact ? "Expand sidebar" : "Collapse sidebar"}
-            onClick={() => setCompact(value => !value)}>
+            onClick={() => {
+              setCompact(!compact);
+              try { localStorage.setItem("examforge.sidebar.compact", String(!compact)); } catch {}
+            }}>
             {compact ? <PanelLeftOpen size={17}/> : <PanelLeftClose size={17}/>}
           </button>
         </div>
@@ -182,6 +202,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <Link href="/" className="flex gap-2 items-center font-bold"><Layers size={21} className="md:hidden"/>
             <span className="md:hidden">ExamForge</span><span className="hidden md:inline">72nd BPSC Prelims</span>
           </Link>
+          {pathname !== "/guide" && <Link href="/guide" className="md:hidden inline-flex items-center gap-1" aria-label="Open Study Tutor"><Sparkles size={16}/>Tutor</Link>}
           <form className="ef-search" action="/practice" role="search">
             <Search size={16}/><input id="workspace-search" type="search" name="q" minLength={2} required
               aria-label="Search the question bank" placeholder="Find questions"/>
@@ -189,11 +210,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </form>
           <Link className="hidden sm:flex gap-2 items-center" href="/settings" aria-label="Settings"><SlidersHorizontal size={18}/></Link>
         </header>}
-        <div className={examRunning ? "max-w-6xl mx-auto px-3 sm:px-6 py-3" : "max-w-[1180px] mx-auto px-4 sm:px-8 pt-5 md:pt-6"}>{children}</div>
+        <div id="workspace-content" tabIndex={-1} className={examRunning ? "max-w-6xl mx-auto px-3 sm:px-6 py-3" : "max-w-[1180px] mx-auto px-4 sm:px-8 pt-5 md:pt-6"}>{children}</div>
       </main>
 
       {/* Mobile Bottom Nav */}
-      <nav hidden={examRunning} className="md:hidden fixed bottom-0 inset-x-0 z-40 border-t border-[var(--ef-line)] bg-[var(--ef-panel)]/95 backdrop-blur grid grid-cols-5 py-1.5">
+      <nav ref={mobileNav} aria-label="Mobile study navigation" hidden={examRunning} className="md:hidden fixed bottom-0 inset-x-0 z-40 border-t border-[var(--ef-line)] bg-[var(--ef-panel)]/95 backdrop-blur grid grid-cols-5 py-1.5">
         {primary.map(({ href, label, icon: Icon }) => {
           const active = pathname === href || (href !== "/" && pathname.startsWith(href));
           return (
@@ -211,7 +232,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </Link>
           );
         })}
-        <button aria-expanded={moreOpen} onClick={() => setMoreOpen(v => !v)}
+        <button ref={moreButton} aria-expanded={moreOpen} onClick={() => setMoreOpen(v => !v)}
           className={`flex flex-col items-center justify-center text-xs ${isMoreActive ? "font-bold" : ""}`}>
           <MoreHorizontal size={18} />More
         </button>

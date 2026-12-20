@@ -66,3 +66,7 @@
 .guide summary {cursor:pointer; font-weight:600}
 .guide select {max-width:100%; min-width:0; text-overflow:ellipsis}
 .guide details p {line-height:1.6}
+
+.modeHelp {margin:.85rem 0 0;color:var(--ef-muted);font-size:.9rem;line-height:1.5}
+.hint {flex-basis:100%;font-size:.75rem;color:var(--ef-muted);margin-bottom:.35rem}
+.composer textarea {background:var(--ef-panel);border:1px solid var(--ef-line);border-radius:.85rem;min-height:6rem}

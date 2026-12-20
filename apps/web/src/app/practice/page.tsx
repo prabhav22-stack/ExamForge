@@ -1,7 +1,8 @@
 "use client";
 
-import { Suspense, useEffect, useState } from "react";
+import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
+import Link from "next/link";
 import { Search } from "lucide-react";
 import { api } from "@/lib/api";
 import type { PracticeFilters, PracticeSession, QuestionCard } from "@/lib/types";
@@ -135,23 +136,42 @@ function PracticeStudioInner() {
     return () => clearTimeout(t);
   }, [tab, factQuery, factSubj, factPage]);
 
+  const searchVersion = useRef(0);
+  const [searching, setSearching] = useState(false);
+  const [searchError, setSearchError] = useState("");
+  const findQuestions = useCallback(async (query: string, source: string) => {
+    const version = ++searchVersion.current;
+    setSearching(true);
+    setSearchError("");
+    setSearchRes(null);
+    try {
+      const results = await api.searchQuestions(query, source);
+      if (version === searchVersion.current) {
+        setPickedSearchIdx(0);
+        setSearchRes(results);
+      }
+    } catch {
+      if (version === searchVersion.current) setSearchError("Search failed. Try again.");
+    } finally {
+      if (version === searchVersion.current) setSearching(false);
+    }
+  }, []);
+
   const initialQuery = searchParams.get("q")?.trim() || "";
   useEffect(() => {
-    if (initialQuery.length < 2) return;
-    let active = true;
-    setSearchQ(initialQuery);
-    api.searchQuestions(initialQuery).then(results => {
-      if (active) { setSearchRes(results); setPickedSearchIdx(0); }
-    }).catch(() => { if (active) setError("Search failed. Try again."); });
-    return () => { active = false; };
-  }, [initialQuery]);
+    if (initialQuery.length >= 2) {
+      setSearchQ(initialQuery);
+      setSearchSource("PYQs and QB");
+      void findQuestions(initialQuery, "PYQs and QB");
+    } else {
+      setSearching(false);
+    }
+    return () => { searchVersion.current++; };
+  }, [initialQuery, findQuestions]);
 
-  const runSearch = async (e: React.FormEvent) => {
+  const runSearch = (e: React.FormEvent) => {
     e.preventDefault();
-    if (searchQ.trim().length < 2) return;
-    const res = await api.searchQuestions(searchQ.trim(), searchSource);
-    setSearchRes(res);
-    setPickedSearchIdx(0);
+    if (searchQ.trim().length >= 2) void findQuestions(searchQ.trim(), searchSource);
   };
 
   const toggleInList = (arr: string[], val: string) =>
@@ -241,8 +261,9 @@ function PracticeStudioInner() {
         <summary className="cursor-pointer text-sm font-semibold">Find a question</summary>
         <form onSubmit={runSearch} className="mt-3 grid grid-cols-1 sm:grid-cols-[2fr_1fr_auto] gap-3 items-end">
           <div>
-            <label className="block text-xs font-semibold mb-1">Question ID or keywords</label>
+            <label htmlFor="question-search" className="block text-xs font-semibold mb-1">Question ID or keywords</label>
             <input
+              id="question-search" type="search" minLength={2} required
               value={searchQ}
               onChange={(e) => setSearchQ(e.target.value)}
               placeholder="68th_Q150, Article 32, or keyword"
@@ -250,9 +271,9 @@ function PracticeStudioInner() {
             />
           </div>
           <div>
-            <label className="block text-xs font-semibold mb-1">Question bank</label>
+            <label htmlFor="question-source" className="block text-xs font-semibold mb-1">Question bank</label>
             <select
-              value={searchSource}
+              id="question-source" value={searchSource}
               onChange={(e) => setSearchSource(e.target.value)}
               className="w-full rounded-xl border border-[var(--ef-line)] bg-[var(--st-background-color)] px-3 py-2 text-sm"
             >
@@ -263,20 +284,21 @@ function PracticeStudioInner() {
           </div>
           <button type="submit" className="ef-btn-secondary inline-flex items-center gap-1.5 text-sm">
             <Search className="w-4 h-4" />
-            <span>Search</span>
+            <span>{searching ? "Searching…" : "Search"}</span>
           </button>
         </form>
+        {searchError && <p role="alert" className="mt-3">{searchError}</p>}
         {searchRes && (
           <div className="mt-4 space-y-2.5">
             {searchRes.total_matches === 0 ? (
-              <div className="text-xs text-[var(--ef-muted)]">No matching playable questions.</div>
+              <div className="text-xs text-[var(--ef-muted)]">No matching playable questions. Try fewer keywords or search both banks.</div>
             ) : (
               <>
                 <div className="text-xs text-[var(--ef-muted)]">
                   {searchRes.total_matches.toLocaleString()} {searchRes.total_matches === 1 ? "match" : "matches"} · Showing up to 50
                 </div>
                 <select
-                  value={pickedSearchIdx}
+                  aria-label="Matching questions" value={pickedSearchIdx}
                   onChange={(e) => setPickedSearchIdx(Number(e.target.value))}
                   className="w-full rounded-xl border border-[var(--ef-line)] bg-[var(--st-background-color)] px-3 py-2 text-xs sm:text-sm"
                 >
@@ -296,6 +318,7 @@ function PracticeStudioInner() {
                 >
                   Practise selected question
                 </button>
+                {searchRes.results[pickedSearchIdx] && <Link className="ef-btn-secondary text-xs" href={`/guide?qid=${encodeURIComponent(searchRes.results[pickedSearchIdx].question_id)}`}>Explain with Study Tutor</Link>}
               </>
             )}
           </div>

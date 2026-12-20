@@ -27,6 +27,27 @@ export function FlashcardDeckPanel({
   );
   const ttsSupported = isClient && typeof window !== "undefined" && "speechSynthesis" in window;
 
+  const [round, setRound] = useState<number[] | null>(null);
+  const [position, setPosition] = useState(0);
+  const [missed, setMissed] = useState<number[]>([]);
+  const [revealed, setRevealed] = useState(false);
+  const activeCard = round ? cards[round[position]] : undefined;
+
+  function startRound(indices: number[]) {
+    if (ttsSupported) window.speechSynthesis.cancel();
+    setRound(indices);
+    setPosition(0);
+    setMissed([]);
+    setRevealed(false);
+  }
+
+  function rateCard(remembered: boolean) {
+    if (!round || !revealed || !activeCard) return;
+    if (!remembered) setMissed(prev => [...prev, round[position]]);
+    setRevealed(false);
+    setPosition(prev => prev + 1);
+  }
+
   const [savingVault, setSavingVault] = useState(false);
   const [vaultSavedMsg, setVaultSavedMsg] = useState("");
   const [vaultError, setVaultError] = useState("");
@@ -95,7 +116,34 @@ export function FlashcardDeckPanel({
 
   return (
     <section className="space-y-3">
-      <div className="space-y-2">
+      <div className="flex flex-wrap gap-2">
+        {round ? (
+          <button type="button" className="ef-btn-secondary" onClick={() => setRound(null)}>Browse all cards</button>
+        ) : (
+          <button type="button" disabled={busy} className="ef-btn-primary" onClick={() => startRound(cards.map((_, i) => i))}>Practise recall</button>
+        )}
+      </div>
+      {round && (
+        <div className="ef-metric-card space-y-3">
+          {activeCard ? <>
+            <p className="text-sm text-[var(--ef-muted)]">Card {position + 1} of {round.length}</p>
+            <h3 className="font-semibold">{activeCard.front}</h3>
+            {revealed ? <>
+              <p>{activeCard.back}</p>
+              <div className="flex gap-2 flex-wrap">
+                <button className="ef-btn-secondary" onClick={() => rateCard(false)}>Review again</button>
+                <button className="ef-btn-primary" onClick={() => rateCard(true)}>Remembered</button>
+              </div>
+            </> : <button className="ef-btn-secondary" onClick={() => setRevealed(true)}>Reveal answer</button>}
+          </> : <>
+            <p role="status">Round complete. You recalled {round.length - missed.length} of {round.length} cards.</p>
+            {missed.length > 0
+              ? <button className="ef-btn-primary" onClick={() => startRound(missed)}>Practise missed cards ({missed.length})</button>
+              : <button className="ef-btn-secondary" onClick={() => startRound(cards.map((_, i) => i))}>Practise the full deck again</button>}
+          </>}
+        </div>
+      )}
+      {!round && <div className="space-y-2">
         {cards.map((card, index) => (
           <details key={`${card.card_id || card.front}-${index}`} className="ef-metric-card">
             <summary className="cursor-pointer flex items-center justify-between gap-2">
@@ -127,7 +175,7 @@ export function FlashcardDeckPanel({
             )}
           </details>
         ))}
-      </div>
+      </div>}
 
       {vaultError && (
         <p className="text-xs text-rose-300" role="alert">

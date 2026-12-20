@@ -18,6 +18,7 @@ export default function TodayPage() {
   const [confirmDiscard, setConfirmDiscard] = useState(false);
 
   const load = () => {
+    setError("");
     api
       .getOverview()
       .then(setData)
@@ -135,8 +136,9 @@ export default function TodayPage() {
       </header>
 
       {error && (
-        <div className="rounded-xl border border-rose-500/40 bg-rose-500/10 p-3 text-sm text-rose-200">
+        <div role="alert" className="rounded-xl border border-rose-500/40 bg-rose-500/10 p-3 text-sm text-rose-200">
           {error}
+          {!data && <button className="ef-btn-secondary ml-3" onClick={load}>Retry loading plan</button>}
         </div>
       )}
 

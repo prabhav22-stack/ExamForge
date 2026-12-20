@@ -150,3 +150,11 @@ def test_anki_exporter_sanitizes_html_newlines_tags_and_empty_deck():
     )
     payload = export_anki_apkg([card], deck_name="SanitizedDeck")
     assert payload[:2] == b"PK"
+
+def test_offline_auto_explanation_uses_local_study_material(tmp_path):
+    store = AttemptStore(json_path=tmp_path / "local.json", github_token="", github_repo="", database_url="")
+    result = respond(GuideRequest(question="Explain the Quit India movement", mode="Auto"), _offline_coach(store))
+    assert result["kind"] == "notes"
+    assert result["answer"]
+    assert result["telemetry"]["llm_calls"] == 0
+    assert result["sources"] and all(source["excerpt"] for source in result["sources"])
