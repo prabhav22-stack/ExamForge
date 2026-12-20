@@ -89,7 +89,7 @@ def choose(scores, registry, margins=MARGINS):
     return result
 
 
-def suggest(root, training, queries):
+def suggest(root, training, queries, evidence=None):
     """Fit multi-output kernel ridge on labelled examples and registry profiles."""
     registry = taxonomy(root)
     profiles = [profile(row) for rows in registry for row in rows]
@@ -122,12 +122,23 @@ def suggest(root, training, queries):
     # intercept and let direct syllabus matches carry more weight for rare leaves.
     prior = labels[:n].mean(0) if n else 0.
     combined = baseline + (predicted - prior*.5)*np.repeat([.8,.4,.35],list(map(len,registry)))
+    if evidence is not None:
+        support, links = evidence.match(queries)
+        # Chapters are stronger evidence for the subject than for a specific leaf.
+        support *= np.repeat([1., .35, .25], list(map(len, registry)))
     results = []
     for i,row in enumerate(queries):
         hint = route(row["stem_en"])
         if hint:
             combined[i, next(j for j,r in enumerate(registry[0]) if r["subject_id"]==hint)] += .5
         result = choose(np.split(combined[i],bounds), registry)
+        if evidence is not None:
+            previous = result
+            used = bool(links[i]) and previous["best_subject_id"] not in {"CURRENT_AFFAIRS","MENTAL_ABILITY"}
+            if used:
+                result = choose(np.split(combined[i]+support[i],bounds), registry)
+            result = {**result, **links[i], "booklet_used":used,
+                      **{"original_"+k:v for k,v in previous.items()}}
         ref = choose(np.split(baseline[i],bounds),registry)
         result.update({"registry_"+k:ref["best_"+k] for k in FIELDS})
         result["question_id"] = row["question_id"]

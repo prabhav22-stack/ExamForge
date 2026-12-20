@@ -121,6 +121,27 @@ Version 3 keeps a separate, calibrated appearance estimate and uses it to adjust
 
 Run `python -m scripts.review_syllabus` to replay chronological text classification, `python -m scripts.review_syllabus --new path/to/questions.csv` for suggestions only, or `python -m scripts.export_bpsc_dashboard` for the offline HTML view. See [the model guide](PAPER_MODEL.md) for input fields and evaluation limits.
 
+### Revision booklet evidence
+
+Run `python -m scripts.review_syllabus --booklets` for a paired comparison in
+`outputs/booklet_scores.json` and question-level results in `outputs/booklet_review.csv`.
+Add `--new path/to/questions.csv` to produce `outputs/booklet_proposed_labels.csv`.
+Reviewed labels and forecast snapshots remain unchanged.
+
+The optional mode searches short passages in the eight indexed revision books.
+Local PDF hashes are checked when present. The EduTeria collections and extracted
+PYQ anchors are excluded. A further filter drops question-like chunks.
+The PDF range identifies the closest indexed chunk. Check the passage before
+accepting a suggestion. Multiple passages may affect the ranking. A blank
+`suggested_*` field means the margin was too small at that level or an ancestor.
+`best_*` gives the top-ranked path regardless of margin.
+
+The 67th–70th cycles informed the relative subject, unit and subtopic weights
+(1, 0.35, 0.25). On the separate 71st cycle, top-ranked matches changed from
+123 to 125 of 141 subjects, stayed at 104 of 141 units and rose from 85 to 89
+of 136 labelled subtopics. These retrospective comparisons use later revision
+material and current reviewed labels. They cannot establish forecast accuracy.
+
 The **Question yield** and **Study scenario** views add experimental count forecasts and a whole-hour planner to the Syllabus page. Open **Compare question coverage** before choosing a ranking. See [the paper model guide](PAPER_MODEL.md) for the benchmark, assumptions, rebuild instructions and prospective scoring.
 
 Open **Syllabus → 72nd forecast**. The default ranks subtopics by estimated chance of at least one usable question. Select Units and click a unit to narrow the list. Historical average counts remain available for allocating study time. The separate study planner still optimizes historical question coverage.

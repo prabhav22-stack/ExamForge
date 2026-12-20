@@ -42,36 +42,64 @@ def metrics(frame):
     return report
 
 
-def evaluate(root):
+def compare(frame):
+    original = frame.copy()
+    changes = {}
+    for field in FIELDS:
+        for prefix in ("best_", "suggested_"):
+            key = prefix + field
+            original[key] = frame["original_" + key]
+        known = frame[field].ne("")
+        before = original["best_"+field].eq(frame[field])
+        after = frame["best_"+field].eq(frame[field])
+        changes[field] = dict(fixed=int((known & ~before & after).sum()),
+                              lost=int((known & before & ~after).sum()))
+    return dict(original=metrics(original), assisted=metrics(frame), changes=changes,
+                matched=int(frame.booklet_used.sum()))
+
+
+def evaluate(root, evidence=None):
     data, cycles = rows(root)
     results = []
     for i,cycle in enumerate(cycles[1:],1):
         train = [r for r in data if r["cycle"] in cycles[:i]]
         query = [r for r in data if r["cycle"] == cycle]
-        for r,pred in zip(query,suggest(root,train,query)):
+        for r,pred in zip(query,suggest(root,train,query,evidence)):
             conflict = next((k for k in FIELDS if pred["suggested_"+k] and pred["suggested_"+k]!=r[k]), "")
             results.append({**r,**pred,"review":conflict})
     frame = pd.DataFrame(results)
-    return frame, {"all":metrics(frame),"folds":{k:metrics(v) for k,v in frame.groupby("cycle")}}
+    score = compare if evidence is not None else metrics
+    return frame, {"all":score(frame),"folds":{k:score(v) for k,v in frame.groupby("cycle")}}
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--booklets", action="store_true", help="Compare with revision passage support and include PDF references")
     parser.add_argument("--new",type=Path,help="CSV with question_id, stem_en and optional option_a through option_d")
     args = parser.parse_args()
     out = ROOT/"outputs"
     out.mkdir(exist_ok=True)
+    evidence = None
+    if args.booklets:
+        from core.classification.booklet_support import RevisionEvidence
+        evidence = RevisionEvidence(ROOT)
     if args.new:
         query = pd.read_csv(args.new,keep_default_na=False)
         if (not {"question_id","stem_en"} <= set(query) or query.empty or not query.question_id.is_unique
                 or query.question_id.astype(str).str.strip().eq("").any()
                 or query.stem_en.astype(str).str.strip().eq("").any()):
             parser.error("Use unique nonempty IDs and nonempty stems")
-        result = suggest(ROOT, rows(ROOT)[0],query.to_dict("records"))
-        pd.DataFrame(result).to_csv(out/"proposed_labels.csv",index=False)
+        result = suggest(ROOT, rows(ROOT)[0],query.to_dict("records"),evidence)
+        name = "booklet_proposed_labels.csv" if args.booklets else "proposed_labels.csv"
+        pd.DataFrame(result).to_csv(out/name,index=False)
     else:
-        frame, report = evaluate(ROOT)
-        frame.to_csv(out/"syllabus_review.csv",index=False,encoding="utf-8-sig")
-        (out/"classification_scores.json").write_text(json.dumps(report,indent=2))
+        frame, report = evaluate(ROOT,evidence)
+        if args.booklets:
+            report["sources"] = dict(verified=evidence.verified, skipped_chunks=evidence.skipped,
+                                     passages=len(evidence.refs))
+        csv = "booklet_review.csv" if args.booklets else "syllabus_review.csv"
+        scores = "booklet_scores.json" if args.booklets else "classification_scores.json"
+        frame.to_csv(out/csv,index=False,encoding="utf-8-sig")
+        (out/scores).write_text(json.dumps(report,indent=2))
         print(report["all"])
         print(frame.review.value_counts().to_dict())
