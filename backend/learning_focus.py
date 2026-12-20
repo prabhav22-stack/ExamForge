@@ -11,48 +11,21 @@ import pandas as pd
 from core.branches import branch_labels
 
 
-# This legacy bucket includes unrelated questions. Use broader categories
-# where the registry lacks a defensible subtopic. Never rewrite the source.
-_GEOGRAPHY_REVIEW = {
-    "67th_cancelled_Q83": ("GEO_PHYSICAL", "GEO_PHYS_OCEANOGRAPHY"),
-    "67th_cancelled_Q90": ("", ""),  # solar system
-    "67th_cancelled_Q118": ("GEO_INDIAN", ""),  # rice production
-    "67th_reexam_Q112": ("", ""),  # solar system
-    "67th_reexam_Q122": ("GEO_INDIAN", ""),  # paper industry
-    "69th_Q82": ("GEO_PHYSICAL", "GEO_PHYS_CLIMATOLOGY"),
-    "69th_Q84": ("GEO_WORLD_MAPPING", ""),  # UAE
-    "70th_Q63": ("", ""),  # technopolis
-    "70th_Q94": ("", ""),  # human geography
-    "70th_Q112": ("", ""),  # orbits
-    "70th_reexam_Q18": ("GEO_WORLD_MAPPING", "GEO_WLD_MOUNTAINS_DESERTS"),
-    "70th_reexam_Q52": ("GEO_WORLD_MAPPING", ""),
-    "70th_reexam_Q109": ("GEO_WORLD_MAPPING", ""),
-}
-
-
 @lru_cache(maxsize=1)
 def _reviewed_labels():
-    from core.priorities import read_csv
-    reg = Path(__file__).resolve().parents[1] / "data/registry"
-    taxonomy = {r["subtopic_id"]: r for r in read_csv(reg / "subtopic_registry.csv")}
-    return {r["question_id"]: (r["old_unit"], taxonomy[r["subtopic_id"]])
-            for r in read_csv(reg / "priority_corrections.csv")}
+    from core.pyq_labels import read_decisions
+    return read_decisions(Path(__file__).resolve().parents[1])
 
 
 def assessment_bank(bank, overrides=()):
-    """Align PYQ diagnostics with reviewed historical labels before CA expiry checks."""
+    """Align historical assessments with the same PYQ labels as the live bank."""
     result = bank.copy()
-    ids = result.question_id
-    available = ~ids.isin(overrides)
-    for qid, (unit, topic) in _GEOGRAPHY_REVIEW.items():
-        mask = available & ids.eq(qid) & result.subtopic_id.eq("GEO_PHYS_GEOMORPH")
-        if mask.any():
-            result.loc[mask, ["unit_id", "subtopic_id"]] = [unit, topic]
+    decisions = _reviewed_labels()
     fields = ["subject_id", "unit_id", "subtopic_id"]
-    for qid, (old, label) in _reviewed_labels().items():
-        mask = available & ids.eq(qid) & result.unit_id.eq(old)
-        if mask.any():
-            result.loc[mask, fields] = [label[f] for f in fields]
+    for index, qid, unit in result[["question_id", "unit_id"]].itertuples(name=None):
+        change = decisions.get(qid)
+        if change and qid not in overrides and unit == change["old_unit"]:
+            result.loc[index, fields] = [change[f] for f in fields]
     return result
 
 

@@ -158,10 +158,10 @@ def test_timed_mix_50_proportional_subject_ratios(tmp_path, monkeypatch):
     # the remaining 44 slots are apportioned proportionally across the other subjects.
     assert counts == {
         "HISTORY": 12,
-        "SCIENCE": 10,
+        "SCIENCE": 11,
         "CURRENT_AFFAIRS": 6,
         "GEOGRAPHY": 6,
-        "POLITY": 5,
+        "POLITY": 4,
         "BIHAR_SPECIAL": 4,
         "MENTAL_ABILITY": 4,
         "ECONOMY": 3,
@@ -198,9 +198,9 @@ def test_mini_mock_qb_50_proportional_subject_ratios(tmp_path, monkeypatch):
     counts = Counter(q["subject_id"] for q in questions)
     assert counts == {
         "HISTORY": 15,
-        "SCIENCE": 13,
+        "SCIENCE": 14,
         "GEOGRAPHY": 7,
-        "POLITY": 6,
-        "BIHAR_SPECIAL": 5,
-        "ECONOMY": 4,
+        "POLITY": 5,
+        "BIHAR_SPECIAL": 6,
+        "ECONOMY": 3,
     }

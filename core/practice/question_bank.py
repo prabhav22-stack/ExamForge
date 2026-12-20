@@ -545,7 +545,10 @@ def load_unified_question_bank(
             overlay_p = candidate
 
     if overlay_p is not None and overlay_p.exists():
+        from core.pyq_labels import apply_practice_labels
+
         cur_df = pd.read_parquet(overlay_p)
+        cur_df = apply_practice_labels(cur_df, overlay_p.parents[2], *_load_booklet_citations(master_json_path))
         if not include_pre66 and "is_pre_66th" in cur_df.columns:
             cur_df = cur_df[~cur_df["is_pre_66th"].astype(bool)].copy()
         for col, default in [

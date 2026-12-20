@@ -14,6 +14,10 @@ def source_fingerprint(root: Path) -> bytes:
     sources = (
         root / "data/processed/practice_bank_curated.parquet",
         root / "data/processed/72ND_BPSC_FORECAST_MASTER.json",
+        root / "data/registry/pyq_labels.csv",
+        root / "data/registry/unit_registry.csv",
+        root / "data/registry/subtopic_registry.csv",
+        Path(__file__).parents[1] / "pyq_labels.py",
         Path(__file__).with_name("question_bank.py"),
         Path(__file__).with_name("garble_gate.py"),
     )

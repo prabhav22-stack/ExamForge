@@ -1,6 +1,7 @@
 "use client";
 
 import { Suspense, useEffect, useMemo, useState } from "react";
+import { AppearanceForecast, type ForecastData } from "./AppearanceForecast";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { BookOpen, ChevronRight, Layers, Play, Search, ShieldAlert, Sparkles, Target } from "lucide-react";
@@ -78,6 +79,7 @@ interface FoldRow {
 }
 
 const TABS = [
+  "72nd forecast",
   "Subjects",
   "Study planner",
   "Missing from booklets",
@@ -88,9 +90,9 @@ type SyllabusTab = (typeof TABS)[number];
 
 function SyllabusInner() {
   const searchParams = useSearchParams();
-  const initialTab = (searchParams.get("tab") as SyllabusTab) || "Subjects";
+  const initialTab = (searchParams.get("tab") as SyllabusTab) || "72nd forecast";
 
-  const [tab, setTab] = useState<SyllabusTab>(TABS.includes(initialTab) ? initialTab : "Subjects");
+  const [tab, setTab] = useState<SyllabusTab>(TABS.includes(initialTab) ? initialTab : "72nd forecast");
   const [level, setLevel] = useState<"unit" | "subtopic">("unit");
   const [subjectId, setSubjectId] = useState<string>("ALL");
   const [budget, setBudget] = useState<number | undefined>(undefined);
@@ -134,7 +136,7 @@ function SyllabusInner() {
   }, [level, subjectId, budget]);
 
   const usable = Number(data?.usable || 0);
-  const papers = (data?.papers as string[]) || [];
+  const papers = Object.keys(data?.papers ?? {});
   const cycles = (data?.cycles as string[]) || [];
   const audit = (data?.audit as Record<string, number>) || {};
   const subjects = (data?.subjects as SubjectRow[]) || [];
@@ -246,7 +248,7 @@ function SyllabusInner() {
       <div>
         <h1 className="text-[2.15rem] font-extrabold tracking-tight leading-tight">Syllabus</h1>
         <p className="text-sm text-[var(--ef-muted)] mt-1">
-          Topics ordered by how often they have appeared in recent BPSC papers.
+          Explore 72nd BPSC forecasts, past question counts and study priorities.
         </p>
       </div>
 
@@ -277,6 +279,10 @@ function SyllabusInner() {
       {loading && !data ? (
         <div className="ef-surface p-6 text-sm text-[var(--ef-muted)]">Loading syllabus priorities…</div>
       ) : null}
+
+      {tab === "72nd forecast" && data && (
+        <AppearanceForecast data={data as ForecastData} busy={launching} drill={launchTopicDrill} />
+      )}
 
       {/* TAB 1: Subjects */}
       {tab === "Subjects" && data && (

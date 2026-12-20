@@ -1,0 +1,241 @@
+================================================================================
+EXAMFORGE — PROJECT OVERVIEW, ARCHITECTURE & STUDY TUTOR GUIDE
+================================================================================
+Updated: 2026-12-16 (main @ 9367b0e)
+Repository: d:\Stuff\ExamForge
+
+--------------------------------------------------------------------------------
+1. WHAT EXAMFORGE IS
+--------------------------------------------------------------------------------
+ExamForge is a full-stack BPSC Combined Competitive Examination (Prelims)
+preparation and analytics platform combining:
+  - A Next.js 16 + React 19 interactive web workspace (deployed on Vercel at
+    https://ps-examforge.vercel.app/)
+  - A Python FastAPI backend service (backend/api.py)
+  - A zero-LLM deterministic forecasting, classification, and analytics core
+    (core/)
+  - Curated PYQ, extra Question Bank (QB), Current Affairs, and booklet index
+    datasets in Parquet format (data/processed/)
+  - An AI-assisted Study Tutor (/guide) grounded strictly in the local
+    question banks, revision booklets, and user attempt ledger
+  - An offline/background Content Verification Engine (tools/ and
+    content_engine/ on feat/content-verification-engine) for blind solving,
+    structured explanation generation, and multi-stage verification.
+
+(The legacy Streamlit UI is archived under archive/streamlit/.)
+
+
+--------------------------------------------------------------------------------
+2. HIGH-LEVEL ARCHITECTURE & DEPLOYMENT
+--------------------------------------------------------------------------------
+Vercel Routing (vercel.json):
+  - Region: bom1 (Mumbai)
+  - /api/v1/*  -->  Python FastAPI service (backend/api.py)
+  - /*         -->  Next.js App Router frontend (apps/web/)
+  - Supports standalone backend hosting via BACKEND_INTERNAL_URL in
+    apps/web/next.config.ts.
+
+Data & Persistence:
+  - Question Banks (data/processed/*.parquet):
+      * practice_bank_curated.parquet / practice_bank_runtime.parquet (PYQs & CA)
+      * qb_practice_bank.parquet (7,099 extra Question Bank items)
+      * eduteria_pyq_reference.parquet, booklet_index.parquet,
+        booklet_pyq_anchors.parquet, qb_facts.parquet
+      * question_explanations_staging.parquet (overlaid at runtime with
+        explanation_source & has_verified_explanation metadata via
+        core/practice/question_bank.py)
+  - User Attempt & Revision Ledger (core/practice/attempt_store.py):
+      * PostgreSQL JSONB (Supabase via DATABASE_URL, with thread-safe RLock,
+        statement_timeout=8000, and maybe_recover_postgres() transient recovery)
+      * GitHub ledger sync (core/practice/github_store.py) or local/temp JSON
+        fallback (honoring read-only filesystems via /tmp fallback).
+
+
+--------------------------------------------------------------------------------
+3. FRONTEND SECTIONS (apps/web/src/app/)
+--------------------------------------------------------------------------------
+  /               Today Dashboard
+                  Daily mixed capsule, due revision items, study targets,
+                  streaks, and editable exam countdown.
+
+  /practice       Practice Studio & ExamRunner
+                  - Modes: Learn (untimed, immediate feedback), Timed (50Q
+                    proportional to BPSC subject weights), Mock (150Q full
+                    simulation), Mini Mock (QB) (50 QB questions proportional
+                    to BPSC weights), QB Practice, Current Affairs, and
+                    Find a question.
+                  - ExamRunner features: localStorage draft backup/recovery
+                    (examforge.draft.<session_id>), timed auto-submit retry,
+                    question palette, option elimination, confidence tags
+                    (SURE / FIFTY_FIFTY / GUESS), error tagging, rough pad,
+                    stem highlighting, bilingual English/Hindi stem toggle,
+                    bookmarks, personal notes, and post-test SessionAssessment.
+
+  /performance    Performance Intelligence Engine
+                  - Shrunk Bayesian unit & subtopic mastery, 95% Wilson
+                    confidence intervals, pacing & fatigue curves, Current
+                    Affairs freshness/themes.
+                  - Behavioral Mistake Clusters: RUSHED_MISSES (<15s),
+                    SURE_OVERCONFIDENT, NEGATIVE_STEM_TRAP,
+                    PREMATURE_ELIMINATION.
+                  - BPSC -1/3 Expected Mark Yield Calibration (mark_ev_table:
+                    expected_mark_yield, 25% breakeven, should_skip_e).
+                  - AI Coach & Session History.
+
+  /revision       Spaced-Repetition Vault
+                  - Confidence-weighted spaced repetition queue, IST-accurate
+                    (UTC+05:30) due filtering, subject filtering & pagination.
+                  - Saved Flashcards deck, Scheduled Retests
+                    (/v1/revision/retests, /v1/revision/flashcards), and
+                    sanitized Anki .apkg export (backend/anki_exporter.py).
+
+  /syllabus       Syllabus & Coverage Map
+                  - Hierarchical subject/branch/unit/subtopic weightings,
+                    High-Yield Gap indicators (gap_score, gap_tier via
+                    compute_shrunk_mastery()), subtopic-targeted drill launches
+                    (subtopic_id), and direct "Ask Tutor" deep links into
+                    /guide.
+
+  /guide          Study Tutor (see Section 5 for full details).
+
+  /settings       Preferences
+                  Target exam date, daily targets, and AI model settings.
+
+
+--------------------------------------------------------------------------------
+4. BACKEND & DETERMINISTIC CORE
+--------------------------------------------------------------------------------
+  backend/
+    - api.py                 FastAPI router (/v1/*), regex CORS for *.vercel.app,
+                             GET /v1/health?deep=false|true diagnostics
+    - workspace_service.py   Cached bank loaders, staging overlay, syllabus
+                             priorities, session builder
+    - study_guide.py         Study Tutor intent router, custom test builder,
+                             BM25 RAG, behavioral autopsy, SSE streaming
+    - study_schemas.py       Pydantic schemas for blueprints, sprints, visuals,
+                             teach-back state, agentic actions, and telemetry
+    - study_synthesizer.py   Structured synthesis (sprints, matrices,
+                             timelines, flashcards, teach-back)
+    - tutor_assessment.py    Diagnostic engine & stratified round-robin sampler
+    - ai_coach.py            Resilient Gemini client (10s HTTP timeout,
+                             env-overridable models, 429/503 backoff, decoupled
+                             GoogleSearch grounding, offline fallback brief)
+    - learning_focus.py, diagnostics.py, error_analyser.py,
+      ca_theme_analyser.py, focus_recommender.py, prescriptions.py,
+      anki_exporter.py, labels.py
+
+  core/
+    - practice/              Question bank loader & staging overlay,
+                             precompiled runtime bank, AttemptStore, analytics,
+                             ConceptGraph, GitHub store, release holds
+    - booklets/, calibration/, classification/, forecasting/,
+      historical_data/, ingestion/, portfolio_optimisation/,
+      preparation/, pyq_reference/, reporting/, syllabus/
+
+
+--------------------------------------------------------------------------------
+5. HOW THE STUDY TUTOR WORKS (/guide)
+--------------------------------------------------------------------------------
+Study Tutor is a bank-grounded BPSC tutor enforcing Zero Fabricated MCQs (every
+practice question comes from verified local Parquet banks) while combining
+custom test building, diagnostics, RAG-grounded notes, Socratic teach-back,
+visuals, and confirm-gated app actions.
+
+A. Frontend Architecture (apps/web/src/app/guide/page.tsx & components/guide/)
+------------------------------------------------------------------------------
+  - Modes: Auto, Assess, Notes, Test, Teach back, Flashcards, Research,
+    My progress.
+  - Bank selector: QB, PYQ, Both.
+  - Full chat history preserved in UI while sending recent turns for context;
+    supports AbortController Cancel/Retry and "New chat" cleanup.
+  - Unified Ask + SSE Streaming:
+      * Unifies /v1/ai/guide, /v1/ai/ask, and /v1/ai/ask-ledger.
+      * POST /v1/ai/guide/stream emits live SSE events:
+        status | token | blueprint | sprint | matrix | timeline | cards | items |
+        assessment | teach_back | action | sources | done | error
+      * Records TutorTelemetry (intent, latency_ms, llm_calls, models_tried,
+        fallback_used, rag_chunks_used, cache_hit).
+  - Dedicated Interactive Components (components/guide/):
+      * TestBlueprintCard.tsx: Interactive multi-subject test builder & editor
+        calling POST /v1/ai/test-blueprint/rebuild.
+      * StudySprintCard.tsx: Time-boxed sprint checklist (READ_NOTES, DRILL,
+        TEACH_BACK, REVIEW).
+      * StructuredVisuals.tsx: ComparisonMatrix (with exam-trap callouts) and
+        ChronologicalTimeline (with CA link QIDs).
+      * TutorRichAnswer.tsx: Safe Markdown answer renderer.
+      * FlashcardDeckPanel.tsx: Deduplicated recall cards with Vault save &
+        Anki export.
+      * TeachBackHud.tsx: Multi-turn mastery HUD (levels 0-3, covered/missing
+        concepts, misconceptions) with optional browser Web Speech API STT/TTS.
+      * AgenticActionCard.tsx: Confirm-gated action cards calling
+        POST /v1/ai/actions/execute.
+  - Embedded ExamRunner & AssessmentPanel (TutorAssessment.tsx):
+      * Launches TARGETED_DRILL or DIAGNOSTIC sessions inline, then fetches
+        GET /v1/ai/assessment?session_id=... to display accuracy, timing,
+        confidence calibration, focus topics, and one-click follow-up drills.
+
+B. Structured Custom Test & Mix Builder (1-150 Qs)
+--------------------------------------------------
+  - Parses multi-subject allocations (e.g., "30 Modern History + 20 Bihar
+    Special + 10 Polity"), composable AttemptStatusFilter (ALL | UNSEEN |
+    WRONG | CONFIDENT_ERROR | LUCKY_GUESS | BOOKMARKED | DUE), bank source
+    (QB | PYQ | Both), exam_cycles (single, ranges like 68th-70th, or last N
+    cycles via _parse_exam_cycles()), timed/duration_min, and -1/3 negative
+    marking into a TestBlueprint.
+  - Strictly enforces Zero Fabricated MCQs from verified Parquet banks.
+  - Uses fast deterministic shortcuts in plan_request() for cycle/single-
+    subject queries, compact reranking (cap 30 stems) when needed, (norm_stem,
+    opt_sig) deduplication, universal_diversity_select(), and
+    link_ca_to_static() to pair CA72_* items with replaced_question_id and
+    static syllabus anchors.
+
+C. Local BM25 RAG & Hybrid Bilingual Retrieval
+----------------------------------------------
+  - LocalStudyRetriever indexes booklet_index.parquet,
+    booklet_pyq_anchors.parquet, qb_facts.parquet, and verified explanations.
+  - BILINGUAL_SYNONYMS / expand_bilingual_terms() supports English, Hindi, and
+    Hinglish queries (en | hi | both) to ground Notes, Flashcards, and Teach
+    Back in real syllabus sources.
+
+D. Stateful Teach-Back, Behavioral Autopsy & Agentic Actions
+------------------------------------------------------------
+  - Stateful Teach-Back: Tracks TeachBackState (turn, score_pct,
+    mastery_level 0-3, covered_concepts, missing_concepts, misconceptions,
+    booklet_refs, pyq_traps) across turns without revealing answers early.
+  - Behavioral Autopsy & Option-Elimination Coach:
+    _behavioral_autopsy_and_elimination() analyzes -1/3 skip-vs-attempt EV
+    and distractor traps, linked directly from SolutionPanel and ExamRunner
+    (/guide?qid=...&action=eliminate).
+  - Confirmation-Gated Agentic Actions: Proposes AgenticActionProposal cards
+    for VAULT_ADD, SCHEDULE_RETEST, EXPORT_APKG, UPDATE_PREFS, and
+    SAVE_FLASHCARDS; nothing mutates user state until explicitly confirmed via
+    POST /v1/ai/actions/execute.
+
+E. Diagnostic & Stratified Sampling (backend/tutor_assessment.py)
+-------------------------------------------------------------------
+  - choose_scope() resolves subjects, branches, units, subtopics, exam cycles
+    (e.g., "71st BPSC"), or "All subjects" (including CA72_* items), with
+    transparent source -> "Both" relaxation and zeroed _empty_assessment()
+    fallback for empty sessions.
+  - Aggregates first-attempt accuracy, 95% Wilson lower-bound risk, median
+    timing, confidence calibration (SURE / FIFTY_FIFTY / GUESS), and BPSC
+    historical cycle appearances.
+  - Prioritizes topics across 4 tiers (Tier 3: >=2 open errors / confident
+    errors / repeated misses -> Tier 0: clean) and draws 10-50 questions
+    round-robin across prioritized queues (with retest_queues fallback when
+    fresh items are exhausted).
+
+
+--------------------------------------------------------------------------------
+6. DATA & CONTENT VERIFICATION TOOLING
+--------------------------------------------------------------------------------
+  - tools/wp43_repair_and_explain/ & tools/wp40_verifier/ (on main):
+      Offline repair, explanation upgrade, WAL-checkpointed workers, and
+      merge_verified_explanations.py (--dry-run / --apply --rebuild-runtime)
+      to safely merge question_explanations_staging.parquet into curated banks.
+  - content_engine/ (on branch feat/content-verification-engine):
+      Hybrid BM25 + semantic retrieval over Prelims revision booklets,
+      3-stage WAL-checkpointed pipeline (solve -> generate -> verify), plus
+      worker_gemini.py (Gemini Flash Lite batch-50) and worker_groq_verify.py
+      (parallel Groq verifier).
+================================================================================

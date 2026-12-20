@@ -1393,6 +1393,7 @@ def get_syllabus_priorities(level: str = "unit", subject_id: Optional[str] = Non
         "branches": master.get("branch", []),
         "units": master.get("unit", []),
         "subtopics": master.get("subtopic", []),
+        "appearance_validation": master["appearance_validation"],
         "backtests": master.get("backtests", []),
         "unit_citations": briefs,
         "subject_coverage": cov.get("subject_coverage", {}),

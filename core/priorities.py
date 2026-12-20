@@ -1,4 +1,4 @@
-"""Empirical study priorities. No fitted parameters, marks model or question probabilities."""
+"""Audited historical priorities and next-paper appearance estimates."""
 from collections import Counter, defaultdict
 from fractions import Fraction
 from pathlib import Path
@@ -9,13 +9,12 @@ import re
 import pandas as pd
 import yaml
 
+from core.appearance import forecast
+from core.pyq_labels import check_source, read_decisions
 from core.branches import branch
 
 SERIES = {"66th": "A", "67th_reexam": "B", "68th": "A", "69th": "A",
           "70th": "E", "70th_reexam": "I", "71st": "E"}
-# Archive-only fragments and an incomplete UN question attributed to the Union Budget.
-# Keep out of the evidence until their source and labels have been reconciled.
-REVIEW = {"66th_Q149", "67th_reexam_Q115", "69th_Q2", "70th_reexam_Q85", "67th_reexam_Q68"}
 LEVELS = ("subject", "branch", "unit", "subtopic")
 
 
@@ -39,14 +38,14 @@ def history(root):
     held = {r["question_id"] for r in read_csv(reg / "release_holds.csv")}
     fields = ["subject_id", "unit_id", "subtopic_id"]
     bank = pd.read_parquet(data / "practice_bank_curated.parquet",
-                           columns=["exam_cycle", "q_num", "question_id", "wp43_quarantined", *fields])
+                           columns=["exam_cycle", "q_num", "question_id", "wp43_quarantined", "stem_en",
+                                    "option_a", "option_b", "option_c", "option_d", "option_e", *fields])
     curated = bank[bank.exam_cycle.isin(keys)].fillna("").set_index(
         ["exam_cycle", "q_num"])
     if not curated.index.is_unique:
         raise ValueError("Duplicate curated PYQ slots")
     curated = curated.to_dict("index")
-    corrections = {r["question_id"]: r for r in read_csv(reg / "priority_corrections.csv")}
-    taxonomy = {r["subtopic_id"]: r for r in read_csv(reg / "subtopic_registry.csv")}
+    decisions = read_decisions(root)
     audit = Counter()
     seen, records, trace = set(), [], {}
     for raw in read_csv(data / "bpsc_classified_corpus.csv"):
@@ -72,26 +71,40 @@ def history(root):
         label = curated.get(slot, raw)
         if label.get("question_id", qid) != qid:
             raise ValueError(f"Question identity mismatch {qid}")
-        if qid in corrections:
-            change = corrections.pop(qid)
-            if label["unit_id"] != change["old_unit"]:
-                raise ValueError(f"Stale correction {qid}")
-            info.update(previous_unit=label["unit_id"], correction=change["reason"])
-            label = taxonomy[change["subtopic_id"]]
-            audit["corrections"] += 1
+        decision = decisions.get(qid)
+        if decision:
+            source = "curated" if slot in curated else "corpus"
+            if decision["source"] != source:
+                raise ValueError(f"Changed source for {qid}")
+            check_source(label if slot in curated else dict(raw, question_id=qid, stem_en=raw["question_text"]), decision)
+            info.update(previous_unit=label["unit_id"], previous_subject=label["subject_id"],
+                        correction=decision["evidence"])
+            info["changed"] = any(label[k] != decision[k] for k in fields)
+            label = {**label, **{k: decision[k] for k in fields}}
         info.update({f: label[f] for f in fields})
-        if qid in held or label.get("wp43_quarantined") or qid in REVIEW:
-            reason = "held" if qid in held else "quarantined" if label.get("wp43_quarantined") else "review"
+        reason = {"STATIC_GK": "outside_taxonomy", "REVIEW": "review"}.get(label["subject_id"])
+        if qid in held:
+            reason = "held"
+        elif label.get("wp43_quarantined"):
+            reason = "quarantined"
+        if reason:
             info["status"] = reason
             audit[reason] += 1
             continue
         info["status"] = "curated" if slot in curated else "corpus_only"
         audit[info["status"]] += 1
+        if info.get("changed"):
+            audit["corrections"] += 1
+            if info["previous_subject"] != "CURRENT_AFFAIRS" and label["subject_id"] == "CURRENT_AFFAIRS":
+                audit["to_ca"] += 1
+            if info["previous_subject"] == "CURRENT_AFFAIRS" and label["subject_id"] != "CURRENT_AFFAIRS":
+                audit["from_ca"] += 1
         audit["unit_changes"] += int(label["unit_id"] != raw["unit_id"])
         audit["missing_topic"] += int(not label["subtopic_id"])
         records.append((paper, slot in curated, *(label[f] for f in fields)))
-    if corrections:
-        raise ValueError(f"Unmatched corrections {list(corrections)}")
+    unknown = {k for k, v in decisions.items() if v["source"] == "corpus"} - trace.keys()
+    if unknown:
+        raise ValueError(f"Missing archived questions: {sorted(unknown)}")
     for paper in keys:
         if sum(p == paper for p, _ in seen) != len(keys[paper]):
             raise ValueError(f"Incomplete paper {paper}")
@@ -205,6 +218,7 @@ def build_priorities(root: Path):
                     rank=rank[k], mean=float(means[k]), counts=series, appearances=sum(v>0 for v in series),
                     raw=sum(r[k] for r in counts.values()), curated_rank=clean_rank[k],
                     best=min(d[k] for d in deleted), worst=max(d[k] for d in deleted)))
+    result["appearance_validation"] = forecast(result, counts)
     # Only the citations are carried over from the archived report.
     old = root / "data/processed/72ND_BPSC_FORECAST_MASTER.json"
     refs = {}

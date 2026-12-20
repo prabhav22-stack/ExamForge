@@ -20,7 +20,8 @@ def test_coherence_and_exclusions(evidence):
     assert len(statuses) == 1200
     assert statuses["68th_Q22"] == statuses["69th_Q60"] == "deleted"
     assert statuses["71st_Q131"] == "unusable"
-    assert statuses["69th_Q2"] == "review"
+    assert statuses["69th_Q2"] == "corpus_only"
+    assert next(r for r in evidence["trace"] if r["question_id"] == "69th_Q2")["unit_id"] == "CA_SCI_SPACE_DEFENCE"
     assert statuses["67th_reexam_Q15"] == "quarantined"
     assert all(v == "cancelled" for k, v in statuses.items() if "cancelled" in k)
     assert evidence["usable"] == sum(v in ("curated", "corpus_only") for v in statuses.values())

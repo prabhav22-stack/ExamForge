@@ -115,3 +115,31 @@ Copy `.env.example` to `.env` (gitignored) and configure as needed:
 - `tests/` — Automated Pytest unit, invariant, contract, and integration test suites
 - `archive/streamlit/` — Archived legacy Streamlit UI
 - `AUDIT_AND_ENHANCEMENT_REPORT.md` — Detailed audit findings, before/after architecture, verification results, and deployment checklist
+## 72nd BPSC appearance forecasts
+
+Open **Syllabus → 72nd forecast**. The default ranks subtopics by estimated chance of at least one usable question. Select Units and click a unit to narrow the list. Historical average counts remain available for allocating study time. The separate study planner still optimizes historical question coverage.
+
+The live path runs through `core/priorities.py` and `core/appearance.py`. The archived master JSON supplies booklet references only. The input includes seven keyed papers from the 66th through 71st cycles. Partial older collections, practice questions, cancelled papers, deleted slots and review holds are excluded. An unknown subtopic stays in its unit. Predictions concern the local classification of usable PYQs. Classification errors, syllabus changes and the small number of cycles limit interpretation.
+
+For each item, sum the within-cycle fraction of papers with any hit (H) and the within-cycle mean count (C) across n cycles. Each 70th paper contributes half a likelihood on the log scale. A four-question hit on just one of those two papers contributes 0.5 to H and 2 to C.
+
+- The Beta-Bernoulli component predicts (a+H)/(a+b+n).
+- The Gamma-Poisson component predicts 1−((b+n)/(b+n+1))^(a+C), with b a rate.
+- Each component averages over a fixed discrete hyperprior using marginal likelihood across items at that level. This working independence approximation ignores competition for paper slots. The final estimate averages the two predictions equally and caps subtopic probabilities at their unit probability. These are marginal estimates, unsuitable for multiplying into a joint paper probability.
+- Rolling tests fit each prefix from scratch, use a fixed registry and score the next cycle. Labels were audited retrospectively. Paired papers share a fold and losses are averaged across them. Tied cutoffs receive fractional credit. Log loss clips extremes at 1e-12. Omit-one ranges measure sensitivity only.
+
+The syllabus API returns `probability`, `hit_history`, `omit_low` and `omit_high` alongside historical rows. See `appearance_validation` for per-fold scores, calibration and comparisons. The common hit rate assigns the same training frequency to every item at a level. The Poisson comparator ranks by historical mean count. Run `python -m pytest tests/test_appearance.py` to check the model.
+
+References include the [BPSC syllabus](https://bpsc.bihar.gov.in/wp-content/uploads/BPSC_content/Misc/Syllabus-CC-Exam-Updated.pdf), [partial pooling](https://mc-stan.org/learn-stan/case-studies/pool-binary-trials-rstanarm.html), [Poisson prediction](https://sergey-kushnarev.github.io/bs-lecture-notes/bs-lecture03.html), [forecast combinations](https://otexts.com/fpp3/practical.html), [rolling-origin evaluation](https://otexts.com/fpptr/tscv.html) and [Brier scores](https://scikit-learn.org/stable/modules/generated/sklearn.metrics.brier_score_loss.html).
+
+### PYQ label audit
+
+The shared corrections in `data/registry/pyq_labels.csv` supersede the old forecast-only corrections. Keep the signed editorial Parquet and OCR corpus as source snapshots. Each decision identifies its source and binds the old taxonomy, English stem and choices to a content hash. A changed source requires a new decision. The registry holds evidence excerpts or paper locators for recovered slots. Source quotations may retain OCR defects. A reassignment is not independent verification of the answer key or explanation.
+
+1. Run `python -m scripts.build_runtime_pyq` to rebuild the active practice database.
+2. Run `python -m scripts.audit_pyq_labels` to check practice/forecast parity and export `outputs/pyq_label_audit.csv`. The export includes source labels, effective labels, practice holds, inclusion status and the original stem. A runtime flag indicates release membership before additional filters such as date expiry.
+3. Restart an already running API process to clear its in-memory bank and forecast caches.
+
+Use the knowledge required to answer as the primary label. Dated rankings, budgets, event outcomes, recent appointments, contemporary schemes and project launches count as current affairs. A fixed census reference, scientific mechanism, basic constitutional principle or historical event can be static even when the prompt mentions news. For instance, the September 2023 paper tests the biology of mRNA separately from the recent ChatGPT acronym. Time-sensitive practice material stays archived unless released as a current replacement. A practice hold can still permit historical counting if source evidence is sufficient for a label. Existing release holds and quarantines still exclude those questions from forecasts.
+
+A blank subtopic means the unit is the narrowest defensible match. STATIC_GK marks general knowledge outside the current registry. REVIEW indicates insufficient evidence. Both stay outside scored rankings. For interpretation, a missed subtopic can reflect missing evidence. The forecast does not adjust for this uncertainty.
