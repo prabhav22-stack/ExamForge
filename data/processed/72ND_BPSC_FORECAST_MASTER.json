@@ -7,7 +7,7 @@
     "prep_start_date": "2026-12-17",
     "total_questions": 150,
     "num_options": 4,
-    "has_option_e": false,
+    "has_option_e": true,
     "category_profile": "ur_male",
     "safety_net_target_net": 100.0,
     "total_30day_study_hours": 240.0,
@@ -20,10 +20,10 @@
       "prep_start_date": "2026-12-17",
       "total_slots": 150,
       "num_options": 4,
-      "has_option_e": false,
-      "option_e_meaning": null,
+      "has_option_e": true,
+      "option_e_meaning": "Not Attempted",
       "wrong_answer_penalty": -0.3333333333333333,
-      "blank_row_penalty": 0.0,
+      "blank_row_penalty": -0.3333333333333333,
       "tentative_vacancies": 1189,
       "official_status": "upcoming_target"
     }
@@ -19912,7 +19912,7 @@
     }
   },
   "realistic_effort_frontier": {
-    "has_option_e": false,
+    "has_option_e": true,
     "num_options": 4,
     "negative_marking_penalty": 0.333333,
     "target_net_marks": 100.0,

@@ -82,14 +82,14 @@ def main():
         with frozen.open("x", encoding="utf8", newline="\n") as f:
             # Keep what is needed for a prospective score independent of the mutable dashboard.
             json.dump({k:report[k] for k in ("as_of","target","inputs","version","weights","cycles","model","classification",
-                                             "seed","draws_per_variant","forecast","metrics")},
+                                             "seed","draws_per_variant","forecast","metrics","static_choice","static_ids")},
                       f, sort_keys=True, allow_nan=False, indent=1)
             f.write("\n")
     tmp = output.with_suffix(".tmp")
     tmp.write_text(payload, encoding="utf8", newline="\n")
     tmp.replace(output)
     for name, scores in report["metrics"]["subtopic"].items():
-        print(name, *(f"{k}={scores[k]:.4f}" for k in ("top5","top10","top20","top30","crps") if k in scores))
+        print(name, *(f"{k}={scores[k]:.4f}" for k in ("top5","top10","top20","top30","top50","crps") if k in scores))
     print("Repeat clusters:", sum(map(len, report["evidence"].values())))
 
 

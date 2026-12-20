@@ -132,9 +132,10 @@ cycles:
     prep_start_date: "2026-12-17"
     total_slots: 150
     num_options: 4
-    has_option_e: false
-    option_e_meaning: null
+    # Four answer choices plus an explicit skip bubble (BPSC notice, 5 May 2026).
+    has_option_e: true
+    option_e_meaning: "Not Attempted"
     wrong_answer_penalty: -0.3333333333333333
-    blank_row_penalty: 0.0
+    blank_row_penalty: -0.3333333333333333
     tentative_vacancies: 1189
     official_status: "upcoming_target"

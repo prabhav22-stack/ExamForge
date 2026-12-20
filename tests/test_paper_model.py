@@ -206,3 +206,45 @@ def test_review_gate_and_prospective_scoring(data, tmp_path):
     prepare(labels[:-1]+[labels[1]])
     with pytest.raises(ValueError, match="Duplicate"):
         reviewed_paper(tmp_path, master, rules)
+
+
+def test_planner_preserves_joint_draws_and_prefix_selection(data):
+    from base64 import b64decode
+    from core.paper_validation import select_static_rank
+
+    master, _, _ = data
+    report = load_snapshot(ROOT, master)
+    for i, fold in enumerate(report["folds"]):
+        assert fold["static_choice"] == select_static_rank(report["folds"][:i])
+        assert fold["static"]["rolling"] == fold["static"][fold["static_choice"]]
+    assert report["static_choice"] == select_static_rank(report["folds"])
+    assert report["metrics"]["subtopic"]["mean"]["top50"] == pytest.approx(67.1236, abs=.0001)
+    counts = {level: {k: np.frombuffer(b64decode(v), dtype=np.uint8).astype(int)
+                      for k, v in columns.items()} for level, columns in report["scenarios"].items()}
+    assert np.all(sum(counts["unit"].values()) <= 150)
+    mental = sum(counts["unit"][r["unit_id"]] for r in master["unit"] if r["subject_id"] == "MENTAL_ABILITY")
+    assert set(mental) == {9, 10}
+    for uid, column in counts["unit"].items():
+        children = [r["subtopic_id"] for r in master["subtopic"] if r["unit_id"] == uid]
+        assert np.all(sum(counts["subtopic"][key] for key in children) <= column)
+
+
+def test_scenario_misses_include_skips_and_prefer_mocks(data):
+    import pandas as pd
+    from backend.workspace_service import _forecast_view
+
+    master, _, _ = data
+    row = master["subtopic"][0]
+    question = dict(question_id="example", unit_id=row["unit_id"], subtopic_id=row["subtopic_id"])
+    attempts = pd.DataFrame([dict(**question, created_at="2026-12-20", time_spent_sec=10, error_tag="NONE",
+                                  session_id=session, outcome=outcome)
+                             for session, outcome in [("mock","SKIPPED_E"), ("mock","BLANK_PENALTY"),
+                                                      ("practice","WRONG")]])
+    sessions = pd.DataFrame([dict(session_id="mock", mode="FULL_150_MOCK")])
+    result = _forecast_view(dict(master, paper_model=load_snapshot(ROOT, master)),
+                            attempts, pd.DataFrame([question]), sessions)
+    for level in ("unit", "subtopic"):
+        stats = result["mastery"][level][row[level+"_id"]]
+        assert stats["attempts"] == 3
+        assert stats["mock"] and stats["observations"] == 2
+        assert stats["penalized_rate"] == .5

@@ -69,7 +69,7 @@ def generate_study_dossier(master_json_path: Path, out_md_path: Path) -> Path:
         ceil_net = ref_net.get("full_ceiling_net_score", 0.0)
         lines.extend([
             "",
-            f"### Realistic Prep Mode (72nd 4-Option, -1/3 Negative Marking, No Option E)",
+            f"### Realistic Prep Mode (72nd 4-Option, -1/3 Negative Marking, E to skip)",
             f"- **Target Net-Marks Milestone ({target_nm:.1f}):** Reached at `k = {k_cross}` units (`cumulative effort = {eff_cross}`, full ceiling = `{ceil_net:.2f}` net marks).",
         ])
         bplan = ref_net.get("budget_T_plan", {})

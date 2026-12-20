@@ -861,7 +861,7 @@ def compute_realistic_effort_frontier(
     eff_cross = next((r["cumulative_effort"] for r in curve if r["expected_net_score"] >= target_net_marks), None)
 
     return {
-        "has_option_e": False,
+        "has_option_e": True,
         "num_options": 4,
         "negative_marking_penalty": round(neg_pen, 6),
         "target_net_marks": round(float(target_net_marks), 2),

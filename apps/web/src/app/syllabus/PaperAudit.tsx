@@ -1,7 +1,7 @@
 import type { PaperReport } from "./paperPlan";
 
 const names: Record<string, string> = {
-  blend: "BPSC calibrated counts", log: "Robust trend", sqrt: "Square-root trend", tilted: "Occurrence adjustment",
+  trend_only: "Simple trend", blend: "BPSC calibrated counts", log: "Robust trend", sqrt: "Square-root trend", tilted: "Occurrence adjustment",
   panel: "Pooled regression (v2)", stack: "Previous joint ensemble", appearance: "Appearance rank",
   reconciled: "Reconciled rates", pooled_cmp: "Pooled rates with dispersion", pooled_poisson: "Pooled Poisson", mean: "Historical mean",
   uniform: "Uniform allocation", last: "Previous cycle", last3: "Last three cycles",
@@ -11,6 +11,7 @@ const names: Record<string, string> = {
 
 export function PaperAudit({ report, level, names: subjects }: { names: Map<string, string>; report: PaperReport; level: "subtopic" | "unit" }) {
   const metrics = report.metrics[level];
+  const budgets = level === "subtopic" ? [5,10,20,30,50] : [5,10,20,30];
   const diagnostics = report.diagnostics[level];
   const events = report.events[report.target];
   const allocations = Object.entries(report.forecast.subject).sort((a,b) => b[1].expected-a[1].expected);
@@ -30,14 +31,22 @@ export function PaperAudit({ report, level, names: subjects }: { names: Map<stri
     </details>
     <details className="text-sm space-y-3">
     <summary className="cursor-pointer font-semibold">Compare question coverage across study budgets</summary>
+    {level === "subtopic" && <div>
+      <p>Static subtopics only · questions covered per paper. The time planner uses {names[report.static_choice]} for expected marks. The rolling choice uses only earlier tests to select each ranking by combined Top 30 and Top 50 coverage.</p>
+      <table className="w-full text-right"><thead><tr><th className="text-left">Model</th><th>Top 20</th><th>Top 30</th><th>Top 50</th></tr></thead>
+        <tbody>{Object.entries(report.metrics.static).map(([id, row]) => <tr key={id}>
+          <td className="text-left">{id === "rolling" ? "Rolling choice" : names[id]}</td>{[20,30,50].map(n => <td key={n}>{row["top"+n].toFixed(2)}</td>)}
+        </tr>)}</tbody>
+      </table>
+    </div>}
     <p>Across all subjects, the calibrated count ranking beat historical means in {diagnostics.top10.wins} of {report.folds.length} cycles
       for the top 10 {level}s. These are retrospective tests on a small sample. Filters below do not change this comparison.</p>
     <div className="overflow-x-auto"><table className="w-full text-right whitespace-nowrap">
-      <thead><tr><th className="text-left">Ranking</th>{[5,10,20,30].map(k => <th key={k}>Top {k}</th>)}
+      <thead><tr><th className="text-left">Ranking</th>{budgets.map(k => <th key={k}>Top {k}</th>)}
         <th>MAE</th><th>CRPS</th><th>80% covered</th></tr></thead>
       <tbody>{Object.keys(names).map(k => <tr key={k} className={k === "blend" ? "font-bold" : ""}>
         <td className="text-left py-1">{names[k]}</td>
-        {[5,10,20,30].map(b => <td key={b}>{metrics[k]["top"+b].toFixed(2)}</td>)}
+        {budgets.map(b => <td key={b}>{metrics[k]["top"+b].toFixed(2)}</td>)}
         <td>{metrics[k].mae?.toFixed(3) ?? "—"}</td>
         <td>{metrics[k].crps?.toFixed(3) ?? "—"}</td>
         <td>{metrics[k].coverage80 == null ? "—" : Math.round(metrics[k].coverage80*100)+"%"}</td>

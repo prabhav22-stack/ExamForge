@@ -1,4 +1,6 @@
 """Rolling paper-level scoring and prospective forecast summaries."""
+from base64 import b64encode
+
 import numpy as np
 
 
@@ -7,10 +9,10 @@ from core.bpsc_pooling import predict
 from core.bpsc_distribution import alternatives as calibrated_distributions
 from core.paper_model import (
     LEVELS, SUPPORT, VARIANTS, alternatives, loss_matrix, mixture_weights,
-    observations, regimes_for, tree, variants,
+    observations, regimes_for, simulate, tree, variants,
 )
 
-BUDGETS = (5, 10, 20, 30)
+BUDGETS = (5, 10, 20, 30, 50)
 
 
 def membership(mu, budget=10):
@@ -113,6 +115,15 @@ def summary(pmf, keys, exact):
     return rows
 
 
+def select_static_rank(folds):
+    """Only completed origins may choose the next ranking. Prefer mean on ties."""
+    if len(folds) < 2:
+        return "mean"
+    def capture(name):
+        return sum(f["static"][name][key] for f in folds for key in ("top30", "top50"))
+    return max(("mean", "trend_only", "reconciled", "log", "blend"), key=capture)
+
+
 def evaluate(master, records, rules, draws=50000, seed=7291):
     ids, actual = observations(master, records)
     edges = tree(master, ids)
@@ -124,6 +135,8 @@ def evaluate(master, records, rules, draws=50000, seed=7291):
     cycles = master["cycles"]
     binary = calibrated_path({l: data[l] for l in ("unit", "subtopic")},
                              list(range(len(cycles))), parents)
+    static_ids = {r["subtopic_id"] for r in master["subtopic"] if r["subject_id"] != "CURRENT_AFFAIRS"}
+    static = np.array([key in static_ids for key in ids["subtopic"]])
     losses, folds = [], []
     out_of_fold = {l: [] for l in LEVELS}
     for t in range(1, len(cycles)+1):
@@ -139,6 +152,14 @@ def evaluate(master, records, rules, draws=50000, seed=7291):
         weights = dict(zip(VARIANTS, w.tolist()))
         means["stack"] = {l: sum(weights[k] * means[k][l] for k in VARIANTS) for l in LEVELS}
         if t == len(cycles):
+            # One vote per cycle, including two half-weight papers in the 70th.
+            index = ids["subject"].index("MENTAL_ABILITY")
+            copies = np.lcm.reduce([len(p) for p in past["subject"]])
+            quota = np.concatenate([np.repeat(p[:, index], copies // len(p)) for p in past["subject"]])
+            sampled, _ = simulate(edges, ids, hist, np.ones(t), draws, seed+t, mental_counts=quota)
+            # Bytes per topic share a draw index, preserving paper-level dependence.
+            scenarios = {l: {key: b64encode(col[:1024].astype("uint8")).decode("ascii")
+                             for key, col in zip(ids[l], sampled[l].T)} for l in ("unit", "subtopic")}
             break
         test = {l: arr[t] for l, arr in actual.items()}
         legacy = binary[t-1]
@@ -152,17 +173,31 @@ def evaluate(master, records, rules, draws=50000, seed=7291):
             fold[l] = {k: score(pmf, test[l], means.get(k, {}).get(l)) for k, pmf in candidates.items()}
             if l in legacy:
                 fold[l]["appearance"] = ranking(legacy[l]["calibrated"], test[l])
+            if l == "subtopic":
+                # Compare the deployable static syllabus on identical held-out papers.
+                fold["static"] = {}
+                for name in ("mean", "reconciled", "trend_only", "log", "blend"):
+                    scores = (candidates[name] @ SUPPORT).round(9)
+                    fold["static"][name] = ranking(scores[static], test["subtopic"][:, static])
+        fold["static_choice"] = select_static_rank(folds)
+        fold["static"]["rolling"] = fold["static"][fold["static_choice"]]
         folds.append(fold)
         losses.append(loss_matrix(models, test))
     if not folds:
         raise ValueError("At least two completed cycles required")
     metrics = {l: {k: average([f[l][k] for f in folds]) for k in folds[0][l]} for l in LEVELS}
+    metrics["static"] = {k: average([f["static"][k] for f in folds]) for k in folds[0]["static"]}
     forecast = {l: summary(forecasts[l], ids[l], forecasts[l] @ SUPPORT) for l in LEVELS}
     for l in LEVELS:
         for key, previous in zip(ids[l], means["stack"][l]):
             forecast[l][key]["previous"] = float(previous)
         for key, robust in zip(ids[l], fitted["log"][l] @ SUPPORT):
             forecast[l][key]["robust"] = float(robust)
-    return dict(model="blend", draws_per_variant=draws, seed=seed, weights=weights, folds=folds,
+        for key, trend in zip(ids[l], fitted["trend_only"][l] @ SUPPORT):
+            forecast[l][key]["trend"] = float(trend)
+        for key, pooled in zip(ids[l], fitted["reconciled"][l] @ SUPPORT):
+            forecast[l][key]["pooled"] = float(pooled)
+    return dict(model="blend", static_choice=select_static_rank(folds),
+                static_ids=sorted(static_ids), scenarios=scenarios, draws_per_variant=draws, seed=seed, weights=weights, folds=folds,
                 diagnostics={l: diagnostics(folds, out_of_fold[l], l) for l in LEVELS},
                 metrics=metrics, forecast=forecast)

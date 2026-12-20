@@ -80,6 +80,12 @@ def score_frozen(report, paper, records):
         stats.update(mae=float(abs(field("expected") - y).mean()),
                      appearance_brier=float(((field("appearance") - (y>0))**2).mean()),
                      joint_brier=float(((1-field("zero") - (y>0))**2).mean()))
+        if level == "subtopic" and "static_choice" in report:
+            choice = {"trend_only":"trend", "mean":"historical", "reconciled":"pooled",
+                      "log":"robust", "blend":"expected"}[report["static_choice"]]
+            keys = set(report["static_ids"])
+            mask = np.array([key in keys for key in rows])
+            stats["static_plan"] = ranking(field(choice)[mask].round(9), [y[mask]])
         results[level] = stats
     return results
 

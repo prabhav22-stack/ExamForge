@@ -144,7 +144,7 @@ def net_yield_per_question(
     neg_penalty: float = 1.0 / 3.0,
 ) -> float:
     """
-    WP9 exact negative-marking net marks per question (4-option, no Option E):
+    WP9 exact negative-marking net marks per question (four answer choices, explicit E skip):
       eta(a, p) = a * (p - gamma * (1 - p)) = a * ((1 + gamma) * p - gamma)
     """
     a = float(np.clip(attempt_rate, 0.0, 1.0))

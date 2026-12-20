@@ -57,6 +57,16 @@ def alternatives(panel, binary, parents, ids, edges, past):
             rate = avg**2 if name == "sqrt" else np.expm1(avg)
             base[level] = (n*rate + 2*counts.mean())/(n+2)
         fitted = reconcile(ids, edges, history, base)
+        if name == "log":
+            # Strict trend ablation: transform individual papers before averaging
+            # within a cycle. No panel coefficients, hit tilt or CMP dispersion.
+            trend = {"subject": history["subject"].mean(0)}
+            for level in ("unit", "subtopic"):
+                transformed = [np.log1p(p).mean(0) for p in past[level]]
+                rate = np.expm1(np.average(transformed, axis=0, weights=weights))
+                trend[level] = (n*rate + 2*history[level].mean())/(n+2)
+            result["trend_only"] = {l: count_distribution(mu, 1.)
+                                    for l, mu in reconcile(ids, edges, history, trend).items()}
         robust = {l: .5*(panel[l] + count_distribution(mu, dispersion(past[l])))
                   for l, mu in fitted.items()}
         result[name] = combine(robust, binary, parents)["blend"]

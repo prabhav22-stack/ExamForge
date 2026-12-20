@@ -419,7 +419,7 @@ class PDFReportGenerator:
             eff_cross = ref_net.get("effort_cross_target_net")
             ceil_net = ref_net.get("full_ceiling_net_score", 0.0)
             story.append(Paragraph(
-                f"<b>Realistic Prep Mode (72nd 4-Option, -1/3, No Option E):</b> Target ({target_nm:.1f}) reached at "
+                f"<b>Realistic Prep Mode (72nd 4-Option, -1/3, E to skip):</b> Target ({target_nm:.1f}) reached at "
                 f"k = {k_cross} units (cumulative effort = {eff_cross}, "
                 f"full-syllabus net ceiling = {ceil_net:.2f}).",
                 st_body,

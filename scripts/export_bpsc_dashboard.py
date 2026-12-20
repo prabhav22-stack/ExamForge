@@ -34,13 +34,13 @@ select,input{display:block;max-width:100%;font:inherit;font-size:15px;background
 <details open><summary>How well did it work?</summary>
 <p>Across five historical tests, subject count error averaged @@error questions. Each test trained only on earlier exams.
 The same tests informed model development. Accuracy on a new exam is still unknown.</p>
-<div class="scroll"><table><thead><tr><th>#</th><th>Subtopic ranking</th><th>5</th><th>10</th><th>20</th><th>30</th></tr></thead>
+<div class="scroll"><table><thead><tr><th>#</th><th>Subtopic ranking</th><th>5</th><th>10</th><th>20</th><th>30</th><th>50</th></tr></thead>
 <tbody>@@results</tbody></table></div><p>Each cell is the average number of questions covered per paper across all subjects. The best ranking depends on the study budget.</p></details>
 <details><summary>Classification audit</summary><p>The full classifier suggests a subject, unit and subtopic. The selective version can abstain at each level. These are agreement rates against reviewed labels on later exam cycles. The registry baseline uses syllabus text alone.</p>
 <div class="scroll"><table><thead><tr><th>Level</th><th>Scored</th><th>Registry</th><th>Full model</th><th>Selective coverage</th><th>Agreement when retained</th></tr></thead><tbody>@@labels</tbody></table></div>
 <p>@@details unit-only questions have named study concepts. Look under Units to see the question IDs. These topics do not contribute extra questions to the forecasts.</p></details>
 <h2>Explore the syllabus</h2>
-<p>Chance estimates whether a topic appears at least once. Expected counts and ranges come from a separate count model. Robust trend reduces the influence of unusually high counts. Previous shows the earlier joint model.</p>
+<p>Current Affairs is shown by unit. Chance estimates whether a topic appears at least once. Expected counts and ranges come from a separate count model. Robust trend reduces the influence of unusually high counts. Previous shows the earlier joint model.</p>
 <form onsubmit="return false"><label>Level<select id="level"><option value="subtopic">Subtopics</option><option value="unit">Units</option></select></label>
 <label>Subject<select id="subject"><option value="">All subjects</option>@@options</select></label>
 <label>Rank by<select id="metric"><option value="2">Expected counts</option><option value="4">Chance</option><option value="7">Robust trend</option><option value="5">Previous counts</option><option value="6">Historical average</option></select></label>
@@ -51,10 +51,11 @@ The same tests informed model development. Accuracy on a new exam is still unkno
 <script>
 const el=id=>document.getElementById(id), body=el('rows'), rows=Array.from(body.rows);
 function refresh(){
+ if(el("subject").value==="CURRENT_AFFAIRS") el("level").value="unit";
  const ix=Number(el('metric').value), subject=el('subject').value, query=el('query').value.trim().toLowerCase();
  let n=0;
  for(const row of rows.sort((a,b)=>Number(b.cells[ix].dataset.value)-Number(a.cells[ix].dataset.value))){
-   row.hidden=row.dataset.level!==el('level').value || (subject!=='' && row.dataset.subject!==subject) ||
+   row.hidden=(row.dataset.subject==='CURRENT_AFFAIRS' && row.dataset.level==='subtopic') || row.dataset.level!==el('level').value || (subject!=='' && row.dataset.subject!==subject) ||
      !row.cells[1].textContent.toLowerCase().includes(query);
    if(!row.hidden) row.cells[0].textContent=++n;
    body.appendChild(row);
@@ -81,11 +82,11 @@ def export(root):
         cards.append(f'<article>{names[sid]}<b>{s["expected"]:.1f}</b><span>80% range · {lo}–{hi}</span>'
                      f'<meter min="0" max="150" value="{s["expected"]}"></meter></article>')
         options.append(f'<option value="{escape(sid)}">{names[sid]}</option>')
-    for i, (k, label) in enumerate([("blend","Calibrated counts"),("log","Robust trend"),("stack","Previous joint model"),
+    for i, (k, label) in enumerate([("trend_only","Simple trend"),("reconciled","Pooled rates"),("blend","Calibrated counts"),("log","Robust trend"),("stack","Previous joint model"),
                                    ("appearance","Appearance"),("mean","Historical mean")], 1):
         scores = d["metrics"]["subtopic"][k]
         results.append(f"<tr><td>{i}</td><td>{label}</td>" +
-                       "".join(f'<td>{scores[f"top{b}"]:.1f}</td>' for b in (5,10,20,30))+"</tr>")
+                       "".join(f'<td>{scores[f"top{b}"]:.1f}</td>' for b in (5,10,20,30,50))+"</tr>")
     for level in ("subtopic","unit"):
         for r in master[level]:
             s = d["forecast"][level][r[level+"_id"]]

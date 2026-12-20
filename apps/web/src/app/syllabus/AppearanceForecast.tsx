@@ -52,6 +52,7 @@ export function AppearanceForecast({ data, drill, busy }: {
   const units = new Map(data.units.map(u => [u.unit_id, u.unit_name]));
   const validation = data.appearance_validation[level];
   const rows = (level === "unit" ? data.units : data.subtopics)
+    .filter(r => level === "unit" || r.subject_id !== "CURRENT_AFFAIRS")
     .filter(r => (!subject || r.subject_id === subject) && (!unit || r.unit_id === unit))
     .filter(r => [r.subtopic_name, units.get(r.unit_id), names.get(r.subject_id), r.study_concepts?.map(c=>c.concept).join(" ")]
       .join(" ").toLowerCase().includes(query.trim().toLowerCase()))
@@ -87,17 +88,18 @@ export function AppearanceForecast({ data, drill, busy }: {
               <input type="search" aria-label="Search forecasts" placeholder="Search topics or keywords" value={query}
                 onChange={e => setQuery(e.target.value)} />
             </label>
-            <select aria-label="Forecast subject" value={subject} onChange={e => {setSubject(e.target.value); setUnit("");}}>
+            <select aria-label="Forecast subject" value={subject} onChange={e => {setSubject(e.target.value); setUnit(""); if (e.target.value === "CURRENT_AFFAIRS") setLevel("unit");}}>
               <option value="">All subjects</option>
               {data.subjects.map(s => <option key={s.subject_id} value={s.subject_id}>{s.subject_name}</option>)}
             </select>
             <div className={styles.toggle} role="group" aria-label="Topic detail">
               {(["unit","subtopic"] as const).map(l =>
-                <button key={l} aria-pressed={level===l} onClick={() => {setLevel(l); setUnit("");}}>
+                <button key={l} aria-pressed={level===l} onClick={() => {setLevel(l); setUnit(""); if (l === "subtopic" && subject === "CURRENT_AFFAIRS") setSubject("");}}>
                   {l === "unit" ? "Units" : "Subtopics"}
                 </button>)}
             </div>
           </div>
+          {level === "subtopic" && <p className="text-sm text-[var(--ef-muted)]">Static subjects only. <button className="underline" onClick={() => {reset(); setSubject("CURRENT_AFFAIRS"); setLevel("unit");}}>See Current Affairs by unit</button></p>}
           {selected && <div>
             <button className="ef-btn-secondary" onClick={() => setUnit("")}>{selected.unit_name} <X size={15} aria-label="Remove unit filter" /></button>
             {!!selected.study_concepts?.length && <details><summary>Other questions from this unit</summary>

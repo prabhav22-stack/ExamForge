@@ -6,7 +6,7 @@ target_exam:
   prep_start_date: "2026-12-17"
   total_questions: 150
   num_options: 4
-  has_option_e: false
+  has_option_e: true
   marks_per_question: 1.0
   negative_marking_penalty: 0.3333333333333333
   duration_minutes: 120
@@ -86,10 +86,10 @@ optimizer:
   walk_forward_targets: [90, 95, 100]
 
 realistic_prep_mode:
-  # WP9/WP10: 72nd BPSC 4-option (-1/3 negative marking, NO Option E)
+  # WP9/WP10: 72nd BPSC 4-option (-1/3 negative marking, E to skip)
   # eta(a, p) = a * (p - (1/3) * (1 - p)) = a * ((4/3)*p - 1/3)
   num_options: 4
-  has_option_e: false
+  has_option_e: true
   negative_marking_penalty: 0.3333333333333333
   default_base_attempt_rate: 0.45
   default_base_cond_accuracy: 0.50

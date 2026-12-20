@@ -1309,28 +1309,48 @@ def search_qb_facts(query: str = "", subject_id: Optional[str] = None, limit: in
     }
 
 
-def _forecast_view(master, attempts, pool):
+def _forecast_view(master, attempts, pool, sessions=None):
     report = master.get("paper_model")
     if not report:
         return None
     # Never write personal data to the shared cached snapshot. Remap attempts
     # to current reviewed labels even if the attempt predates a correction.
     view = {k: report[k] for k in ("target", "as_of", "inputs", "metrics", "weights", "model", "version","classification",
-                                  "penalty", "evidence", "events", "draws_per_variant", "forecast", "diagnostics")}
+                                  "penalty", "evidence", "events", "draws_per_variant", "forecast", "diagnostics", "static_choice")}
     view["folds"] = [{"cycle": f["cycle"], **{
         l: {k: f[l][k]["top10"] for k in ("mean", "blend", "log", "panel", "stack", "appearance")}
         for l in ("unit", "subtopic")}} for f in report["folds"]]
     mastery = {}
+    mock_ids = set()
+    if sessions is not None and not sessions.empty:
+        modes = {"FULL_150_MOCK", "FULL_MOCK", "RECONSTRUCTED_MOCK", "QB_MINI_MOCK", "MINI_MOCK_QB"}
+        mock_ids = set(sessions.loc[sessions["mode"].isin(modes), "session_id"])
     for level in ("unit", "subtopic"):
         field = level + "_id"
         rows = attempts.copy()
+        rates = {}
         if not rows.empty:
             labels = pool.drop_duplicates("question_id").set_index("question_id")[field]
             rows[field] = rows["question_id"].map(labels)
+            rows = rows[rows.outcome.isin(["CORRECT", "WRONG", "BLANK_PENALTY", "SKIPPED_E"])].copy()
+            misses = rows[rows.outcome != "CORRECT"]
+            for key, group in misses.groupby(field):
+                mocks = group[group.session_id.isin(mock_ids)]
+                sample = mocks if len(mocks) else group
+                rates[key] = dict(penalized_rate=float(sample.outcome.ne("SKIPPED_E").mean()),
+                                  observations=len(sample), mock=bool(len(mocks)))
+            # The scenario models correctness per presented question, including skips.
+            # Keep the shared diagnostics' attempted-only definition intact.
+            rows.loc[rows.outcome == "SKIPPED_E", "outcome"] = "WRONG"
         stats = compute_shrunk_mastery(rows, field, list(report["forecast"][level]))
-        mastery[level] = {key: {k: value[k] for k in ("attempts", "shrunk_mastery", "ci_high_80")}
-                          for key, value in stats.items()}
-    return {**view, "mastery": mastery}
+        mastery[level] = {
+            key: {**{k: value[k] for k in ("attempts", "shrunk_mastery", "ci_high_80")},
+                  **rates.get(key, dict(penalized_rate=0., observations=0, mock=False))}
+            for key, value in stats.items()
+        }
+    parents = {r["subtopic_id"]: r["unit_id"] for r in master["subtopic"]
+               if r["subject_id"] != "CURRENT_AFFAIRS"}
+    return {**view, "mastery": mastery, "parents": parents, "scenarios": report["scenarios"]}
 
 
 def get_syllabus_priorities(level: str = "unit", subject_id: Optional[str] = None, budget: Optional[int] = None) -> Dict[str, Any]:
@@ -1349,6 +1369,9 @@ def get_syllabus_priorities(level: str = "unit", subject_id: Optional[str] = Non
     missed_ids = att[att["outcome"].isin(["WRONG", "BLANK_PENALTY"])]["question_id"].unique() if not att.empty else []
     missed_vc = pool[pool["question_id"].isin(missed_ids)][field].value_counts() if len(missed_ids) and field in pool.columns else pd.Series(dtype=int)
 
+    scenario_pool = pool
+    if not attempts_df.empty and attempts_df["question_id"].str.startswith("QB_", na=False).any():
+        scenario_pool = pd.concat([pool, get_qb_bank()], ignore_index=True)
     names = {s["subject_id"]: s["subject_name"] for s in master.get("subject", [])}
     row_ids = [str(r["id"]) for r in res.get("rows", [])]
     mastery_map = (
@@ -1420,7 +1443,7 @@ def get_syllabus_priorities(level: str = "unit", subject_id: Optional[str] = Non
         "units": master.get("unit", []),
         "subtopics": master.get("subtopic", []),
         "appearance_validation": master["appearance_validation"],
-        "paper_model": _forecast_view(master, att, pool),
+        "paper_model": _forecast_view(master, attempts_df, scenario_pool, store.load_sessions_df()),
         "backtests": master.get("backtests", []),
         "unit_citations": briefs,
         "subject_coverage": cov.get("subject_coverage", {}),

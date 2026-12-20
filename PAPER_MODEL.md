@@ -1,6 +1,6 @@
 # BPSC paper model
 
-The default Syllabus ranking estimates appearance. **Question yield** ranks expected usable questions. **Study scenario** allocates an hour at a time within the visible filters. The original study planner stays separate. Switching levels recalculates the allocation. Adding the unit and subtopic plans together would count questions twice.
+The default Syllabus ranking estimates appearance. **Question counts** ranks static subtopics by the selected yield model and units by historical mean. **Plan my time** allocates an hour at a time within the visible filters. Current Affairs is available by unit. The original study planner stays separate. Switching levels recalculates the allocation. Adding the unit and subtopic plans together would count questions twice.
 
 ## Current model and evidence
 
@@ -22,7 +22,32 @@ The score is the sum of squared differences between forecast and observed cumula
 | Previous joint model | 9.30 | 18.20 | 31.60 | 46.30 |
 | Historical mean | 9.59 | 16.46 | 31.47 | 44.86 |
 
-Top-10 coverage for the default count model ranged from 12 to 26. A different method won at each budget. Selecting a winner for every budget after observing these tests would produce an optimistic estimate. The study planner keeps the default expected counts. The robust alternative remains selectable for exploration.
+### Selecting a ranking for study time
+
+The all-subtopic comparison gives the calibrated model 66.90 questions at Top 50, historical mean 67.12 and robust trend 66.90. The simple trend ablation gives 32.50, 44.30 and 66.00 at Top 20, 30 and 50. It transforms each paper separately, weights cycles with a two-cycle half-life, shrinks rates toward the level mean and reconciles the hierarchy. It uses equal-history subject means and omits the regression, occurrence tilt and fitted dispersion. The separate rebound detector is outside this pipeline.
+
+The planning comparison covers 106 static subtopics. Current Affairs stays at unit level. Before each fold, use historical means until two earlier tests exist. Then choose the model with the highest sum of Top 30 and Top 50 capture on completed folds, with historical means first in a tie. The next-paper choice is simple trend.
+
+| Static ranking | Top 20 | Top 30 | Top 50 |
+|---|---:|---:|---:|
+| Historical mean | 29.56 | 41.88 | 62.87 |
+| Reconciled pooled rates | 29.67 | 43.30 | 62.60 |
+| Simple trend | 29.67 | 43.50 | 65.40 |
+| Robust trend | 29.87 | 42.90 | 64.30 |
+| Calibrated counts | 28.27 | 43.10 | 63.60 |
+| Rolling choice | 29.16 | 42.76 | 64.25 |
+
+The rolling choice describes how the selection rule performed. Five folds provide little evidence about how well the chosen ranking will generalize. Probability and count distribution diagnostics still use the original models.
+
+### How time is allocated
+
+The planner estimates correctness per presented question. A skip counts as an opportunity to improve. Among misses it estimates the share that incurred a penalty, preferring mock observations for that topic and falling back to practice. With no misses it assumes a skip. Under the [BPSC Option E notice](https://bpsc.bihar.gov.in/wp-content/uploads/BPSC_content/Notices/Kaagaz_20260502_160639877178_BPSC-20260502-zjmn51.pdf), a corrected skip gains 1, and a corrected wrong answer or penalized blank gains 4/3. Older practice records can group free blanks with skips.
+
+At each hour the mastery increment is the remaining learnable gap times the learning fraction divided by the effort multiplier (small 0.5, medium 1, large 2). The defaults use syllabus breadth, with Mental Ability small and Current Affairs and world mapping large. These are editable assumptions. Conservative planning limits the initial gap using the upper accuracy estimate. Expected gain multiplies the increment by question yield and by 1 plus the penalized share divided by 3.
+
+For the target-score scenario, the offline job retains 1,024 of 50,000 seeded equal-history joint draws. It samples a Mental Ability quota from the cycle-balanced paper counts and splits the remaining slots conditionally. The earlier regime weights are a benchmark only. Each paper retains unit-level questions without a subtopic, and unclassified or excluded slots contribute zero. Filters limit eligible study hours while preserving the whole score baseline.
+
+For each paper the planner adds the means and variances of independent correct, penalized and skipped outcomes. It uses a conditional normal approximation and averages the probability of reaching the chosen target over papers. It assigns each next hour to the best marginal probability, using expected gain to break ties. This greedy heuristic can miss a global optimum. The target defaults to 97 as an example. The results depend on assumed learning, coverage, and student accuracy, especially the 50% prior on untried topics. The scenario has no prospective calibration.
 
 ### How the model works
 
@@ -42,6 +67,8 @@ The taxonomy has eight subjects, 43 units and 134 subtopics. The model combines 
 | Subtopic | 476/816 | 516/816 | 198/816 | 189/198 |
 
 Each fold fits the vocabulary and model on earlier cycles plus the registry. Exact normalised text matches to the evaluation batch are excluded from training. Both 70th papers stay together. The comparator uses the closest syllabus profile and its ancestors. These scores measure agreement with current reviewed labels. The registry, routing rules, margins and labels were developed with access to historical questions. The results are retrospective and need independent confirmation on a new paper. Unlabelled subtopics do not enter leaf accuracy.
+
+An offline review of the five held-out cycles found that 618 of 659 subtopic abstentions nevertheless had reviewed subtopics. Of the 43 unit-only items in those cycles, 15 were Geography. The classifier screen does not gate the reviewed forecast counts. The concentration of missing leaf labels warrants caution when comparing subjects.
 
 The ten evidence-based path changes are recorded in `data/registry/syllabus_changes_v3.json`. The 49 unit-only questions have text-bound study details in `data/registry/study_concepts.csv`. They contribute to unit counts once. The exact subject, unit and subtopic sources remain in `pyq_labels.csv`. The original v2 comparison is preserved in `forecast_v3_fixed_labels.json`. The test suite reverses the ten changes in memory to reproduce v2 expected counts.
 
@@ -77,7 +104,6 @@ The labels reflect current retrospective corrections. Historical event and label
 - Common mixture weights preserve the full-paper constraints. Equal weights apply until two completed validation folds exist. Later weights minimise earlier out-of-fold discrete CRPS averaged across units and subtopics plus 0.01 times squared distance to equal weights. The target regime comes from the cycle configuration.
 - Comparators include a uniform allocation (expected random ranking), historical mean, previous cycle and last-three-cycle Poisson models, a Gamma-Poisson negative binomial and a hurdle model with a shifted Poisson positive count. These marginal models do not generate joint papers.
 - Diagnostics include count MAE, CRPS, occurrence Brier and log loss, interval width and coverage, linear-gain NDCG, recall, regret, paired coverage deltas, weighted Jaccard across successive selections and five-bin appearance calibration error. Tied budgets use fractional membership. Regret compares coverage with perfect knowledge of that paper.
-- The study scenario uses recency-weighted practice mastery. The next hour's gain equals expected yield times remaining accuracy gap times the assumed learning fraction times one minus the signed wrong-answer penalty. Diminishing returns make the best-next-hour rule exact for this independent equal-cost scenario. The learning rate is a user assumption. Actual mark gains, topic overlap, prerequisites and forgetting during preparation remain unvalidated.
 - The recurring themes come from retrospective text clustering on included stems. Inspect the question IDs before trusting a match. The dated event audit checks a 365-day window ending before each exam, capped at the snapshot date. Neither source affects the numerical model.
 
 ## Rebuild and verify

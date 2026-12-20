@@ -46,7 +46,7 @@ def tree(master, ids):
     return edges
 
 
-def simulate(edges, ids, history, weights, draws, seed):
+def simulate(edges, ids, history, weights, draws, seed, *, mental_counts=None):
     """Draw posterior Dirichlet splits then conditional multinomial counts.
 
     Missing labels are explicit terminal children. Fractional counts give
@@ -59,6 +59,15 @@ def simulate(edges, ids, history, weights, draws, seed):
     sample = {None: np.full(draws, SLOTS, dtype=np.int16)}
     means = {None: float(SLOTS)}
     for parent, children in edges.items():
+        if parent is None and mental_counts is not None:
+            # Condition the remaining root split on a separately sampled quota.
+            anchor = ("subject", "MENTAL_ABILITY")
+            sample[anchor] = rng.choice(mental_counts, size=draws).astype(np.int16)
+            means[anchor] = float(np.mean(mental_counts))
+            sample[None] = sample[None] - sample[anchor]
+            means[None] -= means[anchor]
+            observed[None] -= observed[anchor]
+            children = [child for child in children if child != anchor]
         values = [observed[c] for c in children]
         if parent is None or parent[0] == "unit":
             residual = observed[parent] - sum(values)
