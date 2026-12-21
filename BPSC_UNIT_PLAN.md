@@ -1,4 +1,81 @@
-# 72nd BPSC study order
+# 72nd BPSC · Planning for 110 through topic shifts
+
+Use **41 of 43 units** if fresh timed mocks support 90% accuracy on the questions you cover. Put indices and rankings, and macroeconomics and banking, last. These units can still appear. At 85% the rule needs all 43. At 80% even full coverage missed the target mean on some historical paper mixes. This plan assumes explicit E on everything outside coverage. No study time or personal score is assumed.
+
+Under the [72nd notice, page 6](https://bpsc.bihar.gov.in/wp-content/uploads/BPSC_content/Notices/Advertisement-Integrated-72th-CCE-PT_BPSC-20260505-p1euvo.pdf#page=6), the expected net per covered question is (4p − 1)/3. At p = 90%, 127 covered questions give a 110.07 mean. Historical papers are replayed under this scoring rule. We give no credit for deleted, unclassified or quarantined slots. These estimates cannot reconstruct official scores.
+
+## Why three cycles missed
+
+|Cycle|Old units|Old forecast slots|Old observed slots|Old mean|New units|New observed slots|New mean|Old ranking at new size|
+|---|---:|---:|---|---:|---:|---|---:|---:|
+|67th|32|134.1|122|105.73|39|133|115.27|115.27|
+|68th|34|133.7|123|106.60|40|143|123.93|121.33|
+|69th|34|133.5|107|92.73|40|130|112.67|112.67|
+|70th|36|132.5|134 and 122|110.93|41|144 and 137|121.77|121.77|
+|71st|37|134.2|130|112.67|41|140|121.33|121.33|
+
+- The original buffer targeted 80% simulated odds. It trusted the rank estimates from as few as one prior cycle. A high chance of one appearance says little about question volume. Selection on noisy estimates can amplify optimism, as described by [Smith and Winkler](https://gwern.net/doc/statistics/decision/2006-smith.pdf).
+- The 67th omitted five physical geography questions. The 68th omitted six each from external trade and agriculture schemes, and fiscal policy and planning. The 69th had only 139 usable slots, with eight outside the taxonomy and three deleted. The omitted units included seven constitution and rights, six world mapping and five disease questions.
+- The 70th cycle mean masked a 105.73 mean on the re-exam. All six held-out sittings now clear 110 in expectation. The weakest case still has only about 69% modeled odds under the illustrative clustered-error model.
+- Expanding the old lists to the new sizes also yields five successful cycle means. Ranking by historical yield at the old sizes yields three. Wider coverage accounts for most of the change. The new algorithm uses 40.2 units on average versus 34.6 previously.
+
+## How many units are enough?
+
+Each [rolling forecast](https://otexts.com/fpptr/tscv.html) uses earlier cycles only. For sizing we test the extreme scenario where unit rankings carry no information. Under [uniform sampling without replacement](https://online.stat.psu.edu/stat506/Lesson01), the coefficient of x^k y^s in the product of (1 + x y^n) over units with n questions counts subsets of k units covering s slots. Dynamic programming computes these counts exactly.
+
+Choose the smallest k where at least 90% of all size-k subsets meet the required coverage on each prior sitting. This 90% stress threshold is a design choice separate from answer accuracy. On the 69th, 40 units give 78.3% and 41 give 96.6%. The selected list must meet every prior sitting's threshold and span every subject. Among qualifying lists of minimum size we maximize cycle-averaged historical yield. This is a [robust optimization](https://arxiv.org/abs/1401.0212) heuristic with no future guarantee.
+
+Looking back, 40 is the smallest fixed size that reached the target mean on every test sitting under the historical-yield ranking with a leader per subject. At 39 the 69th mean was 108.33. For the current 40-unit variant defer judiciary, federalism and emergencies as well. Both the size comparison and design choices used known historical results. [Selection bias](https://jmlr.csail.mit.edu/papers/v11/cawley10a.html) makes a fresh exam necessary to assess generalization. No global minimum over all possible policies is claimed.
+
+## Current priority order
+
+Rank uses historical yield. The last column is a separate model forecast.
+
+|Rank|Subject|Unit|Forecast questions|
+|---:|---|---|---:|
+|1|Quantitative & Mental Ability|Logical Reasoning, Number Series, Algebra, Geometry & Mensuration|7.90|
+|2|Current Affairs & Macro Reports|Union & Bihar Budgets, Economic Surveys & Macro Reports|6.79|
+|3|History & Freedom Struggle|Ancient India (Pre-History to Post-Gupta)|5.58|
+|4|Bihar Special (Static)|Bihar Physical Geography, Rivers, Soils, Agro-Climate & Minerals|5.48|
+|5|Geography & Environment|Indian Geography (Physiography, Drainage, Monsoon, Soils & Crops)|4.99|
+|6|Current Affairs & Macro Reports|National Policies, Flagship Schemes, Bills & Portals|4.85|
+|7|Current Affairs & Macro Reports|National & International Awards, Honours & Sports|4.53|
+|8|History & Freedom Struggle|Medieval India (Sultanate, Mughals & Bhakti-Sufi)|4.40|
+|9|History & Freedom Struggle|Peasant, Tribal & Bihar-Linked Freedom Movements|4.26|
+|10|General Science & Tech|Biology: Cell Biology, Genetics, Biotech & Plant Physiology|4.16|
+|11|History & Freedom Struggle|Constitutional Talks, Subhas Bose, INA & Independence (1927–1947)|3.70|
+|12|History & Freedom Struggle|Gandhian Mass Movements & Peasant Politics (1917–1942)|3.67|
+|13|General Science & Tech|Chemistry: Acids, Bases, Salts, Metals, Alloys & Metallurgy|3.63|
+|14|General Science & Tech|Physics: Mechanics, Gravitation, Fluids, Heat & Sound|3.66|
+|15|History & Freedom Struggle|Socio-Religious Reforms, Colonial Press & Education|3.48|
+|16|Current Affairs & Macro Reports|International Summits, Diplomacy & Global Events|3.56|
+|17|Geography & Environment|World Geography, Strategic Straits, Borders & Mapping|3.40|
+|18|Current Affairs & Macro Reports|Bihar Current Affairs, State Schemes & Infrastructure|3.38|
+|19|Geography & Environment|Minerals, Energy, Environment, Ecology & Biodiversity|3.42|
+|20|Current Affairs & Macro Reports|Recent Books, Authors, Important Days & Themes|3.27|
+|21|Current Affairs & Macro Reports|Current Space, Defence Exercises, Missiles & Emerging Tech|3.21|
+|22|Indian Polity & Governance|Constitutional Framework, Preamble, Fundamental Rights & DPSP|3.06|
+|23|General Science & Tech|Biology: Human Systems, Blood, Hormones & Nutrition|2.97|
+|24|Indian Polity & Governance|Panchayati Raj, Municipalities & Constitutional/Statutory Bodies|3.04|
+|25|Current Affairs & Macro Reports|Important Appointments, Constitutional Heads & Persons in News|2.97|
+|26|Bihar Special (Static)|Bihar Census 2011, Administrative Divisions & Legislature|2.84|
+|27|History & Freedom Struggle|British Expansion, Revenue Systems & 1857 Revolt|2.82|
+|28|General Science & Tech|Chemistry: Atomic Structure, Periodic Table & Physical Chemistry|2.75|
+|29|Indian Polity & Governance|Union & State Executive, Parliament & Legislative Procedures|2.59|
+|30|Indian Economy & Agriculture|External Sector, Bretton Woods Institutions & Indian Agriculture|2.49|
+|31|Geography & Environment|Physical Geography (Geomorphology, Climatology & Oceanography)|2.40|
+|32|Bihar Special (Static)|Bihar Art, Architecture, Culture & Personalities (Static)|2.43|
+|33|History & Freedom Struggle|INC Early Phase, Swadeshi & Revolutionary Movement (1885–1916)|2.42|
+|34|General Science & Tech|Physics: Optics, Light, Nuclear Physics & Semiconductors|2.47|
+|35|Indian Economy & Agriculture|Fiscal Policy, Taxation, Five-Year Plans & Poverty/Employment|2.37|
+|36|General Science & Tech|Biology: Human Diseases, Pathogens, Immunity & Applied Science|2.38|
+|37|General Science & Tech|Chemistry: Organic Compounds, Fuels, Polymers & Everyday Chemistry|2.33|
+|38|General Science & Tech|Physics: SI Units, Instruments, Electricity & Magnetism|2.34|
+|39|Current Affairs & Macro Reports|Contemporary Environment, Ramsar Sites, Reserves & Climate Events|1.93|
+|40|Quantitative & Mental Ability|Arithmetic Word Problems, Percentages, Ratio, Interest & TSD|1.92|
+|41|Indian Polity & Governance|Judiciary, Centre–State Federalism & Emergency Provisions|1.58|
+
+## Previous minimum-mean approach for comparison
 
 Start with the 100 column, add the 110 rows, then both buffer rows. The rank orders expected question volume within the 110 selection, with buffer rows last. Each unit covers many topics. A small difference in appearance estimates gives little reason to skip a unit.
 

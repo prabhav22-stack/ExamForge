@@ -115,7 +115,14 @@ def get_qb_facts() -> pd.DataFrame:
 def get_master_priorities() -> Dict[str, Any]:
     res = build_priorities(ROOT)
     res["paper_model"] = load_snapshot(ROOT, res)
-    res.pop("trace", None)
+    # Retain separate sittings for coverage checks, without exposing raw question text.
+    rolls = {paper: {} for paper in res["papers"]}
+    for row in res.pop("trace", []):
+        if row["status"] in ("curated", "corpus_only"):
+            counts = rolls[row["question_id"].rsplit("_Q", 1)[0]]
+            uid = row["unit_id"]
+            counts[uid] = counts.get(uid, 0) + 1
+    res["unit_rolls"] = rolls
     return res
 
 
