@@ -49,3 +49,14 @@
   .hero h3 {gap:.5rem}
   .panel h2 {font-size:1rem}
 }
+
+.reviewUnit {display:flex;align-items:flex-start;gap:.55rem;cursor:pointer}
+.reviewUnit input {flex:none;margin-top:.13rem;width:1.1rem;height:1.1rem;cursor:pointer}
+.reviewUnit:has(:checked) strong {color:var(--st-primary-color)}
+.controls input[type=search] {min-width:min(13rem,100%);height:42px}
+@media(max-width:650px) {
+  .line:has(.reviewUnit) {grid-template-columns:auto 1fr}
+  .line:has(.reviewUnit)>div:first-child {grid-column:1/-1}
+  .controls label {flex:1 1 auto;min-width:0}
+  .controls select {min-width:0}
+}

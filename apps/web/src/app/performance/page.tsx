@@ -205,11 +205,12 @@ export default function PerformancePage() {
       </div>
 
       {/* 5 Tabs matching st.tabs */}
-      <div className="flex gap-5 border-b border-[var(--ef-line)] overflow-x-auto">
+      <div className="ef-sections">
         {(["Study focus", "Trends & pace", "Error & CA Themes", "AI coach", "History"] as PerfTab[]).map((t) => (
           <button
             key={t}
             type="button"
+            aria-pressed={tab===t}
             onClick={() => setTab(t)}
             className={`pb-3 text-sm font-semibold whitespace-nowrap border-b-2 transition-colors ${
               tab === t
@@ -304,6 +305,7 @@ export default function PerformancePage() {
           {/* Headline 4-Card Strip (.ef-performance-stats) */}
           {focusData && (
             <>
+              {focusData.headline.seen===0 && <div className="ef-start"><div><strong>Get your first baseline</strong><p>Answer a few questions to see which topics need work.</p></div><Link className="ef-btn-secondary" href="/practice">Go to practice →</Link></div>}
               <div className="ef-performance-stats">
                 <div>
                   <span>First answers</span>

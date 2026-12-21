@@ -378,16 +378,17 @@ function RevisionInner() {
           className="ef-btn-primary text-sm inline-flex items-center justify-center gap-1.5 h-full"
         >
           <Play className="w-4 h-4" />
-          <span>Start revision</span>
+          <span>{counts.due ? "Start revision" : "No reviews due"}</span>
         </button>
       </div>
 
       {/* Tabs */}
-      <div className="flex gap-5 border-b border-[var(--ef-line)] overflow-x-auto">
+      <div className="ef-sections">
         {(["Mistakes & Bookmarks", "2026-27 CA Update Hooks", "Saved Flashcards", "Scheduled Retests"] as const).map((t) => (
           <button
             key={t}
             type="button"
+            aria-pressed={tab===t}
             onClick={() => setTab(t)}
             className={`pb-3 text-sm font-semibold whitespace-nowrap border-b-2 ${
               tab === t
@@ -395,7 +396,7 @@ function RevisionInner() {
                 : "border-transparent text-[var(--ef-muted)]"
             }`}
           >
-            {t}
+            {t==="2026-27 CA Update Hooks" ? "Current affairs" : t}
             {t === "Saved Flashcards" && savedCards.length > 0 ? ` (${savedCards.length})` : ""}
             {t === "Scheduled Retests" && retests.length > 0 ? ` (${retests.filter((r) => r.status !== "completed").length})` : ""}
           </button>
@@ -416,7 +417,8 @@ function RevisionInner() {
               <button
                 key={id}
                 type="button"
-                onClick={() => setFilterKind(id)}
+                aria-pressed={id===filterKind}
+                onClick={() => {setFilterKind(id);setSearch("");}}
                 className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold border ${
                   filterKind === id
                     ? "border-[var(--st-primary-color)] bg-[var(--ef-wash)] text-[var(--st-primary-color)]"
@@ -644,10 +646,12 @@ function RevisionInner() {
             className="ef-surface p-8 space-y-2"
             style={{ background: "linear-gradient(115deg, var(--ef-wash), var(--ef-panel) 75%)" }}
           >
-            <h3 className="text-lg font-bold">Your review queue is clear</h3>
+            <h3 className="text-lg font-bold">{search.trim() || vaultSubject!=="ALL" ? "No matching questions" : filterKind==="notes" ? "No personal notes yet" : filterKind==="bookmarked" ? "No bookmarks yet" : "Your review queue is clear"}</h3>
             <p className="text-sm text-[var(--ef-muted)]">
-              Save a question during practice or finish a test to collect mistakes here. Reviews are scheduled after 1, 3 and 7 days.
+              {search.trim() || vaultSubject!=="ALL" ? "Try another keyword or include all subjects." : "Save a question during practice or finish a test to collect mistakes here. Reviews are scheduled after 1, 3 and 7 days."}
             </p>
+            {search.trim() || vaultSubject!=="ALL" ? <button className="ef-btn-secondary" onClick={()=>{setSearch("");setVaultSubject("ALL");}}>Clear filters</button>
+              : <Link href="/practice" className="ef-btn-secondary inline-flex items-center text-sm mt-2">Go to practice →</Link>}
           </div>
         )}
       </div>

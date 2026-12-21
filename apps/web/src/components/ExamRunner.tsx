@@ -799,6 +799,15 @@ export function ExamRunner({
           </button>
         </div>
       </div>
+      <div className="ef-response-progress">
+        <div role="progressbar" aria-label="Questions answered or skipped" aria-valuemin={0}
+          aria-valuenow={counts.answered+counts.skipped} aria-valuemax={total}>
+          <i style={{width:(100*counts.answered/total)+"%"}}/>
+          <i style={{width:(100*counts.skipped/total)+"%"}}/>
+        </div>
+        <span>{counts.answered} answered · {counts.skipped} skipped · {total-counts.answered-counts.skipped} left</span>
+        <span className="ef-keys hidden lg:inline">← → Move　1–5 Answer　M Mark　S Skip</span>
+      </div>
 
       {errorMsg && (
         <div className="rounded-xl border border-rose-500/40 bg-rose-500/10 px-4 py-2.5 text-sm text-rose-200 flex flex-wrap items-center justify-between gap-2" role="alert">

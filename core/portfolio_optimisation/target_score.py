@@ -261,10 +261,13 @@ def readiness(master, attempts, sessions, labels, accuracy=90):
             plan["risk"] = stress_test(plan, papers[:, :-1], past, accuracy/100)
     if master.get("unit_rolls"):
         from .coverage import coverage_plan
+        from .compact import compact_plan
         training = [np.array([[master["unit_rolls"][p].get(uid, 0) for uid in ids]
                               for p, c in master["papers"].items() if c == cycle])
                     for cycle in master["cycles"]]
         for plan in result["plans"]:
+            plan["lean"] = compact_plan(master["cycles"], training,
+                [u["subject_id"] for u in units], accuracy/100, plan["target"], fit)
             plan["coverage"] = coverage_plan(master["cycles"], training,
                 [u["subject_id"] for u in units], accuracy/100, plan["target"], papers[:, :-1])
     if not fit.personal:

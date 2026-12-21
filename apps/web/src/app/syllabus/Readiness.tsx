@@ -11,19 +11,42 @@ type Risk = {rho:number; additions:number[] | null; floor:number; extendedFloor:
 type Coverage = {selected:number[]; compact:number[] | null; required:number; feasible:boolean;
   floor:number; fraction:number; score:Tail;
   folds:{cycle:string; size:number; marks:number; counts:number[]; met:boolean; feasible:boolean}[]};
+type Lean = {order:number[]; minimum:number|null; bound:number|null; fitted:number[]|null;
+  replay:{cycle:string; sitting:number; total:number; covered:number[]}[];
+  frontier:{size:number; outside:number|null; mock:{weight:number; net:number}|null}[]};
 type Unit = { id:string; name:string; group:string; subject:string; volume:number; probability:number; playable:number };
 export type ReadinessReport = {
   units: Unit[];
-  plans:(Stats & {target:number; selected:number[]; extra:number[]; buffered:Stats; floor:number; risk?:Risk; coverage?:Coverage})[];
+  plans:(Stats & {target:number; selected:number[]; extra:number[]; buffered:Stats; floor:number; risk?:Risk; coverage?:Coverage; lean?:Lean})[];
   evidence:{fresh:number; mocks:number};
   estimate:{mean:number; central80:number[]} | null;
   focus:{id:string; loss:number}[];
 };
 const pct = (v:number) => (100*v).toFixed(1)+"%";
 
+const reviewedKey = "examforge.72nd.reviewedUnits";
+function readReviewed(): string[] {
+  try {
+    const ids = JSON.parse(localStorage.getItem(reviewedKey) || "[]");
+    return Array.isArray(ids) ? ids.filter(id=>typeof id==="string") : [];
+  } catch { return []; }
+}
+
 export function Readiness({drill, busy, refresh}: ScoreProps) {
   const [accuracy,setAccuracy] = useState(90);
-  const [robust,setRobust] = useState(true);
+  const [strategy,setStrategy] = useState("lean");
+  const [budget,setBudget] = useState(0);
+  const [outside,setOutside] = useState(0);
+  const [reviewed,setReviewed] = useState<string[]>(readReviewed);
+  const [storageIssue,setStorageIssue] = useState(false);
+  const [filter,setFilter] = useState("");
+  const [remaining,setRemaining] = useState(false);
+  function toggleReviewed(id:string) {
+    const next = reviewed.includes(id) ? reviewed.filter(v=>v!==id) : [...reviewed,id];
+    setReviewed(next);
+    try {localStorage.setItem(reviewedKey,JSON.stringify(next));setStorageIssue(false);}
+    catch {setStorageIssue(true);}
+  }
   const [goal,setGoal] = useState(110);
   const [report,setReport] = useState<ReadinessReport>();
   const [error,setError] = useState("");
@@ -36,10 +59,24 @@ export function Readiness({drill, busy, refresh}: ScoreProps) {
     return () => controller.abort();
   },[accuracy,refresh,retry]);
   const plan = report?.plans.find(p=>p.target===goal);
-  const coverage = robust ? plan?.coverage : undefined;
-  const selected = (coverage?.selected ?? plan?.selected)?.map(i=>report!.units[i]) || [];
-  const groups = Array.from(new Set(selected.map(r=>r.group)));
-  const extra = coverage ? [] : plan?.extra.map(i=>report!.units[i]) || [];
+  const coverage = strategy === "robust" ? plan?.coverage : undefined;
+  const lean = strategy === "lean" ? plan?.lean : undefined;
+  const match = lean?.frontier.find(f=>f.outside!==null && f.outside<=outside/100+1e-9);
+  const size = budget || match?.size || lean?.order.length || 0;
+  const profile = lean?.frontier.find(f=>f.size===size);
+  const replay = lean?.replay.map(f=>{
+    const q = f.covered[size-1];
+    const marks = q*(4*accuracy-100)/300 + (f.total-q)*Math.max(0,4*outside-100)/300;
+    return {...f,q,marks};
+  }) || [];
+  const cycles = [...new Set(replay.map(r=>r.cycle))];
+  const passed = cycles.filter(c=>replay.filter(r=>r.cycle===c).every(r=>r.marks>=goal-1e-9)).length;
+  const selected = (lean?.order.slice(0,size) ?? coverage?.selected ?? plan?.selected)?.map(i=>report!.units[i]) || [];
+  const done = selected.filter(r=>reviewed.includes(r.id)).length;
+  const filtered = selected.filter(r=>(!remaining || !reviewed.includes(r.id)) &&
+    (r.name+" "+r.group).toLowerCase().includes(filter.trim().toLowerCase()));
+  const groups = Array.from(new Set(filtered.map(r=>r.group)));
+  const extra = coverage || lean ? [] : plan?.extra.map(i=>report!.units[i]) || [];
   const risk = plan?.risk;
   const additions = risk?.additions?.map(i=>report!.units[i]) || [];
   const bufferedSize = selected.length + extra.length;
@@ -47,7 +84,9 @@ export function Readiness({drill, busy, refresh}: ScoreProps) {
     const rank = selected.indexOf(r)+1;
     const loss = report?.focus.find(x=>x.id===r.id)?.loss;
     return <div key={r.id} className={styles.line}>
-      <div><strong>{rank ? "#"+rank+" · " : ""}{r.name}</strong>
+      <div><label className={styles.reviewUnit}>
+        <input type="checkbox" aria-label={"Reviewed "+r.name} checked={reviewed.includes(r.id)} onChange={()=>toggleReviewed(r.id)}/>
+        <strong>{rank ? "#"+rank+" · " : ""}{r.name}</strong></label>
         <p>{pct(r.probability)} appearance · {r.volume.toFixed(1)} expected questions
           {loss !== undefined && " · "+loss.toFixed(1)+" estimated marks at risk"}</p>
       </div>
@@ -61,21 +100,60 @@ export function Readiness({drill, busy, refresh}: ScoreProps) {
       <div className={styles.controls}>
         {[100,110].map(t=><button key={t} aria-pressed={goal===t} onClick={()=>setGoal(t)}>{t}+ marks</button>)}
         <label>Accuracy on covered questions
-          <select className="ef-btn-secondary" value={accuracy} onChange={e=>{setReport(undefined);setAccuracy(+e.target.value);}}>
+          <select className="ef-btn-secondary" value={accuracy} onChange={e=>{setReport(undefined);setOutside(0);setAccuracy(+e.target.value);}}>
             {[70,75,80,85,90,95,100].map(a=><option key={a} value={a}>{a}%</option>)}
           </select>
         </label>
       </div>
       <div className={styles.controls}>
-        <button aria-pressed={robust} onClick={()=>setRobust(true)}>Protect against topic shifts</button>
-        <button aria-pressed={!robust} onClick={()=>setRobust(false)}>Minimum forecast mean</button>
+        <button aria-pressed={strategy==="lean"} onClick={()=>setStrategy("lean")}>Compact plan</button>
+        <button aria-pressed={strategy==="robust"} onClick={()=>setStrategy("robust")}>Protect against topic shifts</button>
+        <button aria-pressed={strategy==="mean"} onClick={()=>setStrategy("mean")}>Minimum forecast mean</button>
       </div>
-      <p>Choose an accuracy you can sustain on unfamiliar questions. This scenario assumes you answer every covered question and explicitly skip everything else. No study hours are assumed.</p>
+      <p>Choose an accuracy you can sustain on unfamiliar questions. Answer every covered question. {lean && outside ? "The selected outside accuracy applies to every other mapped question. Skip unmapped questions." : "Explicitly skip everything else."} No study hours are assumed.</p>
       {report && <p>{report.estimate ? "Current mock estimate "+report.estimate.mean.toFixed(1)+" / 150 from "+report.evidence.fresh+" fresh responses." : "No qualifying full mock yet. The selected accuracy is hypothetical."}</p>}
     </div>
     {error ? <button onClick={()=>setRetry(v=>v+1)}>Retry · {error}</button> : !report ? <p role="status">Comparing unit combinations…</p> :
       !plan ? <p>Forecast unavailable. Check the snapshot before planning.</p> : <>
-      {coverage ? <>
+      {lean && profile ? <>
+        <section aria-label="Compact plan" className="ef-surface p-5 space-y-3">
+          <div className={styles.controls}>
+            <label>Study budget
+              <select className="ef-btn-secondary" value={budget} onChange={e=>setBudget(+e.target.value)}>
+                <option value={0}>Smallest passing size</option>
+                {lean.frontier.map(f=><option key={f.size} value={f.size}>{f.size} units</option>)}
+              </select>
+            </label>
+            <label>Accuracy outside your list
+              <select className="ef-btn-secondary" value={outside} onChange={e=>setOutside(+e.target.value)}>
+                <option value={0}>Skip all</option>
+                {[40,45,50,55,60,65,70,75,80].filter(p=>p<accuracy).map(p=><option key={p} value={p}>{p}% scenario</option>)}
+              </select>
+            </label>
+          </div>
+          <h2>{size} of {lean.order.length} units · {passed}/{cycles.length} cycles at {goal}+</h2>
+          <p>Weakest sitting averaged <strong>{Math.min(...replay.map(r=>r.marks)).toFixed(2)} marks</strong>.
+            {match ? " The smallest passing size in this replay is "+match.size+" units." : " Even full coverage falls short. Check the accuracy assumptions."}</p>
+          <p className={styles.caution}>Each ranking used earlier cycles only. We chose the ranking method and size after reviewing the results. These are hypothetical means, not observed passes.</p>
+          {profile.outside === null ? <p>Even perfect answers elsewhere would leave a gap in this scenario.</p> :
+            profile.outside > 0 ? <p>For {size} units to reach {goal}+ in every replay, you would need at least <strong>{(Math.ceil(profile.outside*1000)/10).toFixed(1)}%</strong> accuracy across all remaining mapped questions. Test that separately before cutting your list.</p>
+            : <p>These replays need no points from outside your list.</p>}
+          {profile.mock && <p>On units outside this list your fresh mock record averages {profile.mock.net.toFixed(2)} net marks per question across {profile.mock.weight.toFixed(1)} recency-weighted responses, including skips. This is descriptive only.</p>}
+          <details><summary>Results by sitting</summary>
+            {replay.map(f=><div className={styles.line} key={f.cycle+f.sitting}>
+              <div><strong>{f.cycle}{f.sitting>1 && " re-exam"}</strong><p>{f.q} covered · {f.total-f.q} outside · {150-f.total} unmapped</p></div>
+              <b>{f.marks.toFixed(2)} marks</b></div>)}
+          </details>
+          <details><summary>How low could the count go in hindsight?</summary>
+            {lean.bound ? <p>With {accuracy}% covered accuracy and skips elsewhere, even a solver that sees all test papers needs {lean.bound} units for one fixed list spanning every subject. A rolling list can change between exams.</p> : <p>No fixed list met every sitting with skips elsewhere.</p>}
+            {lean.fitted && <p>One {lean.fitted.length}-unit fit to all seven known papers leaves out {report.units.filter((_,i)=>!lean.fitted!.includes(i)).map(u=>u.name).join(" · ") || "nothing"}. This list has no unseen test.</p>}
+          </details>
+          <details><summary>Outside the {size}-unit study list</summary>
+            {lean.order.slice(size).map(i=>line(report.units[i]))}
+            {size===lean.order.length && <p>All units included.</p>}
+          </details>
+        </section>
+      </> : coverage ? <>
         <div className={styles.hero}>
           <div><span>{coverage.feasible ? "Minimum under topic shifts" : "Full coverage falls short in past papers"}</span>
             <h3>{selected.length} units <b>{coverage.score.mean.toFixed(1)}</b><small>/ 150</small></h3>
@@ -132,22 +210,32 @@ export function Readiness({drill, busy, refresh}: ScoreProps) {
         </details>
       </section>}
       </>}
+      <section className="ef-surface p-5 space-y-3" aria-label="Study checklist">
+        <div className={styles.top}><h2>Study checklist</h2><strong aria-live="polite">{done} of {selected.length} reviewed</strong></div>
+        <progress className="w-full h-2 accent-[var(--st-primary-color)]" value={done} max={selected.length} aria-label="Reviewed units"/>
+        <p>{storageIssue ? "Browser storage unavailable. Changes last until you leave this page." : "Tick a unit after reviewing it. This checklist stays in this browser and does not affect forecasts."}</p>
+        <div className={styles.controls}>
+          <input type="search" value={filter} onChange={e=>setFilter(e.target.value)} className="ef-unit-search" placeholder="Find a subject or unit" aria-label="Filter study checklist"/>
+          <button type="button" aria-pressed={remaining} onClick={()=>setRemaining(!remaining)}>Only remaining</button>
+        </div>
+        {!filtered.length && <p>{done===selected.length && remaining ? "You’ve reviewed every unit in this plan." : "No units match. Try a different search or show all units."}</p>}
+      </section>
       <div className={styles.targets}>{groups.map(group=>{
-        const rows=selected.filter(r=>r.group===group);
+        const rows=filtered.filter(r=>r.group===group);
         return <details key={group} className="ef-surface p-4">
-          <summary>{group} · {rows.length} units</summary>
+          <summary>{group} · {rows.filter(r=>reviewed.includes(r.id)).length}/{rows.length} reviewed</summary>
           {rows.map(line)}
         </details>;
       })}</div>
-      <div className="ef-surface p-5">
+      {!!filtered.length && <div className="ef-surface p-5">
         <h2>Study order across subjects</h2>
-        {selected.slice(0,5).map(line)}
-        <details><summary className="mt-3">Show remaining {selected.length-5} units</summary>{selected.slice(5).map(line)}</details>
-      </div>
+        {filtered.slice(0,5).map(line)}
+        {filtered.length>5 && <details><summary className="mt-3">Show {filtered.length-5} more units</summary>{filtered.slice(5).map(line)}</details>}
+      </div>}
       {!!extra.length && <div className="ef-surface p-5"><h2>Extra coverage</h2>{extra.map(line)}</div>}
       <details className="ef-surface p-5">
         <summary>Why these units?</summary>
-        {coverage ? <>
+        {lean ? <p>Start with the highest-yield unit in each subject. Then rank by historical question count relative to that subject’s average unit. Each cycle has equal weight. The two 70th sittings must both reach the target. Unmapped questions earn zero. Unit sizes differ, so fewer units may still require substantial work.</p> : coverage ? <>
           <p>We count every possible subset by size and question coverage. To stress-test an unreliable ranking, at least 90% of equally likely subsets of the chosen size must cover {coverage.required} questions on each training paper. This is a sizing rule, not a pass probability.</p>
           <p>The selected list must also cover every subject and meet the question threshold on each paper. We favor higher historical question counts, weighting each cycle equally. If no list qualifies we show every unit. Replay lists use only earlier cycles.</p>
           <p>Forecast marks use 1,024 simulated paper mixes. The lower tail assumes an illustrative 0.02 correlation between answers at non-extreme accuracy.</p>

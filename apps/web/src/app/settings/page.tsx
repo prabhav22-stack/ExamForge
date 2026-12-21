@@ -16,6 +16,25 @@ import { api } from "@/lib/api";
 import type { SettingsPayload } from "@/lib/types";
 
 export default function SettingsPage() {
+  function restore(s:SettingsPayload) {
+        setDailyTarget(s.daily_target);
+        setExamDate(s.exam_date);
+        setDefaultUnseenFirst(s.default_unseen_first);
+        setDefaultBlankPenalty(s.default_blank_penalty);
+        setDefaultPaletteExpanded(s.default_palette_expanded);
+        setShuffleOptions(s.shuffle_options);
+        setTodaySubjects(s.today_subjects || []);
+        setDisplayName(s.display_name || "");
+        setFontScale(s.font_scale || "1.0");
+        setStemLanguage(s.stem_language || "English");
+        setReadingAppearance(s.reading_appearance || "System");
+        setExamDensity(s.exam_density || "Comfortable");
+        setShortcuts(s.shortcuts);
+        setPracticePace(s.practice_pace);
+        setFocusMode(s.focus_mode);
+        setAiDeepModel(s.ai_deep_model || "gemini-4-hydrogen");
+        setAiFastModel(s.ai_fast_model || "gemini-3.5-flash-lite");
+  }
   const [settings, setSettings] = useState<SettingsPayload | null>(null);
 
   // Form state matching ui/page_settings.py
@@ -52,23 +71,7 @@ export default function SettingsPage() {
         if (!active) return;
         setError("");
         setSettings(s);
-        setDailyTarget(s.daily_target);
-        setExamDate(s.exam_date);
-        setDefaultUnseenFirst(s.default_unseen_first);
-        setDefaultBlankPenalty(s.default_blank_penalty);
-        setDefaultPaletteExpanded(s.default_palette_expanded);
-        setShuffleOptions(s.shuffle_options);
-        setTodaySubjects(s.today_subjects || []);
-        setDisplayName(s.display_name || "");
-        setFontScale(s.font_scale || "1.0");
-        setStemLanguage("English");
-        setReadingAppearance(s.reading_appearance || "System");
-        setExamDensity(s.exam_density || "Comfortable");
-        setShortcuts(s.shortcuts);
-        setPracticePace(s.practice_pace);
-        setFocusMode(s.focus_mode);
-        setAiDeepModel(s.ai_deep_model || "gemini-4-hydrogen");
-        setAiFastModel(s.ai_fast_model || "gemini-3.5-flash-lite");
+        restore(s);
       })
       .catch((e) => { if (active) setError(e instanceof Error ? e.message : "Failed to load settings"); });
     return () => { active = false; };
@@ -81,7 +84,7 @@ export default function SettingsPage() {
     } else {
       document.documentElement.removeAttribute("data-reading");
     }
-    const px = scale === "0.9" ? "14.5px" : scale === "1.15" ? "18px" : "16px";
+    const px = (16 * (Number(scale) || 1)) + "px";
     document.documentElement.style.fontSize = px;
   };
 
@@ -93,18 +96,7 @@ export default function SettingsPage() {
     });
   };
 
-  const handleSave = async () => {
-    if (!settings || saving) return;
-    if (!Number.isInteger(dailyTarget) || dailyTarget < 5 || dailyTarget > 300 || !examDate) {
-      setSavedMsg("");
-      setError("Choose a daily target between 5 and 300 questions and enter an exam date.");
-      return;
-    }
-    setSaving(true);
-    setSavedMsg("");
-    setError("");
-    try {
-      const updated = await api.updateSettings({
+  const changes = {
         daily_target: dailyTarget,
         exam_date: examDate,
         default_unseen_first: defaultUnseenFirst,
@@ -122,7 +114,28 @@ export default function SettingsPage() {
         focus_mode: focusMode,
         ai_deep_model: aiDeepModel,
         ai_fast_model: aiFastModel,
-      });
+      };
+  const dirty = !!settings && Object.entries(changes).some(([k,v])=>
+    JSON.stringify(settings[k as keyof SettingsPayload]) !== JSON.stringify(v));
+  useEffect(()=>{
+    if(!dirty) return;
+    const warn = (event:BeforeUnloadEvent)=>{ event.preventDefault(); event.returnValue=""; };
+    window.addEventListener("beforeunload",warn);
+    return ()=>window.removeEventListener("beforeunload",warn);
+  },[dirty]);
+
+  const handleSave = async () => {
+    if (!settings || saving) return;
+    if (!Number.isInteger(dailyTarget) || dailyTarget < 5 || dailyTarget > 300 || !examDate) {
+      setSavedMsg("");
+      setError("Choose a daily target between 5 and 300 questions and enter an exam date.");
+      return;
+    }
+    setSaving(true);
+    setSavedMsg("");
+    setError("");
+    try {
+      const updated = await api.updateSettings(changes);
       setSettings(updated);
       applyReadingPrefs(readingAppearance, fontScale);
       document.documentElement.dataset.density = examDensity;
@@ -162,7 +175,7 @@ export default function SettingsPage() {
   const opt = settings?.opt_pacing;
 
   return (
-    <div className="space-y-6 max-w-5xl">
+    <div className="space-y-6 max-w-5xl ef-settings">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="text-[2.15rem] font-extrabold tracking-tight leading-tight">Settings</h1>
@@ -187,18 +200,22 @@ export default function SettingsPage() {
           {!settings && <button className="ef-btn-secondary ml-2" onClick={() => setLoadAttempt(n => n + 1)}>Retry loading settings</button>}
         </div>
       )}
-      {savedMsg && (
+      {savedMsg && !dirty && (
         <div role="status" className="rounded-xl border border-emerald-500/40 bg-emerald-500/10 p-3 text-sm text-emerald-200">
           {savedMsg}
         </div>
       )}
 
+      <nav className="ef-sections" aria-label="Settings sections">
+        <a href="#pacing">Daily goal</a><a href="#exam-defaults">Exam defaults</a>
+        <a href="#reading">Reading &amp; profile</a><a href="#coach">AI coach</a><a href="#storage">Storage</a>
+      </nav>
       {/* 1. Storage & GitHub Sync */}
       <div className="ef-surface p-6 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
             <Database className="w-5 h-5 text-indigo-300" />
-            <h2 className="text-lg font-bold">Storage &amp; GitHub Sync</h2>
+            <h2 id="storage" className="text-lg font-bold">Storage &amp; GitHub Sync</h2>
           </div>
           <span className={`ef-badge ${settings?.is_postgres ? "ef-badge-success" : "ef-badge-warn"}`}>
             {settings?.backend_mode || "Loading…"}
@@ -259,7 +276,7 @@ export default function SettingsPage() {
       <div className="ef-surface p-6 space-y-5">
         <div className="flex items-center gap-2.5">
           <SlidersHorizontal className="w-5 h-5 text-emerald-300" />
-          <h2 className="text-lg font-bold">Daily Pacing &amp; Bank Progress</h2>
+          <h2 id="pacing" className="text-lg font-bold">Daily Pacing &amp; Bank Progress</h2>
         </div>
 
         {opt && (
@@ -330,7 +347,7 @@ export default function SettingsPage() {
       <div className="ef-surface p-6 space-y-5">
         <div className="flex items-center gap-2.5">
           <ShieldCheck className="w-5 h-5 text-indigo-300" />
-          <h2 className="text-lg font-bold">Exam Runner Defaults</h2>
+          <h2 id="exam-defaults" className="text-lg font-bold">Exam Runner Defaults</h2>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
@@ -381,12 +398,12 @@ export default function SettingsPage() {
                 const active = todaySubjects.includes(subj.id);
                 return (
                   <button
-                    key={subj.id}
+                    key={subj.id} aria-pressed={active}
                     type="button"
                     onClick={() => toggleTodaySubject(subj.id)}
                     className={`px-3 py-1.5 rounded-full text-xs font-semibold border transition-colors ${
                       active
-                        ? "bg-[var(--st-primary-color)] text-white border-[var(--st-primary-color)]"
+                        ? "bg-[var(--st-primary-color)] text-[#082c25] border-[var(--st-primary-color)]"
                         : "border-[var(--ef-line)] text-[var(--ef-muted)] hover:text-[var(--st-text-color)]"
                     }`}
                   >
@@ -404,7 +421,7 @@ export default function SettingsPage() {
         <div className="ef-surface p-6 space-y-4">
           <div className="flex items-center gap-2.5">
             <Sparkles className="w-5 h-5 text-indigo-300" />
-            <h2 className="text-lg font-bold">Profile &amp; Reading Comfort</h2>
+            <h2 id="reading" className="text-lg font-bold">Profile &amp; Reading Comfort</h2>
           </div>
 
           <div>
@@ -427,7 +444,7 @@ export default function SettingsPage() {
                 { val: "1.15", label: "Large" },
               ].map((optScale) => (
                 <button
-                  key={optScale.val}
+                  key={optScale.val} aria-pressed={fontScale === optScale.val}
                   type="button"
                   onClick={() => {
                     setFontScale(optScale.val);
@@ -435,7 +452,7 @@ export default function SettingsPage() {
                   }}
                   className={`py-2 rounded-xl text-xs font-semibold border ${
                     fontScale === optScale.val
-                      ? "bg-[var(--st-primary-color)] text-white border-[var(--st-primary-color)]"
+                      ? "bg-[var(--st-primary-color)] text-[#082c25] border-[var(--st-primary-color)]"
                       : "border-[var(--ef-line)] text-[var(--ef-muted)]"
                   }`}
                 >
@@ -450,7 +467,7 @@ export default function SettingsPage() {
             <div className="grid grid-cols-3 gap-1.5">
               {["System", "Warm reading", "High contrast"].map((appMode) => (
                 <button
-                  key={appMode}
+                  key={appMode} aria-pressed={readingAppearance === appMode}
                   type="button"
                   onClick={() => {
                     setReadingAppearance(appMode);
@@ -458,7 +475,7 @@ export default function SettingsPage() {
                   }}
                   className={`py-2 rounded-xl text-xs font-semibold border ${
                     readingAppearance === appMode
-                      ? "bg-[var(--st-primary-color)] text-white border-[var(--st-primary-color)]"
+                      ? "bg-[var(--st-primary-color)] text-[#082c25] border-[var(--st-primary-color)]"
                       : "border-[var(--ef-line)] text-[var(--ef-muted)]"
                   }`}
                 >
@@ -473,12 +490,12 @@ export default function SettingsPage() {
             <div className="grid grid-cols-2 gap-1.5">
               {["Comfortable", "Compact"].map((d) => (
                 <button
-                  key={d}
+                  key={d} aria-pressed={examDensity === d}
                   type="button"
                   onClick={() => setExamDensity(d)}
                   className={`py-2 rounded-xl text-xs font-semibold border ${
                     examDensity === d
-                      ? "bg-[var(--st-primary-color)] text-white border-[var(--st-primary-color)]"
+                      ? "bg-[var(--st-primary-color)] text-[#082c25] border-[var(--st-primary-color)]"
                       : "border-[var(--ef-line)] text-[var(--ef-muted)]"
                   }`}
                 >
@@ -511,7 +528,7 @@ export default function SettingsPage() {
         <div className="ef-surface p-6 space-y-4">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2.5">
-              <Bot className="w-5 h-5 text-emerald-300" />
+              <Bot id="coach" className="w-5 h-5 text-emerald-300" />
               <h2 className="text-lg font-bold">AI Coach (Gemini) Settings</h2>
             </div>
             <span className={`ef-badge ${settings?.gemini_connected ? "ef-badge-success" : "ef-badge-danger"}`}>
@@ -587,6 +604,14 @@ export default function SettingsPage() {
           )}
         </div>
       </details>
+      {dirty && settings && <div className="ef-dirty">
+        <strong role="status">{error || "Unsaved changes"}</strong>
+        <button type="button" className="ef-btn-secondary" disabled={saving} onClick={()=>{
+          restore(settings); applyReadingPrefs(settings.reading_appearance,settings.font_scale);
+          setError(""); setSavedMsg("");
+        }}>Undo changes</button>
+        <button type="button" className="ef-btn-primary" disabled={saving} onClick={handleSave}>{saving?"Saving…":"Save"}</button>
+      </div>}
     </div>
   );
 }

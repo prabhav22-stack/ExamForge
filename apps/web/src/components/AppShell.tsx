@@ -5,7 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import {
-  Layers, Sparkles,
+  ArrowUp, Crosshair, Sparkles,
   Bookmark,
   BookmarkCheck,
   BookOpen,
@@ -24,10 +24,40 @@ import { api } from "@/lib/api";
 
 function subscribeSidebar(refresh: () => void) {
   window.addEventListener("storage", refresh);
-  return () => window.removeEventListener("storage", refresh);
+  const tablet = window.matchMedia("(min-width: 768px) and (max-width: 1023px)");
+  tablet.addEventListener("change", refresh);
+  return () => {
+    window.removeEventListener("storage", refresh);
+    tablet.removeEventListener("change", refresh);
+  };
 }
 function savedCompact() {
-  try { return localStorage.getItem("examforge.sidebar.compact") === "true"; } catch { return false; }
+  const tablet = window.matchMedia("(min-width: 768px) and (max-width: 1023px)").matches;
+  try {
+    const preference = localStorage.getItem("examforge.sidebar.compact");
+    return preference === null ? tablet : preference === "true";
+  } catch { return tablet; }
+}
+
+function BookMark() {
+  return <svg aria-hidden="true" width="34" height="34" viewBox="0 0 36 36" fill="none">
+    <path d="M3 7l13 5v19L3 26z" fill="#57d5bd"/>
+    <path d="M19 12l14-5v19l-14 5z" fill="#b2f5df"/>
+    <path d="M8 3l10 4 10-4M8 14l4 1.5M8 19l4 1.5M24 15l5-2M24 20l5-2" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/>
+  </svg>;
+}
+
+function BackToTop() {
+  const [visible,show] = useState(false);
+  useEffect(()=>{
+    const update = () => show(window.scrollY > window.innerHeight);
+    update();
+    window.addEventListener("scroll",update,{passive:true});
+    return ()=>window.removeEventListener("scroll",update);
+  },[]);
+  return visible ? <button type="button" className="ef-top" aria-label="Back to top" title="Back to top"
+    onClick={()=>{document.getElementById("workspace-content")?.focus({preventScroll:true});window.scrollTo(0,0);}}>
+    <ArrowUp size={19}/></button> : null;
 }
 
 export function AppShell({ children }: { children: React.ReactNode }) {
@@ -115,10 +145,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       >
         {/* Brand */}
         <div className={`flex items-center gap-2.5 mb-5 ${compact ? "justify-center" : "px-2"}`}>
-          <div className="h-8 w-8 rounded-lg bg-[#5549d9] flex items-center justify-center text-white font-bold text-sm shadow-sm shrink-0">
-            <Layers size={21}/>
-          </div>
-          {!compact && <span className="font-bold text-[1.28rem] tracking-tight">ExamForge</span>}
+          <Link href="/" aria-label="ExamForge home" className="flex items-center gap-2.5">
+            <BookMark/>{!compact && <span className="font-bold text-[1.22rem] tracking-tight">ExamForge</span>}
+          </Link>
         </div>
 
         {/* Primary Links */}
@@ -130,7 +159,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 key={href}
                 href={href}
                 aria-current={active ? "page" : undefined}
-                title={label}
+                aria-label={label} title={label}
                 className={`flex items-center gap-3 px-3 py-2 rounded-xl text-sm transition-colors ${
                   compact ? "justify-center px-0" : ""
                 } ${
@@ -146,11 +175,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             );
           })}
 
-          <Link href="/guide" title="Study Tutor" aria-current={pathname === "/guide" ? "page" : undefined}
+          <Link href="/guide" aria-label="Study Tutor" title="Study Tutor" aria-current={pathname === "/guide" ? "page" : undefined}
             className={`flex items-center gap-3 rounded-xl py-2 text-sm ${compact ? "justify-center" : "px-3"}`}>
-            <Sparkles size={16} className="text-amber-400"/>{!compact && "Study Tutor"}
+            <Sparkles size={16} className="text-current"/>{!compact && "Study Tutor"}
           </Link>
-          <Link href="/syllabus" title="Syllabus"
+          <Link href="/syllabus" aria-label="Syllabus" title="Syllabus"
             aria-current={pathname.startsWith("/syllabus") ? "page" : undefined}
             className={`flex items-center gap-3 rounded-xl py-2 text-sm ${compact ? "justify-center" : "px-3"}`}>
             <BookOpen size={16}/>{!compact && "Syllabus"}
@@ -165,6 +194,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </div>
           )}
           {[
+            { href: "/syllabus?tab=Score+plan", label: "Score plan", icon: Crosshair },
             { href: "/practice?quick=Mock+tests", label: "Mock tests", icon: Timer },
             { href: "/practice?quick=Past+papers", label: "Past papers", icon: History },
             { href: "/revision?quick=Bookmarked", label: "Bookmarked", icon: Bookmark },
@@ -173,7 +203,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <Link
               key={label}
               href={href}
-              title={label}
+              aria-label={label} title={label}
               className={`flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm text-[var(--ef-muted)] hover:bg-[var(--ef-wash)] hover:text-[var(--st-text-color)] transition-colors ${
                 compact ? "justify-center px-0" : ""
               }`}
@@ -206,19 +236,20 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         }`}
       >
         {!examRunning && <header className="ef-toolbar">
-          <Link href="/" className="flex gap-2 items-center font-bold"><Layers size={21} className="md:hidden"/>
+          <Link href="/" className="flex gap-2 items-center font-bold"><span className="md:hidden"><BookMark/></span>
             <span className="md:hidden">ExamForge</span><span className="hidden md:inline">72nd BPSC Prelims</span>
           </Link>
           <WorkspaceSearch />
-          {pathname !== "/guide" && <Link className="ef-tutor-link" href={
+          {pathname !== "/guide" && <Link className="ef-tutor-link" aria-label={pathname.startsWith("/performance") ? "Get advice" : pathname.startsWith("/revision") ? "Quiz me" : "Ask tutor"} href={
             pathname.startsWith("/performance") ? "/guide?mode=My+progress&prompt=Which+topics+cost+me+marks" :
             pathname.startsWith("/revision") ? "/guide?prompt=Quiz+me+on+due+questions" :
             pathname.startsWith("/syllabus") ? "/guide?prompt=Explain+the+BPSC+Prelims+syllabus" :
             "/guide"
-          }><Sparkles size={16}/>{pathname.startsWith("/performance") ? "Get advice" : pathname.startsWith("/revision") ? "Quiz me" : "Ask tutor"}</Link>}
+          }><Sparkles size={16}/><span>{pathname.startsWith("/performance") ? "Get advice" : pathname.startsWith("/revision") ? "Quiz me" : "Ask tutor"}</span></Link>}
           <Link className="hidden sm:flex gap-2 items-center" href="/settings" aria-label="Settings"><SlidersHorizontal size={18}/></Link>
         </header>}
         <div id="workspace-content" tabIndex={-1} className={examRunning ? "max-w-6xl mx-auto px-3 sm:px-6 py-3" : "max-w-[1180px] mx-auto px-4 sm:px-8 pt-5 md:pt-6"}>{children}</div>
+        {!examRunning && <BackToTop key={pathname}/>}
       </main>
 
       {/* Mobile Bottom Nav */}
@@ -244,13 +275,15 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           className={`flex flex-col items-center justify-center text-xs ${isMoreActive ? "font-bold" : ""}`}>
           <MoreHorizontal size={18} />More
         </button>
-        {moreOpen && <div className="absolute bottom-full right-2 ef-surface p-2 grid min-w-48">
-          <Link className="p-3" href="/guide" onClick={() => setMoreOpen(false)}>Study Tutor</Link>
-          <Link className="p-3" href="/practice?quick=Mock+tests" onClick={() => setMoreOpen(false)}>Mock tests</Link>
-          <Link className="p-3" href="/revision?quick=Bookmarked" onClick={() => setMoreOpen(false)}>Bookmarks</Link>
-          <Link className="p-3" href="/revision?quick=Personal+notes" onClick={() => setMoreOpen(false)}>Personal notes</Link>
-          <Link className="p-3" href="/syllabus" onClick={() => setMoreOpen(false)}>Syllabus</Link>
-          <Link className="p-3" href="/settings" onClick={() => setMoreOpen(false)}>Settings</Link>
+        {moreOpen && <div className="ef-more absolute bottom-full right-2 ef-surface p-2 grid min-w-48">
+          <Link className="p-3" href="/guide" onClick={() => setMoreOpen(false)}><Sparkles size={17}/>Study Tutor</Link>
+          <Link className="p-3" href="/syllabus?tab=Score+plan" onClick={() => setMoreOpen(false)}><Crosshair size={17}/>Score plan</Link>
+          <Link className="p-3" href="/practice?quick=Past+papers" onClick={() => setMoreOpen(false)}><History size={17}/>Past papers</Link>
+          <Link className="p-3" href="/practice?quick=Mock+tests" onClick={() => setMoreOpen(false)}><Timer size={17}/>Mock tests</Link>
+          <Link className="p-3" href="/revision?quick=Bookmarked" onClick={() => setMoreOpen(false)}><Bookmark size={17}/>Bookmarks</Link>
+          <Link className="p-3" href="/revision?quick=Personal+notes" onClick={() => setMoreOpen(false)}><StickyNote size={17}/>Personal notes</Link>
+          <Link className="p-3" href="/syllabus" onClick={() => setMoreOpen(false)}><BookOpen size={17}/>Syllabus</Link>
+          <Link className="p-3" href="/settings" onClick={() => setMoreOpen(false)}><SlidersHorizontal size={17}/>Settings</Link>
         </div>}
       </nav>
     </div>

@@ -194,6 +194,9 @@ function StudyTutorInner() {
   const [source, setSource] = useState<TutorBankSource>(draft?.source || "Both");
   const [language, setLanguage] = useState<TutorLanguage>("en");
   const [group, setGroup] = useState("BPSC essentials");
+  const reader = useRef<HTMLDialogElement>(null);
+  const [reading,setReading] = useState(false);
+  useEffect(()=>{if(reading) reader.current?.showModal();},[reading]);
   const [copyLabel, setCopyLabel] = useState("Copy answer");
   const [question, setQuestion] = useState(initialDeepLink?.prompt || draft?.question || "");
 
@@ -488,7 +491,11 @@ function StudyTutorInner() {
     const timer = setTimeout(() => {
       deepLinkedRef.current = true;
       const prompt = pending ? takeQuestion(pending) : initialDeepLink?.prompt;
-      if (prompt) void ask(prompt, initialDeepLink?.mode, initialDeepLink?.qid);
+      if (prompt) {
+        const sourceMode = pending ? (searchParams.get("mode")==="Notes" ? "Notes" : "Auto") : initialDeepLink?.mode;
+        if (sourceMode) setMode(sourceMode);
+        void ask(prompt, sourceMode, initialDeepLink?.qid);
+      }
     }, 0);
     return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -646,7 +653,7 @@ function StudyTutorInner() {
       </header>
 
       <form
-        className={styles.composer}
+        className={styles.composer+" ef-compose"}
         onSubmit={(event) => {
           event.preventDefault();
           void ask();
@@ -705,7 +712,11 @@ function StudyTutorInner() {
               ? "Enter All subjects, History, Physics or a topic from Performance"
               : mode === "My progress"
               ? "What should I revise based on my mistakes?"
-              : "Ask anything about BPSC, from the exam pattern to Bihar history…"
+              : mode === "Notes" ? "Try “Modern Bihar history with PYQs and exam traps”"
+              : mode === "Test" ? "Try “10 questions on the Indian Constitution”"
+              : mode === "Flashcards" ? "Choose a topic, such as Bihar’s rivers"
+              : mode === "Research" ? "What would you like to verify? Include a date or exam cycle."
+              : "Ask about BPSC, from the exam pattern to Bihar history…"
           }
           value={question}
           onChange={(event) => setQuestion(event.target.value)}
@@ -718,7 +729,7 @@ function StudyTutorInner() {
         />
 
         <div className={styles.row}>
-          <small className={styles.hint}>{question.length}/1200 · Ctrl/⌘ + Enter to send</small>
+          <small className={styles.hint}>{question.length}/1200 <span className="hidden sm:inline">· Ctrl/⌘ + Enter to send</span></small>
           <select aria-label="Answer language" className="ef-btn-secondary" disabled={busy} value={language}
             onChange={e => setLanguage(e.target.value as TutorLanguage)}>
             <option value="en">English</option>
@@ -890,6 +901,19 @@ function StudyTutorInner() {
             <h2 className="font-semibold">{isStreaming ? lastPrompt : lastUserPrompt}</h2>
           )}
 
+          {displayAnswer && !isStreaming && !displayAssessment && <>
+            <div className="ef-reading-actions">
+              <button type="button" onClick={()=>setReading(true)}><BookOpen size={16}/>Reading view</button>
+              <a download="ExamForge-answer.md" href={"data:text/markdown;charset=utf-8,"+encodeURIComponent("# "+lastUserPrompt+"\n\n"+displayAnswer)}><Download size={16}/>Save answer</a>
+            </div>
+            {reading && <dialog onClose={()=>setReading(false)} ref={reader} className="ef-reader" aria-label="Reading view" onClick={e=>{if(e.target===e.currentTarget)e.currentTarget.close();}}>
+              <article>
+                <header><strong>Study Tutor</strong><button type="button" aria-label="Close reading view" className="ef-btn-secondary ml-auto" onClick={()=>reader.current?.close()}><X size={18}/></button></header>
+                <h2>{lastUserPrompt}</h2>
+                <TutorRichAnswer content={displayAnswer} streaming={false}/>
+              </article>
+            </dialog>}
+          </>}
           {activeTeachBack && (
             <TeachBackHud
               state={activeTeachBack}

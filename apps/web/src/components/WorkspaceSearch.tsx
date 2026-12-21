@@ -25,15 +25,18 @@ export function WorkspaceSearch() {
   const [query, setQuery] = useState("");
   const [index, setIndex] = useState(0);
   const term = query.trim();
-  const matches = destinations.filter(item => item.label.toLowerCase().includes(term.toLowerCase()));
+  const words = term.toLowerCase().split(/\s+/);
+  const matches = destinations.filter(item => words.every(word =>
+    (item.label+" "+item.href).toLowerCase().includes(word)));
   const actions = term ? [
     ...matches,
     ...(term.length > 1 ? [{ label: "Find questions about “" + term + "”", href: "/practice?q=" + encodeURIComponent(term), icon: Search }] : []),
     { label: "Ask Study Tutor about “" + term + "”", href: "ask", icon: Sparkles },
+    { label: "Get revision notes on “" + term + "”", href: "notes", icon: BookOpen },
   ] : destinations;
   function open(href: string) {
     ref.current?.close();
-    router.push(href === "ask" ? tutorDestination(term) : href);
+    router.push(href === "notes" ? tutorDestination(term)+"&mode=Notes" : href === "ask" ? tutorDestination(term) : href);
   }
   return <>
     <button id="workspace-search" type="button" className="ef-search" aria-haspopup="dialog"
@@ -42,6 +45,7 @@ export function WorkspaceSearch() {
         setQuery(""); setIndex(0);
         ref.current?.showModal();
         ref.current?.querySelector("input")?.focus();
+        ref.current?.querySelector("[role=listbox]")?.scrollTo(0,0);
       }}>
       <Search size={16}/><span className="hidden sm:inline">Search or jump to…</span>
       <span className="sm:hidden">Search</span><kbd className="hidden sm:block ml-auto">Ctrl K</kbd>
@@ -53,7 +57,7 @@ export function WorkspaceSearch() {
           <Search size={20}/>
           <input role="combobox" aria-expanded="true" aria-controls="results" aria-activedescendant={"result-" + index}
             aria-label="Search the workspace" className="flex-1" placeholder="Enter a topic, question or page…" maxLength={250}
-            value={query} onChange={e => { setQuery(e.target.value); setIndex(0); }}
+            value={query} onChange={e => { setQuery(e.target.value); setIndex(0); ref.current?.querySelector("[role=listbox]")?.scrollTo(0,0); }}
             onKeyDown={e => {
               if (e.nativeEvent.isComposing) return;
               if (e.key === "Enter") open(actions[index].href);

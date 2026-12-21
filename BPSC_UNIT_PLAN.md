@@ -1,5 +1,7 @@
 # 72nd BPSC · Planning for 110 through topic shifts
 
+For smaller budgets, see the [compact plan and outside-knowledge requirements](BPSC_COMPACT_PLAN.md).
+
 Use **41 of 43 units** if fresh timed mocks support 90% accuracy on the questions you cover. Put indices and rankings, and macroeconomics and banking, last. These units can still appear. At 85% the rule needs all 43. At 80% even full coverage missed the target mean on some historical paper mixes. This plan assumes explicit E on everything outside coverage. No study time or personal score is assumed.
 
 Under the [72nd notice, page 6](https://bpsc.bihar.gov.in/wp-content/uploads/BPSC_content/Notices/Advertisement-Integrated-72th-CCE-PT_BPSC-20260505-p1euvo.pdf#page=6), the expected net per covered question is (4p − 1)/3. At p = 90%, 127 covered questions give a 110.07 mean. Historical papers are replayed under this scoring rule. We give no credit for deleted, unclassified or quarantined slots. These estimates cannot reconstruct official scores.

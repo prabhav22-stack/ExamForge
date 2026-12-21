@@ -20,6 +20,7 @@ function PracticeStudioInner() {
     quickParam === "Mock tests" || quickParam === "Past papers" ? "Mock" : "Learn");
   const [filters, setFilters] = useState<PracticeFilters | null>(() => api.getCachedPracticeFilters() ?? null);
   const [language, setLanguage] = useState<"English" | "Hindi" | "Both">("English");
+  const [unitSearch,setUnitSearch] = useState("");
   const [selectedSubjects, setSelectedSubjects] = useState<string[]>([]);
   const [selectedBranches, setSelectedBranches] = useState<string[]>([]);
   const [selectedUnits, setSelectedUnits] = useState<string[]>([]);
@@ -207,6 +208,7 @@ function PracticeStudioInner() {
   const availUnits = selectedSubjects.length
     ? selectedSubjects.flatMap((s) => unitsMap[s] || [])
     : Object.values(unitsMap).flat();
+  const matchingUnits = availUnits.filter(u=>unitSearch.toLowerCase().trim().split(/\s+/).every(word=>u.label.toLowerCase().includes(word)));
   const availBranches = Array.from(
     new Set(
       (selectedSubjects.length ? selectedSubjects : subjList.map((s) => s.id)).flatMap((s) => branchesMap[s] || [])
@@ -319,15 +321,17 @@ function PracticeStudioInner() {
       )}
 
       {/* Session Builder (.st-key-session_builder) */}
-      <div className="ef-surface p-5 sm:p-6 space-y-5">
+      <div className="ef-builder ef-surface p-5 sm:p-6 space-y-5">
         <div>
-          <div className="text-xs font-semibold mb-2">Session</div>
+          <h2 className="font-bold mb-3">Choose a session</h2>
           <div className="flex flex-wrap gap-1.5">
             {(["Learn", "Timed", "Mock", "Mini Mock (QB)", "QB Practice", "Current affairs"] as PracticeModeTab[]).map((t) => (
               <button
                 key={t}
+                aria-pressed={tab===t}
                 type="button"
                 onClick={() => {
+                  setUnitSearch("");
                   rememberPreferences();
                   setTab(t);
                   restorePreferences(t, [], language);
@@ -550,6 +554,7 @@ function PracticeStudioInner() {
                   {(filters?.ca_sources?.[caScope]?.units || []).map((u) => (
                     <button
                       key={u.id}
+                      aria-pressed={caUnits.includes(u.id)}
                       type="button"
                       onClick={() => setCaUnits((prev) => toggleInList(prev, u.id))}
                       className={`px-3 py-1.5 rounded-full text-xs border ${
@@ -558,7 +563,7 @@ function PracticeStudioInner() {
                           : "border-[var(--ef-line)] text-[var(--ef-muted)]"
                       }`}
                     >
-                      {u.label} ({u.count})
+                      <span>{u.label}</span> <small>{u.count}</small>
                     </button>
                   ))}
                 </div>
@@ -589,13 +594,20 @@ function PracticeStudioInner() {
             {tab === "QB Practice" && <h3 className="text-lg font-bold">Build a question set</h3>}
 
             <div>
-              <div className="text-xs font-semibold mb-1.5">Subjects</div>
-              <div className="flex flex-wrap gap-1.5">
+              <div className="flex items-center justify-between mb-2">
+                <h3 className="text-sm font-semibold">Subjects · {selectedSubjects.length || "All"}</h3>
+                <button type="button" className="text-sm text-[var(--st-primary-color)]" onClick={()=>{
+                  setSelectedSubjects([]);setSelectedUnits([]);setSelectedBranches([]);setUnitSearch("");
+                }}>Use all subjects</button>
+              </div>
+              <div className="ef-subject-list">
                 {subjList.map((s) => (
                   <button
                     key={s.id}
+                    aria-pressed={selectedSubjects.includes(s.id)}
                     type="button"
                     onClick={() => {
+                      setUnitSearch("");
                       setSelectedSubjects((prev) => toggleInList(prev, s.id));
                       setSelectedUnits([]);
                       setSelectedBranches([]);
@@ -606,12 +618,14 @@ function PracticeStudioInner() {
                         : "border-[var(--ef-line)] text-[var(--ef-muted)]"
                     }`}
                   >
-                    {s.label} ({s.count})
+                    <span>{s.label}</span> <small>{s.count}</small>
                   </button>
                 ))}
               </div>
             </div>
 
+            <details className="ef-scope" key={tab}>
+              <summary>Focus on branches or units <span>{selectedBranches.length+selectedUnits.length ? (selectedBranches.length+selectedUnits.length)+" selected" : "Optional"}</span></summary>
             {availBranches.length > 1 && (
               <div>
                 <div className="text-xs font-semibold mb-1.5">Branches</div>
@@ -619,6 +633,7 @@ function PracticeStudioInner() {
                   {availBranches.map((b) => (
                     <button
                       key={b}
+                      aria-pressed={selectedBranches.includes(b)}
                       type="button"
                       onClick={() => setSelectedBranches((prev) => toggleInList(prev, b))}
                       className={`px-3 py-1.5 rounded-full text-xs border ${
@@ -636,11 +651,16 @@ function PracticeStudioInner() {
 
             {availUnits.length > 0 && (
               <div>
-                <div className="text-xs font-semibold mb-1.5">Units (optional)</div>
-                <div className="flex flex-wrap gap-1.5 max-h-36 overflow-y-auto">
-                  {availUnits.map((u) => (
+                <div className="flex items-center gap-3 my-3">
+                  <input type="search" className="ef-unit-search" placeholder="Filter units by name" aria-label="Filter units by name" value={unitSearch} onChange={e=>setUnitSearch(e.target.value)}/>
+                  <button type="button" className="text-sm shrink-0" onClick={()=>{setSelectedUnits([]);setSelectedBranches([]);setUnitSearch("");}}>Clear filters</button>
+                </div>
+                {matchingUnits.length===0 && <p role="status">No units match. Try a shorter keyword or use all subjects.</p>}
+                <div className="ef-subject-list max-h-64 overflow-y-auto">
+                  {matchingUnits.map((u) => (
                     <button
                       key={u.id}
+                      aria-pressed={selectedUnits.includes(u.id)}
                       type="button"
                       onClick={() => setSelectedUnits((prev) => toggleInList(prev, u.id))}
                       className={`px-2.5 py-1 rounded-full text-xs border ${
@@ -649,13 +669,14 @@ function PracticeStudioInner() {
                           : "border-[var(--ef-line)] text-[var(--ef-muted)]"
                       }`}
                     >
-                      {u.label} ({u.count})
+                      <span>{u.label}</span> <small>{u.count}</small>
                     </button>
                   ))}
                 </div>
               </div>
             )}
 
+            </details>
             {tab === "QB Practice" ? (
               <div className="max-w-xs">
                 <label className="block text-xs font-semibold mb-1.5">Difficulty</label>
@@ -718,9 +739,10 @@ function PracticeStudioInner() {
               </>
             )}
 
-            <div className="text-xs text-[var(--ef-muted)]">
+            <div className="ef-launch">
+            <div aria-live="polite" className="text-xs text-[var(--ef-muted)]">
               {Math.min(count, estimatedPoolCount)} questions this session &middot; {estimatedPoolCount.toLocaleString()}{" "}
-              available with these filters
+              in the selected pool before additional filters
             </div>
 
             <button
@@ -749,6 +771,7 @@ function PracticeStudioInner() {
                 : `Start practice · ${Math.min(count, estimatedPoolCount)} questions`}
             </button>
 
+            </div>
             {/* Facts to Remember Expander (inside QB Practice, matching page_test_studio.py) */}
             {tab === "QB Practice" && (
               <details className="rounded-xl border border-[var(--ef-line)] p-4 space-y-3 mt-4">

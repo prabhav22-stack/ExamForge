@@ -82,3 +82,55 @@ def test_tutor_shortcuts_and_research_card(width):
         expect(page.get_by_text("Worst regret ↓")).to_be_visible()
         assert page.evaluate("document.documentElement.scrollWidth") <= width
         browser.close()
+
+
+@pytest.mark.parametrize("width", [390, 1366])
+def test_workspace_controls(width):
+    from playwright.sync_api import sync_playwright, expect
+
+    origin = "http://127.0.0.1:3181"
+    with sync_playwright() as playwright:
+        browser = playwright.chromium.launch()
+        page = browser.new_page(viewport={"width": width, "height": 850})
+        page.set_default_timeout(15000)
+        errors = []
+        page.on("pageerror", lambda e: errors.append(str(e)))
+        page.goto(origin + "/practice")
+        page.get_by_text("Focus on branches or units", exact=False).first.click()
+        search = page.get_by_label("Filter units by name")
+        search.fill("zzzzzz")
+        expect(page.get_by_text("No units match.", exact=False)).to_be_visible()
+        page.get_by_text("Clear filters", exact=True).click()
+        expect(search).to_have_value("")
+        page.goto(origin+"/settings")
+        target = page.locator('input[type=number]').first
+        expect(page.get_by_text("Save settings", exact=True)).to_be_enabled()
+        original = target.input_value()
+        expect(page.get_by_text("Undo changes")).to_have_count(0)
+        target.fill("88" if original != "88" else "89")
+        page.get_by_text("Undo changes").click()
+        expect(target).to_have_value(original)
+        page.goto(origin+"/syllabus")
+        page.locator(".ef-sections").get_by_text("Score plan",exact=True).click()
+        checklist = page.get_by_role("region", name="Study checklist")
+        expect(checklist).to_be_visible()
+        page.get_by_label("Filter study checklist").fill("Algebra")
+        tick = page.get_by_role("checkbox", name="Reviewed Logical Reasoning", exact=False).last
+        tick.check()
+        expect(checklist).to_contain_text("1 of")
+        page.reload()
+        expect(checklist).to_contain_text("1 of")
+        page.get_by_text("Only remaining", exact=True).click()
+        expect(tick).to_have_count(0)
+        page.keyboard.press("Control+k")
+        page.get_by_role("combobox",name="Search the workspace").fill("Bihar Modern History")
+        page.get_by_role("option",name="Get revision notes",exact=False).click()
+        page.get_by_role("button",name="Reading view",exact=True).click()
+        reader = page.get_by_role("dialog",name="Reading view")
+        expect(reader).to_contain_text("PYQ evidence")
+        assert "Bihar" not in page.url
+        page.keyboard.press("Escape")
+        expect(reader).to_have_count(0)
+        assert page.evaluate("document.documentElement.scrollWidth") <= width
+        assert not errors
+        browser.close()

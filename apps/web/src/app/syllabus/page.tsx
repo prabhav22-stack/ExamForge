@@ -94,7 +94,13 @@ function SyllabusInner() {
   const searchParams = useSearchParams();
   const initialTab = (searchParams.get("tab") as SyllabusTab) || "72nd forecast";
 
-  const [tab, setTab] = useState<SyllabusTab>(TABS.includes(initialTab) ? initialTab : "72nd forecast");
+  const tab = TABS.includes(initialTab) ? initialTab : "72nd forecast";
+  function setTab(next: SyllabusTab) {
+    if (next === tab) return;
+    const url = new URL(window.location.href);
+    url.searchParams.set("tab", next);
+    window.history.pushState(null, "", url);
+  }
   const [level, setLevel] = useState<"unit" | "subtopic">("unit");
   const [subjectId, setSubjectId] = useState<string>("ALL");
   const [budget, setBudget] = useState<number | undefined>(undefined);
@@ -257,7 +263,7 @@ function SyllabusInner() {
       </div>
 
       {/* Tab bar matching st.tabs */}
-      <div className="flex flex-wrap gap-1 border-b border-[var(--ef-line)] pb-1">
+      <div className="ef-sections">
         {TABS.map((t) => (
           <button
             key={t}
@@ -445,7 +451,7 @@ function SyllabusInner() {
                     }}
                     className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold capitalize ${
                       level === lv
-                        ? "bg-[var(--st-primary-color)] text-white"
+                        ? "bg-[var(--st-primary-color)] text-[#082c25]"
                         : "text-[var(--ef-muted)] hover:text-[var(--st-text-color)]"
                     }`}
                   >

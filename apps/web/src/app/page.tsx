@@ -225,7 +225,7 @@ export default function TodayPage() {
               ) : remainingSubject > 0 && data ? (
                 <>
                   <h3 className="text-[clamp(1.55rem,2.5vw,2.1rem)] font-bold tracking-[-0.04em] leading-tight">
-                    {data.today_subjects.map((s) => s.label).join(" + ")}
+                    {data.today_subjects.map((s,i) => <span className="block" key={s.id}>{i>0 && <span className="text-[var(--st-primary-color)]">+ </span>}{s.label}</span>)}
                   </h3>
                   <p className="text-sm text-[#e4e6ff]">
                     {remainingSubject} questions · About {Math.max(1, Math.round(remainingSubject * 0.85))} min
@@ -328,7 +328,7 @@ export default function TodayPage() {
               question{data?.week_count === 1 ? "" : "s"} &middot; {data?.active_days_7d ?? 0} active day
               {data?.active_days_7d === 1 ? "" : "s"}
             </div>
-            <div className="ef-week pt-2">
+            {data && data.week_count===0 ? <div className="ef-start"><p>Finish a set to start your weekly activity chart.</p><Link href="/practice">Choose a set →</Link></div> : <div className="ef-week pt-2">
               {(data?.activity_7d || []).map((d) => (
                 <button type="button" aria-pressed={day===d.date} onClick={() => setDay(day===d.date ? "" : d.date)} key={d.date} title={`${d.date_short || d.date}: ${d.count} questions`}>
                   <b>{d.count}</b>
@@ -338,7 +338,7 @@ export default function TodayPage() {
                   <span>{d.label}</span>
                 </button>
               ))}
-            </div>
+            </div>}
             <details className="pt-2 border-t border-[var(--ef-line)]">
               <summary className="cursor-pointer text-xs font-semibold text-[var(--ef-muted)] hover:text-[var(--st-text-color)]">
                 12-week history
