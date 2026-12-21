@@ -8,7 +8,8 @@ data/personal/
 data/processed/.cache/
 outputs/
 scratch/
-scripts/
+scripts/*
+!scripts/run_v4_validation.py
 tools/
 tests/
 docs/
