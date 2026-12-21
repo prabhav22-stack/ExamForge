@@ -21,6 +21,13 @@ export function yieldField(report: PaperReport, level: Level) {
 export type PaperReport = {
   static_choice: keyof typeof rankingFields;
   version: number;
+  v4?: {
+    gates: boolean[];
+    decisions: Record<string, Record<string, { score: number; regret: number }>>;
+    draws: number;
+    metrics: Record<string, Record<string, number>>;
+    plan: { hours: Record<Level | 'subject', Record<string, number>>; score: number } | null;
+  };
   classification: {all: Record<string,{scored:number;accepted:number;profile_hits:number;model_hits:number;accepted_hits:number}>};
   forecast: Record<Level, Record<string, Topic>> & {subject: Record<string, Omit<Topic, "historical">>};
   mastery: Record<Level, Record<string, Mastery>>;

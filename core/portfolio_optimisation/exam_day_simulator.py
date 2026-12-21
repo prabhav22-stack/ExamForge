@@ -133,3 +133,14 @@ def build_120min_pacing_table(
         "omr_review_buffer_minutes": float(omr_buffer_minutes),
         "by_subject": sorted(table, key=lambda r: -r["allocated_minutes"]),
     }
+
+
+def option_marks(accuracy, loss_aversion=1.):
+    if loss_aversion <= 0:
+        raise ValueError("Loss aversion must be positive")
+    p = np.asarray(accuracy)
+    return np.where(p >= loss_aversion/(3+loss_aversion), (4*p-1)/3, 0.)
+
+
+def execution_variance(accuracy):
+    return (16/9)*accuracy*(1-accuracy)

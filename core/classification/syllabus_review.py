@@ -89,7 +89,7 @@ def choose(scores, registry, margins=MARGINS):
     return result
 
 
-def suggest(root, training, queries, evidence=None):
+def suggest(root, training, queries, evidence=None, *, return_scores=False):
     """Fit multi-output kernel ridge on labelled examples and registry profiles."""
     registry = taxonomy(root)
     profiles = [profile(row) for rows in registry for row in rows]
@@ -144,4 +144,6 @@ def suggest(root, training, queries, evidence=None):
         result["question_id"] = row["question_id"]
         result["neighbor"] = train[kernel[i,:n].argmax()]["question_id"] if n and kernel[i,:n].max()>0 else ""
         results.append(result)
+    if return_scores:
+        return results, np.split(combined, bounds, axis=1)
     return results

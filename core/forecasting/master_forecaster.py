@@ -1174,3 +1174,40 @@ def run_master_forecast(
             json.dump(master, f, indent=2, sort_keys=False)
 
     return master
+
+
+def forecast_v4(root, seed=7291, mock_logs=None, budget=250, cutoff=91., copies=20,
+                config_path=None, beta=.75, ca_effect=.15, shock_effect=1.5, sigma=1.5):
+    """Local next-paper fit. Personal plans are returned only to the caller."""
+    from core.forecasting.bp_pp_dtm import Tree
+    from core.forecasting.quantification import ingest, complete
+    from core.portfolio_optimisation.cvar_optimizer import parameters, solve, cutoffs
+    from core.portfolio_optimisation.mock_tracker import update_proficiency_from_mocks
+    from core.paper_model import distributions
+    from core.paper_validation import summary
+    from threadpoolctl import threadpool_limits
+
+    tree = Tree(root)
+    config = json.loads((config_path or root/"data/syllabus_effort_config.json").read_text())
+    with threadpool_limits(1):
+        papers = ingest(root,seed)
+        data = complete(papers,np.random.default_rng(seed),copies=copies)
+        cycles = [p["cycle"] for p in papers]
+        from core.forecasting.bp_pp_dtm import ensemble
+        draws, shock, fits = ensemble(tree,data,cycles,seed,50000)
+        levels = tree.aggregate(draws)
+        mastery = {}
+        if mock_logs is not None:
+            unit_ids = tree.ids["unit"]
+            subjects = [tree.subject[g[0]] for g in tree.groups["unit"]]
+            updated = update_proficiency_from_mocks(pd.DataFrame(),mock_logs,levels["unit"],unit_ids,subjects)
+            mastery = dict(zip(unit_ids,updated["updated_cond_accuracies"]))
+        params = parameters(tree,config,mastery)
+        thresholds = cutoffs(draws[:,tree.ca].sum(1),shock,np.random.default_rng(seed+100),
+                             cutoff,ca_effect,shock_effect,sigma)
+        hours, diagnostics = solve(draws,thresholds,params,budget,beta)
+        return dict(version=4, seed=seed, budget=budget, cutoff=cutoff, beta=beta,
+                    fits=fits, diagnostics=diagnostics,
+                    hours={l:dict(zip(tree.ids[l],v)) for l,v in tree.aggregate(hours).items()},
+                    forecast={l:summary(pmf,tree.ids[l],levels[l].mean(0))
+                              for l,pmf in distributions(levels).items()})

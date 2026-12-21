@@ -1,5 +1,6 @@
 """Generate the forecast dashboard and an optional immutable evaluation record."""
 import argparse
+import tempfile
 from datetime import date, timedelta
 import json
 from pathlib import Path
@@ -10,7 +11,7 @@ import scipy
 import yaml
 
 from core.event_registry import events
-from core.forecast_snapshot import fingerprint, SNAPSHOT, VERSION
+from core.forecast_snapshot import fingerprint, v4_fingerprint, SNAPSHOT, VERSION
 from core.forecasting.concept_miner import mine_unit_repeat_clusters
 from core.paper_validation import evaluate
 from core.priorities import build_priorities, history
@@ -48,7 +49,7 @@ def event_audit(root, master, rules, as_of):
     return counts
 
 
-def build(root, as_of):
+def build_legacy(root, as_of):
     master = build_priorities(root)
     records, groups, _, target, _ = history(root)
     rules = yaml.safe_load((root/"config/bpsc_cycle_rules.yaml").read_text("utf8"))["cycles"]
@@ -57,7 +58,7 @@ def build(root, as_of):
     report = evaluate(master, records, rules)
     from scripts.review_syllabus import evaluate as evaluate_labels
     _, report["classification"] = evaluate_labels(root)
-    report.update(version=VERSION, inputs=fingerprint(root, master), as_of=as_of.isoformat(),
+    report.update(version=3, inputs=fingerprint(root, master), as_of=as_of.isoformat(),
                   numpy=np.__version__, scipy=scipy.__version__, target=target["cycle_group"],
                   cycles=master["cycles"], usable=master["usable"], penalty=target["wrong_answer_penalty"],
                   evidence=evidence(root, master), events=event_audit(root, master, rules, as_of),
@@ -69,20 +70,45 @@ def build(root, as_of):
     return report
 
 
+def build(root, as_of, validation=None):
+    master = build_priorities(root)
+    path = root/SNAPSHOT
+    report = json.loads(path.read_bytes()) if path.exists() else {}
+    if report.get("inputs") != fingerprint(root,master) or report.get("as_of") != as_of.isoformat():
+        report = build_legacy(root,as_of)
+    if validation is None:
+        from scripts.run_v4_validation import main as validate
+        with tempfile.TemporaryDirectory() as folder:
+            result = Path(folder)/"validation.json"
+            validate(["--output",str(result),"--execution"])
+            validation = json.loads(result.read_bytes())
+    if validation.get("inputs") != v4_fingerprint(root, master):
+        raise ValueError("Validation inputs changed. Rerun v4 validation.")
+    if validation["draws"] != 50000:
+        raise ValueError("Dashboard requires 50,000 draws")
+    report["version"] = VERSION
+    # Preserve the historical comparison fields and keep timings in the run log.
+    report["v4"] = {k:v for k,v in validation.items() if not k.endswith("_seconds")}
+    return report
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--as-of", type=date.fromisoformat, required=True)
     parser.add_argument("--freeze", action="store_true", help="Also write a create-only dated file")
+    parser.add_argument("--validation", type=Path)
+    parser.add_argument("--legacy-v3", action="store_true")
     args = parser.parse_args()
-    report = build(ROOT, args.as_of)
+    validation = json.loads(args.validation.read_bytes()) if args.validation else None
+    report = build_legacy(ROOT,args.as_of) if args.legacy_v3 else build(ROOT,args.as_of,validation)
     output = ROOT/SNAPSHOT
     payload = json.dumps(report, sort_keys=True, ensure_ascii=False, allow_nan=False, indent=1) + "\n"
     if args.freeze:
-        frozen = ROOT / "data/registry" / f"forecast_{report['target']}_{args.as_of}_v{VERSION}.json"
+        frozen = ROOT / "data/registry" / f"forecast_{report['target']}_{args.as_of}_v{report['version']}.json"
         with frozen.open("x", encoding="utf8", newline="\n") as f:
             # Keep what is needed for a prospective score independent of the mutable dashboard.
             json.dump({k:report[k] for k in ("as_of","target","inputs","version","weights","cycles","model","classification",
-                                             "seed","draws_per_variant","forecast","metrics","static_choice","static_ids")},
+                                             "seed","draws_per_variant","forecast","metrics","static_choice","static_ids","v4") if k in report},
                       f, sort_keys=True, allow_nan=False, indent=1)
             f.write("\n")
     tmp = output.with_suffix(".tmp")

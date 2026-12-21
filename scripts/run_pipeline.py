@@ -79,7 +79,30 @@ def _compute_pipeline_fingerprint(paths: list[Path]) -> str:
 def main() -> int:
     ap = argparse.ArgumentParser(description="Run full 72nd BPSC Prelims deterministic forecasting pipeline.")
     ap.add_argument("--no-cache", action="store_true", help="Force full recomputation bypassing deterministic fingerprint cache.")
+    ap.add_argument("--legacy-v3",action="store_true",help="Build the older master report and PDFs")
+    ap.add_argument("--mock-logs",type=Path)
+    ap.add_argument("--budget",type=float,default=250)
+    ap.add_argument("--cutoff",type=float,default=91.)
+    ap.add_argument("--config",type=Path,help="Study effort JSON with optional hour_bounds")
+    ap.add_argument("--beta",type=float,default=.75)
+    ap.add_argument("--ca-effect",type=float,default=.15)
+    ap.add_argument("--shock-effect",type=float,default=1.5)
+    ap.add_argument("--sigma",type=float,default=1.5)
+    ap.add_argument("--seed",type=int,default=7291)
     args = ap.parse_args()
+    if not args.legacy_v3:
+        from core.forecasting.master_forecaster import forecast_v4
+        mocks = pd.read_csv(args.mock_logs) if args.mock_logs else None
+        report = forecast_v4(REPO_ROOT,args.seed,mocks,args.budget,args.cutoff,
+                             config_path=args.config,beta=args.beta,ca_effect=args.ca_effect,
+                             shock_effect=args.shock_effect,sigma=args.sigma)
+        dest = REPO_ROOT/"outputs/v4_plan.json"
+        dest.parent.mkdir(exist_ok=True)
+        temp = dest.with_suffix(".tmp")
+        temp.write_text(json.dumps(report,allow_nan=False,indent=2))
+        temp.replace(dest)
+        print(dest)
+        return 0
 
     with open(REPO_ROOT / "config" / "engine_config.yaml", "r", encoding="utf-8") as f:
         cfg = yaml.safe_load(f) or {}

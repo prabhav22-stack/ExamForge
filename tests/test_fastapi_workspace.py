@@ -89,7 +89,8 @@ def test_workspace_api_end_to_end(tmp_path: Path, monkeypatch):
     response = client.get("/api/v1/syllabus/priorities", params={"level": "unit"})
     assert response.status_code == 200
     model = response.json()["paper_model"]
-    assert model["model"] == "blend" and model["version"] == 3
+    assert model["model"] == "blend" and model["version"] == 4
+    assert model["v4"]["draws"] == 50000
     assert model["classification"]["all"]["subject_id"]["scored"] == 859
     assert "panel" in model["folds"][0]["subtopic"]
     assert model["forecast"]["subtopic"].keys() == model["mastery"]["subtopic"].keys()

@@ -837,3 +837,55 @@ class CalibrationEvaluator:
             "overall_bias": round(float(np.mean(errs)), 4),
             "overall_pi_80_coverage": round(float(np.mean([r["covered_80"] for r in records])), 4),
         }
+
+
+def origins(cycles):
+    """Both replicate targets use the same strict chronological prefix."""
+    groups = np.asarray(cycles)
+    for cycle in sorted(set(cycles))[1:]:
+        yield np.flatnonzero(groups < cycle), np.flatnonzero(groups == cycle)
+
+
+class PlainHistoricalMean:
+    @staticmethod
+    def rates(history, weights=None):
+        rate = np.average(history, axis=0, weights=weights) + .05
+        return 150 * rate / rate.sum()
+
+    @staticmethod
+    def draw(rate, size, rng):
+        return rng.multinomial(150, rate / rate.sum(), size)
+
+
+class RobustTrend(PlainHistoricalMean):
+    @staticmethod
+    def rates(papers, ids, edges):
+        from core.bpsc_pooling import reconcile
+        history = {level: np.stack([p.mean(0) for p in groups])
+                   for level, groups in papers.items()}
+        n = len(history["subject"])
+        weights = .5 ** (np.arange(n)[::-1]/2)
+        base = {"subject": history["subject"].mean(0)}
+        for level in ("unit", "subtopic"):
+            logs = [np.log1p(p).mean(0) for p in papers[level]]
+            base[level] = (n*np.expm1(np.average(logs, axis=0, weights=weights))
+                           + 2*history[level].mean())/(n+2)
+        return reconcile(ids, edges, history, base)["subtopic"]
+
+
+def draw_metrics(draws, observed, rate=None):
+    from core.paper_model import distributions, SUPPORT
+    from core.paper_validation import score
+    pmf = distributions({"counts": draws})["counts"]
+    result = score(pmf, observed[None, :], rate)
+    squared = (pmf.cumsum(1) - (SUPPORT >= observed[:, None]))**2
+    for cutoff in (1, 2):
+        result[f"tw{cutoff}"] = squared[:, cutoff:].sum(1).mean()
+    return result
+
+
+def realized(plan, oracle, counts, parameters, cutoff, loss=1.):
+    from core.portfolio_optimisation.exam_day_simulator import option_marks
+    score = counts @ option_marks(parameters.accuracy(plan), loss)
+    best = counts @ option_marks(parameters.accuracy(oracle), loss)
+    return dict(score=score, regret=best-score, clear=float(score >= cutoff))

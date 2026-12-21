@@ -1317,6 +1317,10 @@ def _forecast_view(master, attempts, pool, sessions=None):
     # to current reviewed labels even if the attempt predates a correction.
     view = {k: report[k] for k in ("target", "as_of", "inputs", "metrics", "weights", "model", "version","classification",
                                   "penalty", "evidence", "events", "draws_per_variant", "forecast", "diagnostics", "static_choice")}
+    if "v4" in report:
+        candidate = report["v4"]
+        view["v4"] = {k:candidate[k] for k in ("gates","metrics","draws","decisions")}
+        view["v4"]["plan"] = candidate["plans"]["250/0.75"] if "250/0.75" in candidate["plans"] else None
     view["folds"] = [{"cycle": f["cycle"], **{
         l: {k: f[l][k]["top10"] for k in ("mean", "blend", "log", "panel", "stack", "appearance")}
         for l in ("unit", "subtopic")}} for f in report["folds"]]

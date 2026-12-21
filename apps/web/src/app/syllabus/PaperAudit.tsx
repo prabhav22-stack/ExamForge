@@ -15,7 +15,34 @@ export function PaperAudit({ report, level, names: subjects }: { names: Map<stri
   const diagnostics = report.diagnostics[level];
   const events = report.events[report.target];
   const allocations = Object.entries(report.forecast.subject).sort((a,b) => b[1].expected-a[1].expected);
+  const candidate = report.v4;
   return <>
+    {candidate && <details className="text-sm space-y-3">
+      <summary className="cursor-pointer font-semibold">Version 4 study simulation · {candidate.gates.filter(Boolean).length} of 6 checks passed</summary>
+      <p>Version 4 is experimental. Your current planner stays unchanged. Each comparison uses five past exam cycles and only earlier papers for training.</p>
+      <ul className="grid gap-2 sm:grid-cols-2">
+        {["Repeatable results", "Label accuracy under shifts", "Question coverage", "Prediction intervals and speed", "Study plan performance", "Changes in study effort"].map((label, i) =>
+          <li key={label} className="flex justify-between gap-2 rounded border p-2">
+            <span>{label}</span><strong>{candidate.gates[i] ? "Passed" : "Failed"}</strong>
+          </li>)}
+      </ul>
+      <table className="w-full text-right tabular-nums">
+        <caption className="text-left mb-2">Average questions covered by top subtopics and estimated marks after 250 hours</caption>
+        <thead><tr><th className="text-left">Model</th><th>Top 30</th><th>Top 50</th><th>Marks</th></tr></thead>
+        <tbody>{Object.entries({v3: "Version 3", mean: "Historical mean", robust: "Robust trend", v4: "Version 4"}).map(([id, label]) =>
+          <tr key={id}><th scope="row" className="text-left py-1 font-medium">{label}</th>
+            <td>{candidate.metrics[id].subtopic_top30.toFixed(1)}</td>
+            <td>{candidate.metrics[id].subtopic_top50.toFixed(1)}</td>
+            <td>{candidate.decisions["250"][id].score.toFixed(1)}</td>
+          </tr>)}</tbody>
+      </table>
+      <p>Example allocation for a 250-hour budget, assuming 50% starting accuracy across the syllabus. The model balances average marks with results on the weakest 10% of simulated papers.</p>
+      {candidate.plan && <table className="w-full text-right">
+        <thead><tr><th className="text-left">Subject</th><th>Hours</th></tr></thead>
+        <tbody>{Object.entries(candidate.plan.hours.subject).map(([id,hours]) =>
+          <tr key={id}><td className="text-left">{subjects.get(id) ?? id}</td><td>{hours.toFixed(1)}</td></tr>)}</tbody>
+      </table>}
+    </details>}
     <details className="text-sm space-y-3">
       <summary className="cursor-pointer font-semibold">Subject estimates for the {report.target} paper</summary>
       <p>Across subjects, mean absolute error changed from {report.metrics.subject.stack.mae.toFixed(2)}

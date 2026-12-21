@@ -45,7 +45,7 @@ export function AppearanceForecast({ data, drill, busy }: {
   const [unit, setUnit] = useState("");
   const [query, setQuery] = useState("");
   const [view, setMode] = useState("appearance");
-  const report = data.paper_model?.version === 3 ? data.paper_model : null;
+  const report = data.paper_model && [3,4].includes(data.paper_model.version) ? data.paper_model : null;
   const mode = report ? view : "appearance";
   const selected = data.units.find(u => u.unit_id === unit);
   const names = new Map(data.subjects.map(s => [s.subject_id, s.subject_name]));

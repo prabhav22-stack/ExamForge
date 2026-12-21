@@ -1,0 +1,7 @@
+{
+  "defaults": {"cost": 12, "baseline": 0.5, "ceiling": 0.92, "days": 0, "half_life": 30, "revisions": 0},
+  "subjects": {"MENTAL_ABILITY": {"cost": 6}, "BIHAR_SPECIAL": {"cost": 6}, "CURRENT_AFFAIRS": {"cost": 24}},
+  "units": {"GEO_WORLD_MAPPING": {"cost": 24}},
+  "subtopics": {},
+  "transfer": [{"from": "HIS_GAN_EARLY_KHILAFAT_NCM", "to": "BHR_HC_PERSONALITIES_INST", "weight": 0.12}]
+}

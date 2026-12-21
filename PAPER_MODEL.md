@@ -1,8 +1,298 @@
 # BPSC paper model
 
+## 72nd prelims • v4 evaluation
+
+**Keep v4 experimental.** Robust Trend gave the best held-out expected marks at 250 hours. V4 improved threshold-weighted CRPS against the historical mean, but captured fewer questions and lost marks. The Syllabus audit shows the validation outcome. The dashboard retains its earlier interactive planner. The v4 CLI writes a separate portfolio.
+
+Run locally from the repository root. The reference run used Python 3.13 with optional CVXPY 1.10.0 and Clarabel 0.11.1 for the independent solver check. Without them the gap is unavailable and phase 4 cannot pass.
+
+```sh
+python -m scripts.audit_low_margin_pyqs
+python -m scripts.run_v4_validation --execution
+python -m scripts.paper_forecast --as-of 2026-12-20 --validation outputs/v4_validation.json
+python -m scripts.run_pipeline --budget 250
+```
+
+The seed is 7291. The validation JSON includes the fold records and runtime. The version 4 snapshot carries the research results under v4 alongside the compatibility data. Use --legacy-v3 for the old pipeline. New human decisions change the inputs and require a rebuild.
+
+Use --mock-logs with a local CSV for a personalized CLI plan. To limit hours, pass --config with a copy of data/syllabus_effort_config.json containing an optional top-level `"hour_bounds": {"MENTAL_ABILITY": {"min": 8, "max": 24}}`. Subject limits apply to sums. A subtopic ID limits a single leaf. The projection clips the subject sums at each shared budget multiplier and bisects until feasible. Conflicting minimums or caps raise an error. Import human decisions by filling reviewed_id in outputs/v4_review.csv and running `python -m scripts.audit_low_margin_pyqs --reviewed outputs/v4_review.csv`.
+
+### Acceptance
+
+Five expanding windows predict 67 through 71. Both 70 papers use only history through 69 and each gets half the cycle weight. Scoring uses available reviewed counts at each level. The 150-slot simulator also models unknown slots, including exclusions. This creates a mismatch with incomplete leaf targets. Imputations never become observed outcomes. Marks are expectations on those held-out counts under assumed learning curves, not candidate exam results.
+
+| Phase | Result | Evidence |
+| --- | --- | --- |
+| 0 | PASS | Repeated baseline rates, samples and forecast metrics agree on strict prefixes. |
+| 1 | FAIL | Residual 0.0%. Shift L1 improvement -0.43% vs 20% required. |
+| 2 | FAIL | Top-20 and Top-30 below 31.5 and 45. Cycle 69 Top-30 difference vs mean -3.42. |
+| 3 | PASS | Subject 80% coverage 83.75%. 50,000 simulated papers in 1.462 s. |
+| 4 | FAIL | 3,000-scenario objective gap 0.00000309 marks. Full solve 0.860 s. 2/5 wins, posterior P(gain > 0.5) 0.312. |
+| 5 | FAIL | Locked plans lose to at least one comparator under cost shifts. |
+
+### Held-out performance
+
+| subtopic | top5 | top10 | top20 | top30 | top50 | ndcg10 | recall10 | regret10 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| mean | 9.5900 | 16.4619 | 31.4675 | 44.8614 | 67.1236 | 0.3919 | 0.1203 | 22.7381 |
+| robust | 10.5000 | 19.2000 | 32.5000 | 44.3000 | 66.0000 | 0.4208 | 0.1400 | 20.0000 |
+| v3 | 10.4000 | 18.4000 | 30.4000 | 42.4000 | 66.9000 | 0.4147 | 0.1352 | 20.8000 |
+| v4 | 4.5000 | 12.1000 | 27.6000 | 40.9000 | 62.1000 | 0.2433 | 0.0887 | 27.1000 |
+
+| subtopic | crps | tw1 | tw2 | mae | brier | log_loss | coverage50 | width50 | coverage80 | width80 | coverage95 | width95 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| mean | 0.6712 | 0.3878 | 0.1819 | 0.9678 | 0.2834 | 0.8625 | 0.7067 | 1.3358 | 0.8194 | 2.1418 | 0.9515 | 3.2448 |
+| robust | 0.5863 | 0.3427 | 0.1538 | 0.8817 | 0.2435 | 0.6931 | 0.7873 | 1.4478 | 0.9254 | 2.4701 | 0.9769 | 3.4836 |
+| v3 | 0.5752 | 0.3373 | 0.1515 | 0.8726 | 0.2380 | 0.6697 | 0.8261 | 1.5493 | 0.9328 | 2.3851 | 0.9746 | 3.4388 |
+| v4 | 0.6517 | 0.3803 | 0.1780 | 0.9646 | 0.2714 | 0.7662 | 0.7485 | 1.4567 | 0.9082 | 2.6925 | 0.9799 | 4.4104 |
+
+| unit | top5 | top10 | top20 | top30 | ndcg10 | recall10 | regret10 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| mean | 26.5667 | 45.7000 | 79.2048 | 106.7524 | 0.7195 | 0.3197 | 18.8000 |
+| robust | 28.4000 | 45.1000 | 78.8000 | 108.1000 | 0.7249 | 0.3157 | 19.4000 |
+| v3 | 28.4000 | 45.2000 | 77.3000 | 108.7000 | 0.7340 | 0.3163 | 19.3000 |
+| v4 | 23.7000 | 40.8000 | 75.2000 | 109.7000 | 0.6030 | 0.2845 | 23.7000 |
+
+| unit | crps | tw1 | tw2 | mae | brier | log_loss | coverage50 | width50 | coverage80 | width80 | coverage95 | width95 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| mean | 1.3168 | 1.2060 | 1.0080 | 1.8532 | 0.1107 | 0.4227 | 0.5256 | 2.3302 | 0.7953 | 4.5302 | 0.9023 | 6.7953 |
+| robust | 1.1675 | 1.0771 | 0.9089 | 1.6827 | 0.0904 | 0.3682 | 0.5628 | 2.3814 | 0.8349 | 4.6186 | 0.9465 | 7.0093 |
+| v3 | 1.1379 | 1.0498 | 0.8854 | 1.6591 | 0.0882 | 0.3269 | 0.6186 | 2.6000 | 0.8512 | 4.8744 | 0.9791 | 7.5674 |
+| v4 | 1.2968 | 1.1987 | 1.0046 | 1.8221 | 0.0981 | 0.4166 | 0.6186 | 2.9907 | 0.8651 | 5.8930 | 0.9488 | 8.9209 |
+
+| subject | top5 | ndcg10 | recall10 | regret10 |
+| --- | --- | --- | --- | --- |
+| mean | 114.9000 | 0.9814 | 1.0000 | 0.0000 |
+| robust | 115.5000 | 0.9822 | 1.0000 | 0.0000 |
+| v3 | 116.6000 | 0.9825 | 1.0000 | 0.0000 |
+| v4 | 116.3000 | 0.9794 | 1.0000 | 0.0000 |
+
+| subject | crps | tw1 | tw2 | mae | brier | log_loss | coverage50 | width50 | coverage80 | width80 | coverage95 | width95 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| mean | 2.6002 | 2.6002 | 2.5997 | 3.6030 | 0.0000 | 0.0012 | 0.5500 | 5.2250 | 0.7875 | 9.5500 | 0.9000 | 14.6250 |
+| robust | 2.1770 | 2.1770 | 2.1769 | 2.8018 | 0.0000 | 0.0002 | 0.6500 | 5.2500 | 0.8625 | 9.8250 | 0.9000 | 14.9000 |
+| v3 | 1.9333 | 1.9333 | 1.9333 | 2.5570 | 0.0000 | 0.0003 | 0.7000 | 4.7000 | 0.8375 | 9.0250 | 0.9375 | 13.7000 |
+| v4 | 2.9965 | 2.9955 | 2.9908 | 3.7631 | 0.0010 | 0.0098 | 0.7375 | 7.1250 | 0.8375 | 13.3500 | 0.9375 | 20.4750 |
+
+Each Top-k value counts questions captured with fractional tie credit. For integer z, CRPS sums (F(z) − 1[y ≤ z])² from zero. tw1 and tw2 start at 1 and 2. The historical baseline normalizes cycle means plus 0.05. Robust Trend reconciles a half-life-two log1p trend shrunk by two cycles toward the mean. Both use 150 multinomial slots. V3 uses the prefix panel and calibrated appearance blend for distribution scores and panel rates for greedy planning. Greedy multiplies the chosen marginal return by 0.85 each hour.
+
+Held-out scores use official UR male cutoffs. Regret is the difference from an allocation fitted with the observed counts. Clear is the share meeting the cutoff.
+
+| Hours / model | score | regret | clear | gain_mean | gain_v3 |
+| --- | --- | --- | --- | --- | --- |
+| 170/mean | 55.9434 | 8.5225 | 0.0000 | 0.0000 | 0.9042 |
+| 170/robust | 56.4035 | 8.0624 | 0.0000 | 0.4601 | 1.3643 |
+| 170/v3 | 55.0391 | 9.4267 | 0.0000 | -0.9042 | 0.0000 |
+| 170/v4 | 55.1626 | 9.3033 | 0.0000 | -0.7808 | 0.1234 |
+| 250/mean | 59.2668 | 10.4707 | 0.0000 | 0.0000 | 0.8669 |
+| 250/robust | 59.9659 | 9.7716 | 0.0000 | 0.6991 | 1.5660 |
+| 250/v3 | 58.3999 | 11.3376 | 0.0000 | -0.8669 | 0.0000 |
+| 250/v4 | 58.1911 | 11.5464 | 0.0000 | -1.0757 | -0.2088 |
+| 350/mean | 63.0338 | 12.0083 | 0.0000 | 0.0000 | 0.9078 |
+| 350/robust | 63.8310 | 11.2112 | 0.0000 | 0.7972 | 1.7050 |
+| 350/v3 | 62.1260 | 12.9161 | 0.0000 | -0.9078 | 0.0000 |
+| 350/v4 | 61.6884 | 13.3538 | 0.0000 | -1.3455 | -0.4377 |
+| 450/mean | 66.3563 | 13.1153 | 0.0000 | 0.0000 | 0.7305 |
+| 450/robust | 67.2048 | 12.2669 | 0.0000 | 0.8484 | 1.5789 |
+| 450/v3 | 65.6258 | 13.8458 | 0.0000 | -0.7305 | 0.0000 |
+| 450/v4 | 64.9429 | 14.5287 | 0.0000 | -1.4134 | -0.6829 |
+
+Positive differences favor v4. Compare capture and tw1 with Mean, and marks averaged across budgets with v3. With K = 5, DM = √K mean(d)/sd₀(d), HLN = √(4/5) DM. The one- and two-sided tests use t₄. The posterior uses t₄ centered at mean(d) with scale sd₁(d) √(1/K + mean(1/j)), j = 1…5. Below, inside and above refer to the symmetric equivalence interval. The tiny sample limits inference.
+
+| Gain | mean | dm | hln | one | two | rope | below | inside | above |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| top30 | -3.9614 | -1.0806 | -0.9666 | 0.8057 | 0.3885 | 0.7500 | 0.6561 | 0.0637 | 0.2801 |
+| tw1 | 0.0076 | 0.3019 | 0.2700 | 0.4002 | 0.8005 | 0 | 0.4444 | 0.0000 | 0.5556 |
+| marks | -0.3015 | -0.4042 | -0.3615 | 0.6320 | 0.7360 | 0.5000 | 0.4509 | 0.2371 | 0.3120 |
+
+### Labels and imputation
+
+Temperature minimizes earlier out-of-fold log loss, starting at 0.1. For calibrated g = softmax(logits/T) and normalized historical prior p with 0.05 pseudocounts, iterate qᵢⱼ ∝ gᵢⱼ πⱼ/pⱼ across allowed classes and πⱼ = (Σᵢ qᵢⱼ + 15pⱼ)/(n+15). Gold rows stay one-hot. The simulated shift resamples 150 labeled questions per target using lognormal class weights and hides their labels during prediction. Hard counts normalize assigned questions. One shift per paper gives a noisy estimate.
+
+With L=20 completed histories and 2,500 draws each, Q̄ = mean(Qₗ), Ū = mean(Uₗ), B = sample variance(Qₗ), T = Ū + (1+1/L)B and FMI = (1+1/L)B/T. Uₗ uses five independent batch estimates with sample variance divided by five. FMI includes Monte Carlo variation, especially for discrete endpoints.
+
+| Method | Residual | Shift L1 |
+| --- | --- | --- |
+| Hard | 0.7790 | 1.2288 |
+| Fractional | 0 | 1.2340 |
+| 20 imputations | 0.0000 | 1.2318 |
+
+| Estimand | Average leaf FMI |
+| --- | --- |
+| mean | 0.9328 |
+| hit | 0.9117 |
+| 2.5 | 0.0128 |
+| 10 | 0.0471 |
+| 25 | 0.1355 |
+| 75 | 0.6309 |
+| 90 | 0.6645 |
+| 97.5 | 0.7698 |
+
+### Block and tree simulation
+
+Use static subject shares with zero replacement 0.0001. Let d be the Euclidean norm of the centered log ratio to componentwise medians. Set s = max(0.05, 1.4826 median(d)). The weight is a × min(1,1.65s/d) divided by 1+ρ for each 70 replicate. Power a equals 0.5 before 68, 0.85 at 68 and 1 thereafter. Disable Huber and shocks below three papers. Estimate ρ by clipping between-cycle variance divided by total between plus within-70 variance to [0.25,0.75], summing variances over subjects.
+
+Use weighted population moments. Draw M on 8…12 with mass proportional to exp(−(M−μ)²/(2 max(0.75²,v))). For CA shares among remaining slots use mean p clipped to [0.001,0.999], variance V and n = 150−μ. Set f = 3.5²/(138p(1−p)), r = max(nV/(p(1−p)),f), k = clip((n−r)/max(10⁻⁸,r−1),0.001,10⁶) capped at 137/max(10⁻⁸,f−1)−1. Draw C from Binomial(150−M, Beta(pk,(1−p)k)). Allocate M by unit and C by six groups, then to leaves via multinomials with shrinkage ≥ 0.5.
+
+Allocate 150−M−C down the static tree. For weighted child totals with sum N, proportions u and J children, λ = clip((1−Σu²)/((N−1)Σ(u−1/J)²),0,1), using 1 for degenerate nodes. Normalize max(10⁻⁶,(1−λ)u+λ/J) to get m. At each depth pool node and paper terms with weights w. With child counts x and parent totals X, set A = Σ w Σ mⱼ[ψ(xⱼ+κmⱼ)−ψ(κmⱼ)], D = Σ w [ψ(X+κ)−ψ(κ)]. Iterate κ ← clip((κA+1)/(D+0.05),0.5,500) with bounded penalized likelihood fallback. Sample child shares from Dirichlet(κm), then multinomial counts conditional on the parent. With probability 0.12 replace root m by its midpoint with the largest-distance historical share vector. Sum the 134 leaves into 43 units and 8 subjects.
+
+Single-factor sweeps use fractional histories. The multiple_imputation row is the primary forecast.
+
+| Setting | top20 | top30 | top50 | tw1 | tw2 | crps |
+| --- | --- | --- | --- | --- | --- | --- |
+| fractional | 27.3000 | 39.7000 | 61.3000 | 0.3807 | 0.1769 | 0.6457 |
+| hard | 22.1000 | 33.0000 | 54.7000 | 0.4381 | 0.2102 | 0.7231 |
+| multiple_imputation | 27.6000 | 40.9000 | 62.1000 | 0.3803 | 0.1780 | 0.6517 |
+| a0=0.35 | 27.1000 | 39.8000 | 60.4000 | 0.3818 | 0.1781 | 0.6474 |
+| a0=0.5 | 27.3000 | 39.7000 | 61.3000 | 0.3807 | 0.1769 | 0.6457 |
+| a0=0.7 | 26.4000 | 40.2000 | 62.6000 | 0.3810 | 0.1771 | 0.6472 |
+| a0=1.0 | 25.5000 | 36.8000 | 60.6000 | 0.3864 | 0.1792 | 0.6559 |
+| c=1.5 | 27.3000 | 40.1000 | 61.3000 | 0.3810 | 0.1770 | 0.6461 |
+| c=1.65 | 27.3000 | 39.7000 | 61.3000 | 0.3807 | 0.1769 | 0.6457 |
+| c=2.0 | 26.9000 | 39.7000 | 61.3000 | 0.3807 | 0.1769 | 0.6457 |
+| c=inf | 26.9000 | 39.7000 | 61.3000 | 0.3807 | 0.1769 | 0.6457 |
+| shock=0.0 | 27.7000 | 39.9000 | 61.8000 | 0.3807 | 0.1768 | 0.6457 |
+| shock=0.1 | 27.1000 | 39.7000 | 60.9000 | 0.3807 | 0.1768 | 0.6458 |
+| shock=0.15 | 27.7000 | 39.9000 | 61.5000 | 0.3807 | 0.1769 | 0.6458 |
+| rho_mode=empirical | 27.3000 | 39.7000 | 61.3000 | 0.3807 | 0.1769 | 0.6457 |
+| rho_mode=fixed | 27.7000 | 40.1000 | 61.3000 | 0.3808 | 0.1770 | 0.6457 |
+
+### Study allocation
+
+With transfer matrix W, cost c, baseline b, ceiling u and retention R = 2^(−days/(half_life × 2^revisions)), accuracy is a = 0.25 + R[u−0.25−(u−b)exp(−Wh/c)]. Attempt at a ≥ ℓ/(3+ℓ). Each attempt gives expected marks (4a−1)/3 and variance 16a(1−a)/9. Option E earns zero. Threshold sweeps rescore the smooth solution. For cutoff C = C₀−0.15(CA−mean(CA))−1.5 shock + Normal(0,1.5²), margin z equals total expected marks minus C.
+
+Maximize (1−β) mean(z) + β maxₜ [t−mean(max(t−z,0))/0.1] over h ≥ 0, Σh ≤ budget. Use the mean gradient and the mean gradient of the worst tenth, then project onto the budget simplex. The independent cone program uses 3,000 scenarios stratified by cutoff. Execution sensitivity freezes Gaussian marking noise for each of two solves. Report empirical clearance across scenarios. This probability depends on the chosen learning and cutoff assumptions.
+
+Locked-plan held-out gains under uniform −25%, uniform +25% and random cost changes follow.
+
+| Cost / hours | mean | v3 |
+| --- | --- | --- |
+| low/170 | -0.8537 | -0.2965 |
+| low/250 | -1.1271 | -0.8002 |
+| low/350 | -1.3764 | -1.1627 |
+| low/450 | -1.3644 | -1.4656 |
+| high/170 | -0.7073 | 0.3016 |
+| high/250 | -0.9974 | 0.0687 |
+| high/350 | -1.2652 | -0.0813 |
+| high/450 | -1.3693 | -0.2820 |
+| random/170 | -0.6402 | 0.1426 |
+| random/250 | -1.0633 | -0.2613 |
+| random/350 | -1.2805 | -0.4825 |
+| random/450 | -1.4086 | -0.7514 |
+
+Final forecast, by hours and risk weight. VaR and CVaR use the lower 10% of margins.
+
+| Hours / β | score | margin | var | cvar | clear |
+| --- | --- | --- | --- | --- | --- |
+| 170/0.0 | 63.7608 | -27.0664 | -30.4579 | -31.6277 | 0.0000 |
+| 170/0.5 | 63.7123 | -27.1148 | -30.3655 | -31.4958 | 0.0000 |
+| 170/0.75 | 63.6216 | -27.2055 | -30.3417 | -31.4422 | 0.0000 |
+| 170/1.0 | 63.4750 | -27.3521 | -30.3657 | -31.4211 | 0.0000 |
+| 250/0.0 | 67.7840 | -23.0431 | -26.6777 | -27.9687 | 0.0000 |
+| 250/0.5 | 67.6861 | -23.1410 | -26.4930 | -27.6793 | 0.0000 |
+| 250/0.75 | 67.5760 | -23.2511 | -26.4720 | -27.6134 | 0.0000 |
+| 250/1.0 | 67.4245 | -23.4027 | -26.4964 | -27.5921 | 0.0000 |
+| 350/0.0 | 72.0667 | -18.7604 | -22.4513 | -23.7770 | 0.0000 |
+| 350/0.5 | 71.9695 | -18.8577 | -22.2792 | -23.4989 | 0.0000 |
+| 350/0.75 | 71.8338 | -18.9933 | -22.2568 | -23.4176 | 0.0000 |
+| 350/1.0 | 71.6606 | -19.1666 | -22.2888 | -23.3922 | 0.0000 |
+| 450/0.0 | 75.8141 | -15.0130 | -18.7532 | -20.0823 | 0.0000 |
+| 450/0.5 | 75.7048 | -15.1223 | -18.5397 | -19.7477 | 0.0000 |
+| 450/0.75 | 75.5859 | -15.2413 | -18.5180 | -19.6755 | 0.0000 |
+| 450/1.0 | 75.4273 | -15.3999 | -18.5433 | -19.6530 | 0.0000 |
+
+At 250 hours and β = 0.75, loss multipliers 1, 1.5 and 2 imply attempt thresholds 0.25, 1/3 and 0.40.
+
+| Cutoff / loss | score | margin | var | cvar | clear |
+| --- | --- | --- | --- | --- | --- |
+| 86/1.0 | 67.5760 | -18.2511 | -21.4720 | -22.6134 | 0.0000 |
+| 86/1.5 | 67.5760 | -18.2511 | -21.4720 | -22.6134 | 0.0000 |
+| 86/2.0 | 67.5760 | -18.2511 | -21.4720 | -22.6134 | 0.0000 |
+| 88/1.0 | 67.5760 | -20.2511 | -23.4720 | -24.6134 | 0.0000 |
+| 88/1.5 | 67.5760 | -20.2511 | -23.4720 | -24.6134 | 0.0000 |
+| 88/2.0 | 67.5760 | -20.2511 | -23.4720 | -24.6134 | 0.0000 |
+| 91/1.0 | 67.5760 | -23.2511 | -26.4720 | -27.6134 | 0.0000 |
+| 91/1.5 | 67.5760 | -23.2511 | -26.4720 | -27.6134 | 0.0000 |
+| 91/2.0 | 67.5760 | -23.2511 | -26.4720 | -27.6134 | 0.0000 |
+| 94/1.0 | 67.5760 | -26.2511 | -29.4720 | -30.6134 | 0.0000 |
+| 94/1.5 | 67.5760 | -26.2511 | -29.4720 | -30.6134 | 0.0000 |
+| 94/2.0 | 67.5760 | -26.2511 | -29.4720 | -30.6134 | 0.0000 |
+| 96/1.0 | 67.5760 | -28.2511 | -31.4720 | -32.6134 | 0.0000 |
+| 96/1.5 | 67.5760 | -28.2511 | -31.4720 | -32.6134 | 0.0000 |
+| 96/2.0 | 67.5760 | -28.2511 | -31.4720 | -32.6134 | 0.0000 |
+| 98/1.0 | 67.5760 | -30.2511 | -33.4720 | -34.6134 | 0.0000 |
+| 98/1.5 | 67.5760 | -30.2511 | -33.4720 | -34.6134 | 0.0000 |
+| 98/2.0 | 67.5760 | -30.2511 | -33.4720 | -34.6134 | 0.0000 |
+| execution | 67.7606 | -23.0666 | -33.8065 | -37.7187 | 0.0025 |
+
+### Six papers with equal weight
+
+This alternative treats the two 70 papers as separate targets. The acceptance tests above use equal cycle weights.
+
+| Model | subtopic_top20 | subtopic_top30 | subtopic_top50 | subtopic_tw1 | subtopic_tw2 | subject_coverage80 |
+| --- | --- | --- | --- | --- | --- | --- |
+| mean | 31.4729 | 45.7734 | 67.3634 | 0.3786 | 0.1743 | 0.7917 |
+| robust | 33.3333 | 44.8333 | 65.9167 | 0.3384 | 0.1497 | 0.8542 |
+| v3 | 30.5833 | 43.1667 | 66.8333 | 0.3339 | 0.1483 | 0.8333 |
+| v4 | 26.8333 | 39.5000 | 61.6667 | 0.3805 | 0.1759 | 0.8542 |
+
+| Hours / model | score | regret | clear | gain_mean | gain_v3 |
+| --- | --- | --- | --- | --- | --- |
+| 170/mean | 56.0901 | 8.2733 | 0.0000 | 0.0000 | 1.0172 |
+| 170/robust | 56.5049 | 7.8586 | 0.0000 | 0.4147 | 1.4319 |
+| 170/v3 | 55.0729 | 9.2905 | 0.0000 | -1.0172 | 0.0000 |
+| 170/v4 | 55.0416 | 9.3218 | 0.0000 | -1.0485 | -0.0313 |
+| 250/mean | 59.4088 | 10.2049 | 0.0000 | 0.0000 | 1.0103 |
+| 250/robust | 60.0451 | 9.5687 | 0.0000 | 0.6363 | 1.6466 |
+| 250/v3 | 58.3985 | 11.2153 | 0.0000 | -1.0103 | 0.0000 |
+| 250/v4 | 58.0249 | 11.5888 | 0.0000 | -1.3839 | -0.3735 |
+| 350/mean | 63.1402 | 11.7655 | 0.0000 | 0.0000 | 1.0148 |
+| 350/robust | 63.8950 | 11.0108 | 0.0000 | 0.7548 | 1.7696 |
+| 350/v3 | 62.1254 | 12.7803 | 0.0000 | -1.0148 | 0.0000 |
+| 350/v4 | 61.5245 | 13.3812 | 0.0000 | -1.6157 | -0.6009 |
+| 450/mean | 66.4896 | 12.8421 | 0.0000 | 0.0000 | 0.8076 |
+| 450/robust | 67.2730 | 12.0587 | 0.0000 | 0.7834 | 1.5909 |
+| 450/v3 | 65.6820 | 13.6497 | 0.0000 | -0.8076 | 0.0000 |
+| 450/v4 | 64.7774 | 14.5543 | 0.0000 | -1.7122 | -0.9046 |
+
+### Implementation files
+
+Created
+
+- `core/calibration/stats_gates.py`
+- `core/forecasting/bp_pp_dtm.py`
+- `core/forecasting/quantification.py`
+- `core/portfolio_optimisation/cvar_optimizer.py`
+- `data/syllabus_effort_config.json`
+- `scripts/audit_low_margin_pyqs.py`
+- `scripts/run_v4_validation.py`
+- `tests/test_v4.py`
+
+Modified
+
+- `PAPER_MODEL.md`
+- `apps/web/src/app/syllabus/AppearanceForecast.tsx`
+- `apps/web/src/app/syllabus/PaperAudit.tsx`
+- `apps/web/src/app/syllabus/paperPlan.ts`
+- `backend/workspace_service.py`
+- `core/calibration/evaluator.py`
+- `core/classification/syllabus_review.py`
+- `core/forecast_snapshot.py`
+- `core/forecasting/master_forecaster.py`
+- `core/portfolio_optimisation/exam_day_simulator.py`
+- `data/processed/paper_forecast.json`
+- `data/processed/practice_bank_runtime.parquet` (refreshed source fingerprint, all 1,405 rows unchanged)
+- `scripts/paper_forecast.py`
+- `scripts/run_pipeline.py`
+- `tests/test_fastapi_workspace.py`
+
+No modules were archived. The legacy pipeline remains accessible via --legacy-v3. Generated local files are `outputs/v4_review.csv`, `outputs/v4_validation.json` and `outputs/v4_plan.json`. Human imports create `data/registry/v4_gold.json` on demand.
+
+## Earlier dashboard and v3 evidence
+
 The default Syllabus ranking estimates appearance. **Question counts** ranks static subtopics by the selected yield model and units by historical mean. **Plan my time** allocates an hour at a time within the visible filters. Current Affairs is available by unit. The original study planner stays separate. Switching levels recalculates the allocation. Adding the unit and subtopic plans together would count questions twice.
 
-## Current model and evidence
+### V3 model and evidence
 
 Version 3 uses seven papers from six cycles. Each number below averages five chronological tests. Labels are held fixed within each comparison. The original v2 forecast and both 20 December 2026 comparisons are saved separately.
 
