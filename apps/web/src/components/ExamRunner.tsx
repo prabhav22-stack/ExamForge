@@ -124,7 +124,7 @@ export function ExamRunner({
   const stem = useRef<HTMLDivElement>(null);
   const autoSubmitted = useRef(false);
   const [submitFailed, setSubmitFailed] = useState(false);
-  const [lang] = useState<"English" | "Hindi" | "Both">("English");
+  const [lang] = useState<"English" | "Hindi" | "Both">(draft?.language ?? initialLanguage);
   const [answers, setAnswers] = useState<Record<string, string>>(draft?.answers || {});
   const [marked, setMarked] = useState<Record<string, boolean>>(flags(draft?.marked));
   const [visited, setVisited] = useState<Record<string, boolean>>(() => flags(draft?.visited));
@@ -144,8 +144,12 @@ export function ExamRunner({
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [desktopPalette, setDesktopPalette] = useState<boolean>();
   const [range, setRange] = useState(Math.floor(idx / 25));
-  useEffect(() => {
+  const [previousIndex, setPreviousIndex] = useState(idx);
+  if (idx !== previousIndex) {
+    setPreviousIndex(idx);
     setRange(Math.floor(idx / 25));
+  }
+  useEffect(() => {
     stem.current?.focus({ preventScroll: true });
     window.scrollTo(0, 0);
   }, [idx]);
@@ -156,7 +160,7 @@ export function ExamRunner({
   const [reportFilter, setReportFilter] = useState<"ALL" | "WRONG" | "SKIPPED" | "BLANK" | "MARKED" | "CORRECT">("ALL");
   const [errorMsg, setErrorMsg] = useState("");
 
-  const lastTickRef = useRef<number>(Date.now());
+  const lastTickRef = useRef<number>(0);
   const currentQ: QuestionCard | undefined = questions[idx];
 
   // Hide sidebar while exam runner is active (exact match to app.py line 263)
@@ -167,10 +171,9 @@ export function ExamRunner({
     };
   }, [report]);
 
-  useEffect(() => {
-    if (!currentQ) return;
-    setVisited((prev) => (prev[currentQ.question_id] ? prev : { ...prev, [currentQ.question_id]: true }));
-  }, [currentQ]);
+  if (currentQ && !visited[currentQ.question_id]) {
+    setVisited({ ...visited, [currentQ.question_id]: true });
+  }
 
   useEffect(() => {
     if (report || pausing || submitting) return;
@@ -344,9 +347,9 @@ export function ExamRunner({
   }, [report, submitting, pausing, total]);
   useEffect(() => {
     if (report || submitting || pausing || !total) return;
-    setSaveState("Pending");
+    const pending = setTimeout(() => setSaveState("Pending"), 100);
     const timer = setTimeout(() => void latestSave.current(), 1200);
-    return () => clearTimeout(timer);
+    return () => { clearTimeout(pending); clearTimeout(timer); };
   }, [highlights, roughWork, answers, idx, marked, checked, struck, confidence, notes, errorTags, lang, report, submitting, pausing, total]);
 
   const submittingRef = useRef(false);
@@ -694,6 +697,7 @@ export function ExamRunner({
   // Active CBT Runner
   const expanded = desktopPalette ?? preferences.default_palette_expanded;
   const remainSec = session.timed && session.duration_limit_sec > 0 ? session.duration_limit_sec - elapsedSec : elapsedSec;
+  const blanks = total - counts.answered - counts.skipped;
   const timerCls =
     session.timed && session.duration_limit_sec > 0
       ? remainSec <= 120
@@ -812,12 +816,21 @@ export function ExamRunner({
         </div>
       )}
 
+      {!confirmSubmit && session.timed && session.duration_limit_sec > 0 && session.enforce_blank_penalty &&
+        remainSec <= Math.min(600, session.duration_limit_sec / 5) && blanks > 0 && (
+        <div className="ef-review-alert" role="status">
+          <span>{blanks} blank · −{(blanks / 3).toFixed(2)} marks if submitted now. Explicit skips score 0.</span>
+          <button onClick={() => setIdx(questions.findIndex(q => !answers[q.question_id]))}>Review blanks →</button>
+        </div>
+      )}
+
       {confirmSubmit && (
         <div className="ef-surface p-4 border-amber-500/50 flex flex-wrap items-center justify-between gap-3">
           <div className="text-sm">
             Ready to submit? <strong>{counts.answered}</strong> answered · <strong>{counts.skipped}</strong> skipped ·{" "}
             <strong>{total - counts.answered - counts.skipped}</strong> left blank. {counts.marked} marked for review.
-            <p>Correct +1 - Incorrect -0.33 - Skip 0 - Blank {session.enforce_blank_penalty ? "-0.33" : "0"}</p>
+            <p>Correct +1 · Incorrect −⅓ · Skip 0 · Blank {session.enforce_blank_penalty ? "−⅓" : "0"}</p>
+            {session.enforce_blank_penalty && blanks > 0 && <p className="text-amber-300">Blanks will cost {(blanks / 3).toFixed(2)} marks. Use Skip to leave an item unanswered without penalty.</p>}
             {questions.some(q => !answers[q.question_id]) && <button className="ef-btn-secondary mt-2"
               onClick={() => { setIdx(questions.findIndex(q => !answers[q.question_id])); setConfirmSubmit(false); }}>
               First unanswered

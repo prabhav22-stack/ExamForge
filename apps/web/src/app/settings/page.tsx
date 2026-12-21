@@ -46,11 +46,11 @@ export default function SettingsPage() {
   const [loadAttempt, setLoadAttempt] = useState(0);
   useEffect(() => {
     let active = true;
-    setError("");
     api
       .getSettings()
       .then((s) => {
         if (!active) return;
+        setError("");
         setSettings(s);
         setDailyTarget(s.daily_target);
         setExamDate(s.exam_date);

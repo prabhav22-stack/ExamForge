@@ -15,8 +15,10 @@ function PracticeStudioInner() {
   const drillParam = searchParams.get("drill");
   const quickParam = searchParams.get("quick");
 
-  const [tab, setTab] = useState<PracticeModeTab>("Learn");
-  const [filters, setFilters] = useState<PracticeFilters | null>(null);
+  const initialQuery = searchParams.get("q")?.trim() || "";
+  const [tab, setTab] = useState<PracticeModeTab>(
+    quickParam === "Mock tests" || quickParam === "Past papers" ? "Mock" : "Learn");
+  const [filters, setFilters] = useState<PracticeFilters | null>(() => api.getCachedPracticeFilters() ?? null);
   const [language, setLanguage] = useState<"English" | "Hindi" | "Both">("English");
   const [selectedSubjects, setSelectedSubjects] = useState<string[]>([]);
   const [selectedBranches, setSelectedBranches] = useState<string[]>([]);
@@ -32,11 +34,11 @@ function PracticeStudioInner() {
   const [blankPenalty, setBlankPenalty] = useState(false);
   const [instantFeedback, setInstantFeedback] = useState(true);
   const [session, setSession] = useState<PracticeSession | null>(null);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(Boolean(drillParam?.split(",").some(id => id.trim())));
   const [error, setError] = useState("");
 
   // Find a question state
-  const [searchQ, setSearchQ] = useState("");
+  const [searchQ, setSearchQ] = useState(initialQuery);
   const [searchSource, setSearchSource] = useState("PYQs and QB");
   const [searchRes, setSearchRes] = useState<{ total_matches: number; results: QuestionCard[] } | null>(null);
   const [pickedSearchIdx, setPickedSearchIdx] = useState(0);
@@ -51,7 +53,7 @@ function PracticeStudioInner() {
     pages: 0,
   });
 
-  function restorePreferences(mode: PracticeModeTab, subjects: string[] = [], defaultLanguage: typeof language = "English") {
+  const restorePreferences = useCallback((mode: PracticeModeTab, subjects: string[] = [], defaultLanguage: "English" | "Hindi" | "Both" = "English") => {
     let saved;
     try {
       saved = JSON.parse(localStorage.getItem("examforge.practice." + mode) || "{}");
@@ -65,7 +67,7 @@ function PracticeStudioInner() {
     setLanguage(defaultLanguage);
     setDifficulty(saved?.difficulty ?? "All");
     setInstantFeedback(saved?.feedback ?? true);
-  }
+  }, [setSelectedSubjects, setSelectedUnits, setSelectedBranches, setCount, setLanguage, setDifficulty, setInstantFeedback]);
 
   function rememberPreferences() {
     try {
@@ -79,8 +81,6 @@ function PracticeStudioInner() {
   }
 
   useEffect(() => {
-    const cachedFilters = api.getCachedPracticeFilters();
-    if (cachedFilters) setFilters(cachedFilters);
     api
       .getPracticeFilters()
       .then((f) => {
@@ -102,13 +102,7 @@ function PracticeStudioInner() {
         restorePreferences(mode, s.today_subjects, "English");
       })
       .catch(() => {});
-  }, [quickParam]);
-
-  useEffect(() => {
-    if (quickParam === "Mock tests" || quickParam === "Past papers") {
-      setTab("Mock");
-    }
-  }, [quickParam]);
+  }, [quickParam, restorePreferences]);
 
   useEffect(() => {
     if (!drillParam) return;
@@ -117,7 +111,6 @@ function PracticeStudioInner() {
       .map((s) => s.trim())
       .filter(Boolean);
     if (!ids.length) return;
-    setLoading(true);
     api
       .startSession({ mode: "TARGETED_DRILL", question_ids: ids, feedback: true })
       .then(setSession)
@@ -157,16 +150,10 @@ function PracticeStudioInner() {
     }
   }, []);
 
-  const initialQuery = searchParams.get("q")?.trim() || "";
   useEffect(() => {
-    if (initialQuery.length >= 2) {
-      setSearchQ(initialQuery);
-      setSearchSource("PYQs and QB");
-      void findQuestions(initialQuery, "PYQs and QB");
-    } else {
-      setSearching(false);
-    }
-    return () => { searchVersion.current++; };
+    if (initialQuery.length < 2) return;
+    const timer = setTimeout(() => void findQuestions(initialQuery, "PYQs and QB"), 0);
+    return () => clearTimeout(timer);
   }, [initialQuery, findQuestions]);
 
   const runSearch = (e: React.FormEvent) => {
@@ -373,6 +360,7 @@ function PracticeStudioInner() {
                   <button
                     key={n}
                     type="button"
+                    aria-pressed={count === n}
                     onClick={() => setCount(n)}
                     className={`px-3 py-1.5 rounded-lg text-xs font-semibold border ${
                       count === n
@@ -384,6 +372,7 @@ function PracticeStudioInner() {
                   </button>
                 ))}
               </div>
+              <p className="text-xs text-[var(--ef-muted)] mt-2">About {Math.ceil(count * 0.8)} min at full mock pace, plus time for review.</p>
             </div>
           )}
         </div>
@@ -834,10 +823,15 @@ function PracticeStudioInner() {
   );
 }
 
+function PracticeRoute() {
+  const params = useSearchParams();
+  return <PracticeStudioInner key={params.toString()} />;
+}
+
 export default function PracticePage() {
   return (
     <Suspense fallback={<div className="text-sm text-[var(--ef-muted)]">Loading Practice…</div>}>
-      <PracticeStudioInner />
+      <PracticeRoute />
     </Suspense>
   );
 }

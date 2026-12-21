@@ -1309,6 +1309,27 @@ def search_qb_facts(query: str = "", subject_id: Optional[str] = None, limit: in
     }
 
 
+@lru_cache(maxsize=2)
+def _research_comparison(inputs):
+    """Hide stale or incomplete optional research without breaking the live plan."""
+    if not inputs:
+        return None
+    try:
+        report = json.loads((ROOT / "data/processed/v5_research.json").read_bytes())
+        if report["inputs"] != inputs:
+            return None
+        rows = ("A", "B")
+        return {
+            "metrics": {k: {m: float(report["metrics"][k][m]) for m in ("top30", "unit_energy", "crps")}
+                        for k in rows},
+            "gates": {k: report["gates"][k] for k in ("joint", "calibration", "regret", "effort")},
+            "plan": {k: {m: float(report["budgets"]["250"][k][m]) for m in ("capture100", "score", "worst_regret")}
+                     for k in rows},
+        }
+    except (OSError, KeyError, ValueError, TypeError):
+        return None
+
+
 def _forecast_view(master, attempts, pool, sessions=None):
     report = master.get("paper_model")
     if not report:
@@ -1321,6 +1342,9 @@ def _forecast_view(master, attempts, pool, sessions=None):
         candidate = report["v4"]
         view["v4"] = {k:candidate[k] for k in ("gates","metrics","draws","decisions")}
         view["v4"]["plan"] = candidate["plans"]["250/0.75"] if "250/0.75" in candidate["plans"] else None
+        research = _research_comparison(candidate.get("inputs"))
+        if research:
+            view["v5"] = research
     view["folds"] = [{"cycle": f["cycle"], **{
         l: {k: f[l][k]["top10"] for k in ("mean", "blend", "log", "panel", "stack", "appearance")}
         for l in ("unit", "subtopic")}} for f in report["folds"]]

@@ -14,8 +14,10 @@ function RevisionInner() {
   const quickParam = searchParams.get("quick");
 
   const [tab, setTab] = useState<"Mistakes & Bookmarks" | "2026-27 CA Update Hooks" | "Saved Flashcards" | "Scheduled Retests">("Mistakes & Bookmarks");
-  const [filterKind, setFilterKind] = useState<"due" | "bookmarked" | "notes" | "all">("due");
+  const [filterKind, setFilterKind] = useState<"due" | "bookmarked" | "notes" | "all">(
+    quickParam === "Bookmarked" ? "bookmarked" : quickParam === "Personal notes" ? "notes" : "due");
   const [vaultSubject, setVaultSubject] = useState("ALL");
+  const [search, setSearch] = useState("");
   const [items, setItems] = useState<VaultItem[]>([]);
   const [savedCards, setSavedCards] = useState<SavedFlashcard[]>([]);
   const [flippedCardIds, setFlippedCardIds] = useState<Record<string, boolean>>({});
@@ -48,11 +50,6 @@ function RevisionInner() {
   const [showAnki, setShowAnki] = useState(false);
   const [synthLoading, setSynthLoading] = useState(false);
   const [error, setError] = useState("");
-
-  useEffect(() => {
-    if (quickParam === "Bookmarked") setFilterKind("bookmarked");
-    else if (quickParam === "Personal notes") setFilterKind("notes");
-  }, [quickParam]);
 
   const load = useCallback(() => {
     let active = true;
@@ -232,7 +229,11 @@ function RevisionInner() {
   }
 
   const caHooks = items.filter((i) => i.is_ca_update_hook || i.ca_update_note);
-  const shownItems = tab === "2026-27 CA Update Hooks" ? caHooks : items;
+  const pool = tab === "2026-27 CA Update Hooks" ? caHooks : items;
+  const term = search.trim().toLowerCase();
+  const shownItems = term ? pool.filter(item =>
+    [item.question_id, item.question?.subject_name, item.question?.stem_en, noteEdits[item.question_id] ?? item.personal_note]
+      .some(value => value?.toLowerCase().includes(term))) : pool;
   const packet = (synthBundle?.packet as Record<string, unknown>) || null;
   const cards = (synthBundle?.cards as Record<string, string>[]) || [];
 
@@ -560,6 +561,12 @@ function RevisionInner() {
       {/* Review Cards */}
       {(tab === "Mistakes & Bookmarks" || tab === "2026-27 CA Update Hooks") && (
       <div className="space-y-4">
+        {pool.length > 0 && <div className="flex flex-wrap items-center gap-3">
+          <input className="ef-vault-search flex-1" aria-label="Filter loaded revision items" type="search"
+            placeholder="Search questions, subjects or notes…" value={search} onChange={e => setSearch(e.target.value)} />
+          <span role="status" className="text-sm text-[var(--ef-muted)]">{shownItems.length} of {pool.length}</span>
+          {term && <button className="ef-btn-secondary text-sm" onClick={() => setSearch("")}>Clear</button>}
+        </div>}
         {shownItems.map((item) => (
           <div key={item.question_id} className="ef-surface p-5 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
@@ -632,7 +639,7 @@ function RevisionInner() {
             </div>
           </div>
         ))}
-        {shownItems.length === 0 && (
+        {pool.length === 0 && (
           <div
             className="ef-surface p-8 space-y-2"
             style={{ background: "linear-gradient(115deg, var(--ef-wash), var(--ef-panel) 75%)" }}
@@ -649,10 +656,15 @@ function RevisionInner() {
   );
 }
 
+function RevisionRoute() {
+  const params = useSearchParams();
+  return <RevisionInner key={params.get("quick")} />;
+}
+
 export default function RevisionPage() {
   return (
     <Suspense fallback={<div className="text-sm text-[var(--ef-muted)]">Loading Revision…</div>}>
-      <RevisionInner />
+      <RevisionRoute />
     </Suspense>
   );
 }

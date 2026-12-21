@@ -1,6 +1,8 @@
 "use client";
 
 import { Suspense, useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import { takeQuestion } from "@/lib/tutorNavigation";
 import { useSearchParams } from "next/navigation";
 import {
   ArrowUpRight,
@@ -51,7 +53,7 @@ const MODES: TutorMode[] = [
 ];
 
 const modeHelp: Record<TutorMode, string> = {
-  Auto: "Describe what you want to learn. The tutor will choose a study activity.",
+  Auto: "Ask about exam rules, eligibility, preparation or a topic. Follow up in the same chat.",
   Assess: "Choose a topic to check your strengths and find gaps.",
   Notes: "Name a concept for revision notes, a comparison or a worked example.",
   Test: "Choose a topic, question count and difficulty for a custom practice set.",
@@ -60,6 +62,15 @@ const modeHelp: Record<TutorMode, string> = {
   Research: "Ask a current-affairs question and review the sources in the answer.",
   "My progress": "Ask which mistakes or topics deserve your next study session.",
 };
+
+const essentials: typeof examples = [
+  { mode: "Auto", icon: BookOpen, title: "Exam format", prompt: "How many questions are there in BPSC Prelims?" },
+  { mode: "Auto", icon: TrendingUp, title: "Calculate marks", prompt: "100 correct, 30 wrong, 15 skipped, 5 blank" },
+  { mode: "Auto", icon: ListChecks, title: "Eligibility", prompt: "How do I check eligibility for the 72nd BPSC?" },
+  { mode: "Auto", icon: TrendingUp, title: "Cutoff history", prompt: "Show me the last four BPSC Prelims UR cutoffs" },
+  { mode: "Auto", icon: BookOpen, title: "What to cover", prompt: "Walk me through the BPSC Prelims syllabus" },
+  { mode: "Auto", icon: Sparkles, title: "Study routine", prompt: "How do I start preparing for BPSC in one hour a day?" },
+];
 
 const examples: { mode: TutorMode; icon: typeof TrendingUp; title: string; prompt: string }[] = [
   { mode: "Assess", icon: TrendingUp, title: "Assess a subject", prompt: "Assess my Modern History strength" },
@@ -167,32 +178,32 @@ function StudyTutorInner() {
   const searchParams = useSearchParams();
   const initialDeepLink = buildDeepLinkPrompt(searchParams);
 
-  const [mode, setMode] = useState<TutorMode>(initialDeepLink?.mode || MODES.find(value => value === searchParams.get("mode")) || "Auto");
-  const [source, setSource] = useState<TutorBankSource>("Both");
-  const [language] = useState<TutorLanguage>("en");
-  const [question, setQuestion] = useState(initialDeepLink?.prompt || "");
   const draftEligible = searchParams.size === 0;
-  const [draftReady, setDraftReady] = useState(false);
-  useEffect(() => {
-    if (!draftEligible) return;
+  const [draft] = useState(() => {
+    if (!draftEligible) return null;
     try {
       const saved = JSON.parse(sessionStorage.getItem("examforge.tutor.draft") || "null");
       if (typeof saved?.question === "string" && MODES.includes(saved.mode)) {
-        setQuestion(saved.question.slice(0, 1200));
-        setMode(saved.mode);
-        if (["QB", "PYQ", "Both"].includes(saved.source)) setSource(saved.source);
+        return { question: saved.question.slice(0, 1200) as string, mode: saved.mode as TutorMode,
+          source: (["QB", "PYQ", "Both"].includes(saved.source) ? saved.source : "Both") as TutorBankSource };
       }
     } catch {}
-    setDraftReady(true);
-  }, [draftEligible]);
+    return null;
+  });
+  const [mode, setMode] = useState<TutorMode>(initialDeepLink?.mode || draft?.mode || MODES.find(value => value === searchParams.get("mode")) || "Auto");
+  const [source, setSource] = useState<TutorBankSource>(draft?.source || "Both");
+  const [language, setLanguage] = useState<TutorLanguage>("en");
+  const [group, setGroup] = useState("BPSC essentials");
+  const [copyLabel, setCopyLabel] = useState("Copy answer");
+  const [question, setQuestion] = useState(initialDeepLink?.prompt || draft?.question || "");
 
   useEffect(() => {
-    if (!draftReady || !draftEligible) return;
+    if (!draftEligible) return;
     try {
       if (question.trim()) sessionStorage.setItem("examforge.tutor.draft", JSON.stringify({ question, mode, source }));
       else sessionStorage.removeItem("examforge.tutor.draft");
     } catch {}
-  }, [question, mode, source, draftReady, draftEligible]);
+  }, [question, mode, source, draftEligible]);
 
   const [activeQid, setActiveQid] = useState<string | undefined>(initialDeepLink?.qid);
   const [lastPrompt, setLastPrompt] = useState("");
@@ -220,6 +231,7 @@ function StudyTutorInner() {
   }>();
 
   const composerInput = useRef<HTMLTextAreaElement>(null);
+  const answerPanel = useRef<HTMLElement>(null);
   const notice = useRef<HTMLDivElement>(null);
   const asking = useRef(false);
   const launching = useRef(false);
@@ -250,6 +262,15 @@ function StudyTutorInner() {
     if (error || blocked) notice.current?.scrollIntoView({ block: "center" });
     if (session) window.scrollTo(0, 0);
   }, [error, blocked, session]);
+
+  useEffect(() => {
+    if (result && !session && !blocked && !error && !busy) {
+      const panel = answerPanel.current;
+      if (panel && panel.getBoundingClientRect().top > window.innerHeight * .45) {
+        panel.scrollIntoView({ block: "start" });
+      }
+    }
+  }, [result, session, blocked, error, busy]);
 
   const [scopeState, setScopeState] = useState<{ source: TutorBankSource; options: string[] } | null>(null);
   const prevScopesRef = useRef<string[]>([]);
@@ -395,6 +416,7 @@ function StudyTutorInner() {
 
       if (!mounted.current || controller.signal.aborted) return;
 
+      setCopyLabel("Copy answer");
       setResult(response);
       setStreamStage("");
       setStreamText("");
@@ -461,10 +483,12 @@ function StudyTutorInner() {
   }
 
   useEffect(() => {
-    if (deepLinkedRef.current || !initialDeepLink?.prompt) return;
+    const pending = searchParams.get("ask");
+    if (deepLinkedRef.current || (!initialDeepLink?.prompt && !pending)) return;
     const timer = setTimeout(() => {
       deepLinkedRef.current = true;
-      void ask(initialDeepLink.prompt, initialDeepLink.mode, initialDeepLink.qid);
+      const prompt = pending ? takeQuestion(pending) : initialDeepLink?.prompt;
+      if (prompt) void ask(prompt, initialDeepLink?.mode, initialDeepLink?.qid);
     }, 0);
     return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -563,7 +587,7 @@ function StudyTutorInner() {
   }
 
   if (session) {
-    const runnerLang = "English";
+    const runnerLang = language === "hi" ? "Hindi" : language === "both" ? "Both" : "English";
     return (
       <ExamRunner
         key={session.session_id}
@@ -589,6 +613,7 @@ function StudyTutorInner() {
       }
     : result;
 
+  const examHelp = ["bpsc_help", "bpsc_notice"].includes(displayResult?.telemetry?.intent || "");
   const displayAnswer = displayResult?.answer || "";
   const displayItems = Array.isArray(displayResult?.items) ? displayResult.items : [];
   const displayBlueprint = displayResult?.blueprint;
@@ -627,7 +652,7 @@ function StudyTutorInner() {
           void ask();
         }}
       >
-        <div className={styles.row}>
+        <div className={styles.row} role="group" aria-label="Tutor mode">
           {MODES.map((value) => (
             <button
               type="button"
@@ -680,7 +705,7 @@ function StudyTutorInner() {
               ? "Enter All subjects, History, Physics or a topic from Performance"
               : mode === "My progress"
               ? "What should I revise based on my mistakes?"
-              : "Ask a question, request a 45-min sprint, or build a 1–150 Q custom mix…"
+              : "Ask anything about BPSC, from the exam pattern to Bihar history…"
           }
           value={question}
           onChange={(event) => setQuestion(event.target.value)}
@@ -694,6 +719,12 @@ function StudyTutorInner() {
 
         <div className={styles.row}>
           <small className={styles.hint}>{question.length}/1200 · Ctrl/⌘ + Enter to send</small>
+          <select aria-label="Answer language" className="ef-btn-secondary" disabled={busy} value={language}
+            onChange={e => setLanguage(e.target.value as TutorLanguage)}>
+            <option value="en">English</option>
+            <option value="hi">हिन्दी</option>
+            <option value="both">Bilingual</option>
+          </select>
           {showBankSource && (
             <select
               aria-label="Test source"
@@ -735,7 +766,7 @@ function StudyTutorInner() {
       <p className="text-xs text-[var(--ef-muted)]" role="status">
         {mode === "My progress"
           ? "Uses your performance summary and revision history."
-          : "Gemini can make mistakes. Verify dates and current affairs. Tests use existing bank questions."}
+          : "Check official notices for changing rules and dates. Practice questions come from your banks."}
       </p>
 
       <div ref={notice} aria-live="polite">
@@ -763,9 +794,9 @@ function StudyTutorInner() {
                 <RotateCcw size={13} /> Retry
               </button>
             )}
-            <a className="underline text-xs" href="/">
+            <Link className="underline text-xs" href="/">
               Go to Today
-            </a>
+            </Link>
           </div>
         )}
         {blocked && (
@@ -788,9 +819,9 @@ function StudyTutorInner() {
               >
                 Keep saved session and start {blocked.selected.length} questions
               </button>
-              <a className="ef-btn-secondary" href="/">
+              <Link className="ef-btn-secondary" href="/">
                 Resume from Today
-              </a>
+              </Link>
             </div>
           </section>
         )}
@@ -798,7 +829,11 @@ function StudyTutorInner() {
 
       {!displayResult && !isStreaming && (
         <>
-          <div className={styles.row}>
+          <div className={styles.groups} role="group" aria-label="Suggested prompts">
+            {["BPSC essentials", "Learn & revise", "My practice"].map(value =>
+              <button type="button" key={value} aria-pressed={group === value} onClick={() => setGroup(value)}>{value}</button>)}
+          </div>
+          {group === "My practice" && <div className={styles.row}>
             {[
               "Practise my bookmarks",
               "Quiz me on due questions",
@@ -822,10 +857,11 @@ function StudyTutorInner() {
                 {text}
               </button>
             ))}
-          </div>
+          </div>}
 
           <div className={styles.examples}>
-            {examples.map(({ icon: Icon, title, prompt, mode: choice }) => (
+            {(group === "BPSC essentials" ? essentials : examples.filter(example =>
+              ["Test", "Assess", "My progress"].includes(example.mode) === (group === "My practice"))).map(({ icon: Icon, title, prompt, mode: choice }) => (
               <button
                 type="button"
                 key={title}
@@ -849,7 +885,7 @@ function StudyTutorInner() {
       )}
 
       {displayResult && (
-        <section className="ef-surface p-5 space-y-4" aria-live="polite">
+        <section ref={answerPanel} className="ef-surface p-5 space-y-4 scroll-mt-5" aria-live="polite">
           {(lastUserPrompt || (isStreaming && lastPrompt)) && (
             <h2 className="font-semibold">{isStreaming ? lastPrompt : lastUserPrompt}</h2>
           )}
@@ -1062,6 +1098,10 @@ function StudyTutorInner() {
                 >
                   <Download size={15} /> Save notes
                 </a>
+                {examHelp ? <>
+                  <Link href="/practice?quick=Mock+tests" className="ef-btn-secondary">Try a mock</Link>
+                  <Link href="/syllabus" className="ef-btn-secondary">View syllabus</Link>
+                </> : <>
                 <button
                   type="button"
                   className="ef-btn-secondary"
@@ -1084,11 +1124,24 @@ function StudyTutorInner() {
                 >
                   Make flashcards
                 </button>
+                </>}
               </div>
             )}
 
+          {displayAnswer && !isStreaming && <div className={styles.row}>
+            <button type="button" className="ef-btn-secondary text-sm" onClick={async () => {
+              try { await navigator.clipboard.writeText(displayAnswer); setCopyLabel("Copied"); }
+              catch { setCopyLabel("Select text to copy"); }
+            }}>{copyLabel}</button>
+            <button className="ef-btn-secondary text-sm" type="button" onClick={() => {
+              setMode("Auto"); composerInput.current?.focus();
+            }}>Ask a follow-up ↑</button>
+            {lastUserPrompt && <button type="button" className="ef-btn-secondary text-sm" onClick={() => {
+              setQuestion(lastUserPrompt); composerInput.current?.focus();
+            }}>Edit question</button>}
+          </div>}
           {history.length > 0 && !isStreaming && (
-            <a className="ef-btn-secondary justify-self-start" download="ExamForge-study-session.md"
+            <a className="ef-btn-secondary text-sm" download="ExamForge-study-session.md"
               href={"data:text/markdown;charset=utf-8," + encodeURIComponent(history.map(turn =>
                 `## ${turn.role === "user" ? "Your question" : "Study Tutor"}\n\n${turn.content}`
               ).join("\n\n"))}>
@@ -1112,11 +1165,16 @@ function StudyTutorInner() {
   );
 }
 
+function TutorRoute() {
+  const params = useSearchParams();
+  return <StudyTutorInner key={params.toString()} />;
+}
+
 export default function StudyTutor() {
   return (
     <ErrorBoundary title="Study Tutor encountered an error">
       <Suspense fallback={<div className="text-sm text-[var(--ef-muted)]">Loading Study Tutor…</div>}>
-        <StudyTutorInner />
+        <TutorRoute />
       </Suspense>
     </ErrorBoundary>
   );

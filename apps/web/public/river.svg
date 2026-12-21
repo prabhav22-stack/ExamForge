@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 320" fill="none">
+  <defs>
+    <radialGradient id="sky" cx=".76" cy=".62" r=".59">
+      <stop stop-color="#ffce86"/><stop offset=".23" stop-color="#f2a173"/><stop offset=".49" stop-color="#599b9a"/><stop offset="1" stop-color="#10363e"/>
+    </radialGradient>
+    <linearGradient id="river" x2="0" y2="1">
+      <stop stop-color="#478788"/><stop offset="1" stop-color="#0c3641"/>
+    </linearGradient>
+    <g id="tower" fill="#153f48">
+      <path d="M-30 0v-14h5v-8h6l5-46h3l4-18h3l4-16 4 16h3l4 18h3l5 46h6v8h5V0Z"/>
+      <path stroke="#153f48" stroke-width="2" d="M0-99v-16m-3 8h6m-8 24H5M-12-63h24M-17-31h34"/>
+      <path stroke="#599b9a" stroke-width="2" d="M-12-25l4-31m3 31 2-39M3-25 1-64m10 39-4-31"/>
+      <path fill="#efaa76" d="M-4 0v-11l4-6 4 6V0"/>
+    </g>
+    <path id="bird" d="M0 0Q8-2 12 5Q16-5 24-5" stroke="#123e43" stroke-width="2" stroke-linecap="round"/>
+  </defs>
+  <path fill="url(#sky)" d="M0 0h800v320H0z"/>
+  <circle cx="598" cy="143" r="51" fill="#ffe4a7"/>
+  <g stroke="#ffe4a7" opacity=".44"><circle cx="598" cy="143" r="61"/><circle cx="598" cy="143" r="76"/></g>
+  <path fill="#538381" d="M0 214L440 106l72 54 28-15 63 44 65-46 38 15 94-58v135H0Z"/>
+  <path fill="#28616a" d="M0 216l396-97 70 23 61 38 29-6 70 29 99-56 75 18v70H0Z"/>
+  <path fill="url(#river)" d="M0 210h800v110H0z"/>
+  <path stroke="#fbd995" opacity=".75" stroke-linecap="round" stroke-width="3" d="M555 214h85m-63 5h35m-56 7h48m7 0h21m-61 9h47m-32 8h30m-56 9h38m16 0h10m-43 8h39m-29 11h11"/>
+  <use href="#tower" transform="translate(655 196) scale(.46)"/>
+  <use href="#tower" transform="translate(749 193) scale(.68)"/>
+  <use href="#tower" transform="translate(703 190) scale(1.18)"/>
+  <path fill="#10363e" d="M605 211h21v-6h14v-10h35v-8h49v5h38v-10h13v-12h25v50h-85z"/>
+  <path stroke="#407479" stroke-width="3" d="M641 202h120m-97-7h70m-90 13h136"/>
+  <path stroke="#65a19c" opacity=".6" stroke-width="2" d="M475 225h49m-113 14h99m152-9h78m-89 13h104m-368 27h123m18 4h26m26 15h106"/>
+  <g fill="#0b3039"><path d="M472 250q44 6 90-6l-13 12h-66zM525 249v-43l23 40z"/><path d="M800 218q-73 18-86 50l-148 52h234Z"/></g>
+  <use href="#bird" x="489" y="80"/><use href="#bird" transform="translate(524 58) scale(.7)"/><use href="#bird" transform="translate(558 68) scale(.5)"/>
+</svg>

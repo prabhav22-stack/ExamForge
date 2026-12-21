@@ -52,3 +52,33 @@ def test_resume_grade_report(width):
         expect(page.get_by_text("Saved to your ledger", exact=True).first).to_be_visible()
         assert not errors
         browser.close()
+
+
+@pytest.mark.parametrize("width", [390, 1440])
+def test_tutor_shortcuts_and_research_card(width):
+    from playwright.sync_api import sync_playwright, expect
+
+    with sync_playwright() as playwright:
+        browser = playwright.chromium.launch()
+        page = browser.new_page(viewport={"width": width, "height": 850})
+        origin = "http://127.0.0.1:3181"
+        page.set_default_timeout(20000)
+        page.goto(origin)
+        prompt = page.get_by_role("textbox", name="Ask Study Tutor")
+        prompt.fill("How many questions are there in BPSC Prelims?")
+        prompt.press("Enter")
+        expect(page.get_by_text("48 seconds", exact=False).first).to_be_visible(timeout=15000)
+        assert "Prelims" not in page.url
+        page.keyboard.press("Control+k")
+        search = page.get_by_role("combobox", name="Search the workspace")
+        search.fill("100 correct, 30 wrong, 15 skipped, 5 blank")
+        search.press("ArrowDown")
+        search.press("Enter")
+        expect(page.get_by_text("88.33 marks", exact=False).first).to_be_visible(timeout=15000)
+        assert "correct" not in page.url
+        page.goto(origin + "/syllabus")
+        page.get_by_text("How the forecast works", exact=False).first.click()
+        page.get_by_text("V5 experiment", exact=False).first.click()
+        expect(page.get_by_text("Worst regret ↓")).to_be_visible()
+        assert page.evaluate("document.documentElement.scrollWidth") <= width
+        browser.close()

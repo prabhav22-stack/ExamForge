@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import { tutorDestination } from "@/lib/tutorNavigation";
 import Link from "next/link";
 import { CalendarDays, ArrowUpRight, CheckCircle2, Play, Flame, BookOpen, ChartColumn, ListChecks, Crosshair, Sparkles } from "lucide-react";
 import { api } from "@/lib/api";
@@ -9,6 +11,7 @@ import { ExamRunner } from "@/components/ExamRunner";
 import { AreaLineChart, HorizontalBarChart } from "@/components/Charts";
 
 export default function TodayPage() {
+  const router = useRouter();
   const [data, setData] = useState<WorkspaceOverview | null>(null);
   const [day, setDay] = useState("");
   const [error, setError] = useState("");
@@ -18,16 +21,16 @@ export default function TodayPage() {
   const [confirmDiscard, setConfirmDiscard] = useState(false);
 
   const load = () => {
-    setError("");
     api
       .getOverview()
-      .then(setData)
+      .then(overview => { setData(overview); setError(""); })
       .catch((e) => setError(e instanceof Error ? e.message : "Failed to load overview"));
   };
 
   useEffect(() => {
+    // Wait until hydration before showing locally persisted progress.
     const cached = api.getCachedOverview();
-    if (cached) setData(cached);
+    if (cached) queueMicrotask(() => setData(current => current ?? cached));
     load();
     const timer = setTimeout(() => api.prefetchPracticeFilters(), 350);
     return () => clearTimeout(timer);
@@ -291,6 +294,28 @@ export default function TodayPage() {
           )}
 
           {/* Weekly Activity Card */}
+          <section className="ef-desk ef-surface p-5 space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="font-bold flex items-center gap-2"><Sparkles size={18}/>Study Tutor</h2>
+              <Link href="/guide" className="text-xs inline-flex items-center gap-1">All tools <ArrowUpRight size={14}/></Link>
+            </div>
+            <form className="flex items-center gap-2" onSubmit={event => {
+              event.preventDefault();
+              const prompt = new FormData(event.currentTarget).get("prompt");
+              if (typeof prompt === "string" && prompt.trim()) router.push(tutorDestination(prompt));
+            }}>
+              <input name="prompt" maxLength={1200} required pattern=".*\S.*" aria-label="Ask Study Tutor"
+                placeholder="Ask about BPSC…" className="flex-1 px-3"/>
+              <button className="ef-btn-primary text-sm" type="submit">Ask <ArrowUpRight size={15}/></button>
+            </form>
+            <div className="flex flex-wrap gap-2 text-xs">
+              <Link href="/guide?prompt=Explain+the+BPSC+exam+pattern">Exam pattern</Link>
+              <Link href="/guide?prompt=Explain+negative+marking+and+Option+E">Marking rules</Link>
+              <Link href="/guide?mode=My+progress&prompt=What+should+I+revise+next">My weak topics</Link>
+              <Link href="/guide?prompt=I+have+30+minutes+for+Bihar+History">30 min sprint</Link>
+            </div>
+          </section>
+
           <div className="ef-surface p-5 sm:p-6 space-y-4">
             <div className="flex items-center justify-between text-xs text-[var(--ef-muted)]">
               <strong className="text-[1.15rem] text-[var(--st-text-color)]"><ChartColumn size={19} className="inline mr-2 text-[var(--st-primary-color)]"/>Study activity</strong>

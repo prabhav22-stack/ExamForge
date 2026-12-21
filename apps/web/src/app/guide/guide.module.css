@@ -70,3 +70,37 @@
 .modeHelp {margin:.85rem 0 0;color:var(--ef-muted);font-size:.9rem;line-height:1.5}
 .hint {flex-basis:100%;font-size:.75rem;color:var(--ef-muted);margin-bottom:.35rem}
 .composer textarea {background:var(--ef-panel);border:1px solid var(--ef-line);border-radius:.85rem;min-height:6rem}
+
+.guide {max-width:58rem;gap:.9rem}
+.guide header h1 {margin:0}
+.guide header > svg {background:var(--ef-wash);border-radius:1rem;padding:.65rem;width:2.9rem;height:2.9rem}
+.composer {box-shadow:0 14px 40px #0002;transition:border-color .18s}
+.composer textarea {background:var(--st-background-color);line-height:1.65;padding:1rem}
+.composer select {font-size:.85rem;padding:.6rem}
+.groups {display:flex;gap:1.3rem;border-bottom:1px solid var(--ef-line);margin-top:.6rem}
+.groups button {font-size:.9rem;font-weight:600;color:var(--ef-muted);padding:.75rem 0;border-bottom:2px solid transparent}
+.groups button[aria-pressed=true] {color:var(--st-primary-color);border-color:currentColor}
+.examples {grid-template-columns:repeat(3,minmax(0,1fr))}
+.examples button {display:flex;flex-direction:column;padding:1rem;font-size:.85rem;transition:background .15s}
+.examples button:hover {background:var(--ef-wash)}
+.examples b {width:100%;gap:.4rem;font-size:.94rem}
+.examples button:nth-child(3n+2) b svg:first-child {color:#ffc285}
+.examples button:nth-child(3n+3) b svg:first-child {color:#aabfff}
+@media(max-width:1040px){.examples {grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){
+  .groups {gap:.7rem;justify-content:space-between}
+  .groups button {font-size:.76rem}
+  .examples {grid-template-columns:1fr}
+  .row[role=group] {display:grid;grid-template-columns:repeat(4,1fr);gap:.1rem}
+  .row button[aria-pressed] {font-size:.74rem;padding:.4rem .1rem;min-height:40px}
+  .row select {padding:.45rem;flex:1;font-size:.8rem}
+  .composer .row:last-child div {flex-basis:100%}
+  .composer .row:last-child button {flex:1}
+}
+
+.guide a[download],.row a {display:inline-flex;align-items:center;justify-content:center;gap:.45rem}
+.guide section .row :is(a,button) {font-size:.85rem}
+.guide section a[download] {vertical-align:middle}
+@media(max-width:480px){
+  .guide section .row :is(a,button) {flex:1 1 auto;padding-inline:.65rem}
+}

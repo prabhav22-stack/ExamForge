@@ -2,6 +2,8 @@
 
 ExamForge is a full-stack exam preparation and analytics platform combining a **zero-LLM deterministic forecasting & classification core**, a **FastAPI** API service, and a **Next.js 16 + React 19** interactive study workspace with an AI-assisted **Study Tutor**.
 
+See the [V5 statistical audit and backtest](V5_AUDIT.md) for the recommendation count, benchmark results and open data requirements. In the app, use **Ctrl/⌘ K** to search questions or ask Study Tutor. Open **Syllabus → Forecast → How the forecast works** to compare the research models.
+
 ---
 
 ## 1. Core Architecture & Key Features

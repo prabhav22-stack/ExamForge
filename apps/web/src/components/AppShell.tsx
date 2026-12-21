@@ -1,10 +1,11 @@
 "use client";
 
+import { WorkspaceSearch } from "./WorkspaceSearch";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import {
-  Layers, Search, Sparkles,
+  Layers, Sparkles,
   Bookmark,
   BookmarkCheck,
   BookOpen,
@@ -21,9 +22,19 @@ import {
 } from "lucide-react";
 import { api } from "@/lib/api";
 
+function subscribeSidebar(refresh: () => void) {
+  window.addEventListener("storage", refresh);
+  return () => window.removeEventListener("storage", refresh);
+}
+function savedCompact() {
+  try { return localStorage.getItem("examforge.sidebar.compact") === "true"; } catch { return false; }
+}
+
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
-  const [compact, setCompact] = useState(false);
+  const saved = useSyncExternalStore(subscribeSidebar, savedCompact, () => false);
+  const [override, setCompact] = useState<boolean>();
+  const compact = override ?? saved;
   const [moreOpen, setMoreOpen] = useState(false);
   const [dueCount, setDueCount] = useState(0);
   const [displayName, setDisplayName] = useState("");
@@ -31,10 +42,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   const mobileNav = useRef<HTMLElement>(null);
   const moreButton = useRef<HTMLButtonElement>(null);
-
-  useEffect(() => {
-    try { setCompact(localStorage.getItem("examforge.sidebar.compact") === "true"); } catch {}
-  }, []);
 
   useEffect(() => {
     if (!moreOpen) return;
@@ -82,7 +89,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       if (e.key === "Escape" && moreOpen) { setMoreOpen(false); moreButton.current?.focus(); }
       if (document.documentElement.dataset.shortcuts !== "off" && !examRunning && (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
-        document.getElementById("workspace-search")?.focus();
+        document.getElementById("workspace-search")?.click();
       }
     };
     window.addEventListener("keydown", shortcuts);
@@ -202,12 +209,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <Link href="/" className="flex gap-2 items-center font-bold"><Layers size={21} className="md:hidden"/>
             <span className="md:hidden">ExamForge</span><span className="hidden md:inline">72nd BPSC Prelims</span>
           </Link>
-          {pathname !== "/guide" && <Link href="/guide" className="md:hidden inline-flex items-center gap-1" aria-label="Open Study Tutor"><Sparkles size={16}/>Tutor</Link>}
-          <form className="ef-search" action="/practice" role="search">
-            <Search size={16}/><input id="workspace-search" type="search" name="q" minLength={2} required
-              aria-label="Search the question bank" placeholder="Find questions"/>
-            <kbd className="hidden sm:block">Ctrl K</kbd>
-          </form>
+          <WorkspaceSearch />
+          {pathname !== "/guide" && <Link className="ef-tutor-link" href={
+            pathname.startsWith("/performance") ? "/guide?mode=My+progress&prompt=Which+topics+cost+me+marks" :
+            pathname.startsWith("/revision") ? "/guide?prompt=Quiz+me+on+due+questions" :
+            pathname.startsWith("/syllabus") ? "/guide?prompt=Explain+the+BPSC+Prelims+syllabus" :
+            "/guide"
+          }><Sparkles size={16}/>{pathname.startsWith("/performance") ? "Get advice" : pathname.startsWith("/revision") ? "Quiz me" : "Ask tutor"}</Link>}
           <Link className="hidden sm:flex gap-2 items-center" href="/settings" aria-label="Settings"><SlidersHorizontal size={18}/></Link>
         </header>}
         <div id="workspace-content" tabIndex={-1} className={examRunning ? "max-w-6xl mx-auto px-3 sm:px-6 py-3" : "max-w-[1180px] mx-auto px-4 sm:px-8 pt-5 md:pt-6"}>{children}</div>

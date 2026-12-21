@@ -2,11 +2,11 @@
 
 :root,
 [data-theme="dark"] {
-  --st-primary-color: #b1a3ff;
-  --st-background-color: #0a0e18;
-  --st-secondary-background-color: #141b2b;
+  --st-primary-color: #78e4d2;
+  --st-background-color: #0b131b;
+  --st-secondary-background-color: #131f29;
   --st-text-color: #f1f5f9;
-  --st-border-color: #29354a;
+  --st-border-color: #314452;
   --ef-muted: color-mix(in srgb, var(--st-text-color) 70%, var(--st-background-color));
   --ef-panel: var(--st-secondary-background-color);
   --ef-line: color-mix(in srgb, var(--st-border-color) 78%, var(--ef-panel));
@@ -53,7 +53,7 @@ body {
   background: var(--st-background-color);
   color: var(--st-text-color);
   font-family: var(--font-plus-jakarta), "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
-  font-size: 16px;
+  font-size: 1rem;
 }
 
 code,
@@ -78,9 +78,9 @@ pre,
 }
 
 .ef-btn-primary {
-  background: #5549d9;
+  background: #206460;
   color: #ffffff;
-  border: 1px solid #5549d9;
+  border: 1px solid #206460;
   border-radius: 0.75rem;
   font-weight: 600;
   box-shadow: 0 3px 7px #4136b826;
@@ -89,7 +89,7 @@ pre,
   transition: background 0.15s ease, transform 0.1s ease;
 }
 .ef-btn-primary:hover:not(:disabled) {
-  background: #4639c3;
+  background: #195552;
 }
 .ef-btn-primary:disabled {
   opacity: 0.45;
@@ -121,7 +121,7 @@ pre,
   border: 0;
   border-radius: 1.25rem;
   padding: clamp(1.3rem, 2.1vw, 2rem);
-  background: #252054 url("/twilight.svg") right center / auto 100% no-repeat;
+  background: #10363e url("/river.svg") right center / auto 100% no-repeat;
   box-shadow: 0 8px 18px #231c6c1a;
   isolation: isolate;
   position: relative;
@@ -402,7 +402,7 @@ main .ef-metric-card,main .ef-performance-stats>div{
   background:linear-gradient(125deg,var(--ef-wash),var(--ef-panel) 82%);
   padding:clamp(.85rem,1.5vw,1.3rem)
 }
-main .ef-btn-primary{background:linear-gradient(120deg,#6455e7,#5142c0);border-color:#7867ee;box-shadow:0 4px 12px #201a5345}
+main .ef-btn-primary{color:#062d2c;background:linear-gradient(120deg,#70e0ce,#4bcab7);border-color:#7fe8d7;box-shadow:0 4px 12px #201a5345}
 main button:enabled:active{transform:scale(.98);filter:brightness(1.12)}
 main select,main input:not([type=checkbox],[type=radio]),main textarea{max-width:100%;min-width:0}
 main input[type=checkbox],main input[type=radio]{accent-color:var(--st-primary-color)}
@@ -439,18 +439,18 @@ main button[aria-pressed=true]{border-color:var(--st-primary-color)}
 
 /* Study surfaces and interactive states */
 .ef-next-session::before {
-  background:linear-gradient(90deg,#231e54 0%,#282363ee 34%,#29236088 59%,transparent 86%);
+  background:linear-gradient(90deg,#10363e 0%,#10363ef5 34%,#10363eaa 59%,transparent 86%);
 }
 .ef-next-session {box-shadow:inset 0 0 0 1px #ffffff20,0 12px 28px #13103526}
 .ef-next-session h3 {max-width:19ch;text-wrap:balance}
 .ef-next-session button {min-height:44px;box-shadow:0 4px 14px #100b421f}
 .ef-resume :is(div,small,button) {color:white}
-.ef-resume .ef-btn-secondary {background:#2a255e}
+.ef-resume .ef-btn-secondary {background:#16383e}
 .ef-week button {padding:.45rem 0;border-radius:.8rem;cursor:pointer;transition:background .15s}
 .ef-week button:is(:hover,[aria-pressed=true]) {background:var(--ef-wash)}
 .ef-week button[aria-pressed=true] {box-shadow:inset 0 0 0 1px var(--st-primary-color)}
 .ef-track {height:6rem;width:min(68%,1.85rem);background:color-mix(in srgb,var(--st-primary-color) 9%,transparent)}
-.ef-track i {background:linear-gradient(#b4a8ff,#7361df)}
+.ef-track i {background:linear-gradient(#87d5da,#398a9b)}
 .ef-week button:last-child .ef-track i {background:linear-gradient(#55e7c8,#0da88d)}
 .ef-ring {width:74px;height:74px;background:conic-gradient(#31cfb0 var(--fill),var(--ef-line) 0)}
 .ef-ring b {font-size:1rem}
@@ -468,7 +468,7 @@ button:enabled {touch-action:manipulation}
 }
 @media(max-width:640px){
  .ef-next-session {background-size:auto 80%;background-position:85% top;padding:1.2rem}
- .ef-next-session::before {background:linear-gradient(90deg,#231e54fa,#231e5410 70%,transparent),linear-gradient(transparent 30%,#252054 66%)}
+ .ef-next-session::before {background:linear-gradient(90deg,#10363efa,#10363e10 70%,transparent),linear-gradient(transparent 30%,#10363e 66%)}
  .ef-next-session h3 {max-width:13ch}
  .ef-next-session button {width:100%}
  .ef-week {gap:.1rem}
@@ -504,7 +504,7 @@ button:enabled {touch-action:manipulation}
 .ef-navigator select.ef-btn-secondary {font-size:.83rem;padding:.45rem;min-height:38px}
 .ef-numbers {padding:.32rem;scrollbar-width:thin}
 .ef-numbers button {font-variant-numeric:tabular-nums;height:clamp(36px,5vh,46px);border-radius:.6rem}
-.ef-numbers button[aria-current=step] {background:#6353d7;color:white;border-color:transparent;outline-offset:2px}
+.ef-numbers button[aria-current=step] {background:#25766e;color:white;border-color:transparent;outline-offset:2px}
 .ef-numbers button[aria-current=step] svg {color:white}
 @media(min-width:1024px) and (max-width:1130px){
  .ef-counts button{font-size:.72rem;padding:.4rem .25rem}
@@ -583,7 +583,7 @@ aside[aria-label="Study navigation"] {
   background:linear-gradient(170deg,var(--ef-wash),transparent 32%), color-mix(in srgb,var(--ef-panel) 62%,var(--st-background-color));
 }
 aside[data-compact] > div:first-child > div {
-  background:linear-gradient(145deg,#aa95ff,#5842cd 80%);
+  background:linear-gradient(145deg,#65dec9,#19736f 80%);
   box-shadow:0 4px 18px #7359ed44,inset 0 1px #ffffff70;
   border-radius:.7rem;
   width:2.25rem;height:2.25rem;
@@ -593,7 +593,7 @@ aside[data-compact] nav a svg {width:1.13rem;height:1.13rem}
 aside[data-compact] nav a:hover,.rail-footer :is(a,button):hover {background:var(--ef-wash);color:var(--st-text-color)}
 aside[data-compact] nav a[aria-current=page] {
   color:white;
-  background:linear-gradient(110deg,#6048da,#503bb0);
+  background:linear-gradient(110deg,#225450,#16393e);
   box-shadow:inset 0 1px #ffffff38,0 5px 16px #39248536;
   font-weight:600;
 }
@@ -633,7 +633,7 @@ aside[data-compact=true] .rail-footer {flex-direction:column}
     content:"";
     margin:auto -1rem 0;
     height:clamp(0px,calc(100dvh - 43rem),10rem);
-    background:url("/twilight.svg") right bottom / auto 140% no-repeat;
+    background:url("/river.svg") right bottom / auto 140% no-repeat;
     mask-image:linear-gradient(transparent,#0009);
     opacity:.48;
   }
@@ -641,7 +641,7 @@ aside[data-compact=true] .rail-footer {flex-direction:column}
 .rail-footer a[aria-current=page] {color:var(--st-primary-color)}
 @media(max-width:767px){
   nav.fixed a[aria-current=page] svg {
-    background:linear-gradient(120deg,#6048da,#503bb0);
+    background:linear-gradient(120deg,#225450,#16393e);
     color:white;
   }
 }
@@ -656,3 +656,63 @@ nav[aria-label="Mobile study navigation"] :is(button,a) {min-height:44px}
 @media (prefers-reduced-motion:reduce) {
   *,*::before,*::after {scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
 }
+
+/* Study workspace */
+::selection {background:#85e6d9;color:#10292b}
+body {line-height:1.55}
+aside[data-compact] > div:first-child > div {box-shadow:inset 0 1px #ffffff60}
+aside[data-compact] nav a {font-weight:550}
+aside[data-compact] nav a[aria-current=page] {box-shadow:inset 0 0 0 1px #65ddc72e;color:#c9fff3}
+aside[data-compact] nav a[aria-current=page] svg {color:#7cead5}
+main .ef-surface {background:linear-gradient(145deg,color-mix(in srgb,var(--ef-panel) 97%,white),var(--ef-panel) 65%);box-shadow:0 6px 22px #00000014}
+main :is(.ef-metric-card,.ef-performance-stats>div){border-radius:1rem;background:linear-gradient(135deg,var(--ef-wash),var(--ef-panel))}
+main .ef-btn-primary {font-weight:700;box-shadow:0 2px 9px #00161626}
+main .ef-btn-primary:hover:enabled {background:#98f6df;color:#062d2c}
+main .ef-btn-primary svg {color:inherit}
+main :is(.ef-btn-secondary,.ef-btn-primary) {border-radius:.75rem}
+main select option {background:var(--ef-panel);color:var(--st-text-color)}
+main summary {cursor:pointer}
+main input::placeholder,main textarea::placeholder {color:var(--ef-muted);opacity:.84}
+main :is(button,a,summary):focus-visible,aside a:focus-visible {outline:2px solid var(--st-primary-color);outline-offset:3px}
+main :is(h2,h3) {letter-spacing:-.025em}
+main tbody tr+tr {border-top:1px solid var(--ef-line)}
+.ef-toolbar {gap:1rem;font-size:.88rem;background:color-mix(in srgb,var(--st-background-color) 66%,transparent)}
+.ef-toolbar>a:first-child {letter-spacing:-.025em}
+.ef-search {min-height:42px;max-width:21rem;font-size:.84rem}
+.ef-search:hover {border-color:var(--st-primary-color)}
+.ef-tutor-link {display:inline-flex;align-items:center;gap:.45rem;min-height:42px;padding:.5rem .85rem;font-weight:650;background:var(--ef-wash);color:var(--st-primary-color);border-radius:.85rem}
+.ef-tutor-link:hover {box-shadow:inset 0 0 0 1px currentColor}
+.ef-commands {position:fixed;margin:10dvh auto auto;width:min(35rem,95vw);border-radius:1.3rem;background:var(--ef-panel);color:var(--st-text-color);border:1px solid var(--ef-line);box-shadow:0 32px 120px #0008}
+.ef-commands::backdrop {background:#040a11a8;backdrop-filter:blur(5px)}
+.ef-commands input {font-size:1rem;padding:.3rem}
+.ef-commands [role=listbox] {padding:.55rem;max-height:57dvh;overflow:auto;scrollbar-width:thin}
+.ef-commands [role=option] {display:flex;width:100%;align-items:center;gap:.85rem;padding:.75rem;border-radius:.75rem}
+.ef-commands [aria-selected=true] {background:var(--ef-wash);color:var(--st-primary-color)}
+.ef-next-session {display:flex;flex-direction:column;justify-content:center;min-height:15rem;box-shadow:inset 0 0 0 1px #ffffff20}
+.ef-next-session>div:first-child {color:#a4f5dd;letter-spacing:.12em}
+.ef-next-session p {color:#daf2ee}
+.ef-next-session button.bg-white {color:#0f383a}
+.ef-next-session button.border {background:#10363ea8}
+.ef-desk :is(h2 svg,a) {color:var(--st-primary-color)}
+.ef-desk form,.ef-vault-search {background:var(--st-background-color);border-radius:.9rem;border:1px solid var(--ef-line);padding:.35rem;font-size:.94rem}
+.ef-desk form:focus-within {border-color:var(--st-primary-color)}
+.ef-desk form input:focus-visible {outline:0}
+.ef-desk button {display:flex;align-items:center;gap:.45rem}
+.ef-desk>div:last-child a {background:var(--ef-wash);padding:.45rem .7rem;border-radius:1rem;color:var(--st-text-color)}
+.ef-desk a:hover {text-decoration:underline}
+.ef-review-alert {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.5rem;background:#ffba6814;color:#ffd6a5;font-size:.9rem;padding:.75rem 1rem;border-radius:.85rem}
+.ef-review-alert button {font-weight:700;text-decoration:underline}
+.ef-vault-search {width:100%;padding:.85rem 1rem}
+@media(max-width:767px){
+  .ef-search {width:auto;padding:.55rem;border:0;background:transparent}
+  .ef-toolbar {gap:.55rem;font-size:.8rem}
+  .ef-tutor-link {padding:.55rem .65rem}
+  .ef-next-session {background-position:73% top;background-size:auto 76%}
+  .ef-next-session:before {background:linear-gradient(90deg,#10363e,#10363eaa 46%,transparent),linear-gradient(transparent 15%,#10363e 73%)}
+  .ef-desk form input {font-size:1rem;padding-inline:.45rem}
+  .ef-desk form button {padding-inline:.7rem}
+  main :is(th,td) {padding:.7rem .5rem}
+  main .ef-btn-secondary {min-height:42px}
+  nav.fixed a[aria-current=page] svg {color:#94f1d9}
+}
+@media(max-width:390px){.ef-search span {display:none}}

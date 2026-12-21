@@ -16,7 +16,25 @@ export function PaperAudit({ report, level, names: subjects }: { names: Map<stri
   const events = report.events[report.target];
   const allocations = Object.entries(report.forecast.subject).sort((a,b) => b[1].expected-a[1].expected);
   const candidate = report.v4;
+  const research = report.v5;
   return <>
+    {research && <details className="ef-surface p-4 space-y-3 text-sm">
+      <summary className="cursor-pointer font-semibold">V5 experiment · {Object.values(research.gates).filter(Boolean).length} of 4 checks passed</summary>
+      <p>Across five backtests, B covered more questions per study hour but made less accurate forecasts. Your plan is unchanged.</p>
+      <table className="w-full text-right">
+        <thead><tr><th className="text-left">Measure</th><th>V5-A</th><th>V5-B</th></tr></thead>
+        <tbody>{([
+          ["Top 30 questions covered", research.metrics.A.top30, research.metrics.B.top30],
+          ["Unit energy score ↓", research.metrics.A.unit_energy, research.metrics.B.unit_energy],
+          ["Subtopic CRPS ↓", research.metrics.A.crps, research.metrics.B.crps],
+          ["Questions per 100 h", research.plan.A.capture100, research.plan.B.capture100],
+          ["Simulated marks · 250 h", research.plan.A.score, research.plan.B.score],
+          ["Worst regret ↓", research.plan.A.worst_regret, research.plan.B.worst_regret],
+        ] as const).map(([label,a,b]) => <tr key={label}><td className="text-left">{label}</td><td>{a.toFixed(3)}</td><td>{b.toFixed(3)}</td></tr>)}</tbody>
+      </table>
+      <p className="text-xs text-[var(--ef-muted)]">↓ Lower is better. These simulations use assumed learning rates and do not predict your score.</p>
+      <a href="/guide?prompt=Explain+the+V5+paper+forecast" className="ef-tutor-link">Explain with Study Tutor ↗</a>
+    </details>}
     {candidate && <details className="text-sm space-y-3">
       <summary className="cursor-pointer font-semibold">Version 4 study simulation · {candidate.gates.filter(Boolean).length} of 6 checks passed</summary>
       <p>Version 4 is experimental. Your current planner stays unchanged. Each comparison uses five past exam cycles and only earlier papers for training.</p>

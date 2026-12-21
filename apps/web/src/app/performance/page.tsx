@@ -45,7 +45,9 @@ export default function PerformancePage() {
   const [drillKind, setDrillKind] = useState("");
   const [drillLimit, setDrillLimit] = useState(10);
 
-  const [focusData, setFocusData] = useState<PerformanceFocusResponse | null>(null);
+  const focusKey = JSON.stringify([pool, level, subjectId, branchId, historical]);
+  const [focus, setFocus] = useState<{ key: string; data: PerformanceFocusResponse }>();
+  const focusData = focus?.key === focusKey ? focus.data : null;
   const [trendsData, setTrendsData] = useState<Record<string, unknown> | null>(null);
   const [explorePanel, setExplorePanel] = useState("Accuracy");
   const [errWindow, setErrWindow] = useState<number | null>(null);
@@ -69,18 +71,17 @@ export default function PerformancePage() {
 
   useEffect(() => {
     let active = true;
-    setError("");
-    setFocusData(null);
     api
       .getPerformanceFocus({ pool, level, subject_id: subjectId, branch_id: branchId, historical })
       .then((d) => {
         if (!active) return;
-        setFocusData(d);
+        setError("");
+        setFocus({ key: focusKey, data: d });
         setPickedTopicIdx(0);
       })
       .catch((e) => active && setError(e instanceof Error ? e.message : "Failed to load study focus"));
     return () => { active = false; };
-  }, [pool, level, subjectId, branchId, historical]);
+  }, [focusKey, pool, level, subjectId, branchId, historical]);
 
   useEffect(() => {
     let active = true;
