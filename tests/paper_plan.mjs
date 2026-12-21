@@ -76,3 +76,13 @@ test("cutoff mode can prefer a smaller gain on papers close to the target", () =
   assert.ok(allocate(data,"unit",["A","B"],1,.25,false,false).has("A"));
   assert.ok(allocate(data,"unit",["A","B"],1,.25,false,false,{target:105}).has("B"));
 });
+
+test("unclassified slots retain the unseen baseline without a study boost", () => {
+  const data = structuredClone(report);
+  const column = value => btoa(String.fromCharCode(value));
+  data.scenarios = {unit:{A:column(135)}};
+  data.mastery.unit.A.penalized_rate = 0;
+  const missing = studyPlan(data, "unit", ["A"], 0, .15, false, false, {target:75});
+  assert.ok(Math.abs(missing.before - .5) < 1e-6);
+  assert.equal(missing.before, missing.after);
+});

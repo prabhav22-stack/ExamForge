@@ -401,7 +401,7 @@ function PracticeStudioInner() {
             </h3>
             <p className="text-xs text-[var(--ef-muted)]">
               {mockChoice === "Reconstructed"
-                ? "Mixed years, sampled without duplicate stems."
+                ? "Mixed years, balanced by subject. Unseen questions come first within each subject. A full mock with at least 75 first attempts updates your score plan."
                 : "Past paper in original order. Only available, complete questions are included."}
             </p>
             <div className="text-sm">Practice scoring &middot; +1 correct &middot; −⅓ wrong or blank &middot; Explicit skip scores zero</div>

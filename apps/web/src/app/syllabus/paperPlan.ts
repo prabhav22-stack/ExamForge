@@ -83,6 +83,10 @@ function paperScores(report: PaperReport, level: Level) {
   const counts = new Map<string, Uint8Array>();
   const units = new Map(Object.entries(report.scenarios.unit).map(([id, data]) => [id, decode(data)]));
   const size = units.values().next().value!.length;
+  const remaining = new Int16Array(size).fill(150);
+  for (const column of units.values()) {
+    for (let i = 0; i < size; i++) remaining[i] -= column[i];
+  }
   const means = new Float64Array(size);
   const variances = new Float64Array(size);
   function add(stats: Mastery, column: Uint8Array) {
@@ -105,6 +109,12 @@ function paperScores(report: PaperReport, level: Level) {
   for (const [key, column] of units) {
     if (level === "unit") counts.set(key, column);
     add(report.mastery.unit[key], column);
+  }
+  // Unclassified slots earn no topic-specific lift. Use the same prior as an unseen unit.
+  for (let i = 0; i < size; i++) {
+    if (remaining[i] < 0) throw new Error("Forecast exceeds 150 questions");
+    means[i] += .5 * remaining[i];
+    variances[i] += .25 * remaining[i];
   }
   return { means, variances, counts };
 }

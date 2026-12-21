@@ -113,6 +113,7 @@ def sample_session_questions(
     mode_weights: Optional[Dict[str, float]] = None,
     seed: Optional[int] = None,
     cooldown_sessions: int = 3,
+    prefer_unseen: bool = False,
     strata_counts: Optional[Dict[str, int]] = None,
     strata_col: str = "subject_id",
 ) -> Tuple[pd.DataFrame, int]:
@@ -151,6 +152,13 @@ def sample_session_questions(
             return []
         if need >= len(subset_idx):
             return list(subset_idx)
+        if prefer_unseen:
+            unseen = [i for i in subset_idx if qids[i] not in attempted]
+            if 0 < len(unseen) < need:
+                seen = [i for i in subset_idx if qids[i] in attempted]
+                return unseen + _draw_from(seen, need - len(unseen))
+            if unseen:
+                subset_idx = unseen
         fresh = [i for i in subset_idx if qids[i] not in recent_cooldown]
         if len(fresh) >= need:
             weights = [_weight(i, 1.0) for i in fresh]

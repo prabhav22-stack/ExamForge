@@ -760,10 +760,16 @@ def start_practice_session(
         cyc = exam_cycle or "Reconstructed"
         if cyc == "Reconstructed":
             session_mode = "RECONSTRUCTED_MOCK"
-            cand = select_questions(pyq, attempts_df, vault_df, mode=session_mode, filters={"exam_cycle": cyc}, n_questions=len(pyq))
+            # Sampling a seeded 150-item shortlist a second time only changed order.
+            # Balance the full eligible pool first and prefer new items within each subject.
+            cand = eligible_questions(pyq)
+            cand = cand[~cand["is_pre_66th"].astype(bool)].drop_duplicates("stem_en")
+            weights = {row["subject_id"]: float(row["mean"]) for row in get_master_priorities()["subject"]}
+            count = min(150, len(cand))
             selected_df, _ = sample_session_questions(
-                cand, min(150, len(cand)) if not cand.empty else 0,
-                attempts_df=attempts_df, seed=fresh_session_seed(), recent_draws=store.load_recent_draws(),
+                cand, count, attempts_df=attempts_df, seed=fresh_session_seed(),
+                strata_counts=proportional_subject_strata(cand, count, weights),
+                prefer_unseen=True, recent_draws=store.load_recent_draws(),
             )
         else:
             session_mode = "FULL_150_MOCK"
@@ -1379,6 +1385,40 @@ def _forecast_view(master, attempts, pool, sessions=None):
     parents = {r["subtopic_id"]: r["unit_id"] for r in master["subtopic"]
                if r["subject_id"] != "CURRENT_AFFAIRS"}
     return {**view, "mastery": mastery, "parents": parents, "scenarios": report["scenarios"]}
+
+
+def get_current_readiness(accuracy):
+    from core.portfolio_optimisation.target_score import readiness
+
+    store = get_store()
+    bank = get_pyq_bank()
+    report = readiness(get_master_priorities(), store.load_attempts_df(), store.load_sessions_df(),
+                       dict(zip(bank.question_id, bank.unit_id)), accuracy)
+    playable = eligible_questions(bank).unit_id.value_counts()
+    for row in report["units"] + report["focus"]:
+        row["playable"] = int(playable.get(row["id"], 0))
+    return report
+
+
+def get_target_score_plan(hours: float, correct: int, skips: int, include_mocks: bool):
+    from core.portfolio_optimisation.target_score import build_plan
+
+    master = get_master_priorities()
+    if not master.get("paper_model"):
+        raise ValueError("Forecast inputs have changed. Rebuild the paper forecast before planning.")
+    store = get_store()
+    bank = get_pyq_bank()
+    labels = dict(zip(bank.question_id, bank.unit_id))
+    config = json.loads((ROOT / "data/syllabus_effort_config.json").read_bytes())
+    exam = store.get_setting("exam_date", "") or master["target_exam"]["exam_date"]
+    today = datetime.now(timezone(timedelta(hours=5, minutes=30))).date()
+    plan = build_plan(master, config, store.load_attempts_df(), store.load_sessions_df(), labels,
+                      hours, correct=correct, skips=skips, include_mocks=include_mocks,
+                      exam_date=date.fromisoformat(exam), today=today)
+    playable = eligible_questions(bank).subtopic_id.value_counts()
+    for row in plan["rows"]:
+        row["playable"] = int(playable.get(row["id"], 0))
+    return plan
 
 
 def get_syllabus_priorities(level: str = "unit", subject_id: Optional[str] = None, budget: Optional[int] = None) -> Dict[str, Any]:

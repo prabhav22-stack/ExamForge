@@ -346,6 +346,12 @@ export const api = {
     if (subjectId && subjectId !== "All") qs.set("subject_id", subjectId);
     return apiFetch<{ facts: Record<string, string>[]; total: number; pages: number }>(`/qb/facts?${qs.toString()}`);
   },
+  getReadiness: (accuracy: number, signal: AbortSignal) =>
+    apiFetch<import("@/app/syllabus/Readiness").ReadinessReport>("/syllabus/readiness?accuracy="+accuracy, {signal}),
+  getScorePlan: (hours: number, correct: number, skips: number, includeMocks: boolean, signal: AbortSignal) => {
+    const qs = new URLSearchParams({ hours: String(hours), correct: String(correct), skips: String(skips), include_mocks: String(includeMocks) });
+    return apiFetch<import("@/app/syllabus/ScorePlan").ScoreReport>("/syllabus/score-plan?" + qs, {signal});
+  },
   getSyllabusPriorities: (level: "unit" | "subtopic" = "unit", subjectId?: string, budget?: number) => {
     const qs = new URLSearchParams({ level });
     if (subjectId && subjectId !== "ALL") qs.set("subject_id", subjectId);

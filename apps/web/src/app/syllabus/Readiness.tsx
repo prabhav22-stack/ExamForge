@@ -1,0 +1,93 @@
+import Link from "next/link";
+import { useEffect, useState } from "react";
+import { api } from "@/lib/api";
+import type { ScoreProps } from "./ScorePlan";
+import styles from "./scorePlan.module.css";
+
+type Stats = { marks:number; questions:number; chance:number };
+type Unit = { id:string; name:string; group:string; subject:string; volume:number; probability:number; playable:number };
+export type ReadinessReport = {
+  units: Unit[];
+  plans:(Stats & {target:number; selected:number[]; extra:number[]; buffered:Stats; floor:number})[];
+  evidence:{fresh:number; mocks:number};
+  estimate:{mean:number; central80:number[]} | null;
+  focus:{id:string; loss:number}[];
+};
+const pct = (v:number) => (100*v).toFixed(1)+"%";
+
+export function Readiness({drill, busy, refresh}: ScoreProps) {
+  const [accuracy,setAccuracy] = useState(90);
+  const [goal,setGoal] = useState(110);
+  const [report,setReport] = useState<ReadinessReport>();
+  const [error,setError] = useState("");
+  const [retry,setRetry] = useState(0);
+  useEffect(() => {
+    const controller = new AbortController();
+    api.getReadiness(accuracy,controller.signal).then(data => {
+      if (!controller.signal.aborted) {setReport(data);setError("");}
+    }).catch(e => {if (!controller.signal.aborted) setError(e.message);});
+    return () => controller.abort();
+  },[accuracy,refresh,retry]);
+  const plan = report?.plans.find(p=>p.target===goal);
+  const selected = plan?.selected.map(i=>report!.units[i]) || [];
+  const groups = Array.from(new Set(selected.map(r=>r.group)));
+  const extra = plan?.extra.map(i=>report!.units[i]) || [];
+  function line(r:Unit) {
+    const rank = selected.indexOf(r)+1;
+    const loss = report?.focus.find(x=>x.id===r.id)?.loss;
+    return <div key={r.id} className={styles.line}>
+      <div><strong>{rank ? "#"+rank+" · " : ""}{r.name}</strong>
+        <p>{pct(r.probability)} appearance · {r.volume.toFixed(1)} expected questions
+          {loss !== undefined && " · "+loss.toFixed(1)+" estimated marks at risk"}</p>
+      </div>
+      <Link className="ef-btn-secondary" href={"/guide?mode=Notes&prompt="+encodeURIComponent("Reverse engineer PYQs for "+r.name)}>PYQ notes</Link>
+      {!!r.playable && <button className="ef-btn-secondary" disabled={busy} onClick={()=>drill(r.id,r.subject,"unit")}>Practise</button>}
+    </div>;
+  }
+  return <>
+    <div className="ef-surface p-5 space-y-3">
+      <div className={styles.top}><h2>72nd BPSC · Minimum unit list</h2><Link href="/practice?quick=Mock+tests">Check with a mock ↗</Link></div>
+      <div className={styles.controls}>
+        {[100,110].map(t=><button key={t} aria-pressed={goal===t} onClick={()=>setGoal(t)}>{t}+ marks</button>)}
+        <label>Accuracy on covered questions
+          <select className="ef-btn-secondary" value={accuracy} onChange={e=>{setReport(undefined);setAccuracy(+e.target.value);}}>
+            {[70,75,80,85,90,95,100].map(a=><option key={a} value={a}>{a}%</option>)}
+          </select>
+        </label>
+      </div>
+      <p>Choose an accuracy you can sustain on unfamiliar questions. This scenario assumes you answer every covered question and explicitly skip everything else. No study hours are assumed.</p>
+      {report && <p>{report.estimate ? "Current mock estimate "+report.estimate.mean.toFixed(1)+" / 150 from "+report.evidence.fresh+" fresh responses." : "No qualifying full mock yet. The selected accuracy is hypothetical."}</p>}
+    </div>
+    {error ? <button onClick={()=>setRetry(v=>v+1)}>Retry · {error}</button> : !report ? <p role="status">Comparing unit combinations…</p> :
+      !plan ? <p>Forecast unavailable. Check the snapshot before planning.</p> : <>
+      <div className={styles.hero}>
+        <div><span>{plan.marks>=goal ? "Minimum for the target mean" : "Below target even at full coverage"}</span>
+          <h3>{selected.length} units <b>{plan.marks.toFixed(1)}</b><small>/ 150</small></h3>
+          <p>{plan.questions.toFixed(1)} expected questions · {pct(plan.chance)} modeled chance of {goal}+ at {accuracy}% accuracy.</p></div>
+        <div className={styles.context}><b>{extra.length ? "Add "+extra.length+" units for more coverage" : "Target check"}</b>
+          <p>{selected.length+extra.length} units · {plan.buffered.marks.toFixed(1)} mean marks · {pct(plan.buffered.chance)} modeled chance.
+            {plan.buffered.chance<.8 && " Even the expanded plan falls below 80% modeled odds."}</p>
+        </div>
+      </div>
+      <p className={styles.caution}>These targets are unofficial. At 90% assumed accuracy, the minimum plan reached its target in 0 of 5 historical cycle replays. Extra coverage reached it in 2 of 5 for each target. Treat modeled odds cautiously.</p>
+      <div className={styles.targets}>{groups.map(group=>{
+        const rows=selected.filter(r=>r.group===group);
+        return <details key={group} className="ef-surface p-4">
+          <summary>{group} · {rows.length} units</summary>
+          {rows.map(line)}
+        </details>;
+      })}</div>
+      <div className="ef-surface p-5">
+        <h2>Study order across subjects</h2>
+        {selected.slice(0,5).map(line)}
+        <details><summary className="mt-3">Show remaining {selected.length-5} units</summary>{selected.slice(5).map(line)}</details>
+      </div>
+      {!!extra.length && <div className="ef-surface p-5"><h2>Extra coverage</h2>{extra.map(line)}</div>}
+      <details className="ef-surface p-5">
+        <summary>Why these units?</summary>
+        <p>The list covers every subject with the fewest units reaching the target mean. At that size it maximizes the lowest estimated appearance probability ({pct(plan.floor)}), then maximizes expected marks. A unit counts once regardless of its breadth.</p>
+        <p>Appearance means at least one question. Expected counts already include absences. Small probability differences are uncertain with six historical cycles. The model combines 1,024 paper mixes with independent correct answers and a one-third penalty. Extra units are added by question yield until modeled odds reach 80% or the syllabus runs out.</p>
+      </details>
+    </>}
+  </>;
+}

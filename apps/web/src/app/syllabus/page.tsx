@@ -1,6 +1,7 @@
 "use client";
 
 import { Suspense, useEffect, useMemo, useState } from "react";
+import { ScorePlan } from "./ScorePlan";
 import { AppearanceForecast, type ForecastData } from "./AppearanceForecast";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -80,6 +81,7 @@ interface FoldRow {
 
 const TABS = [
   "72nd forecast",
+  "Score plan",
   "Subjects",
   "Study planner",
   "Missing from booklets",
@@ -229,7 +231,7 @@ function SyllabusInner() {
         unit_id: effectiveLevel === "unit" ? topicId : undefined,
         subtopic_id: effectiveLevel === "subtopic" ? topicId : undefined,
         subject_id: subjId && subjId !== "ALL" ? subjId : undefined,
-        count: 20,
+        count: tab === "Score plan" ? 10 : 20,
         feedback: true,
       });
       setSession(sess);
@@ -242,7 +244,10 @@ function SyllabusInner() {
 
   return (
     <>
-    {session && <ExamRunner key={session.session_id} session={session} onExit={() => setSession(null)} />}
+    {session && <ExamRunner key={session.session_id} session={session} onExit={() => {
+      setSession(null);
+      setLoadAttempt(v => v + 1);
+    }} />}
     <div hidden={!!session} className="space-y-4">
       <div>
         <h1 className="text-[2.15rem] font-extrabold tracking-tight leading-tight">Syllabus</h1>
@@ -280,6 +285,8 @@ function SyllabusInner() {
       {loading && !data ? (
         <div className="ef-surface p-6 text-sm text-[var(--ef-muted)]">Loading syllabus priorities…</div>
       ) : null}
+
+      {tab === "Score plan" && <ScorePlan drill={launchTopicDrill} busy={launching} refresh={loadAttempt} />}
 
       {tab === "72nd forecast" && data && (
         <AppearanceForecast data={data as ForecastData} busy={launching} drill={launchTopicDrill} />

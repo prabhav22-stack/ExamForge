@@ -72,7 +72,7 @@ export function PaperTable({ rows, report, mode, level, cycles, names, units, dr
           Estimated chance of reaching {target} marks · {probabilityLabel(scenario.before)} before study → {probabilityLabel(scenario.after)} after
         </p>}
         <p className="text-sm">Illustrative estimate from 1,024 simulated papers and a normal approximation to your score.
-          The target is yours to set. Filters limit study time only. Current Affairs and unit-only questions contribute through their units. Unseen topics use a 50% starting estimate.</p>
+          The target is yours to set. Filters limit study time only. Current Affairs and unit-only questions contribute through their units. Unseen and unclassified questions use a 50% starting estimate with skipped misses. For full-mock estimates, use Score plan.</p>
       </>}
       <label className="flex flex-wrap items-center gap-3">
         <strong>Time available</strong>

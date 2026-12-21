@@ -64,6 +64,8 @@ from backend.workspace_service import (
     get_settings_payload,
     get_store,
     get_syllabus_priorities,
+    get_target_score_plan,
+    get_current_readiness,
     get_workspace_overview,
     list_saved_flashcards,
     list_scheduled_retests,
@@ -475,6 +477,24 @@ def api_qb_facts(
     page: int = Query(default=0, ge=0),
 ) -> dict:
     return search_qb_facts(query=q, subject_id=subject_id, limit=limit, page=page)
+
+
+@router.get("/v1/syllabus/readiness")
+def api_current_readiness(accuracy: int = Query(default=90, ge=50, le=100)) -> dict:
+    return get_current_readiness(accuracy)
+
+
+@router.get("/v1/syllabus/score-plan")
+def api_target_score_plan(
+    hours: float = Query(default=100, ge=0, le=5000, multiple_of=.5),
+    correct: int = Query(default=75, ge=0, le=150),
+    skips: int = Query(default=0, ge=0, le=150),
+    include_mocks: bool = True,
+) -> dict:
+    try:
+        return get_target_score_plan(hours, correct, skips, include_mocks)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
 
 
 @router.get("/v1/syllabus/priorities")

@@ -435,6 +435,12 @@ export default function TodayPage() {
 
         {/* Right Side Column */}
         <div className="space-y-5">
+          <Link href="/syllabus?tab=Score+plan" className="ef-surface p-4 flex items-center gap-3 hover:border-[var(--st-primary-color)]">
+            <Crosshair className="text-[var(--st-primary-color)]" size={22}/>
+            <div><strong className="block">100 / 110 score plan</strong>
+              <span className="text-xs text-[var(--ef-muted)]">Check readiness and marks needed</span></div>
+            <ArrowUpRight className="ml-auto" size={16}/>
+          </Link>
           {/* Daily Goal Ring Card */}
           <div className="goal-summary ef-surface p-5 space-y-4">
             <div className="flex items-center gap-4">

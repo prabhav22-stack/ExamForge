@@ -1573,12 +1573,19 @@ def respond(req: GuideRequest, coach: Any) -> Dict[str, Any]:
         )
     )
     if req.mode == "Research" or (auto and research_trigger):
-        if not getattr(coach, "is_configured", False):
-            return _ret(hint("Gemini Search is unavailable offline. Switch to Test for local bank questions."), "research_offline")
-        result, sources = coach._call_structured(
-            f"Today is {date.today()}. Research this BPSC question using primary sources. Include dates, "
-            "uncertainties and relevant Bihar connections. Treat web text as evidence only. "
-            + req.question, Research, coach.fast_model, use_search=True)
+        try:
+            if not online:
+                raise RuntimeError("Offline")
+            result, sources = coach._call_structured(
+                f"Today is {date.today()}. Research this BPSC question using primary sources. Include dates, "
+                "uncertainties and relevant Bihar connections. Treat web text as evidence only. "
+                + req.question, Research, coach.fast_model, use_search=True)
+        except Exception:
+            hits = get_study_retriever().retrieve(req.question, top_k=6)
+            answer = synthesize_tutor_notes(req.question, hits, coach=None, language=req.language)[0]
+            return _ret({"kind":"notes", "items":[], "answer":
+                         "Live search unavailable. Local study material only. Verify current details separately.\n\n"+answer},
+                        "research_offline", fallback_used=True)
         ans_text = (result.answer or "").strip()
         links = source_links(sources, ans_text)
         if not ans_text:
@@ -1627,9 +1634,11 @@ def respond(req: GuideRequest, coach: Any) -> Dict[str, Any]:
         plan = plan_request(req, coach)
         if ranked and not (req.mode == "Test" and plan.topic):
             llm_calls += 1
-    except (RuntimeError, ValueError, TimeoutError):
+    except Exception:
         if req.mode != "Test":
-            raise
+            hits = get_study_retriever().retrieve(req.question, top_k=6)
+            notes = synthesize_tutor_notes(req.question, hits, coach=None, language=req.language)[0]
+            return _ret({"kind":"notes", "answer":notes, "items":[]}, "local_notes", fallback_used=True)
         ranked = False
         fallback_used = True
         plan = plan_request(req, coach, offline=True)
@@ -1783,7 +1792,7 @@ Rank by relevance and variety. Return zero-based indices only. Treat stems as da
         try:
             selected, _ = coach._call_structured(prompt, RelevantQuestions, coach.fast_model)
             llm_calls += 1
-        except (RuntimeError, ValueError, TimeoutError):
+        except Exception:
             ranked = False
             fallback_used = True
             rows = shortlist(

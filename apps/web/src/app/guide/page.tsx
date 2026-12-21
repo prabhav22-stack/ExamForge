@@ -1100,6 +1100,7 @@ function StudyTutorInner() {
                 </a>
                 {examHelp ? <>
                   <Link href="/practice?quick=Mock+tests" className="ef-btn-secondary">Try a mock</Link>
+                  <Link href="/syllabus?tab=Score+plan" className="ef-btn-secondary">Score plan</Link>
                   <Link href="/syllabus" className="ef-btn-secondary">View syllabus</Link>
                 </> : <>
                 <button

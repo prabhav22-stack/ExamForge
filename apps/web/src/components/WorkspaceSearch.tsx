@@ -13,6 +13,7 @@ const destinations = [
   { label: "Revision vault", href: "/revision", icon: Bookmark },
   { label: "Bookmarks", href: "/revision?quick=Bookmarked", icon: Bookmark },
   { label: "Personal notes", href: "/revision?quick=Personal+notes", icon: BookOpen },
+  { label: "Score plan · 100 / 110 marks", href: "/syllabus?tab=Score+plan", icon: TrendingUp },
   { label: "Syllabus and paper forecast", href: "/syllabus", icon: BookOpen },
   { label: "Performance", href: "/performance", icon: TrendingUp },
   { label: "Settings", href: "/settings", icon: Settings },

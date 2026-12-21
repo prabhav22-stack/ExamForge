@@ -106,6 +106,22 @@ def exam_help(req, online=False):
         return reply(f"{net:.2f} marks for {total} listed responses. Correct − (wrong + blank) / 3. Explicit skips score zero. Unlisted items excluded.",
                      f"{total} उत्तरों पर {net:.2f} अंक। सही − (गलत + खाली) / 3। स्पष्ट स्किप पर शून्य अंक।", MARKING)
 
+    target = re.search(r"\b(100|110)\s*\+?\s*(?:marks?|अंक|/\s*150|in bpsc|in prelims)", q)
+    if target and not re.search(r"mains|interview|मुख्य", q):
+        from core.portfolio_optimisation.target_score import required_correct
+        goal = int(target[1])
+        all_rows = required_correct(goal, 150)
+        some_rows = required_correct(goal, 130)
+        return reply(
+            f"To score at least {goal} in BPSC Prelims, you need {all_rows} correct if you answer all 150, "
+            f"or {some_rows} correct if you answer 130 and mark E on the remaining 20. "
+            "A wrong or unmarked row costs ⅓. A deliberate E skip earns zero. "
+            "One wrong answer turned correct adds 1⅓ marks. Take a fresh timed mock, then open Score plan "
+            "to compare your starting estimate with the target and practise the highest-gain topics.",
+            f"{goal} अंक पाने के लिए सभी 150 प्रश्न हल करने पर कम से कम {all_rows} सही चाहिए। "
+            f"130 प्रश्न हल करने और 20 में E चुनने पर {some_rows} सही चाहिए। गलत या खाली पर ⅓ अंक कटता है। "
+            "नया समयबद्ध मॉक दें और Score plan में अपनी तैयारी जाँचें।", MARKING)
+
     if re.search(r"option e\b|negative marking|blank penalty|marking scheme|scoring rules|नेगेटिव मार्किंग|विकल्प ई|नकारात्मक अंक", q):
         return reply(
             "In a penalty-enabled ExamForge mock, correct earns +1, wrong or blank costs ⅓, and explicit Skip scores 0. If E is an actual answer on an older question, use the separate Skip control. Reserve time to check blanks before submission.\n\nTry “100 correct, 30 wrong, 15 skipped, 5 blank”.",
