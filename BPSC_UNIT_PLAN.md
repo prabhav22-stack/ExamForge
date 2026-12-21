@@ -92,3 +92,33 @@ Appearance estimates refer to at least one question. Question means include abse
 |28|100|External Sector, Bretton Woods Institutions & Indian Agriculture|91.1%|2.49|
 |33|110|Fiscal Policy, Taxation, Five-Year Plans & Poverty/Employment|91.0%|2.37|
 
+
+## Optional stress test
+
+At 90% accuracy, keep the 37 units above for a 110 target and add **Physical Geography** (geomorphology, climatology and oceanography) as unit 38 to cover the weakest historical mix. For 100, add Physical Geography and the diseases and applied biology unit to the 32-unit plan. This uses no study-hour budget.
+
+| Target | Units | Lowest past cycle mean | Clustered-error chance | Mean of lowest 10% |
+|---|---:|---:|---:|---:|
+|100|32|92.7|74.7%|87.8|
+|100|34|100.5|85.2%|91.5|
+|110|37|107.5|75.2%|97.1|
+|110|38|110.9|80.9%|99.1|
+
+**Historical replay** uses [rolling origins](https://otexts.com/fpptr/tscv.html). Each selection only saw earlier papers. Here are the conditional held-out means at 90% accuracy. Yield adds the same number of units as the extension, ranked by forecast question count.
+
+|Cycle|100 expanded|100 extended|100 yield|110 expanded|110 extended|110 yield|
+|---|---:|---:|---:|---:|---:|---:|
+|67th|100.53|100.53|100.53|105.73|105.73|105.73|
+|68th|86.67|86.67|86.67|106.60|106.60|106.60|
+|69th|76.27|76.27|76.27|92.73|92.73|92.73|
+|70th|100.10|107.90|107.90|110.93|113.10|113.10|
+|71st|99.67|101.40|103.13|112.67|116.13|116.13|
+
+The extension tied the equal-size comparator for 110 and scored slightly lower for 100. The first table uses training cycles to choose the extension. Its cycle minima cannot establish future performance. Five overlapping training windows and no observed personal scores are insufficient to calibrate success probabilities.
+
+### Mathematics and assumptions
+
+- For n covered questions and K correct, net marks equal (4K − n)/3. The [beta-binomial distribution](https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.betabinom.html) models a shared random accuracy across each paper. With mean p and assumed pairwise correlation ρ = 0.02, the two beta shapes are 49p and 49(1−p). This multiplies count variance by 1 + (n−1)ρ relative to independent answers. The [overdispersion model](https://pmc.ncbi.nlm.nih.gov/articles/PMC5434808/) motivates this sensitivity analysis. The correlation is illustrative.
+- Average the discrete distributions over the 1,024 forecast mixes. The lower-tail mean includes only enough probability at the boundary to fill 10%, following [Rockafellar and Uryasev on discrete tail risk](https://sites.math.washington.edu/~rtr/papers/rtr187-CVaR2.pdf). The average deficit is E[max(target − score, 0)].
+- Following [robust optimization](https://web.mit.edu/dbertsim/www/papers/Robust%20Optimization/Tractable%20stochastic%20analysis%20in%20high%20dimensions%20via%20robust%20optimization.pdf), use [binary linear optimization](https://docs.scipy.org/doc/scipy/reference/generated/scipy.optimize.milp.html) to keep the buffered selection and minimize additional units. Require covered questions times (4p − 1)/3 to meet target in each training cycle. The 70th sittings are averaged. Maximize forecast volume among equal-size solutions. When infeasible, the interface reports the full-coverage floor.
+- Reproduce the comparison with `python -m scripts.validate_score_plan`. Each unit row lists target, minimum size, minimum marks, buffer size increment, buffered marks, extension increment, extended marks and equal-size yield marks.

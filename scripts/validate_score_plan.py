@@ -8,6 +8,7 @@ from core.forecasting.bp_pp_dtm import Tree
 from core.paper_model import observations, simulate, tree as make_tree
 from core.portfolio_optimisation.cvar_optimizer import parameters
 from core.portfolio_optimisation.target_score import allocate
+from core.portfolio_optimisation.score_risk import stress_test
 from core.appearance import calibrated_path
 from core.portfolio_optimisation.target_score import minimum_units
 from core.priorities import build_priorities, history
@@ -54,8 +55,15 @@ def replay(hours=250):
             held = truth["unit"][t]
             def conditional(indices):
                 return round(float(held[:,indices].sum(1).mean())*13/15,2)
+            risk = stress_test(plan, samples["unit"][:1024], history_by_level["unit"], .9)
+            added = risk["additions"]
+            base = selected + plan["extra"]
+            by_yield = np.argsort(-samples["unit"][:1024].mean(0), kind="stable")
+            same_size = base + [int(i) for i in by_yield if i not in base][:len(added or [])]
             unit_check.append([target,len(selected),conditional(selected),len(plan["extra"]),
-                               conditional(selected + plan["extra"])])
+                               conditional(selected + plan["extra"]),
+                               len(added) if added is not None else None,
+                               conditional(base + (added or [])), conditional(same_size)])
         competitors = {
             "score_plan": allocate(forecast, cost, hours)[0],
             "equal_hours": np.full(len(train), hours/len(train)),

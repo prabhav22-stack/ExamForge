@@ -5,10 +5,13 @@ import type { ScoreProps } from "./ScorePlan";
 import styles from "./scorePlan.module.css";
 
 type Stats = { marks:number; questions:number; chance:number };
+type Tail = {chance:number; mean:number; low:number; deficit:number};
+type Risk = {rho:number; additions:number[] | null; floor:number; extendedFloor:number;
+  fullFloor:number; buffered:Tail; extended:Tail};
 type Unit = { id:string; name:string; group:string; subject:string; volume:number; probability:number; playable:number };
 export type ReadinessReport = {
   units: Unit[];
-  plans:(Stats & {target:number; selected:number[]; extra:number[]; buffered:Stats; floor:number})[];
+  plans:(Stats & {target:number; selected:number[]; extra:number[]; buffered:Stats; floor:number; risk?:Risk})[];
   evidence:{fresh:number; mocks:number};
   estimate:{mean:number; central80:number[]} | null;
   focus:{id:string; loss:number}[];
@@ -32,6 +35,9 @@ export function Readiness({drill, busy, refresh}: ScoreProps) {
   const selected = plan?.selected.map(i=>report!.units[i]) || [];
   const groups = Array.from(new Set(selected.map(r=>r.group)));
   const extra = plan?.extra.map(i=>report!.units[i]) || [];
+  const risk = plan?.risk;
+  const additions = risk?.additions?.map(i=>report!.units[i]) || [];
+  const bufferedSize = selected.length + extra.length;
   function line(r:Unit) {
     const rank = selected.indexOf(r)+1;
     const loss = report?.focus.find(x=>x.id===r.id)?.loss;
@@ -70,6 +76,26 @@ export function Readiness({drill, busy, refresh}: ScoreProps) {
         </div>
       </div>
       <p className={styles.caution}>These targets are unofficial. At 90% assumed accuracy, the minimum plan reached its target in 0 of 5 historical cycle replays. Extra coverage reached it in 2 of 5 for each target. Treat modeled odds cautiously.</p>
+      {risk && <section aria-label="Score stress test" className="ef-surface p-5 space-y-3">
+        <h2>How sensitive is the {bufferedSize}-unit plan?</h2>
+        <p>When mistakes cluster, the modeled chance of {goal}+ changes from {pct(plan.buffered.chance)} to <strong>{pct(risk.buffered.chance)}</strong>.
+          The lowest 10% of simulated outcomes average {risk.buffered.low.toFixed(1)} marks.</p>
+        <p>Applying your accuracy to the same units across all six past cycles gives a lowest cycle mean of {risk.floor.toFixed(1)}.</p>
+        {risk.additions === null ? <p>Even all units only reach {risk.fullFloor.toFixed(1)} in the weakest historical mix. Check your accuracy on fresh mocks.</p>
+          : additions.length ? <>
+            <h3>Cover past gaps · {bufferedSize+additions.length} units</h3>
+            <p>Keep the {bufferedSize} units and add the following to bring the lowest historical mean to {risk.extendedFloor.toFixed(1)}.
+              Under clustered mistakes, the expanded plan has a {pct(risk.extended.chance)} modeled chance and averages {risk.extended.low.toFixed(1)} in the lowest 10%.</p>
+            {additions.map(line)}
+          </> : <p>This set already reaches the target mean in every historical mix.</p>}
+        <details><summary>Assumptions and limits</summary>
+          <p>A beta-binomial sensitivity test lets paper difficulty move accuracy across all covered questions together.
+            The assumed pairwise correlation is {risk.rho} at non-extreme accuracy. This is an illustrative setting without personal calibration.
+            Average marks lost below {goal}, counting zero for scores above target, are {risk.buffered.deficit.toFixed(1)}.</p>
+          <p>The optimizer adds the fewest units to cover all past cycle means and breaks ties by forecast question count.
+            These cycles informed selection. Their minimum is an in-sample check and cannot guarantee a future result.</p>
+        </details>
+      </section>}
       <div className={styles.targets}>{groups.map(group=>{
         const rows=selected.filter(r=>r.group===group);
         return <details key={group} className="ef-surface p-4">

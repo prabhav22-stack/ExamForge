@@ -254,6 +254,11 @@ def readiness(master, attempts, sessions, labels, accuracy=90):
                             group=names[u["subject_id"]], probability=u["probability"],
                             volume=float(papers[:,i].mean())) for i,u in enumerate(units)]
     result["plans"] = [minimum_units(units, papers[:, :-1], accuracy/100, t) for t in TARGETS]
+    if units and all(u.get("counts") for u in units):
+        from .score_risk import stress_test
+        past = np.array([u["counts"] for u in units]).T
+        for plan in result["plans"]:
+            plan["risk"] = stress_test(plan, papers[:, :-1], past, accuracy/100)
     if not fit.personal:
         return result
     volume = papers.mean(0)
