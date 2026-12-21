@@ -4,7 +4,7 @@ import numpy as np
 import pandas as pd
 from scipy.optimize import minimize_scalar
 from scipy.special import softmax, log_softmax
-from core.classification.syllabus_review import suggest, taxonomy
+from core.classification.syllabus_review import clean, suggest, taxonomy
 from scripts.review_syllabus import rows
 
 GOLD = "data/registry/v4_gold.json"
@@ -38,7 +38,25 @@ def rubin(values, within):
                 fmi=extra/np.maximum(u+extra, 1e-20))
 
 
-def ingest(root, seed=7291, gamma=15.):
+def shift_errors(truth, hard, probabilities, prior, gamma, rng):
+    """Hide the labels throughout prediction, including any human overrides."""
+    n_classes = len(prior)
+    valid = np.flatnonzero(truth >= 0)
+    weights = rng.lognormal(0, 1, n_classes)[truth[valid]]
+    sample = rng.choice(valid, 150, p=weights/weights.sum())
+    actual = np.bincount(truth[sample], minlength=n_classes)/150
+    accepted = hard[sample]
+    counts = np.bincount(accepted[accepted >= 0], minlength=n_classes)
+    soft = emq(probabilities[sample], prior, np.full(150, -1), gamma)
+    cdf = soft.cumsum(1)
+    cdf[:, -1] = 1
+    samples = (rng.random((20, 150, 1)) >= cdf).sum(2)
+    imputed = np.bincount(samples.ravel(), minlength=n_classes)/samples.size
+    return dict(hard_l1=abs(counts/max(1, counts.sum())-actual).sum(),
+                soft_l1=abs(soft.mean(0)-actual).sum(), mi_l1=abs(imputed-actual).sum())
+
+
+def ingest(root, seed=7291, gamma=15., shift_repeats=1):
     reviewed, _ = rows(root)
     lookup = {r["question_id"]:r for r in reviewed}
     registry = taxonomy(root)
@@ -53,6 +71,8 @@ def ingest(root, seed=7291, gamma=15.):
     if (root/GOLD).exists():
         gold.update(json.loads((root/GOLD).read_text()))
     raw = pd.read_csv(root/"data/processed/bpsc_classified_corpus.csv",keep_default_na=False)
+    terms = [{clean(term) for field in ("keywords_positive", "canonical_entities")
+              for term in leaf[field].split(";") if clean(term)} for leaf in leaves]
     train, scores, targets, result = [], [], [], []
     rng = np.random.default_rng(seed)
     for cycle in range(66,72):
@@ -62,7 +82,9 @@ def ingest(root, seed=7291, gamma=15.):
             def nll(t):
                 return -log_softmax(x/t,axis=1)[np.arange(len(y)),y].mean()
             temperature = minimize_scalar(nll, bounds=(.01,2.), method="bounded").x
-        prior = np.ones(len(ids))*.05
+        # EM divides by the source prior. Laplace smoothing limits the
+        # amplification of unseen leaves in the early, one-paper folds.
+        prior = np.ones(len(ids))
         for r in train:
             if r["subtopic_id"]:
                 prior[ids.index(r["subtopic_id"])] += 1
@@ -76,7 +98,8 @@ def ingest(root, seed=7291, gamma=15.):
             assert len(queries)==150
             hard, (s,u,v) = suggest(root,train,queries,return_scores=True)
             logits = v + u[:,ui] + s[:,si]
-            g = softmax(logits/temperature, axis=1)
+            blind = softmax(logits/temperature, axis=1)
+            g = blind.copy()
             locked = np.full(150,-1)
             truth = np.full(150,-1)
             for j,row in enumerate(queries):
@@ -95,22 +118,26 @@ def ingest(root, seed=7291, gamma=15.):
             mask = truth>=0
             scores.append(logits[mask])
             targets.append(truth[mask])
-            q = emq(g,prior,locked,gamma)
-            # Resample held-out labels under a reproducible prevalence shift.
-            weights = rng.lognormal(0,1,len(ids))[truth[mask]]
-            sample = rng.choice(np.flatnonzero(mask),150,p=weights/weights.sum())
-            actual = np.bincount(truth[sample], minlength=len(ids))/150
-            pred = [hard[j]["suggested_subtopic_id"] for j in sample]
-            counts = np.bincount([ids.index(k) for k in pred if k], minlength=len(ids))
-            soft = emq(softmax(logits[sample]/temperature,axis=1),prior,np.full(150,-1),gamma)
-            shifted = rng.random((20,150,1))
-            samples = (shifted >= soft.cumsum(1)).sum(2).clip(max=len(ids)-1)
-            imputed = np.bincount(samples.ravel(),minlength=len(ids))/samples.size
-            result.append(dict(mi_l1=abs(imputed-actual).sum(),cycle=cycle,paper=paper,temperature=temperature,q=q,g=g,locked=locked,
-                               keys=[r["question_id"] for r in queries],truth=truth,
-                               hard=np.array([ids.index(r["suggested_subtopic_id"]) if r["suggested_subtopic_id"] else -1 for r in hard]),
-                               hard_l1=abs(counts/max(1,counts.sum())-actual).sum(),
-                               soft_l1=abs(soft.mean(0)-actual).sum()))
+            # Condition historical reconstructions on recorded leaves. Only
+            # explicit reviews count as gold for the human review queue.
+            q = emq(g, prior, truth, gamma)
+            concepts = set()
+            for index, row in zip(truth, queries):
+                if index >= 0:
+                    stem = " " + clean(row["stem_en"]) + " "
+                    concepts.update((int(index), term) for term in terms[index]
+                                    if " " + term + " " in stem)
+            hard_ids = np.array([ids.index(key) if key else -1
+                                 for key in (r["suggested_subtopic_id"] for r in hard)])
+            errors = []
+            for repeat in range(shift_repeats):
+                # Preserve the original benchmark as replicate zero.
+                stream = rng if repeat == 0 else np.random.default_rng([seed, cycle, len(result), repeat])
+                errors.append(shift_errors(truth, hard_ids, blind, prior, gamma, stream))
+            result.append(dict(cycle=cycle, paper=paper, temperature=temperature,
+                               q=q, g=blind, locked=locked, truth=truth, hard=hard_ids,
+                               keys=[r["question_id"] for r in queries],
+                               concepts=concepts, shifts=errors, **errors[0]))
         train.extend(new)
     return result
 

@@ -86,6 +86,8 @@ def build(root, as_of, validation=None):
         raise ValueError("Validation inputs changed. Rerun v4 validation.")
     if validation["draws"] != 50000:
         raise ValueError("Dashboard requires 50,000 draws")
+    if validation.get("effort_config") != json.loads((root/"data/syllabus_effort_config.json").read_text()):
+        raise ValueError("Dashboard validation must use the registered study effort configuration")
     report["version"] = VERSION
     # Preserve the historical comparison fields and keep timings in the run log.
     report["v4"] = {k:v for k,v in validation.items() if not k.endswith("_seconds")}

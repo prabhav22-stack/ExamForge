@@ -1,6 +1,7 @@
 """Deterministic v4 chronological benchmark and forecast builder."""
 import argparse
 from dataclasses import replace
+from inspect import signature
 import json
 from pathlib import Path
 from time import perf_counter
@@ -9,11 +10,11 @@ import pandas as pd
 from threadpoolctl import threadpool_limits
 from core.calibration.evaluator import PlainHistoricalMean, RobustTrend, draw_metrics, origins, realized
 from core.calibration.stats_gates import paired
-from core.forecasting.bp_pp_dtm import Tree, ensemble
+from core.forecasting.bp_pp_dtm import Tree, ensemble, simulate, weights
 from core.forecasting.quantification import ingest, complete, rubin
 from core.paper_model import observations, tree as edges_for, distributions, SUPPORT
 from core.paper_validation import summary, average
-from core.portfolio_optimisation.cvar_optimizer import parameters, solve, cutoffs, verify, execution_plan
+from core.portfolio_optimisation.cvar_optimizer import concept_costs, parameters, solve, cutoffs, verify, execution_plan
 from core.priorities import history, build_priorities
 from core.forecast_snapshot import v4_fingerprint
 
@@ -68,6 +69,23 @@ def flatten_metrics(tree, n, rate, target):
             for key,value in draw_metrics(x,target[l],means[l]).items()}
 
 
+def retention_checks(ablations):
+    """Compare each intervention against its disabled or fixed counterpart."""
+    result = {}
+    for prefix, control in (("a0=", "a0=1.0"), ("c=", "c=inf"),
+                            ("shock=", "shock=0.0"), ("rho_mode=", "rho_mode=fixed"),
+                            ("pooling=", "pooling=global")):
+        reference = ablations[control]
+        for name, row in ablations.items():
+            if not name.startswith(prefix) or name == control:
+                continue
+            gain = row["top30"] - reference["top30"]
+            calibration = abs(reference["subject80"]-.8) - abs(row["subject80"]-.8)
+            result[name] = dict(control=control, gain=gain, calibration=calibration,
+                                eligible=calibration > 1e-12 and gain >= -.5)
+    return result
+
+
 def run(args):
     master = build_priorities(ROOT)
     ids,actual = observations(master,history(ROOT)[0])
@@ -75,16 +93,21 @@ def run(args):
     assert tree.ids==ids
     config = json.loads(args.config.read_text())
     params = parameters(tree,config,transfer=not args.identity,retention=not args.neutral)
-    papers = ingest(ROOT,args.seed,args.gamma)
+    papers = ingest(ROOT,args.seed,args.gamma,shift_repeats=20)
     cycles = np.array([p["cycle"] for p in papers])
+    if [p["paper"] for p in papers] != list(master["papers"]):
+        raise ValueError("Paper order differs between labels and evaluation targets")
     cut = pd.read_csv(ROOT/"data/registry/official_cutoffs.csv")
     ur = dict(zip(cut.cycle,cut.ur_male))
     def dataset(mode):
         return complete(papers,np.random.default_rng(args.seed),mode,args.copies)
     datasets = dataset(args.label_mode)
-    ablations = {"fractional":{}, "hard":{}, "multiple_imputation":{}}
+    defaults = {name:parameter.default for function in (simulate, weights)
+                for name,parameter in signature(function).parameters.items()}
+    ablations = {"fractional":{}, "hard":{}, "multiple_imputation":{},
+                 "pooling=global":{"pooling":"global"}, "pooling=depth":{"pooling":"depth"}}
     for field,grid in dict(a0=[.35,.5,.7,1.],c=[1.5,1.65,2.,np.inf],
-                           shock=[0.,.10,.15],rho_mode=["empirical","fixed"]).items():
+                           shock=[0.,.10,.12,.15],rho_mode=["empirical","fixed"]).items():
         for value in grid:
             ablations[f"{field}={value}"] = {field:value}
     from core.appearance import calibrated_path
@@ -95,7 +118,7 @@ def run(args):
     binary = calibrated_path({l:(np.stack([(a>0).mean(0) for a in actual[l]]),
                                  np.stack([a.mean(0) for a in actual[l]]))
                               for l in ("unit","subtopic")},list(range(len(master["cycles"]))),parents)
-    folds, audit, stress, reproducible = [], [], [], True
+    folds, audit, stress, density_scores, reproducible = [], [], [], [], True
     for t,(train,test) in enumerate(origins(cycles),1):
         print("Testing",cycles[test[0]],flush=True)
         seed = args.seed+t
@@ -104,14 +127,20 @@ def run(args):
         repeated = baselines(master,actual,tree,t,seed,args.draws)
         reproducible &= all(np.array_equal(x,repeated[name][0]) and np.array_equal(rate,repeated[name][1])
                             for name,(x,rate) in models.items())
-        n,flags,_ = ensemble(tree,datasets[:,train],cycles[train],seed,args.draws)
-        models["v4"] = n,n.mean(0)
+        n,flags,fits = ensemble(tree,datasets[:,train],cycles[train],seed,args.draws)
+        models["v4"] = n,np.mean([fit["expected"] for fit in fits],axis=0)
         targets = [{l:actual[l][t][j] for l in ids} for j in range(len(test))]
         for name,settings in ablations.items():
-            mode = name if not settings else "fractional"
-            alt,_,_ = ensemble(tree,dataset(mode)[:,train],cycles[train],seed,args.draws,**settings)
+            histories = datasets if settings else dataset(name)
+            if name == args.label_mode or (settings and all(defaults[k]==v for k,v in settings.items())):
+                alt, alt_fits = n, fits
+            else:
+                alt,_,alt_fits = ensemble(tree,histories[:,train],cycles[train],seed,args.draws,**settings)
+            rate = np.mean([fit["expected"] for fit in alt_fits],axis=0)
+            subject = tree.aggregate(alt)["subject"]
             for target in targets:
-                row = draw_metrics(alt,target["subtopic"])
+                row = draw_metrics(alt,target["subtopic"],rate)
+                row["subject80"] = draw_metrics(subject,target["subject"])["coverage80"]
                 audit.append(dict(model=name,cycle=t,**row))
         results = []
         for j,index in enumerate(test):
@@ -132,10 +161,14 @@ def run(args):
                     values[f"tw{threshold}"] = errors[:,threshold:].sum(1).mean()
                 row["metrics"]["v3"].update({l+"_"+k:v for k,v in values.items()})
         plans = {}
+        density = concept_costs(params, [papers[i] for i in train])
+        density_plans = {}
         for name,(x,rate) in models.items():
             shock = flags if name=="v4" else np.zeros(len(x))
             cutoff = cutoffs(x[:,tree.ca].sum(1),shock,np.random.default_rng(seed),args.cutoff,
                              args.ca_effect,args.shock_effect,args.sigma)
+            density_plans[name] = (greedy(rate,density,250) if name=="v3"
+                                   else solve(x,cutoff,density,250,args.beta)[0])
             for b in BUDGETS:
                 if name=="v3":
                     plans[name,b] = greedy(rate,params,b)
@@ -146,6 +179,9 @@ def run(args):
                     reproducible &= np.array_equal(replay,plans[name,b])
         for row,target in zip(results,targets):
             y = target["subtopic"]
+            density_scores.append(dict(cycle=t, **{
+                name:float(y @ ((4*density.accuracy(hours)-1)/3))
+                for name,hours in density_plans.items()}))
             for b in BUDGETS:
                 oracle = solve(y[None],np.array([row["cutoff"]]),params,b,beta=0,iterations=500)[0]
                 scores = {key:realized(plans[key,b],oracle,y,params,row["cutoff"]) for key in models}
@@ -177,17 +213,23 @@ def run(args):
                                          ) for b in BUDGETS} for case in ("low","high","random")}
     audit_report = {name:fold_average([{k:v for k,v in r.items() if k!="model"} for r in audit if r["model"]==name])
                     for name in ablations}
-    shift = fold_average([dict(cycle=p["cycle"], hard_l1=p["hard_l1"], soft_l1=p["soft_l1"],
-                               mi_l1=p["mi_l1"]) for p in papers if p["cycle"]>66])
+    replicates = []
+    for index in range(20):
+        trial = fold_average([dict(cycle=p["cycle"], **p["shifts"][index])
+                              for p in papers if p["cycle"]>66])
+        replicates.append(trial)
+    shift = average(replicates)
     shift["improvement"] = 1-shift["soft_l1"]/shift["hard_l1"]
+    shift["replicates"] = replicates
     print("Final forecast",flush=True)
     start = perf_counter()
     n,flags,fits = ensemble(tree,datasets,cycles,args.seed,args.draws)
     elapsed = perf_counter()-start
     levels = tree.aggregate(n)
+    exact = tree.aggregate(np.mean([fit["expected"] for fit in fits],axis=0))
     forecast = {}
     for l,pmf in distributions(levels).items():
-        forecast[l] = summary(pmf,ids[l],levels[l].mean(0))
+        forecast[l] = summary(pmf,ids[l],exact[l])
         for item in forecast[l].values():
             item.update(mean=item["expected"],std=np.sqrt(item["variance"]),var=item["variance"],
                         p_hit=1-item["zero"],p_zero=item["zero"],p_3plus=item["three_plus"])
@@ -221,16 +263,19 @@ def run(args):
     gates = [reproducible, residual<1e-12 and shift["improvement"]>=.2,
              all(comparisons[k]["mean"]>0 and comparisons[k]["below"]<=.15 for k in ("top30","tw1"))
              and v["subtopic_top20"]>31.5 and v["subtopic_top30"]>45 and diff("subtopic_top30")[2]>=-2,
-             .75<=v["subject_coverage80"]<=.85 and elapsed<2,
-             gap is not None and gap<.05 and runtime<5 and sum(g>0 for g in gains)>=4 and comparisons["marks"]["above"]>=.8,
+             args.draws==50000 and .75<=v["subject_coverage80"]<=.85 and elapsed<2,
+             args.draws==50000 and gap is not None and gap<.05 and runtime<5 and sum(g>0 for g in gains)>=4 and comparisons["marks"]["above"]>=.8,
              all(r[k]>0 for cases in stress_report.values() for r in cases.values() for k in ("mean","v3"))]
     print("Phase | Gate")
     for i,value in enumerate(gates):
         print(i,"PASS" if value else "FAIL")
     return dict(inputs=v4_fingerprint(ROOT,master),seed=args.seed,draws=len(n),settings={k:v for k,v in vars(args).items() if not isinstance(v,Path)},
+                effort_config=config,
                 metrics=metrics,decisions=decisions,paper_rollup=paper_rollup,folds=folds,comparisons=comparisons,shift=shift,
                 residual=residual,hard_residual=np.mean([np.mean(p["hard"]<0) for p in papers]),
-                calibration=[dict(paper=p["paper"],temperature=p["temperature"],gold=int(sum(p["locked"]>=0))) for p in papers],
+                calibration=[dict(paper=p["paper"],temperature=p["temperature"],gold=int(sum(p["locked"]>=0)),
+                                  observed=int(sum(p["truth"]>=0))) for p in papers],
+                retention_checks=retention_checks(audit_report), concept_cost_scores=fold_average(density_scores),
                 ablations=audit_report,stress=stress_report,imputation=mi,forecast=forecast,fits=fits,
                 shock_count=flags.sum(),plans=plans,sensitivity=sensitivity,gap=gap,
                 simulation_seconds=elapsed,solver_seconds=runtime,gates=gates)

@@ -1177,11 +1177,12 @@ def run_master_forecast(
 
 
 def forecast_v4(root, seed=7291, mock_logs=None, budget=250, cutoff=91., copies=20,
-                config_path=None, beta=.75, ca_effect=.15, shock_effect=1.5, sigma=1.5):
+                config_path=None, beta=.75, ca_effect=.15, shock_effect=1.5, sigma=1.5,
+                use_concept_costs=False):
     """Local next-paper fit. Personal plans are returned only to the caller."""
     from core.forecasting.bp_pp_dtm import Tree
     from core.forecasting.quantification import ingest, complete
-    from core.portfolio_optimisation.cvar_optimizer import parameters, solve, cutoffs
+    from core.portfolio_optimisation.cvar_optimizer import concept_costs, parameters, solve, cutoffs
     from core.portfolio_optimisation.mock_tracker import update_proficiency_from_mocks
     from core.paper_model import distributions
     from core.paper_validation import summary
@@ -1196,6 +1197,7 @@ def forecast_v4(root, seed=7291, mock_logs=None, budget=250, cutoff=91., copies=
         from core.forecasting.bp_pp_dtm import ensemble
         draws, shock, fits = ensemble(tree,data,cycles,seed,50000)
         levels = tree.aggregate(draws)
+        exact = tree.aggregate(np.mean([fit["expected"] for fit in fits],axis=0))
         mastery = {}
         if mock_logs is not None:
             unit_ids = tree.ids["unit"]
@@ -1203,11 +1205,15 @@ def forecast_v4(root, seed=7291, mock_logs=None, budget=250, cutoff=91., copies=
             updated = update_proficiency_from_mocks(pd.DataFrame(),mock_logs,levels["unit"],unit_ids,subjects)
             mastery = dict(zip(unit_ids,updated["updated_cond_accuracies"]))
         params = parameters(tree,config,mastery)
+        if use_concept_costs:
+            params = concept_costs(params, papers)
         thresholds = cutoffs(draws[:,tree.ca].sum(1),shock,np.random.default_rng(seed+100),
                              cutoff,ca_effect,shock_effect,sigma)
         hours, diagnostics = solve(draws,thresholds,params,budget,beta)
         return dict(version=4, seed=seed, budget=budget, cutoff=cutoff, beta=beta,
+                    effort="concept_density" if use_concept_costs else "configured",
+                    costs=dict(zip(tree.ids["subtopic"], params.cost)),
                     fits=fits, diagnostics=diagnostics,
                     hours={l:dict(zip(tree.ids[l],v)) for l,v in tree.aggregate(hours).items()},
-                    forecast={l:summary(pmf,tree.ids[l],levels[l].mean(0))
+                    forecast={l:summary(pmf,tree.ids[l],exact[l])
                               for l,pmf in distributions(levels).items()})

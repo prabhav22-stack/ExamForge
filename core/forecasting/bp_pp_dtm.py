@@ -65,7 +65,8 @@ def weights(counts, cycles, a0=.5, c=1.65, rho_mode="empirical"):
         within = shares[cycles==70].var(0,ddof=1).sum()
         rho = .5 if rho_mode=="fixed" else np.clip(between/max(between+within,1e-12),.25,.75)
         w[cycles==70] /= 1+rho
-    return w, rho, shares[distance.argmax()]
+    anchor = shares[cycles == 69].mean(0) if 69 in cycles else None
+    return w, rho, anchor
 
 
 def concentration(nodes, w, shape=2., rate=.05):
@@ -97,9 +98,12 @@ def concentration(nodes, w, shape=2., rate=.05):
     return float(fit.x)
 
 
-def simulate(tree, history, cycles, rng, size=50000, shock=.12, shape=2., rate=.05, **kwargs):
+def simulate(tree, history, cycles, rng, size=50000, shock=.12, shape=2., rate=.05,
+             pooling="depth", **kwargs):
     if not 0<=shock<=1:
         raise ValueError("Invalid shock probability")
+    if pooling not in ("depth", "global"):
+        raise ValueError("Unknown concentration pooling method")
     gs = np.stack([history[:,g].sum(1) for g in tree.static],axis=1)
     w, rho, anchor = weights(gs,np.asarray(cycles),**kwargs)
     def moments(x):
@@ -108,7 +112,9 @@ def simulate(tree, history, cycles, rng, size=50000, shock=.12, shape=2., rate=.
     ma = history[:,tree.ma].sum(1)
     mean,var = moments(ma)
     support = np.arange(8,13)
-    mental = rng.choice(support,size,p=softmax(-.5*(support-mean)**2/max(.75**2,var)))
+    mental_probs = softmax(-.5*(support-mean)**2/max(.75**2,var))
+    mental = rng.choice(support, size, p=mental_probs)
+    expected_ma = support @ mental_probs
     p, variance = moments(history[:,tree.ca].sum(1)/(150-ma))
     p = np.clip(p,.001,.999)
     n = 150-mean
@@ -117,39 +123,58 @@ def simulate(tree, history, cycles, rng, size=50000, shock=.12, shape=2., rate=.
     strength = np.clip((n-ratio)/max(1e-8,ratio-1),.001,1e6)
     strength = min(strength,137/max(1e-8,3.5**2/(138*p*(1-p))-1)-1)
     ca = rng.binomial(150-mental,rng.beta(p*strength,(1-p)*strength,size))
-    flags = rng.random(size)<(shock if len(history)>=3 else 0)
+    expected_ca = (150-expected_ma)*p
+    flags = rng.random(size) < (shock if anchor is not None else 0)
     output = np.zeros((size,len(tree.leaves)),np.int16)
+    # Integrate over the hierarchy to give equal expected counts equal rank.
+    expected = np.zeros(len(tree.leaves))
     mental_groups = [g for g in tree.groups["unit"] if tree.ma[g[0]]]
-    for groups,budget in ((mental_groups,mental),(tree.ca_groups,ca)):
+    for groups,budget,total in ((mental_groups,mental,expected_ma),(tree.ca_groups,ca,expected_ca)):
         totals = np.array([w@history[:,g].sum(1) for g in groups])
-        allocation = rng.multinomial(budget,shrink(totals,.5))
+        shares = shrink(totals,.5)
+        allocation = rng.multinomial(budget,shares)
         for j,g in enumerate(groups):
-            output[:,g] = rng.multinomial(allocation[:,j],shrink(w@history[:,g],.5))
+            within = shrink(w@history[:,g],.5)
+            output[:,g] = rng.multinomial(allocation[:,j],within)
+            expected[g] = total*shares[j]*within
     parents = {None:150-mental-ca}
+    parent_means = {None:150-expected_ma-expected_ca}
     concentrations = []
-    for depth,level in enumerate(tree.nodes):
+    by_depth = []
+    for level in tree.nodes:
         nodes = []
         for _,groups in level:
             x = np.column_stack([history[:,g].sum(1) for g in groups])
             nodes.append((x,shrink(w@x)))
-        k = concentration(nodes,w,shape,rate)
+        by_depth.append(nodes)
+    if pooling == "global":
+        shared = concentration([node for nodes in by_depth for node in nodes],w,shape,rate)
+    for depth,(level,nodes) in enumerate(zip(tree.nodes,by_depth)):
+        k = shared if pooling == "global" else concentration(nodes,w,shape,rate)
         concentrations.append(k)
         next_level = {}
+        next_means = {}
         for (key,groups),(_,mu) in zip(level,nodes):
             alpha = k*mu
-            if depth==0:
+            if depth==0 and anchor is not None:
                 alpha = np.where(flags[:,None],k*(mu+anchor)/2,alpha)
+                mu = (1-shock)*mu + shock*(mu+anchor)/2
             gamma = rng.gamma(alpha,size=(size,len(mu)))
             prob = gamma/np.maximum(gamma.sum(1,keepdims=True),1e-300)
             allocated = rng.multinomial(parents[key],prob)
             for j,g in enumerate(groups):
+                child_mean = parent_means[key]*mu[j]
                 if depth==2:
                     output[:,g[0]] = allocated[:,j]
+                    expected[g[0]] = child_mean
                 else:
                     next_level[g[0]] = allocated[:,j]
+                    next_means[g[0]] = child_mean
         parents = next_level
+        parent_means = next_means
     assert (output.sum(1)==150).all() and output.min()>=0
-    return output,flags,dict(weights=w.tolist(),rho=rho,kappa=concentrations)
+    return output,flags,dict(weights=w.tolist(),rho=rho,kappa=concentrations,
+                             expected=expected.tolist(), anchor=69 if anchor is not None else None)
 
 
 

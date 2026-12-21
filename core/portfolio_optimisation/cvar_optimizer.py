@@ -1,5 +1,5 @@
 """Continuous study allocation with fixed scenarios and lower-tail CVaR."""
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 import numpy as np
 from core.portfolio_optimisation.exam_day_simulator import execution_variance, option_marks
 
@@ -52,6 +52,16 @@ def parameters(tree, config, mastery=None, transfer=True, retention=True):
         bounds.append((group, float(limits.get("min", 0)), float(limits.get("max", np.inf))))
     return Learning(cost,np.clip(field("baseline"),.25,ceiling),ceiling,
                     rho if retention else np.ones_like(rho),matrix,tuple(bounds))
+
+
+def concept_costs(params, papers):
+    """Optional breadth proxy from distinct syllabus phrases in training stems."""
+    seen = set().union(*(paper["concepts"] for paper in papers))
+    density = np.bincount([index for index, _ in seen], minlength=len(params.cost))
+    # Shrink sparse observations toward equal effort and retain the cost scale.
+    breadth = np.sqrt(1 + density)
+    factor = np.clip(breadth / breadth.mean(), .75, 1.25)
+    return replace(params, cost=params.cost * factor)
 
 
 def project(x, budget, lower=None, upper=None):

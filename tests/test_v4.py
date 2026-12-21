@@ -98,3 +98,73 @@ def test_replicate_weights_and_cold_start():
     w, rho, _ = weights(data, np.array([67, 68, 70, 70]), c=np.inf)
     assert .25 <= rho <= .75
     np.testing.assert_allclose(w[2:], 1/(1+rho))
+
+
+def test_shock_requires_historical_69_and_means_are_seed_independent():
+    tree = Tree(ROOT)
+    rng = np.random.default_rng(7291)
+    data = rng.multinomial(150, np.ones(134)/134, 4)
+    _, flags, cold = simulate(tree, data[:3], [66, 67, 68], rng, 100, shock=1)
+    assert not flags.any() and cold["anchor"] is None
+    n, flags, fit = simulate(tree, data, [66, 67, 68, 69], rng, 10000, shock=1)
+    assert flags.all() and fit["anchor"] == 69
+    _, _, replay = simulate(tree, data, [66, 67, 68, 69], rng, 40, shock=1)
+    assert fit["expected"] == replay["expected"]
+    assert sum(fit["expected"]) == pytest.approx(150)
+    np.testing.assert_allclose(n.mean(0), fit["expected"], atol=.15)
+
+
+def test_adjudication_is_idempotent_and_rejects_conflicting_labels():
+    import pandas as pd
+    from scripts.audit_low_margin_pyqs import merge_reviews
+    rows = pd.DataFrame([dict(question_id="q", reviewed_id="A")])
+    assert merge_reviews({"q":"A"}, rows, {"q"}, ["A"]) == {"q":"A"}
+    with pytest.raises(ValueError):
+        merge_reviews({"q":"B"}, rows, {"q"}, ["A","B"])
+    with pytest.raises(ValueError):
+        merge_reviews({}, rows, set(), ["A"])
+
+
+def test_ablation_must_improve_coverage_and_preserve_capture():
+    from scripts.run_v4_validation import retention_checks
+    rows = {key:dict(subject80=.70, top30=44)
+            for key in ("a0=1.0","c=inf","shock=0.0","rho_mode=fixed","pooling=global")}
+    rows["shock=0.1"] = dict(subject80=.8, top30=43.5)
+    rows["shock=0.12"] = dict(subject80=.8, top30=43.49)
+    rows["shock=0.15"] = dict(subject80=.9, top30=45)
+    checks = retention_checks(rows)
+    assert [name for name, row in checks.items() if row["eligible"]] == ["shock=0.1"]
+
+
+def test_observed_labels_and_blind_shift_replay():
+    from core.forecasting.quantification import ingest
+    from threadpoolctl import threadpool_limits
+    with threadpool_limits(1):
+        papers = ingest(ROOT, shift_repeats=2)
+    for paper in papers:
+        mask = paper["truth"] >= 0
+        assert np.all(paper["q"][mask, paper["truth"][mask]] == 1)
+        np.testing.assert_allclose(paper["q"].sum(1), 1)
+        assert paper["shifts"][0]["soft_l1"] > 0
+        assert paper["shifts"][0] != paper["shifts"][1]
+    assert papers[4]["temperature"] == papers[5]["temperature"]
+
+
+def test_concept_costs_count_unique_terms_and_respect_limits():
+    from core.portfolio_optimisation.cvar_optimizer import concept_costs
+    tree = Tree(ROOT)
+    params = parameters(tree, json.loads((ROOT/"data/syllabus_effort_config.json").read_text()))
+    paper = dict(concepts={(0, "river"), (0, "delta")})
+    cost = concept_costs(params, [paper]).cost
+    np.testing.assert_allclose(cost, concept_costs(params, [paper, paper]).cost)
+    assert cost[0] == pytest.approx(params.cost[0]*1.25)
+    assert np.all(cost >= .75*params.cost)
+
+
+def test_global_pooling_shares_one_concentration_across_depths():
+    tree = Tree(ROOT)
+    rng = np.random.default_rng(7291)
+    data = rng.multinomial(150, np.ones(134)/134, 4)
+    draws, _, fit = simulate(tree, data, [66, 67, 68, 69], rng, 100, pooling="global")
+    assert len(set(fit["kappa"])) == 1
+    assert (draws.sum(1) == 150).all()

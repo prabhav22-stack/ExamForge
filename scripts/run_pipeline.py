@@ -1,6 +1,6 @@
 """
 scripts/run_pipeline.py
-Full End-to-End Deterministic Run for 72nd BPSC Prelims CCE:
+Generate the experimental v4 study plan. The --legacy-v3 option runs the earlier pipeline.
   1. Verify/Run Phase 1 Raw Corpus Gate (never fabricates missing records)
   2. Run Phase 3 Zero-LLM Classifier -> bpsc_classified_corpus.csv + audits + review queue
   3. Run Phase 4+5+6 Forecasting, Ablation, Frontiers & Briefs -> 72ND_BPSC_FORECAST_MASTER.json
@@ -21,24 +21,6 @@ import yaml
 REPO_ROOT = Path(__file__).resolve().parent.parent
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
-
-from core.booklets.booklet_parser import BOOKLET_ID_MAP, compute_file_sha256, parse_all_booklets
-from core.booklets.pyq_reconciler import reconcile_pyq_anchors
-from core.classification.audit_queue import (
-    export_gold_label_template_250,
-    export_manual_review_queue,
-    export_recent_papers_review_queue,
-)
-from core.classification.label_denoiser import run_multisource_denoiser
-from core.classification.eduteria_verifier import verify_eduteria_chapter_parity
-from core.classification.taxonomy_classifier import ZeroLLMTaxonomyClassifier
-from core.pyq_reference.eduteria_parser import EDUTERIA_PDF_NAME, cross_check_eduteria_ocr, parse_eduteria_pdf
-from core.forecasting.master_forecaster import run_master_forecast
-from core.historical_data.corpus import BPSCCorpus
-from core.ingestion.stage1_audit import build_stage1_ingestion_audit
-from core.preparation.dossier_builder import generate_study_dossier
-from core.reporting.pdf_builder import PDFReportGenerator
-from core.syllabus.registry import CanonicalBPSCRegistry
 
 
 def write_markdown_summary(master: dict, out_md: Path) -> None:
@@ -88,6 +70,8 @@ def main() -> int:
     ap.add_argument("--ca-effect",type=float,default=.15)
     ap.add_argument("--shock-effect",type=float,default=1.5)
     ap.add_argument("--sigma",type=float,default=1.5)
+    ap.add_argument("--concept-costs",action="store_true",
+                    help="Adjust effort using distinct syllabus terms found in past questions")
     ap.add_argument("--seed",type=int,default=7291)
     args = ap.parse_args()
     if not args.legacy_v3:
@@ -95,7 +79,8 @@ def main() -> int:
         mocks = pd.read_csv(args.mock_logs) if args.mock_logs else None
         report = forecast_v4(REPO_ROOT,args.seed,mocks,args.budget,args.cutoff,
                              config_path=args.config,beta=args.beta,ca_effect=args.ca_effect,
-                             shock_effect=args.shock_effect,sigma=args.sigma)
+                             shock_effect=args.shock_effect,sigma=args.sigma,
+                             use_concept_costs=args.concept_costs)
         dest = REPO_ROOT/"outputs/v4_plan.json"
         dest.parent.mkdir(exist_ok=True)
         temp = dest.with_suffix(".tmp")
@@ -103,6 +88,24 @@ def main() -> int:
         temp.replace(dest)
         print(dest)
         return 0
+
+    from core.booklets.booklet_parser import BOOKLET_ID_MAP, compute_file_sha256, parse_all_booklets
+    from core.booklets.pyq_reconciler import reconcile_pyq_anchors
+    from core.classification.audit_queue import (
+        export_gold_label_template_250,
+        export_manual_review_queue,
+        export_recent_papers_review_queue,
+    )
+    from core.classification.label_denoiser import run_multisource_denoiser
+    from core.classification.eduteria_verifier import verify_eduteria_chapter_parity
+    from core.classification.taxonomy_classifier import ZeroLLMTaxonomyClassifier
+    from core.pyq_reference.eduteria_parser import EDUTERIA_PDF_NAME, cross_check_eduteria_ocr, parse_eduteria_pdf
+    from core.forecasting.master_forecaster import run_master_forecast
+    from core.historical_data.corpus import BPSCCorpus
+    from core.ingestion.stage1_audit import build_stage1_ingestion_audit
+    from core.preparation.dossier_builder import generate_study_dossier
+    from core.reporting.pdf_builder import PDFReportGenerator
+    from core.syllabus.registry import CanonicalBPSCRegistry
 
     with open(REPO_ROOT / "config" / "engine_config.yaml", "r", encoding="utf-8") as f:
         cfg = yaml.safe_load(f) or {}
