@@ -4,6 +4,7 @@ import numpy as np
 import pytest
 
 from core.appearance import forecast, _score
+from core.unit_priority import _unit_order, rank_units
 from core.priorities import build_priorities
 
 
@@ -46,3 +47,25 @@ def test_forecast_coherence():
         assert sum(b["samples"] for b in report["calibration"]) == len(master[level]) * len(report["folds"])
         assert [f["cycle"] for f in report["folds"]] == master["cycles"][1:]
         assert report["average"]["pooled"]["brier"] < report["average"]["frequency"]["brier"]
+
+
+def test_unit_priority_ties_and_no_lookahead():
+    score, order = _unit_order(np.array([[0, 1, 1], [2, 2, 1]]),
+                               np.array([.75, .25, .75]), ["z", "a", "b"])
+    assert list(score) == [1.75] * 3
+    assert order == [2, 0, 1]
+
+    def replay(last):
+        master, report = example(last)
+        master["appearance_validation"] = report
+        report["unit"]["budget"] = 1
+        for level in ("unit", "subtopic"):
+            for i, unit in enumerate(master[level]):
+                unit["counts"] = [1, 2, last] if i == 0 else [0, 0, 0]
+        rank_units(master)
+        return report["unit"]["priority_replay"]
+
+    original, changed = replay(2), replay(0)
+    assert original[0] == changed[0]
+    assert original[-1]["units"] == changed[-1]["units"] == ["u"]
+    assert original[-1]["questions"] == 2 and changed[-1]["questions"] == 0

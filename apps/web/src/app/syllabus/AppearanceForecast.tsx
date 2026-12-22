@@ -41,6 +41,7 @@ export function AppearanceForecast({ data, drill, busy }: {
   busy: boolean;
 }) {
   const [level, setLevel] = useState<Level>("subtopic");
+  const validation = data.appearance_validation[level];
   const [subject, setSubject] = useState("");
   const [unit, setUnit] = useState("");
   const [query, setQuery] = useState("");
@@ -50,7 +51,7 @@ export function AppearanceForecast({ data, drill, busy }: {
   const selected = data.units.find(u => u.unit_id === unit);
   const names = new Map(data.subjects.map(s => [s.subject_id, s.subject_name]));
   const units = new Map(data.units.map(u => [u.unit_id, u.unit_name]));
-  const validation = data.appearance_validation[level];
+
   const rows = (level === "unit" ? data.units : data.subtopics)
     .filter(r => level === "unit" || r.subject_id !== "CURRENT_AFFAIRS")
     .filter(r => (!subject || r.subject_id === subject) && (!unit || r.unit_id === unit))
@@ -111,6 +112,16 @@ export function AppearanceForecast({ data, drill, busy }: {
           names={names} units={units} busy={busy} drill={drill} reset={filtered ? reset : undefined}
           select={id => {setUnit(id); setLevel("subtopic"); setQuery("");}} />
       </div>
+      <ForecastAudit data={data} level={level}/>
+    </section>
+  );
+}
+
+export function ForecastAudit({data, level}: {data: ForecastData; level: Level}) {
+  const validation = data.appearance_validation[level];
+  const names = new Map(data.subjects.map(s => [s.subject_id, s.subject_name]));
+  const report = data.paper_model && [3,4].includes(data.paper_model.version) ? data.paper_model : null;
+  return (
       <details className={styles.audit}>
         <summary>How the forecast works · {data.usable.toLocaleString()} past questions</summary>
         <div className="space-y-4 mt-4">
@@ -172,6 +183,5 @@ export function AppearanceForecast({ data, drill, busy }: {
         </details>
         </div>
       </details>
-    </section>
   );
 }

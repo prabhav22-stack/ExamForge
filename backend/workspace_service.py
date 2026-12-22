@@ -70,6 +70,7 @@ from core.practice.random_sampler import (
     sample_session_questions,
 )
 from core.priorities import build_priorities
+from core.unit_priority import rank_units
 from core.forecast_snapshot import load_snapshot
 from core.study_plan import plan as build_study_plan
 from backend.labels import booklet_label, cycle_label, subject_label, unit_label
@@ -115,6 +116,7 @@ def get_qb_facts() -> pd.DataFrame:
 def get_master_priorities() -> Dict[str, Any]:
     res = build_priorities(ROOT)
     res["paper_model"] = load_snapshot(ROOT, res)
+    rank_units(res)
     # Retain separate sittings for coverage checks, without exposing raw question text.
     rolls = {paper: {} for paper in res["papers"]}
     for row in res.pop("trace", []):
@@ -1506,6 +1508,13 @@ def get_syllabus_priorities(level: str = "unit", subject_id: Optional[str] = Non
     }
     cov = compute_streak_and_coverage(pool, attempts_df) if not pool.empty else {"subject_coverage": {}}
 
+    # Keep the historical subject ranks intact for legacy study planners.
+    # The syllabus index is global even when a planner filter is active.
+    unit_sizes = pool["unit_id"].value_counts() if "unit_id" in pool else {}
+    ranked_units = [
+        dict(unit, playable=int(unit_sizes.get(unit["unit_id"], 0)))
+        for unit in sorted(master["unit"], key=lambda u: u["priority_rank"])
+    ]
     return {
         "level": level,
         "subject": subject_id or "ALL",
@@ -1515,7 +1524,7 @@ def get_syllabus_priorities(level: str = "unit", subject_id: Optional[str] = Non
         "audit": master.get("audit", {}),
         "subjects": master.get("subject", []),
         "branches": master.get("branch", []),
-        "units": master.get("unit", []),
+        "units": ranked_units,
         "subtopics": master.get("subtopic", []),
         "appearance_validation": master["appearance_validation"],
         "paper_model": _forecast_view(master, attempts_df, scenario_pool, store.load_sessions_df()),

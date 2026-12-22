@@ -1,3 +1,4 @@
+import { useReviewList } from "./useReviewList";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { api } from "@/lib/api";
@@ -24,29 +25,14 @@ export type ReadinessReport = {
 };
 const pct = (v:number) => (100*v).toFixed(1)+"%";
 
-const reviewedKey = "examforge.72nd.reviewedUnits";
-function readReviewed(): string[] {
-  try {
-    const ids = JSON.parse(localStorage.getItem(reviewedKey) || "[]");
-    return Array.isArray(ids) ? ids.filter(id=>typeof id==="string") : [];
-  } catch { return []; }
-}
-
 export function Readiness({drill, busy, refresh}: ScoreProps) {
   const [accuracy,setAccuracy] = useState(90);
   const [strategy,setStrategy] = useState("lean");
   const [budget,setBudget] = useState(0);
   const [outside,setOutside] = useState(0);
-  const [reviewed,setReviewed] = useState<string[]>(readReviewed);
-  const [storageIssue,setStorageIssue] = useState(false);
+  const {reviewed,storageIssue,toggleReviewed} = useReviewList();
   const [filter,setFilter] = useState("");
   const [remaining,setRemaining] = useState(false);
-  function toggleReviewed(id:string) {
-    const next = reviewed.includes(id) ? reviewed.filter(v=>v!==id) : [...reviewed,id];
-    setReviewed(next);
-    try {localStorage.setItem(reviewedKey,JSON.stringify(next));setStorageIssue(false);}
-    catch {setStorageIssue(true);}
-  }
   const [goal,setGoal] = useState(110);
   const [report,setReport] = useState<ReadinessReport>();
   const [error,setError] = useState("");

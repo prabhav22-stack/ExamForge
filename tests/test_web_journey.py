@@ -2,6 +2,7 @@
 Set EXAMFORGE_ISOLATED_E2E=1 and run pytest tests/test_web_journey.py.
 Requires Playwright with Chromium and a 20-question Learn default.
 """
+import csv
 import os
 
 import pytest
@@ -133,4 +134,42 @@ def test_workspace_controls(width):
         expect(reader).to_have_count(0)
         assert page.evaluate("document.documentElement.scrollWidth") <= width
         assert not errors
+        browser.close()
+
+
+@pytest.mark.parametrize("width", [390, 1366])
+def test_syllabus_priority_index(width):
+    from playwright.sync_api import sync_playwright, expect
+
+    with sync_playwright() as playwright:
+        browser = playwright.chromium.launch()
+        page = browser.new_page(viewport={"width": width, "height": 850})
+        page.set_default_timeout(15000)
+        page.goto("http://127.0.0.1:3181/syllabus")
+        rows = page.locator("article button[aria-expanded]")
+        expect(rows).to_have_count(43)
+        expect(rows.first).to_contain_text("#1")
+        rows.first.click()
+        expect(page.get_by_text("#1 overall", exact=False)).to_be_visible()
+        expect(page.get_by_text("Subtopics by appearance")).to_be_visible()
+        assert page.evaluate("document.documentElement.scrollWidth") <= width
+        page.get_by_label("Filter units by subject").select_option("HISTORY")
+        expect(rows.first).to_contain_text("#1")
+        page.get_by_label("Order units by").select_option("probability")
+        with page.expect_download() as download:
+            page.get_by_role("button", name="Export CSV").click()
+        with open(download.value.path(), encoding="utf-8-sig") as f:
+            units = list(csv.DictReader(f))
+        assert len(units) == rows.count() > 1
+        probs = [float(u["Appearance probability"].rstrip("%")) for u in units]
+        assert probs == sorted(probs, reverse=True)
+        search = page.get_by_label("Search syllabus units")
+        search.fill("zzzzzzzz")
+        page.get_by_role("button", name="Show all units").click()
+        search.fill("Algebra")
+        page.get_by_role("checkbox", name="Reviewed Logical Reasoning").check()
+        page.get_by_role("button", name="Remaining", exact=True).click()
+        expect(page.get_by_role("checkbox", name="Reviewed Logical Reasoning")).to_have_count(0)
+        page.locator(".ef-sections").get_by_text("Score plan", exact=True).click()
+        expect(page.get_by_role("region", name="Study checklist")).to_contain_text("1 of")
         browser.close()

@@ -88,7 +88,20 @@ def test_workspace_api_end_to_end(tmp_path: Path, monkeypatch):
     assert client.get("/api/v1/qb/facts", params={"q": "Bihar"}).status_code == 200
     response = client.get("/api/v1/syllabus/priorities", params={"level": "unit"})
     assert response.status_code == 200
-    model = response.json()["paper_model"]
+    syllabus = response.json()
+    units = syllabus["units"]
+    assert [u["priority_rank"] for u in units] == list(range(1, len(units)+1))
+    assert units == sorted(units, key=lambda u: (-u["priority_score"], -u["probability"], u["unit_id"]))
+    for subject in syllabus["subjects"]:
+        group = [u for u in units if u["subject_id"] == subject["subject_id"]]
+        assert [u["subject_priority_rank"] for u in group] == list(range(1, len(group)+1))
+    for unit in units:
+        assert abs(unit["priority_score"] - unit["mean"] - unit["probability"]) < 1e-9
+        assert unit["playable"] >= 0
+    validation = syllabus["appearance_validation"]["unit"]
+    assert [r["cycle"] for r in validation["priority_replay"]] == syllabus["cycles"][1:]
+    assert all(len(r["units"]) == validation["budget"] for r in validation["priority_replay"])
+    model = syllabus["paper_model"]
     assert model["model"] == "blend" and model["version"] == 4
     assert model["v4"]["draws"] == 50000
     assert model["classification"]["all"]["subject_id"]["scored"] == 859

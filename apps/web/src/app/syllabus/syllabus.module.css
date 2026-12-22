@@ -1,0 +1,135 @@
+.workspace {
+  --accent: var(--st-primary-color);
+  --line: 1px solid var(--ef-line);
+  --cols: 4.25rem minmax(0, 1fr) 7rem 7.75rem 6rem;
+  --check: 4rem;
+  container-type: inline-size;
+  font-variant-numeric: tabular-nums;
+}
+.workspace:not([hidden]), .index {display:grid;gap:1.1rem;grid-template-columns:minmax(0,1fr)}
+.title, .listTitle, .reference, .spotlight {display:flex;align-items:center;justify-content:space-between;gap:1rem}
+.title {align-items:end}
+.title span, .eyebrow, .profile>span {font-size:.73rem;letter-spacing:.1em;text-transform:uppercase;font-weight:700;color:var(--accent)}
+.title h1, .index h2, .workspace h3 {line-height:1.25;margin:0;font-weight:700;letter-spacing:-.025em}
+.title h1 {font-size:2rem}
+.index h2 {font-size:1.35rem}
+.workspace h3 {font-size:1.03rem}
+.title p, .listTitle p, .help, .reference p, .detail p, .explainer p {font-size:.89rem;color:var(--ef-muted);line-height:1.6;margin:.22rem 0 0}
+.workspace .tabs {gap:.12rem}
+.workspace .tabs button, .actions>*, .filters button, .listTitle button, .columnHead button, .branches button {
+  display:inline-flex;align-items:center;justify-content:center;gap:.45rem;font-weight:600;
+}
+.workspace .tabs button {padding:.65rem clamp(.3rem,.85cqi,.8rem);min-height:44px}
+.workspace button:not(:disabled), .tick, .tick input, .explainer summary {cursor:pointer}
+.workspace button:disabled {opacity:.6;cursor:default}
+.filters, .actions, .branches {display:flex;gap:.6rem;flex-wrap:wrap;align-items:center}
+.filters label {position:relative;flex:1 1 15rem;min-width:0}
+.filters label svg {position:absolute;left:.85rem;top:50%;transform:translateY(-50%);color:var(--ef-muted)}
+.filters label input, .filters select, .filters button, .listTitle button, .actions>*, .branches button {
+  font-size:.87rem;border:var(--line);border-radius:.6rem;min-height:44px;
+  background:var(--ef-panel);padding:.52rem .85rem;max-width:100%;color:var(--st-text-color);
+}
+.filters label input {width:100%;padding-left:2.5rem}
+.filters select {min-width:0;width:auto;padding-right:2rem}
+.filters button[aria-pressed=true], .branches button[aria-pressed=true], .workspace .actions a, .listTitle button:hover {background:var(--ef-wash);color:var(--accent)}
+.workspace .actions button {background:var(--accent);color:var(--st-background-color);font-weight:700}
+.workspace :is(.actions>*,.filters button,.branches button):hover {border-color:var(--accent);filter:brightness(1.09)}
+.spotlight {padding:1.3rem 1.65rem;border:var(--line);border-radius:1rem;background:linear-gradient(108deg,var(--ef-wash),transparent 82%),var(--ef-panel)}
+.eyebrow {display:flex;gap:.55rem;align-items:center}
+.eyebrow span {width:.3rem;height:.3rem;flex:none;background:currentColor;border-radius:50%}
+.spotlight h2 {font-size:clamp(1.4rem,3.1cqi,2rem);margin:.45rem 0 1.1rem;text-wrap:balance}
+.profile {flex:0 0 34%;min-width:16rem;border-left:var(--line);padding-left:1.6rem}
+.profile>span {color:var(--ef-muted)}
+.history {display:flex;gap:.4rem;font-size:.78rem;text-align:center;margin-top:.5rem}
+.history>div {flex:1;min-width:0}
+.history>div>div {height:3.3rem;display:flex;align-items:end;justify-content:center;border-bottom:var(--line);margin:.2rem 0;background:linear-gradient(transparent 49%,var(--ef-line) 50%, transparent 52%)}
+.history i {background:var(--accent);width:min(1.55rem,65%);border-radius:.22rem .22rem 0 0;opacity:.68}
+.history>div:last-child i {opacity:1;background:#e6b86f}
+.history span, .reference small, .name small {color:var(--ef-muted);font-size:.8rem}
+.listTitle {margin-top:.45rem}
+.listTitle button {white-space:nowrap}
+.branches button {font-weight:500;min-height:36px}
+.explainer {font-size:.9rem;margin-top:-.45rem}
+.explainer summary {color:var(--accent);width:fit-content;padding:.25rem 0}
+.explainer p {max-width:82ch;margin:.45rem 0}
+.list {background:var(--ef-panel);border:var(--line);border-radius:.95rem;overflow:clip}
+.columnHead, .unit, .unitButton {display:grid;align-items:center;text-align:center}
+.columnHead {grid-template-columns:var(--cols) var(--check);font-size:.8rem;color:var(--ef-muted);background:var(--ef-wash);min-height:44px;font-weight:600}
+.columnHead span:nth-child(2), .name {text-align:left}
+.columnHead button {color:inherit;min-height:44px;font-size:inherit}
+.columnHead button[aria-pressed=true], .columnHead button:hover {color:var(--accent)}
+.unit {grid-template-columns:minmax(0,1fr) var(--check)}
+.item, .reference+.reference, .child {border-top:var(--line)}
+.unitButton {grid-template-columns:var(--cols);font-size:.95rem;padding:1rem 0;text-align:center;min-width:0;width:100%;border-radius:0}
+.unitButton:focus-visible {outline-offset:-3px}
+.stats {display:contents}
+.quick {display:none}
+.unitButton em {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);font-style:normal}
+.unit:hover, .item[data-open=true] .unit, .child:hover {background:var(--ef-wash)}
+.rank {font-size:.9rem;color:var(--ef-muted);font-weight:650}
+.name {padding-right:.6rem}
+.name small, .name strong {display:block}
+.name strong {font-size:1.01rem;line-height:1.4;margin-top:.15rem;font-weight:650}
+.name svg {display:inline;color:var(--ef-muted);vertical-align:middle;margin-left:.25rem}
+.item[data-open=true] .name svg {transform:rotate(180deg)}
+.points {color:var(--accent);font-weight:700}
+.points i {display:block;height:4px;width:4.3rem;margin:.35rem auto 0;border-radius:4px;background:var(--ef-line)}
+.points b {display:block;background:currentColor;height:100%;border-radius:inherit}
+.tick {display:grid;place-items:center;align-self:stretch;min-height:44px}
+.tick input {width:1.2rem;height:1.2rem;accent-color:var(--accent)}
+.detail {display:grid;grid-template-columns:1fr 1.25fr;gap:2.2rem;padding:1.5rem;background:var(--st-background-color);overflow-wrap:anywhere}
+.detail h3 {margin-bottom:.65rem}
+.detail .history {margin:1rem 0}
+.detail .actions {margin-top:1rem}
+.child {display:flex;align-items:center;gap:.75rem;font-size:.9rem;min-height:44px;padding:.6rem .2rem}
+.child span {flex:1}
+.child b, .child svg {color:var(--accent)}
+.empty {padding:2.5rem .75rem;text-align:center}
+.empty button {margin:.7rem}
+.reference {padding:1rem 1.25rem;flex-wrap:wrap;overflow-wrap:anywhere}
+.reference h3 {margin:.25rem 0}
+.error {padding:.75rem;background:var(--ef-wash);border-left:3px solid #e6b86f}
+@container (max-width: 54rem) {
+  .workspace .tabs {display:grid;grid-template-columns:repeat(3,1fr);border:0;gap:.25rem}
+  .workspace .tabs button {border-radius:.5rem;padding:.4rem .1rem;font-size:.82rem}
+  .filters label {flex-basis:100%}
+  .filters select {flex:1}
+  .list {--cols:3.4rem minmax(0,1fr) 5.5rem 7rem 5rem;--check:3.5rem}
+}
+@container (max-width: 43rem) {
+  .title {flex-direction:column;align-items:start;gap:0}
+  .title h1 {font-size:1.65rem}
+  .filters {display:grid;grid-template-columns:minmax(0,1fr) auto}
+  .filters label, .filters select:first-of-type {grid-column:1/-1}
+  .filters label input, .filters select {font-size:1rem}
+  .spotlight {display:none}
+  .quick {display:block;padding:0 .75rem .85rem}
+  .quick .actions>* {flex:1}
+  .workspace:not([hidden]), .index {gap:.85rem}
+  .stats {grid-column:1/-1;display:flex;gap:.25rem;justify-content:space-between;text-align:center}
+  .listTitle {margin-top:0}
+  .history {margin-top:.25rem}
+  .history>div>div {height:2rem}
+  .columnHead {display:none}
+  .columnHead+.item {border:0}
+  .unit {--check:2.85rem;align-items:start}
+  .unitButton {grid-template-columns:2rem 1fr;gap:.55rem .4rem;font-size:.85rem;padding:.9rem 0 .9rem .75rem;text-align:left}
+  .rank {grid-column:1;grid-row:1;align-self:start}
+  .name {grid-column:2/-1;grid-row:1;padding:0}
+  .name strong {font-size:.97rem}
+  .unitButton em {position:static;clip-path:none;width:auto;height:auto;display:inline;font-size:.75rem;font-weight:400;color:var(--ef-muted)}
+  .points i {display:none}
+  .tick {align-self:start;margin-top:.35rem}
+  .detail {grid-template-columns:minmax(0,1fr);gap:1.5rem;padding:1rem}
+  .listTitle h2 {font-size:1.17rem}
+  .listTitle button {padding:.45rem;font-size:.79rem}
+  .workspace .tabs button {flex-direction:column;gap:.2rem;line-height:1.2;min-height:55px}
+  .listTitle p {font-size:.8rem}
+}
+@container (max-width: 22rem) {
+  .stats span {flex:1}
+  .unitButton em {display:block}
+  .workspace .tabs button {font-size:.76rem}
+  .actions>* {padding:.5rem}
+  .listTitle {gap:.4rem}
+}
