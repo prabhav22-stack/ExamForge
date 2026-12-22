@@ -24,8 +24,11 @@ import type {
 
 const API_BASE = "/api/v1";
 
-// Share in-flight reads and cache short-lived GETs within this tab; any write invalidates.
+// The practice catalogue is independent of personal writes.
+const CATALOGUE = "/practice/filters";
 const READ_TTL_MS = 25_000;
+const MAX_READS = 48;
+let revision = 0;
 const NO_CACHE_PREFIXES = ["/practice/session/resume", "/practice/search"];
 const PERSIST_KEYS: Record<string, string> = {
   "/workspace/overview": "examforge.swr.overview",
@@ -41,7 +44,9 @@ function readPersist<T>(path: string): T | null {
   try {
     const raw = window.localStorage.getItem(key);
     if (!raw) return null;
-    const parsed = JSON.parse(raw) as { data?: T };
+    const parsed = JSON.parse(raw) as { ts: number; data?: T };
+    const age = Date.now() - parsed?.ts;
+    if (!(age >= 0 && age < (path === CATALOGUE ? 3_600_000 : 300_000))) return null;
     return parsed?.data ?? null;
   } catch {
     return null;
@@ -59,11 +64,14 @@ function writePersist(path: string, data: unknown): void {
   }
 }
 
-function clearPersist(): void {
+function invalidatePersonalReads(): void {
+  revision++;
+  for (const path of reads.keys()) if (path !== CATALOGUE) reads.delete(path);
+  for (const path of readCache.keys()) if (path !== CATALOGUE) readCache.delete(path);
   if (typeof window === "undefined") return;
   try {
-    for (const key of Object.values(PERSIST_KEYS)) {
-      window.localStorage.removeItem(key);
+    for (const [path, key] of Object.entries(PERSIST_KEYS)) {
+      if (path !== CATALOGUE) window.localStorage.removeItem(key);
     }
   } catch {
     // ignore
@@ -72,14 +80,8 @@ function clearPersist(): void {
 
 function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
   if (init?.method && init.method !== "GET") {
-    reads.clear();
-    readCache.clear();
-    clearPersist();
-    return request<T>(path, init).finally(() => {
-      reads.clear();
-      readCache.clear();
-      clearPersist();
-    });
+    invalidatePersonalReads();
+    return request<T>(path, init).finally(invalidatePersonalReads);
   }
   const cacheable = !NO_CACHE_PREFIXES.some((p) => path.startsWith(p));
   if (cacheable) {
@@ -91,9 +93,13 @@ function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
   const canDedup = !init?.signal;
   const existing = canDedup ? reads.get(path) : undefined;
   if (existing) return existing as Promise<T>;
+  const startedAt = revision;
   const pending = request<T>(path, init)
     .then((data) => {
-      if (cacheable) {
+      // A response from before a grade/save must never replace the new overview.
+      if (cacheable && (path === CATALOGUE || startedAt === revision)) {
+        readCache.delete(path);
+        if (readCache.size >= MAX_READS) readCache.delete(readCache.keys().next().value!);
         readCache.set(path, { ts: Date.now(), data });
         writePersist(path, data);
       }
@@ -341,10 +347,10 @@ export const api = {
     if (!res.ok) throw new Error(await parseErrorDetail(res));
     return res.blob();
   },
-  searchQbFacts: (q: string, subjectId?: string, page = 0) => {
+  searchQbFacts: (q: string, subjectId?: string, page = 0, signal?: AbortSignal) => {
     const qs = new URLSearchParams({ q, page: String(page), limit: "20" });
     if (subjectId && subjectId !== "All") qs.set("subject_id", subjectId);
-    return apiFetch<{ facts: Record<string, string>[]; total: number; pages: number }>(`/qb/facts?${qs.toString()}`);
+    return apiFetch<{ facts: Record<string, string>[]; total: number; pages: number }>(`/qb/facts?${qs.toString()}`, { signal });
   },
   getReadiness: (accuracy: number, signal: AbortSignal) =>
     apiFetch<import("@/app/syllabus/Readiness").ReadinessReport>("/syllabus/readiness?accuracy="+accuracy, {signal}),

@@ -175,6 +175,7 @@ def clear_runtime_caches() -> None:
     get_qb_bank.cache_clear()
     get_qb_facts.cache_clear()
     get_master_priorities.cache_clear()
+    _practice_filters_for_day.cache_clear()
 
 
 def _serialize_question(row: Dict[str, Any]) -> Dict[str, Any]:
@@ -520,11 +521,29 @@ def search_questions(query: str, source: str = "PYQs and QB") -> Dict[str, Any]:
     }
 
 
+def _pool_counts(bank: pd.DataFrame, facet: str) -> list:
+    """One row per filter combination. Keep question text and personal history out."""
+    if bank.empty:
+        return []
+    keys = ["subject_id", "_branch", "unit_id", "_facet"]
+    groups = bank.assign(
+        _branch=branch_labels(bank),
+        _facet=bank[facet].astype(str) if facet in bank else "",
+        _watch=bank["is_distractor_watchlist"].astype(bool) if "is_distractor_watchlist" in bank else False,
+    ).groupby(keys, sort=False, dropna=False)["_watch"].agg(["size", "sum"])
+    return [[*map(str, key), int(size), int(watch)] for key, size, watch in groups.itertuples(name=None)]
+
+
 def get_practice_filters() -> Dict[str, Any]:
-    pyq = get_pyq_bank()
+    return _practice_filters_for_day(date.today())
+
+
+@lru_cache(maxsize=1)
+def _practice_filters_for_day(day: date) -> Dict[str, Any]:
+    # Expiring current affairs change daily. Nothing here depends on the ledger.
+    pyq = eligible_questions(get_pyq_bank(), day.isoformat())
     qb = get_qb_bank()
     master = get_master_priorities()
-    store = get_store()
     briefs = {b["unit_id"]: b for b in (master.get("unit_intelligence_briefs") or [])}
 
     pyq_subjects = sorted(
@@ -579,9 +598,14 @@ def get_practice_filters() -> Dict[str, Any]:
 
     # CA pools for 72nd Updated vs Bihar CA
     ca_sources = {}
+    ca_all_pool = select_questions(
+        pyq, pd.DataFrame(), mode="CA_PATTERN_LAB",
+        filters={"ca_recency": "72nd Updated", "ca_scope": "All CA"}, n_questions=len(pyq),
+    )
     for scope_lbl in ("72nd Updated", "Bihar CA"):
-        flts = {"ca_recency": "72nd Updated", "ca_scope": "Bihar" if scope_lbl == "Bihar CA" else "All CA"}
-        ca_pool = select_questions(pyq, store.load_attempts_df(), mode="CA_PATTERN_LAB", filters=flts, n_questions=len(pyq))
+        ca_pool = ca_all_pool
+        if scope_lbl == "Bihar CA" and not ca_pool.empty:
+            ca_pool = ca_pool[ca_pool["is_bihar_context"].astype(bool)]
         pool_units = set(ca_pool["unit_id"].astype(str)) if not ca_pool.empty else set()
         ordered = [u["unit_id"] for u in master.get("unit", []) if u["subject_id"] == "CURRENT_AFFAIRS"]
         avail = [u for u in ordered if u in pool_units] + sorted(pool_units.difference(ordered))
@@ -594,7 +618,6 @@ def get_practice_filters() -> Dict[str, Any]:
         }
 
     # CA themes summary & primary events
-    ca_all_pool = select_questions(pyq, store.load_attempts_df(), mode="CA_PATTERN_LAB", filters={"ca_recency": "72nd Updated", "ca_scope": "All CA"}, n_questions=len(pyq))
     ca_theme_rows = []
     for r in master.get("unit", []):
         if r.get("subject_id") != "CURRENT_AFFAIRS":
@@ -610,7 +633,7 @@ def get_practice_filters() -> Dict[str, Any]:
         })
 
     try:
-        ca_events = sorted(list(load_ca_events(ROOT, master, date.today())), key=lambda x: str(x.get("published", "")), reverse=True)[:50]
+        ca_events = sorted(list(load_ca_events(ROOT, master, day)), key=lambda x: str(x.get("published", "")), reverse=True)[:50]
     except Exception:
         ca_events = []
 
@@ -618,6 +641,8 @@ def get_practice_filters() -> Dict[str, Any]:
     fact_subjects = sorted(facts_df["subject"].dropna().astype(str).unique().tolist()) if not facts_df.empty and "subject" in facts_df.columns else []
 
     return {
+        "pyq_counts": _pool_counts(pyq, "exam_cycle"),
+        "qb_counts": _pool_counts(qb, "difficulty"),
         "pyq_subjects": pyq_subjects,
         "pyq_units_by_subject": pyq_units_by_subj,
         "pyq_branches_by_subject": pyq_branches_by_subj,

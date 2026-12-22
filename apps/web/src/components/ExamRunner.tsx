@@ -87,6 +87,7 @@ interface ExamRunnerProps {
   session: PracticeSession;
   initialLanguage?: "English" | "Hindi" | "Both";
   onExit: () => void;
+  onPaused?: () => void;
   onLaunchIds?: (ids: string[]) => void;
   onCompleted?: (result: SubmitSessionResponse) => void;
 }
@@ -103,6 +104,7 @@ export function ExamRunner({
   session,
   initialLanguage = "English",
   onExit,
+  onPaused,
   onLaunchIds,
   onCompleted,
 }: ExamRunnerProps) {
@@ -133,7 +135,7 @@ export function ExamRunner({
   const stem = useRef<HTMLDivElement>(null);
   const autoSubmitted = useRef(false);
   const [submitFailed, setSubmitFailed] = useState(false);
-  const [lang] = useState<"English" | "Hindi" | "Both">(draft?.language ?? initialLanguage);
+  const [lang, setLang] = useState<"English" | "Hindi" | "Both">(draft?.language ?? initialLanguage);
   const [answers, setAnswers] = useState<Record<string, string>>(draft?.answers || {});
   const [marked, setMarked] = useState<Record<string, boolean>>(flags(draft?.marked));
   const [visited, setVisited] = useState<Record<string, boolean>>(() => flags(draft?.visited));
@@ -787,7 +789,7 @@ export function ExamRunner({
               setPausing(true);
               if (await flushDraft()) {
                 clearLocalDraft(session.session_id);
-                onExit();
+                (onPaused ?? onExit)();
               } else {
                 setPausing(false);
               }
@@ -925,7 +927,14 @@ export function ExamRunner({
                 )}
               </div>
 
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
+                <select aria-label="Question language" value={lang}
+                  className="ef-exam-language"
+                  onChange={event => setLang(event.target.value as typeof lang)}>
+                  <option>English</option>
+                  <option>Hindi</option>
+                  <option>Both</option>
+                </select>
                 <button
                   type="button"
                   onClick={() => toggleBookmark(currentQ.question_id)}
@@ -963,7 +972,7 @@ export function ExamRunner({
                 </div>
               )}
               {(lang === "Hindi" || lang === "Both") && currentQ.stem_hi && (
-                <div className="text-[0.95rem] leading-[1.6] text-[var(--ef-muted)] whitespace-pre-wrap max-w-[78ch]">
+                <div lang="hi" className={`text-[0.95rem] leading-[1.6] whitespace-pre-wrap max-w-[78ch] ${lang === "Both" ? "text-[var(--ef-muted)]" : ""}`}>
                   {highlightText(currentQ.stem_hi)}
                 </div>
               )}

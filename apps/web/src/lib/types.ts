@@ -76,7 +76,11 @@ export interface FilterOption {
   count: number;
 }
 
+export type PoolCount = [subject: string, branch: string, unit: string, cycleOrDifficulty: string, total: number, watchlist: number];
+
 export interface PracticeFilters {
+  pyq_counts?: PoolCount[];
+  qb_counts?: PoolCount[];
   pyq_subjects: FilterOption[];
   pyq_units_by_subject: Record<string, FilterOption[]>;
   pyq_branches_by_subject: Record<string, string[]>;

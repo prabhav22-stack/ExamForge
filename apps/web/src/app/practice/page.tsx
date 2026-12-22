@@ -4,11 +4,15 @@ import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { Search, BookOpen, Clock3, FileCheck2, Timer, Library, Newspaper, ChevronDown } from "lucide-react";
+import { clockLabel, countMatches, wholeNumber } from "@/lib/practicePlan";
 import { api } from "@/lib/api";
 import type { PracticeFilters, PracticeSession, QuestionCard } from "@/lib/types";
 import { ExamRunner } from "@/components/ExamRunner";
 
 type PracticeModeTab = "Learn" | "Timed" | "Mock" | "Mini Mock (QB)" | "QB Practice" | "Current affairs";
+
+const languages = ["English", "Hindi", "Both"] as const;
+type Language = typeof languages[number];
 
 const modes = {
   Learn: [BookOpen, "Past papers, optional feedback"],
@@ -28,17 +32,25 @@ function PracticeStudioInner() {
   const [tab, setTab] = useState<PracticeModeTab>(
     quickParam === "Mock tests" || quickParam === "Past papers" ? "Mock" : "Learn");
   const [filters, setFilters] = useState<PracticeFilters | null>(null);
-  const [language, setLanguage] = useState<"English" | "Hindi" | "Both">("English");
+  const [language, setLanguage] = useState<Language>("English");
   const [unitSearch,setUnitSearch] = useState("");
   const [selectedSubjects, setSelectedSubjects] = useState<string[]>([]);
   const [selectedBranches, setSelectedBranches] = useState<string[]>([]);
   const [selectedUnits, setSelectedUnits] = useState<string[]>([]);
   const [examCycle, setExamCycle] = useState("ALL");
-  const [mockChoice, setMockChoice] = useState("");
+  const [paper, setMockChoice] = useState("");
+  const mockChoice = paper || (quickParam === "Mock tests" ? "Reconstructed" : filters?.mock_cycles[0]?.cycle || "Reconstructed");
   const [difficulty, setDifficulty] = useState("All");
   const [caScope, setCaScope] = useState<"72nd Updated" | "Bihar CA">("72nd Updated");
   const [caUnits, setCaUnits] = useState<string[]>([]);
-  const [count, setCount] = useState(20);
+  const [countInput, setCountInput] = useState("20");
+  const [minutes, setMinutes] = useState("");
+  const count = wholeNumber(countInput, 150);
+  const customMinutes = wholeNumber(minutes, 180);
+  const timerValid = minutes === "" || customMinutes > 0;
+  const seconds = customMinutes ? customMinutes * 60 : Math.max(600, count * 48);
+  const edited = useRef(false);
+  const defaults = useRef({ unseen: true, penalty: false, subjects: [] as string[] });
   const [watchlistOnly, setWatchlistOnly] = useState(false);
   const [unseenFirst, setUnseenFirst] = useState(true);
   const [blankPenalty, setBlankPenalty] = useState(false);
@@ -46,6 +58,33 @@ function PracticeStudioInner() {
   const [session, setSession] = useState<PracticeSession | null>(null);
   const [loading, setLoading] = useState(Boolean(drillParam?.split(",").some(id => id.trim())));
   const [error, setError] = useState("");
+  const [paused, setPaused] = useState(false);
+  const resumeButton = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (paused && !session && !loading) resumeButton.current?.focus();
+  }, [paused, session, loading]);
+
+  const handleStartError = useCallback((e: unknown) => {
+    if (e instanceof Error && "savedId" in e && e.savedId) {
+      setPaused(true);
+    } else {
+      setError(e instanceof Error ? e.message : "Failed to start session");
+    }
+  }, [setPaused, setError]);
+
+  async function resume() {
+    setLoading(true);
+    setError("");
+    try {
+      setSession(await api.resumeSession());
+      setPaused(false);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not resume this session.");
+    } finally {
+      setLoading(false);
+    }
+  }
 
   // Find a question state
   const [searchQ, setSearchQ] = useState(initialQuery);
@@ -57,63 +96,87 @@ function PracticeStudioInner() {
   const [factSubj, setFactSubj] = useState("All");
   const [factQuery, setFactQuery] = useState("");
   const [factPage, setFactPage] = useState(0);
+  const [factsOpen, setFactsOpen] = useState(false);
+  const [factsStatus, setFactsStatus] = useState<"loading" | "ready" | "error">("loading");
+  const [factsRetry, setFactsRetry] = useState(0);
   const [factsData, setFactsData] = useState<{ facts: Record<string, string>[]; total: number; pages: number }>({
     facts: [],
     total: 0,
     pages: 0,
   });
 
-  const restorePreferences = useCallback((mode: PracticeModeTab, subjects: string[] = [], defaultLanguage: "English" | "Hindi" | "Both" = "English") => {
+  const restorePreferences = useCallback((mode: PracticeModeTab) => {
     let saved;
     try {
       saved = JSON.parse(localStorage.getItem("examforge.practice." + mode) || "{}");
     } catch {
       saved = {};
     }
-    setSelectedSubjects(saved?.subjects ?? subjects);
-    setSelectedUnits(saved?.units ?? []);
-    setSelectedBranches(saved?.branches ?? []);
-    setCount(saved?.count ?? (mode === "Timed" ? 50 : 20));
-    setLanguage(defaultLanguage);
-    setDifficulty(saved?.difficulty ?? "All");
-    setInstantFeedback(saved?.feedback ?? true);
-  }, [setSelectedSubjects, setSelectedUnits, setSelectedBranches, setCount, setLanguage, setDifficulty, setInstantFeedback]);
+    const list = (value: unknown, fallback: string[] = []) =>
+      Array.isArray(value) && value.every(item => typeof item === "string") ? value : fallback;
+    const learn = mode === "Learn";
+    setSelectedSubjects(list(saved?.subjects, learn ? defaults.current.subjects : []));
+    setSelectedUnits(list(saved?.units));
+    setSelectedBranches(list(saved?.branches));
+    setCountInput(String(wholeNumber(String(saved?.count), 150) || (mode === "Timed" ? 50 : 20)));
+    setMinutes(mode === "Timed" && wholeNumber(String(saved?.minutes), 180) ? String(saved.minutes) : "");
+    setExamCycle(learn && typeof saved?.cycle === "string" ? saved.cycle : "ALL");
+    setWatchlistOnly(learn && saved?.watchlist === true);
+    setDifficulty(mode === "QB Practice" && typeof saved?.difficulty === "string" ? saved.difficulty : "All");
+    setInstantFeedback(saved?.feedback !== false);
+    setUnseenFirst(defaults.current.unseen);
+    setBlankPenalty(defaults.current.penalty);
+  }, [setSelectedSubjects, setSelectedUnits, setSelectedBranches, setCountInput, setMinutes,
+    setExamCycle, setWatchlistOnly, setDifficulty, setInstantFeedback, setUnseenFirst, setBlankPenalty]);
 
   function rememberPreferences() {
     try {
       localStorage.setItem("examforge.practice." + tab, JSON.stringify({
         subjects: selectedSubjects, branches: selectedBranches, units: selectedUnits,
-        language, difficulty, count, feedback: instantFeedback,
+        difficulty, count, feedback: instantFeedback, minutes, cycle: examCycle, watchlist: watchlistOnly,
       }));
+      localStorage.setItem("examforge.practice.language", language);
     } catch {
       // Private browsing can disable storage.
     }
   }
 
+  function resetFilters() {
+    setSelectedSubjects([]);
+    setSelectedBranches([]);
+    setSelectedUnits([]);
+    setUnitSearch("");
+    setExamCycle("ALL");
+    setDifficulty("All");
+    setWatchlistOnly(false);
+  }
+
   useEffect(() => {
+    let active = true;
     const cached = api.getCachedPracticeFilters();
     if (cached) queueMicrotask(() => setFilters(current => current ?? cached));
     api
       .getPracticeFilters()
       .then((f) => {
+        if (!active) return;
         setFilters(f);
-        if (f.mock_cycles[0]) {
-          setMockChoice(quickParam === "Mock tests" ? "Reconstructed" : f.mock_cycles[0].cycle);
-        } else {
-          setMockChoice("Reconstructed");
-        }
       })
       .catch((e) => setError(e instanceof Error ? e.message : "Failed to load filters"));
 
-    api
-      .getSettings()
-      .then((s) => {
-        setUnseenFirst(s.default_unseen_first);
-        setBlankPenalty(s.default_blank_penalty);
-        const mode = quickParam === "Mock tests" || quickParam === "Past papers" ? "Mock" : "Learn";
-        restorePreferences(mode, s.today_subjects, "English");
-      })
-      .catch(() => {});
+    api.getSettings().catch(() => null).then((s) => {
+      if (!active) return;
+      if (s) defaults.current = {
+        unseen: s.default_unseen_first, penalty: s.default_blank_penalty, subjects: s.today_subjects,
+      };
+      if (edited.current) return;
+      let preferred = s?.stem_language;
+      try {
+        preferred = localStorage.getItem("examforge.practice.language") || preferred;
+      } catch { /* Use the workspace default when storage is unavailable. */ }
+      setLanguage(languages.find(l => l === preferred) ?? "English");
+      restorePreferences(quickParam === "Mock tests" || quickParam === "Past papers" ? "Mock" : "Learn");
+    });
+    return () => { active = false; };
   }, [quickParam, restorePreferences]);
 
   useEffect(() => {
@@ -126,20 +189,26 @@ function PracticeStudioInner() {
     api
       .startSession({ mode: "TARGETED_DRILL", question_ids: ids, feedback: true })
       .then(setSession)
-      .catch((e) => setError(e instanceof Error ? e.message : "Failed to start drill"))
+      .catch(handleStartError)
       .finally(() => setLoading(false));
-  }, [drillParam]);
+  }, [drillParam, handleStartError]);
 
   useEffect(() => {
-    if (tab !== "QB Practice") return;
-    const t = setTimeout(() => {
-      api
-        .searchQbFacts(factQuery, factSubj, factPage)
-        .then(setFactsData)
-        .catch(() => {});
-    }, 150);
-    return () => clearTimeout(t);
-  }, [tab, factQuery, factSubj, factPage]);
+    if (tab !== "QB Practice" || !factsOpen || session) return;
+    const controller = new AbortController();
+    const { signal } = controller;
+    queueMicrotask(() => { if (!signal.aborted) setFactsStatus("loading"); });
+    const timer = setTimeout(() => {
+      api.searchQbFacts(factQuery, factSubj, factPage, signal)
+        .then(data => {
+          if (signal.aborted) return;
+          setFactsData(data);
+          setFactsStatus("ready");
+        })
+        .catch(() => { if (!signal.aborted) setFactsStatus("error"); });
+    }, 200);
+    return () => { clearTimeout(timer); controller.abort(); };
+  }, [tab, factQuery, factSubj, factPage, factsOpen, factsRetry, session]);
 
   const searchVersion = useRef(0);
   const [searching, setSearching] = useState(false);
@@ -182,9 +251,10 @@ function PracticeStudioInner() {
     try {
       rememberPreferences();
       const sess = await api.startSession(payload);
+      setPaused(false);
       setSession(sess);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Failed to start session");
+      handleStartError(e);
     } finally {
       setLoading(false);
     }
@@ -196,6 +266,7 @@ function PracticeStudioInner() {
         session={session}
         initialLanguage={language}
         onExit={() => setSession(null)}
+        onPaused={() => { setPaused(true); setSession(null); }}
         onLaunchIds={(ids) => launch({ mode: "DAILY_SUBJECT_DRILL", question_ids: ids })}
       />
     );
@@ -217,11 +288,11 @@ function PracticeStudioInner() {
     )
   ).sort();
 
+  const rows = tab === "QB Practice" ? filters?.qb_counts : filters?.pyq_counts;
   const estimatedPoolCount = (() => {
-    if (tab === "QB Practice") {
-      if (selectedUnits.length) return selectedUnits.reduce((a, uid) => a + (availUnits.find((u) => u.id === uid)?.count || 0), 0);
-      if (selectedSubjects.length) return selectedSubjects.reduce((a, sid) => a + (subjList.find((s) => s.id === sid)?.count || 0), 0);
-      return subjList.reduce((a, s) => a + s.count, 0);
+    if (rows && (tab === "Learn" || tab === "QB Practice")) {
+      return countMatches(rows, selectedSubjects, selectedBranches, selectedUnits,
+        tab === "Learn" ? examCycle : difficulty, tab === "Learn" && watchlistOnly);
     }
     if (tab === "Current affairs") {
       const src = filters?.ca_sources?.[caScope];
@@ -237,6 +308,11 @@ function PracticeStudioInner() {
     if (selectedSubjects.length) return selectedSubjects.reduce((a, sid) => a + (subjList.find((s) => s.id === sid)?.count || 0), 0);
     return subjList.reduce((a, s) => a + s.count, 0);
   })();
+  const sessionSize = Math.min(count, estimatedPoolCount);
+  const emptyPool = filters && estimatedPoolCount === 0;
+  const adjustable = tab === "Learn" || tab === "Timed" || tab === "QB Practice";
+  const presets = tab === "Timed" ? [10, 20, 30, 50, 75, 100] :
+    tab === "QB Practice" ? [5, 10, 20, 30, 50, 100] : [5, 10, 20, 30, 50, 150];
 
   return (
     <div className="space-y-5">
@@ -314,23 +390,33 @@ function PracticeStudioInner() {
         )}
       </details>
 
+      {paused && (
+        <section className="ef-resume-practice" aria-label="Paused session">
+          <div>
+            <strong>You have an unfinished session</strong>
+            <p>Continue where you left off or manage your saved session on <Link href="/">Today</Link>.</p>
+          </div>
+          <button className="ef-btn-primary" ref={resumeButton} disabled={loading} onClick={resume}>
+            Resume session
+          </button>
+        </section>
+      )}
       {error && (
-        <div className="rounded-xl border border-rose-500/40 bg-rose-500/10 p-3 text-sm text-rose-200">
+        <div role="alert" className="rounded-xl border border-rose-500/40 bg-rose-500/10 p-3 text-sm text-rose-200">
           {error}
         </div>
       )}
 
       {/* Session Builder (.st-key-session_builder) */}
-      <div className="ef-builder ef-surface p-5 sm:p-6 space-y-5">
+      <div className="ef-builder ef-surface p-5 sm:p-6 space-y-5"
+        onChangeCapture={() => { edited.current = true; }}
+        onClickCapture={() => { edited.current = true; }}>
         <div>
           <div className="ef-mode-head">
             <h2>Choose a session</h2>
             {(selectedSubjects.length>0 || selectedBranches.length>0 || selectedUnits.length>0 || examCycle!=="ALL" || difficulty!=="All" || watchlistOnly) &&
-              ["Learn","Timed","QB Practice"].includes(tab) &&
-              <button type="button" onClick={()=>{
-                setSelectedSubjects([]); setSelectedBranches([]); setSelectedUnits([]);
-                setUnitSearch(""); setExamCycle("ALL"); setDifficulty("All"); setWatchlistOnly(false);
-              }}>Reset all filters</button>}
+              (tab === "Learn" || tab === "QB Practice") &&
+              <button type="button" onClick={resetFilters}>Reset all filters</button>}
           </div>
           <div className="ef-modes" role="group" aria-label="Practice mode">
             {(Object.keys(modes) as PracticeModeTab[]).map(t => {
@@ -341,10 +427,12 @@ function PracticeStudioInner() {
                 aria-pressed={tab===t}
                 type="button"
                 onClick={() => {
+                  if (t === tab) return;
                   setUnitSearch("");
+                  setFactsOpen(false);
                   rememberPreferences();
                   setTab(t);
-                  restorePreferences(t, [], language);
+                  restorePreferences(t);
                 }}
                 aria-label={t}
               >
@@ -355,36 +443,40 @@ function PracticeStudioInner() {
           </div>
         </div>
 
-        {/* Questions Row */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          {(tab === "Learn" || tab === "Timed" || tab === "QB Practice") && (
+        <div className="ef-setup">
+          {adjustable && (
             <div>
-              <label className="block text-xs font-semibold mb-1.5">Questions: {count}</label>
-              <div className="ef-question-count flex flex-wrap gap-1.5" role="group" aria-label="Question count">
-                {(tab === "Timed"
-                  ? [10, 20, 30, 50, 75]
-                  : tab === "QB Practice"
-                  ? [5, 10, 20, 30, 50, 100]
-                  : [5, 10, 20, 30, 50, 150]
-                ).map((n) => (
-                  <button
-                    key={n}
-                    type="button"
-                    aria-pressed={count === n}
-                    onClick={() => setCount(n)}
-                    className={`px-3 py-1.5 rounded-lg text-xs font-semibold border ${
-                      count === n
-                        ? "border-[var(--st-primary-color)] bg-[var(--ef-wash)] text-[var(--st-primary-color)]"
-                        : "border-[var(--ef-line)] text-[var(--ef-muted)]"
-                    }`}
-                  >
-                    {n}
-                  </button>
+              <div className="ef-setup-label">
+                <label htmlFor="session-count">Questions</label>
+                <input id="session-count" type="number" inputMode="numeric" min="1" max="150"
+                  value={countInput} onChange={e => setCountInput(e.target.value)}
+                  aria-invalid={!count} aria-describedby="session-pace" />
+              </div>
+              <div className="ef-question-count" role="group" aria-label="Question count">
+                {presets.map(n => (
+                  <button key={n} type="button" aria-pressed={count === n}
+                    onClick={() => setCountInput(String(n))}>{n}</button>
                 ))}
               </div>
-              <p className="text-xs text-[var(--ef-muted)] mt-2">About {Math.ceil(count * 0.8)} min at full mock pace, plus time for review.</p>
+              <p id="session-pace" role="status">
+                {!count ? "Enter 1 to 150 whole questions." : tab === "Timed" ?
+                  "Choose a preset or enter your own number." :
+                  !filters ? "Checking availability…" : emptyPool ? "No questions match these filters." :
+                  `${sessionSize < count ? "Only " + sessionSize + " available · " : ""}About ${Math.ceil(sessionSize * 0.8)} min at exam pace, plus review.`}
+              </p>
             </div>
           )}
+          <div>
+            <div className="ef-setup-label">Question language</div>
+            <div className="ef-languages" role="group" aria-label="Question language">
+              {languages.map(l => (
+                <button key={l} type="button" aria-pressed={language === l}
+                  onClick={() => setLanguage(l)}>{l}</button>
+              ))}
+            </div>
+            <p>{language === "English" ? "Applies to questions and answer options." :
+              "English is shown when Hindi is unavailable."}</p>
+          </div>
         </div>
 
         {/* MOCK MODE */}
@@ -428,16 +520,29 @@ function PracticeStudioInner() {
         {/* TIMED MODE */}
         {tab === "Timed" && (
           <div className="space-y-4">
+            <div className="ef-clock-options">
+              <Clock3 size={21} aria-hidden="true" />
+              <div role="status">
+                <strong>{!timerValid ? "Enter 1 to 180 whole minutes." : !count ? "Choose a question count" :
+                  `${clockLabel(seconds)} · ${Math.round(seconds / count * 10) / 10} sec per question`}</strong>
+                <p>{minutes ? "Custom time limit" : "Automatic time limit · 48 sec each, 10 min minimum"}</p>
+              </div>
+              <label htmlFor="timer-minutes">Minutes</label>
+              <input id="timer-minutes" type="number" inputMode="numeric" min="1" max="180" placeholder="Auto"
+                aria-invalid={!timerValid} value={minutes} onChange={e => setMinutes(e.target.value)} />
+              {minutes && <button type="button" onClick={() => setMinutes("")}>Use auto</button>}
+            </div>
             <div className="text-sm">
-              Mixed subjects &middot; {Math.floor(Math.max(600, count * 48) / 60)} minutes &middot; −⅓ for wrong or blank &middot; Review at the end
+              Mixed subjects &middot; −⅓ for wrong or blank &middot; Review at the end
             </div>
             <button
-              disabled={loading}
+              disabled={loading || !count || !timerValid}
               onClick={() =>
                 launch({
                   mode: "DAILY_MIXED_CAPSULE",
                   pool: "PYQ",
                   count,
+                  duration_minutes: customMinutes || undefined,
                   timed: true,
                   feedback: false,
                   enforce_blank_penalty: true,
@@ -746,13 +851,19 @@ function PracticeStudioInner() {
             )}
 
             <div className="ef-launch">
-            <div aria-live="polite" className="text-xs text-[var(--ef-muted)]">
-              {Math.min(count, estimatedPoolCount)} questions this session &middot; {estimatedPoolCount.toLocaleString()}{" "}
-              in the selected pool before additional filters
-            </div>
+            {emptyPool ? (
+              <span role="status" className="ef-empty-selection">No matching questions</span>
+            ) : (
+              <div aria-live="polite" className="ef-match-count text-sm text-[var(--ef-muted)]">
+                {filters ? `${estimatedPoolCount.toLocaleString()} ${rows ? "matching" : "potential"} ${estimatedPoolCount === 1 ? "question" : "questions"}` : "Checking availability…"}
+              </div>
+            )}
 
+            {emptyPool ? (
+              <button type="button" className="ef-btn-secondary" onClick={resetFilters}>Clear all filters</button>
+            ) : (
             <button
-              disabled={loading || !estimatedPoolCount}
+              disabled={loading || !sessionSize}
               onClick={() =>
                 launch({
                   pool: tab === "QB Practice" ? "QB" : "PYQ",
@@ -761,7 +872,7 @@ function PracticeStudioInner() {
                   units: selectedUnits,
                   exam_cycle: tab === "Learn" ? examCycle : null,
                   difficulty: tab === "QB Practice" ? difficulty : null,
-                  count: Math.min(count, estimatedPoolCount),
+                  count: sessionSize,
                   unseen_first: unseenFirst,
                   enforce_blank_penalty: blankPenalty,
                   feedback: instantFeedback,
@@ -770,17 +881,15 @@ function PracticeStudioInner() {
               }
               className="ef-btn-primary text-sm"
             >
-              {loading
-                ? "Starting…"
-                : tab === "QB Practice"
-                ? `Start QB Practice · ${Math.min(count, estimatedPoolCount)} questions`
-                : `Start practice · ${Math.min(count, estimatedPoolCount)} questions`}
+              {loading ? "Starting…" : !count ? "Choose 1–150 questions" :
+                `${tab === "QB Practice" ? "Start QB Practice" : "Start practice"}${sessionSize ? " · " + sessionSize + (sessionSize === 1 ? " question" : " questions") : ""}`}
             </button>
-
+            )}
             </div>
             {/* Facts to Remember Expander (inside QB Practice, matching page_test_studio.py) */}
             {tab === "QB Practice" && (
-              <details className="rounded-xl border border-[var(--ef-line)] p-4 space-y-3 mt-4">
+              <details className="rounded-xl border border-[var(--ef-line)] p-4 space-y-3 mt-4"
+                open={factsOpen} onToggle={e => setFactsOpen(e.currentTarget.open)}>
                 <summary className="cursor-pointer text-sm font-semibold">Facts to Remember</summary>
                 <div className="grid sm:grid-cols-2 gap-3 pt-2">
                   <select aria-label="Filter facts by subject"
@@ -804,11 +913,15 @@ function PracticeStudioInner() {
                       setFactQuery(e.target.value);
                       setFactPage(0);
                     }}
-                    placeholder="Search by keyword"
+                    aria-label="Search facts" type="search" placeholder="Search by keyword"
                     className="rounded-xl border border-[var(--ef-line)] bg-[var(--st-background-color)] px-3 py-2 text-xs"
                   />
                 </div>
-                <div className="text-xs text-[var(--ef-muted)]">
+                {factsStatus === "loading" ? <p role="status">Loading facts…</p> :
+                 factsStatus === "error" ? <p role="alert">Couldn’t load facts.{" "}
+                   <button type="button" className="ef-text-action" onClick={() => setFactsRetry(n => n + 1)}>Try again</button>
+                 </p> : !factsData.total ? <p role="status">No facts found. Try another keyword or subject.</p> : <>
+                <div role="status" className="text-xs text-[var(--ef-muted)]">
                   Showing {factsData.facts.length ? factPage * 20 + 1 : 0}–{factPage * 20 + factsData.facts.length} of{" "}
                   {factsData.total.toLocaleString()} facts
                 </div>
@@ -843,6 +956,7 @@ function PracticeStudioInner() {
                     </button>
                   </div>
                 )}
+                </>}
               </details>
             )}
           </div>

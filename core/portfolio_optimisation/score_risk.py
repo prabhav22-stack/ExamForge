@@ -53,17 +53,26 @@ def replay_risk(replay, size, accuracy, outside, target, rho=RHO):
     if not replay or size < 1:
         raise ValueError("A replay and positive study budget are required")
     sittings = Counter(row["cycle"] for row in replay)
-    mass = np.zeros(601)
+    shape = []
     for row in replay:
         covered = row["covered"][size - 1]
         if not 0 <= covered <= row["total"] <= 150:
             raise ValueError("Invalid replay question counts")
         attempted = covered if outside is None else row["total"]
+        shape.append((covered, attempted, sittings[row["cycle"]]))
+    return _replay_summary(tuple(shape), accuracy, outside, target, rho).copy()
+
+
+@lru_cache(maxsize=4096)
+def _replay_summary(shape, accuracy, outside, target, rho):
+    """Reuse equal coverage profiles across budgets without caching personal records."""
+    mass = np.zeros(601)
+    for covered, attempted, weight_divisor in shape:
         pmf = _distribution(covered, accuracy, rho)
         if attempted > covered:
             pmf = np.convolve(pmf, _distribution(attempted - covered, outside, rho))
         # k correct and n-k wrong earn 4k-n thirds. Unmapped slots always skip.
-        mass[150 - attempted : 151 + 3 * attempted : 4] += pmf / sittings[row["cycle"]]
+        mass[150 - attempted : 151 + 3 * attempted : 4] += pmf / weight_divisor
     return _summarize(mass, target)
 
 

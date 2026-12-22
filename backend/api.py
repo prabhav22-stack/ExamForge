@@ -247,6 +247,8 @@ def api_practice_session_start(req: StartSessionRequest, background_tasks: Backg
     if req.keep_session_id and (not draft or draft["session_id"] != req.keep_session_id):
         raise HTTPException(409, "Your saved session changed. Please try starting again.")
     session = start_practice_session(**req.model_dump(exclude={"keep_session_id"}), background_tasks=background_tasks)
+    if not session["questions"] and not req.question_ids:
+        raise HTTPException(422, "No questions match this selection. Try clearing a filter.")
     if req.question_ids:
         ids = [q["question_id"] for q in session["questions"]]
         if sorted(ids) != sorted(req.question_ids):

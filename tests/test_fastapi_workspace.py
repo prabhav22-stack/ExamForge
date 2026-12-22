@@ -11,6 +11,40 @@ from backend.api import app
 from core.practice.attempt_store import AttemptStore
 
 
+def test_catalogue_matches_filtered_draws_without_ledger_access(tmp_path, monkeypatch):
+    ws._practice_filters_for_day.cache_clear()
+    with monkeypatch.context() as patch:
+        patch.setattr(ws, "get_store", lambda: (_ for _ in ()).throw(AssertionError("read ledger")))
+        catalogue = ws.get_practice_filters()
+        assert ws.get_practice_filters() is catalogue
+
+    store = AttemptStore(json_path=tmp_path / "practice.json", github_token="", github_repo="", database_url="")
+    monkeypatch.setattr(ws, "_STORE_CACHE", store)
+    for pool in ("PYQ", "QB"):
+        rows = catalogue[pool.lower() + "_counts"]
+        assert sum(r[4] for r in rows) == sum(s["count"] for s in catalogue[pool.lower() + "_subjects"])
+        sid, branch, unit, facet, total, watch = next(
+            r for r in rows if 0 < r[4] < 150 and (pool == "QB" or 0 < r[5] < r[4])
+        )
+        scope = dict(subjects=[sid], branches=[branch], units=[unit], count=150)
+        if pool == "PYQ":
+            scope.update(exam_cycle=facet)
+            selected = ws.start_practice_session(pool=pool, watchlist_only=True, **scope)
+            assert len(selected["questions"]) == watch
+        else:
+            scope.update(difficulty=facet.upper())
+        assert len(ws.start_practice_session(pool=pool, **scope)["questions"]) == total
+
+    client = TestClient(app)
+    start = "/api/v1/practice/session/start"
+    assert client.post(start, json={"units": ["missing-unit"]}).status_code == 422
+    timed = dict(pool="PYQ", mode="DAILY_MIXED_CAPSULE", timed=True, count=7)
+    assert client.post(start, json=timed).json()["duration_limit_sec"] == 600
+    custom = client.post(start, json={**timed, "duration_minutes": 6}).json()
+    assert len(custom["questions"]) == 7
+    assert custom["duration_limit_sec"] == 360
+
+
 def test_workspace_api_end_to_end(tmp_path: Path, monkeypatch):
     isolated_store = AttemptStore(
         json_path=tmp_path / "ledger.json",

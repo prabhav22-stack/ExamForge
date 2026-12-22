@@ -7,6 +7,16 @@ from scipy.stats import betabinom, binom
 from core.portfolio_optimisation.score_risk import downside, extend, replay_risk, stress_test
 
 
+def test_replay_cache_preserves_cycle_weights_and_isolates_callers():
+    rows = [dict(cycle=c, total=10, covered=[n, n]) for c, n in [(1, 2), (1, 2), (2, 8)]]
+    first = replay_risk(rows, 1, 1, None, 5)
+    assert first["chance"] == pytest.approx(.5)
+    first["chance"] = -1
+    assert replay_risk(rows, 2, 1, None, 5)["chance"] == pytest.approx(.5)
+    rows[1]["cycle"] = 3
+    assert replay_risk(rows, 1, 1, None, 5)["chance"] == pytest.approx(1 / 3)
+
+
 def test_tail_against_reference_pmf():
     ns = [0, 127, 135, 135, 150]
     result = downside(ns, .9, 110)

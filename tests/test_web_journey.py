@@ -13,6 +13,61 @@ pytestmark = pytest.mark.skipif(
 )
 
 
+@pytest.mark.parametrize("width", [320, 1280])
+def test_practice_setup(width):
+    from playwright.sync_api import sync_playwright, expect
+
+    with sync_playwright() as playwright:
+        browser = playwright.chromium.launch()
+        page = browser.new_page(viewport={"width": width, "height": 820})
+        page.set_default_timeout(15000)
+        requests = []
+        page.on("request", lambda r: requests.append(r.url))
+        origin = "http://127.0.0.1:3181"
+        assert page.request.delete(origin + "/api/v1/practice/session/draft").ok
+        page.goto(origin + "/practice", wait_until="networkidle")
+        mode = page.get_by_role("group", name="Practice mode")
+        count = page.get_by_role("spinbutton", name="Questions")
+        count.fill("151")
+        expect(page.locator(".ef-launch button")).to_be_disabled()
+        count.fill("7")
+        page.get_by_role("button", name="Hindi", exact=True).click()
+        mode.get_by_role("button", name="QB Practice").click()
+        page.wait_for_timeout(400)
+        assert not any("/qb/facts" in url for url in requests)
+        page.get_by_text("Facts to Remember", exact=True).click()
+        expect(page.get_by_text("Showing ", exact=False).last).to_be_visible()
+        mode.get_by_role("button", name="Timed").click()
+        count.fill("7")
+        expect(page.locator(".ef-clock-options strong")).to_contain_text("10 min")
+        minutes = page.get_by_label("Minutes", exact=True)
+        minutes.fill("0")
+        start = page.get_by_role("button", name="Start timed set")
+        expect(start).to_be_disabled()
+        minutes.fill("6")
+        mode.get_by_role("button", name="Learn").click()
+        expect(count).to_have_value("7")
+        expect(page.get_by_role("button", name="Hindi", exact=True)).to_have_attribute("aria-pressed", "true")
+        mode.get_by_role("button", name="Timed").click()
+        expect(minutes).to_have_value("6")
+        assert page.evaluate("document.documentElement.scrollWidth") <= width
+        with page.expect_response("**/practice/session/start") as response:
+            start.click()
+        assert response.value.json()["duration_limit_sec"] == 360
+        expect(page.locator(".ef-exam-topbar")).to_contain_text("1 of 7")
+        language = page.get_by_role("combobox", name="Question language")
+        expect(language).to_have_value("Hindi")
+        language.select_option("English")
+        page.keyboard.press("Tab")
+        page.get_by_text("Pause", exact=True).click()
+        resume = page.get_by_role("button", name="Resume session")
+        expect(resume).to_be_focused()
+        resume.click()
+        expect(language).to_have_value("English")
+        assert page.evaluate("document.documentElement.scrollWidth") <= width
+        browser.close()
+
+
 @pytest.mark.parametrize("width", [390, 1440])
 def test_resume_grade_report(width):
     from playwright.sync_api import sync_playwright, expect
