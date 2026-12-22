@@ -1,7 +1,5 @@
-# Slim FastAPI backend dependencies for Vercel + Next.js web app
-# For legacy Streamlit UI + PDF tools, install: pip install -r archive/streamlit/requirements-streamlit.txt
-# NOTE: On Vercel, scipy + scikit-learn + pyarrow + pandas + numpy exceed the 250MB lambda limit
-# unless built/pruned or scipy/sklearn are decoupled from runtime diagnostics/concept_graph.
+# Vercel runtime. For local development install requirements-local.txt.
+# Keep sklearn for semantic concept edges and the question-bank fallback.
 numpy>=1.26.0
 scipy>=1.12.0
 pandas>=2.1.0
@@ -9,8 +7,6 @@ scikit-learn>=1.4.0
 pyyaml>=6.0.0
 pyarrow>=15.0.0
 fastapi>=0.115.0
-uvicorn>=0.30.0
 psycopg[binary]>=3.2.0
 genanki>=0.13.1
 google-genai>=1.0.0
-requests>=2.31.0

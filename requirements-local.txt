@@ -1,0 +1,4 @@
+-r requirements.txt
+# Local ASGI server and offline acquisition scripts.
+uvicorn>=0.30.0
+requests>=2.31.0

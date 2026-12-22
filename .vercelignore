@@ -25,3 +25,13 @@ __pycache__/
 *.bak
 *.md
 *.cmd
+# Offline ingestion, cached worker state and duplicate exports.
+content_engine/cache/
+data/knowledge_base/
+data/processed/qb_mcqs_no_explanation.json
+data/processed/bpsc_raw_corpus.parquet
+data/processed/*_audit_report.json
+data/processed/groq_*.csv
+.agents/
+.github/
+requirements-local.txt

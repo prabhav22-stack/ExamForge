@@ -42,7 +42,7 @@ See the [V5 statistical audit and backtest](V5_AUDIT.md) for the recommendation 
 ### 1. Install Dependencies
 ```powershell
 python -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -m pip install -r requirements-local.txt
 
 cd apps\web
 npm ci
@@ -85,7 +85,7 @@ Copy `.env.example` to `.env` (gitignored) and configure as needed:
 - `EXAMFORGE_GEMINI_TIMEOUT_MS`: Per-call Gemini timeout in ms (defaults to `10000`).
 - `EXAMFORGE_GEMINI_DEEP_MODEL`, `EXAMFORGE_GEMINI_FAST_MODEL`, `EXAMFORGE_GEMINI_FALLBACK_MODELS`: Optional model ID overrides.
 - `BACKEND_INTERNAL_URL`: Backend URL used by `apps/web/next.config.ts` rewrites when frontend and backend are deployed separately.
-- `vercel.json`: Configures region `bom1` (Mumbai) and `/api/v1/*` rewrites. Note that `scipy`, `scikit-learn`, `pyarrow`, and `pandas` can exceed serverless 250 MB bundle limits unless slimmed or hosted on a container backend (`BACKEND_INTERNAL_URL`).
+- `vercel.json`: Configures region `bom1` (Mumbai) and `/api/v1/*` rewrites. The backend excludes the frontend tree, ingestion caches and offline exports. Keep both curated and runtime question banks, the forecast source files and `scripts/run_v4_validation.py` for fingerprint checks. The ignored build step compares the last deployed commit with HEAD and builds whenever the comparison is unavailable.
 
 ---
 
