@@ -20,6 +20,15 @@ import { ReviewTools, Debrief } from "./ReviewTools";
 import { SolutionPanel } from "@/components/SolutionPanel";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 
+function examLabel(mode:string) {
+  const labels: Record<string,string> = {
+    DAILY_SUBJECT_DRILL:"Subject practice", SAME_DAY_TWO_SUBJECT:"Two-subject check",
+    DAILY_MIXED_CAPSULE:"Timed mix", QB_MINI_MOCK:"Mini mock", TARGETED_DRILL:"Focused practice",
+    CA_PATTERN_LAB:"Current affairs", DISTRACTOR_WATCHLIST:"Option traps",
+  };
+  return labels[mode] || mode.charAt(0)+mode.slice(1).toLowerCase().replaceAll("_"," ");
+}
+
 interface LocalExamDraft {
   current_index: number;
   elapsed_sec: number;
@@ -142,6 +151,8 @@ export function ExamRunner({
     api.getSettings().then(setPreferences).catch(() => {});
   }, []);
   const [paletteOpen, setPaletteOpen] = useState(false);
+  const paletteButton = useRef<HTMLButtonElement>(null);
+  const palette = useRef<HTMLElement>(null);
   const [desktopPalette, setDesktopPalette] = useState<boolean>();
   const [range, setRange] = useState(Math.floor(idx / 25));
   const [previousIndex, setPreviousIndex] = useState(idx);
@@ -410,9 +421,27 @@ export function ExamRunner({
 
   useEffect(() => {
     if (paletteOpen) {
-      const close = (e: KeyboardEvent) => {if (e.key === "Escape") setPaletteOpen(false);};
-      window.addEventListener("keydown",close);
-      return () => window.removeEventListener("keydown",close);
+      const desktop = window.matchMedia("(min-width:1024px)");
+      const dismiss = () => {
+        setPaletteOpen(false);
+        paletteButton.current?.focus({preventScroll:true});
+      };
+      const keys = (e: KeyboardEvent) => {
+        if (e.key === "Escape") dismiss();
+        if (e.key !== "Tab") return;
+        const controls = palette.current?.querySelectorAll<HTMLElement>("button:enabled,select:enabled");
+        if (!controls?.length) return;
+        const first=controls[0], last=controls[controls.length-1];
+        if (e.shiftKey && document.activeElement === first) {e.preventDefault();last.focus();}
+        if (!e.shiftKey && document.activeElement === last) {e.preventDefault();first.focus();}
+      };
+      palette.current?.querySelector("button")?.focus({preventScroll:true});
+      desktop.addEventListener("change", dismiss);
+      window.addEventListener("keydown",keys);
+      return () => {
+        desktop.removeEventListener("change",dismiss);
+        window.removeEventListener("keydown",keys);
+      };
     }
     if (report || !currentQ || pausing || submitting || confirmSubmit) return;
     const onKey = (e: KeyboardEvent) => {
@@ -527,7 +556,7 @@ export function ExamRunner({
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div>
               <div className="text-xs uppercase tracking-wider text-[var(--st-primary-color)] font-semibold">
-                {session.mode.replaceAll("_", " ")} · Scorecard
+                {examLabel(session.mode)} · Scorecard
               </div>
               <h2 className="text-2xl font-bold mt-1">
                 {s.net_score.toFixed(2)} / {s.total_questions} net marks
@@ -613,6 +642,7 @@ export function ExamRunner({
           ).map(([id, label]) => (
             <button
               key={id}
+              aria-pressed={reportFilter===id}
               onClick={() => { setReportFilter(id); setSolutionIndex(0); }}
               className={`px-3.5 py-2 rounded-xl text-xs font-semibold border transition-colors ${
                 reportFilter === id
@@ -762,12 +792,12 @@ export function ExamRunner({
             <Pause className="w-3.5 h-3.5" />
             <span>{pausing ? "Saving..." : "Pause"}</span>
           </button>
-          <small role="status">{saveState}</small>
+          <small role="status" title="Session autosave">{saveState==="Pending" ? "Unsaved" : saveState}</small>
           <span className="font-semibold">
             Q {idx + 1} of {total}
           </span>
           <span className="hidden sm:inline text-xs text-[var(--ef-muted)]">
-            · {session.mode.replaceAll("_", " ")}
+            · {examLabel(session.mode)}
           </span>
         </div>
 
@@ -784,6 +814,7 @@ export function ExamRunner({
 
           <button
             type="button"
+            ref={paletteButton} aria-expanded={paletteOpen} aria-controls="exam-grid"
             onClick={() => setPaletteOpen((v) => !v)}
             className="lg:hidden ef-btn-secondary text-xs !min-h-9 !px-3"
           >
@@ -868,7 +899,7 @@ export function ExamRunner({
                 {currentQ.unit_name && <span className="ef-badge">{currentQ.unit_name}</span>}
                 {currentQ.cycle_label && <span className="ef-badge">{currentQ.cycle_label}</span>}
                 {currentQ.question_format && (
-                  <span className="ef-badge">{currentQ.question_format.replaceAll("_", " ")}</span>
+                  <span className="ef-badge">{examLabel(currentQ.question_format)}</span>
                 )}
                 {currentQ.repeat_cycle_count > 1 && (
                   <span className="ef-badge ef-badge-violet" title={currentQ.repeat_cycles}>
@@ -1185,9 +1216,10 @@ export function ExamRunner({
           </div>
         )}
 
-        {paletteOpen && <button aria-label="Dismiss question list" className="fixed inset-0 z-30 lg:hidden" onClick={() => setPaletteOpen(false)}/>}
+        {paletteOpen && <button aria-label="Dismiss question list" className="fixed inset-0 z-30 lg:hidden" onClick={() => {setPaletteOpen(false);paletteButton.current?.focus({preventScroll:true});}}/>}
         {/* Question Palette Drawer */}
-        <aside
+        <aside ref={palette} id="exam-grid" aria-label="Question navigator"
+          role={paletteOpen?"dialog":undefined} aria-modal={paletteOpen || undefined}
           className={`ef-navigator lg:col-span-4 ef-surface p-4 space-y-3.5 ${
             paletteOpen ? "ef-palette-open" : expanded ? "hidden lg:block" : "hidden"
           }`}
@@ -1196,7 +1228,7 @@ export function ExamRunner({
             <LayoutGrid size={17} className="text-[var(--st-primary-color)]"/>
             <h3 className="font-semibold flex-1">Questions</h3>
             <span className="text-sm font-semibold tabular-nums">{idx+1} / {total}</span>
-            <button className="lg:hidden ef-btn-secondary" onClick={() => setPaletteOpen(false)}>Close</button>
+            <button className="lg:hidden ef-btn-secondary" onClick={() => {setPaletteOpen(false);paletteButton.current?.focus({preventScroll:true});}}>Close</button>
           </div>
           <div className="ef-completion" role="img" aria-label={`${counts.answered} answered, ${counts.skipped} skipped, ${counts.seenBlank} seen blank, ${counts.toVisit} unvisited`}>
             <i style={{width: counts.answered/total*100+"%"}}/>

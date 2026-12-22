@@ -5,7 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import {
-  ArrowUp, Crosshair, Sparkles,
+  ArrowUp, Crosshair, Sparkles, X, ChevronRight,
   Bookmark,
   BookmarkCheck,
   BookOpen,
@@ -65,22 +65,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const saved = useSyncExternalStore(subscribeSidebar, savedCompact, () => false);
   const [override, setCompact] = useState<boolean>();
   const compact = override ?? saved;
-  const [moreOpen, setMoreOpen] = useState(false);
+  const menu = useRef<HTMLDialogElement>(null);
   const [dueCount, setDueCount] = useState(0);
   const [displayName, setDisplayName] = useState("");
   const [examRunning, setExamRunning] = useState(false);
-
-  const mobileNav = useRef<HTMLElement>(null);
-  const moreButton = useRef<HTMLButtonElement>(null);
-
-  useEffect(() => {
-    if (!moreOpen) return;
-    const dismiss = (event: PointerEvent) => {
-      if (!mobileNav.current?.contains(event.target as Node)) setMoreOpen(false);
-    };
-    document.addEventListener("pointerdown", dismiss);
-    return () => document.removeEventListener("pointerdown", dismiss);
-  }, [moreOpen]);
 
   useEffect(() => {
     let active = true;
@@ -116,7 +104,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     const shortcuts = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && moreOpen) { setMoreOpen(false); moreButton.current?.focus(); }
+      if (document.querySelector("dialog[open]")) return;
       if (document.documentElement.dataset.shortcuts !== "off" && !examRunning && (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
         document.getElementById("workspace-search")?.click();
@@ -124,7 +112,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     };
     window.addEventListener("keydown", shortcuts);
     return () => window.removeEventListener("keydown", shortcuts);
-  }, [examRunning, moreOpen]);
+  }, [examRunning]);
+  useEffect(()=>{
+    const desktop=window.matchMedia("(min-width: 768px)");
+    const close=()=>menu.current?.close();
+    desktop.addEventListener("change",close);
+    return ()=>desktop.removeEventListener("change",close);
+  },[]);
   const primary = [
     { href: "/", label: "Today", icon: Home },
     { href: "/practice", label: "Practice", icon: PenSquare },
@@ -132,7 +126,25 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     { href: "/revision", label: dueCount > 0 ? `Revision · ${dueCount}` : "Revision", icon: BookmarkCheck },
   ];
 
-  const isMoreActive = pathname === "/guide" || pathname.startsWith("/syllabus") || pathname.startsWith("/settings");
+  const syllabus = {href:"/syllabus",label:"Syllabus",icon:BookOpen};
+  const mobile = [primary[0], primary[1], syllabus, primary[3]];
+  const sections = [
+    {href:"/guide",label:"Study Tutor",icon:Sparkles},
+    primary[2],
+    {href:"/settings",label:"Settings",icon:SlidersHorizontal},
+  ];
+  const isMoreActive = sections.some(item=>pathname===item.href);
+  const shortcuts = [
+    { href: "/syllabus?tab=Score+plan", label: "Score plan", icon: Crosshair },
+    { href: "/practice?quick=Mock+tests", label: "Mock tests", icon: Timer },
+    { href: "/practice?quick=Past+papers", label: "Past papers", icon: History },
+    { href: "/revision?quick=Bookmarked", label: "Bookmarked", icon: Bookmark },
+    { href: "/revision?quick=Personal+notes", label: "Personal notes", icon: StickyNote },
+  ];
+  const current = [...sections, ...mobile].find(item=>item.href===pathname);
+  useEffect(()=>{
+    document.title = (current?.label || "Study") + " · ExamForge — 72nd BPSC Prelims";
+  },[current?.label]);
 
   return (
     <div className="min-h-screen flex flex-col md:flex-row bg-[var(--st-background-color)] text-[var(--st-text-color)]">
@@ -193,13 +205,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               QUICK ACCESS
             </div>
           )}
-          {[
-            { href: "/syllabus?tab=Score+plan", label: "Score plan", icon: Crosshair },
-            { href: "/practice?quick=Mock+tests", label: "Mock tests", icon: Timer },
-            { href: "/practice?quick=Past+papers", label: "Past papers", icon: History },
-            { href: "/revision?quick=Bookmarked", label: "Bookmarked", icon: Bookmark },
-            { href: "/revision?quick=Personal+notes", label: "Personal notes", icon: StickyNote },
-          ].map(({ href, label, icon: Icon }) => (
+          {shortcuts.map(({ href, label, icon: Icon }) => (
             <Link
               key={label}
               href={href}
@@ -215,7 +221,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </div>
 
         <div className="rail-footer">
-          <Link href="/settings" title="Settings" aria-current={pathname === "/settings" ? "page" : undefined}>
+          <Link href="/settings" title="Settings" aria-label="Settings" aria-current={pathname === "/settings" ? "page" : undefined}>
             <SlidersHorizontal size={17}/>
             {!compact && <span className="truncate">{displayName || "Settings"}</span>}
           </Link>
@@ -239,6 +245,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <Link href="/" className="flex gap-2 items-center font-bold"><span className="md:hidden"><BookMark/></span>
             <span className="md:hidden">ExamForge</span><span className="hidden md:inline">72nd BPSC Prelims</span>
           </Link>
+          <span className="ef-path"><ChevronRight size={15}/>{current?.label}</span>
           <WorkspaceSearch />
           {pathname !== "/guide" && <Link className="ef-tutor-link" aria-label={pathname.startsWith("/performance") ? "Get advice" : pathname.startsWith("/revision") ? "Quiz me" : "Ask tutor"} href={
             pathname.startsWith("/performance") ? "/guide?mode=My+progress&prompt=Which+topics+cost+me+marks" :
@@ -253,15 +260,15 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       </main>
 
       {/* Mobile Bottom Nav */}
-      <nav ref={mobileNav} aria-label="Mobile study navigation" hidden={examRunning} className="md:hidden fixed bottom-0 inset-x-0 z-40 border-t border-[var(--ef-line)] bg-[var(--ef-panel)]/95 backdrop-blur grid grid-cols-5 py-1.5">
-        {primary.map(({ href, label, icon: Icon }) => {
+      <nav aria-label="Mobile study navigation" hidden={examRunning} className="md:hidden fixed bottom-0 inset-x-0 z-40 border-t border-[var(--ef-line)] bg-[var(--ef-panel)]/95 backdrop-blur grid grid-cols-5 py-1.5">
+        {mobile.map(({ href, label, icon: Icon }) => {
           const active = pathname === href || (href !== "/" && pathname.startsWith(href));
           return (
             <Link
               key={href}
               href={href}
               aria-current={active ? "page" : undefined}
-              onClick={() => setMoreOpen(false)}
+
               className={`flex flex-col items-center justify-center gap-0.5 py-1 text-[11px] ${
                 active ? "text-[var(--st-primary-color)] font-bold" : "text-[var(--ef-muted)]"
               }`}
@@ -271,20 +278,22 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </Link>
           );
         })}
-        <button ref={moreButton} aria-expanded={moreOpen} onClick={() => setMoreOpen(v => !v)}
-          className={`flex flex-col items-center justify-center text-xs ${isMoreActive ? "font-bold" : ""}`}>
-          <MoreHorizontal size={18} />More
+        <button type="button" aria-haspopup="dialog" aria-controls="study-menu" onClick={() => menu.current?.showModal()}
+          className="flex flex-col items-center justify-center gap-0.5 text-xs" data-active={isMoreActive}>
+          <MoreHorizontal size={18}/>More
         </button>
-        {moreOpen && <div className="ef-more absolute bottom-full right-2 ef-surface p-2 grid min-w-48">
-          <Link className="p-3" href="/guide" onClick={() => setMoreOpen(false)}><Sparkles size={17}/>Study Tutor</Link>
-          <Link className="p-3" href="/syllabus?tab=Score+plan" onClick={() => setMoreOpen(false)}><Crosshair size={17}/>Score plan</Link>
-          <Link className="p-3" href="/practice?quick=Past+papers" onClick={() => setMoreOpen(false)}><History size={17}/>Past papers</Link>
-          <Link className="p-3" href="/practice?quick=Mock+tests" onClick={() => setMoreOpen(false)}><Timer size={17}/>Mock tests</Link>
-          <Link className="p-3" href="/revision?quick=Bookmarked" onClick={() => setMoreOpen(false)}><Bookmark size={17}/>Bookmarks</Link>
-          <Link className="p-3" href="/revision?quick=Personal+notes" onClick={() => setMoreOpen(false)}><StickyNote size={17}/>Personal notes</Link>
-          <Link className="p-3" href="/syllabus" onClick={() => setMoreOpen(false)}><BookOpen size={17}/>Syllabus</Link>
-          <Link className="p-3" href="/settings" onClick={() => setMoreOpen(false)}><SlidersHorizontal size={17}/>Settings</Link>
-        </div>}
+        <dialog ref={menu} id="study-menu" aria-label="More study tools" className="ef-sheet"
+          onClick={e=>{if(e.currentTarget===e.target) menu.current?.close();}}>
+          <div>
+            <header><strong>More study tools</strong><button aria-label="Close menu" onClick={()=>menu.current?.close()}><X size={19}/></button></header>
+            {[sections,shortcuts].map((group,i)=><div key={i}>
+              {group.map(({href,label,icon:Icon})=>
+                <Link key={href} href={href} aria-current={pathname===href?"page":undefined} onClick={()=>menu.current?.close()}>
+                  <Icon size={19}/>{label}<ChevronRight size={15}/>
+                </Link>)}
+            </div>)}
+          </div>
+        </dialog>
       </nav>
     </div>
   );

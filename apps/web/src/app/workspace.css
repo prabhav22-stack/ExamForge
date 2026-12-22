@@ -1,0 +1,263 @@
+/* Shared visual language for study and review */
+:root {
+  --gold: #efc181;
+  --rule: 1px solid var(--ef-line);
+  --tint: color-mix(in srgb, var(--ef-panel), var(--st-background-color) 35%);
+  --quiet: color-mix(in srgb, var(--st-primary-color) 7%, var(--ef-panel));
+}
+body {
+  font-variant-numeric: tabular-nums;
+  scrollbar-color: var(--st-border-color) var(--st-background-color);
+}
+#workspace-content h1 {
+  font-family: var(--font-display), Georgia, serif;
+  font-weight: 600;
+  font-size: clamp(1.85rem, 2.9vw, 2.55rem);
+  letter-spacing: -.035em;
+  line-height: 1.22;
+  margin: 0;
+  text-wrap: balance;
+}
+.ef-page-heading p, .ef-settings h1 + p {
+  color: var(--ef-muted);
+  font-size: .92rem;
+  margin-top: .35rem;
+  text-wrap: pretty;
+}
+main .text-xs {font-size:.8125rem}
+main .ef-surface, main .ef-compose {
+  border:var(--rule);
+  border-radius:1rem;
+  background-color:var(--ef-panel);
+  box-shadow:inset 0 1px #ffffff04, 0 3px 8px #0000000d;
+}
+main .ef-surface :is(select,input[type=search],input[type=number],input[type=date],input[type=text]),
+main .ef-analysis-filters select {
+  border-radius:.55rem;
+  min-height:42px;
+  border:1px solid var(--st-border-color);
+}
+main select {text-overflow:ellipsis}
+main input::placeholder, main textarea::placeholder {color:color-mix(in srgb,var(--ef-muted) 83%,transparent)}
+main .ef-btn-primary, main .ef-btn-secondary {font-weight:600;min-height:42px}
+main .ef-btn-secondary {background:var(--tint)}
+main .ef-btn-secondary:enabled:hover {background:var(--ef-wash);color:var(--st-text-color)}
+main :is(.ef-btn-secondary,.ef-btn-primary,.ef-surface) {transition:border-color .15s,background-color .15s,box-shadow .15s}
+main .ef-sections {gap:.2rem}
+main .ef-sections :is(a,button) {font-size:.9rem;min-height:44px}
+main .ef-sections button[aria-pressed=true] {font-weight:650}
+main summary {line-height:1.6}
+main .ef-disclosure {
+  display:flex;gap:.75rem;align-items:center;list-style:none;
+  font-size:.94rem;min-height:2rem;letter-spacing:-.01em;font-weight:600;
+}
+.ef-disclosure::-webkit-details-marker {display:none}
+.ef-disclosure svg:first-child {color:var(--st-primary-color)}
+.ef-disclosure svg:last-child {margin-left:auto;color:var(--ef-muted)}
+[open]>.ef-disclosure svg:last-child {transform:rotate(180deg)}
+main details:has(>.ef-disclosure) {padding:.65rem 1.2rem;background:var(--tint)}
+main details:has(>.ef-disclosure):is([open],:hover) {border-color:var(--st-primary-color)}
+main details[open]:has(>.ef-disclosure) {padding-bottom:1.25rem}
+
+/* Navigation */
+aside[aria-label="Study navigation"] {background:var(--tint);scrollbar-width:thin}
+aside[data-compact] > div:first-child a {font-family:var(--font-display),Georgia,serif}
+aside[data-compact] > div:first-child span {letter-spacing:-.035em;font-size:1.35rem;font-weight:600}
+aside[data-compact] nav {margin-top:.45rem}
+aside[data-compact] nav a {min-height:2.85rem;font-size:.92rem}
+aside[data-compact] nav a[aria-current] {box-shadow:none;background:var(--ef-wash)}
+aside[data-compact] nav a[aria-current]::after {
+  content:"";width:.35rem;height:.35rem;background:currentColor;border-radius:50%;margin-left:auto;
+}
+aside[data-compact=true] nav a[aria-current]::after {display:none}
+aside[data-compact] .rail-shortcuts > div {color:var(--gold);letter-spacing:.15em}
+aside[data-compact] .rail-shortcuts a {font-size:.86rem}
+aside[data-compact] .rail-shortcuts a:hover {color:var(--st-text-color)}
+.ef-path {display:flex;align-items:center;gap:.85rem;color:var(--ef-muted);font-size:.83rem}
+.ef-path svg {color:var(--ef-muted)}
+.ef-toolbar {
+  padding-inline:max(calc((100% - 1116px) / 2),2rem);
+  background:var(--st-background-color);
+}
+.ef-toolbar>a:last-child {min-height:42px;justify-content:center;min-width:36px}
+.ef-toolbar>a:last-child svg {color:var(--ef-muted)}
+.ef-toolbar>a:last-child:hover svg {color:var(--st-primary-color)}
+.ef-search {background:var(--tint);font-size:.85rem}
+.ef-search:hover,.ef-tutor-link:hover {box-shadow:0 0 0 1px var(--st-primary-color)}
+.ef-commands:modal,.ef-sheet:modal {color:var(--st-text-color);background:var(--ef-panel);border:var(--rule)}
+.ef-commands input {min-width:0}
+.ef-commands button[aria-label="Close search"] {display:grid;place-items:center;width:40px;height:40px}
+.ef-commands [role=option] svg {flex:none;color:var(--st-primary-color)}
+.ef-commands [role=option] svg:last-child {color:var(--ef-muted)}
+.ef-commands [role=option] span {text-align:left}
+.ef-sheet {
+  position:fixed;inset:auto 0 0;margin:auto;
+  width:min(100%,32rem);max-width:100%;max-height:87dvh;
+  border-radius:1.3rem 1.3rem 0 0;
+  overscroll-behavior:contain;
+}
+.ef-sheet>div {padding:.7rem 1rem calc(1rem + env(safe-area-inset-bottom))}
+.ef-sheet header,.ef-sheet a {display:flex;align-items:center;gap:.9rem;padding:.4rem .75rem}
+.ef-sheet button {margin-left:auto;display:grid;place-items:center;min-width:44px}
+.ef-sheet header strong {font:600 1.2rem var(--font-display),serif}
+.ef-sheet>div>div {border-top:var(--rule);padding:.4rem 0}
+.ef-sheet a {font-size:.95rem;min-height:48px;border-radius:.5rem}
+.ef-sheet a svg {color:var(--st-primary-color)}
+.ef-sheet a svg:last-child {margin-left:auto;color:var(--ef-muted)}
+.ef-sheet a:is(:hover,[aria-current]) {background:var(--ef-wash)}
+.ef-sheet::backdrop,.ef-commands::backdrop {background:#050b12c9;backdrop-filter:blur(4px)}
+body:has(.ef-sheet[open],.ef-commands[open]) {overflow:hidden}
+nav.fixed>button[data-active=true] {color:var(--st-primary-color);font-weight:700}
+nav.fixed>button[data-active=false] {color:var(--ef-muted)}
+nav.fixed>a svg,nav.fixed>button svg {width:1.22rem;height:1.22rem}
+nav.fixed>a[aria-current=page] svg {background:none;color:var(--st-primary-color)}
+nav.fixed>a,nav.fixed>button {font-size:.72rem}
+nav.fixed>a[aria-current=page] {box-shadow:0 -2px var(--st-primary-color)}
+
+/* Daily plan */
+.ef-today .study-date {color:var(--gold);font-weight:600}
+.ef-today .ef-next-session {border:1px solid #ffffff21;min-height:17rem;border-radius:1.1rem}
+.ef-today .ef-next-session h3 {font-size:clamp(1.5rem,2.2vw,2rem);line-height:1.25;letter-spacing:-.035em}
+.ef-today .exam-countdown {border-radius:.85rem}
+.ef-destinations {border:var(--rule);background:var(--ef-panel);border-radius:1rem;overflow:hidden}
+.ef-destinations a {display:flex;align-items:center;gap:.85rem;padding:1rem 1.2rem;font-size:.95rem;font-weight:650}
+.ef-destinations a+a {border-top:var(--rule)}
+.ef-destinations a:hover {background:var(--ef-wash)}
+.ef-destinations small {display:block;font-weight:400;color:var(--ef-muted);margin-top:.16rem;font-size:.8rem}
+.ef-destinations svg {flex:none;color:var(--gold)}
+.ef-destinations a+a svg {color:var(--st-primary-color)}
+.ef-destinations svg:last-child {margin-left:auto;color:var(--ef-muted)}
+.ef-today .goal-summary {background:var(--ef-panel)}
+.ef-today .ef-desk form {border-radius:.7rem}
+
+/* Practice setup */
+.ef-mode-head,.ef-hint-row {display:flex;align-items:center;justify-content:space-between;gap:.85rem;margin-bottom:.85rem}
+.ef-mode-head h2 {font-weight:700;font-size:1.1rem;letter-spacing:-.02em}
+.ef-mode-head button,.ef-hint-row button,.ef-text-action {font-weight:600;font-size:.82rem;color:var(--st-primary-color)}
+.ef-mode-head button:hover,.ef-hint-row button:hover,.ef-text-action:hover {text-decoration:underline}
+.ef-modes {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.65rem}
+.ef-modes button {
+  display:flex;align-items:flex-start;text-align:left;gap:.75rem;
+  background:var(--tint);border:var(--rule);padding:.9rem;font-weight:650;font-size:.93rem;line-height:1.4;
+}
+.ef-modes button svg {flex:none;color:var(--gold);margin-top:.12rem}
+.ef-modes button small {display:block;font-size:.8rem;color:var(--ef-muted);font-weight:400;margin-top:.25rem}
+.ef-modes button[aria-pressed=true] {background:var(--ef-wash);color:var(--st-primary-color)}
+.ef-modes button[aria-pressed=true] svg {color:inherit}
+.ef-builder .ef-subject-list button {min-height:44px;font-size:.86rem}
+.ef-builder .ef-launch {border-color:var(--st-border-color);background:var(--tint)}
+.ef-builder .ef-launch button {font-size:.94rem}
+.ef-scope summary {padding:.25rem 0}
+.ef-scope[open] {background:var(--tint);padding:.9rem;border:var(--rule);border-radius:.8rem}
+
+/* Tutor tools and answer reading */
+.ef-compose .ef-tools[role=group] {display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:.25rem}
+.ef-compose .ef-tools[role=group] button {
+  display:flex;align-items:center;justify-content:center;flex-direction:column;
+  padding:.7rem .15rem;gap:.4rem;font-size:.8rem;line-height:1.25;min-height:3.9rem;
+}
+.ef-compose .ef-tools button svg {color:inherit}
+.ef-compose .ef-tools button[aria-pressed=true] {box-shadow:inset 0 0 0 1px var(--st-primary-color)}
+.ef-hint-row {margin: .85rem 0 0}
+.ef-hint-row p {margin:0;font-size:.88rem}
+.ef-hint-row button {flex:none;min-height:2rem}
+main .ef-compose textarea {margin:.7rem 0 .5rem;line-height:1.6;font-size:1.03rem;min-height:7rem;border-radius:.65rem}
+.ef-compose .ef-text-action {padding:.55rem}
+.ef-reader article>h2 {font-family:var(--font-display),Georgia,serif}
+.ef-reader article {max-width:74ch;margin:auto}
+.ef-reader article strong {color:var(--gold)}
+
+/* Review, performance and preferences */
+.ef-queue {align-items:stretch}
+.ef-queue .ef-btn-secondary {display:grid;place-items:center;text-align:center;font-size:.9rem}
+.ef-queue .ef-metric-card:first-child {background:var(--ef-wash)}
+.ef-queue .ef-metric-card:first-child>div:last-child {color:var(--st-primary-color)}
+[data-empty="revision"] {text-align:center;padding-block:2rem}
+[data-empty="revision"] p {max-width:52ch;margin:.6rem auto}
+[data-empty="revision"]>svg {margin:0 auto .8rem;color:var(--st-primary-color)}
+.ef-analysis-filters, .ef-breakdown {border:var(--rule);border-radius:.85rem;background:var(--ef-panel);padding:1rem}
+.ef-breakdown {padding:.7rem 1rem;font-size:.9rem}
+.ef-breakdown p {margin-top:.6rem}
+.ef-analysis-filters select {background-color:var(--st-background-color)}
+.ef-start {border:1px solid color-mix(in srgb,var(--st-primary-color) 23%,var(--ef-panel));line-height:1.6}
+.ef-settings {margin-inline:auto}
+.ef-settings h2 {letter-spacing:-.02em}
+.ef-settings .ef-surface:has(:target) {box-shadow:0 0 0 3px var(--ef-wash)}
+.ef-settings .ef-metric-card {padding:1rem}
+.ef-settings label:has(input[type=checkbox]) {min-height:42px}
+.ef-settings input[type=checkbox] {width:1rem;height:1rem}
+.ef-settings button[aria-pressed] {min-height:40px}
+.ef-settings .ef-sections a {display:flex;justify-content:center;align-items:center}
+
+/* Exam focus */
+main .ef-exam-topbar {background:var(--tint);border:var(--rule);box-shadow:0 .5rem 1.5rem #0002;border-radius:.8rem}
+.ef-response-progress {font-size:.83rem;padding:.6rem .25rem}
+.ef-response-progress [role=progressbar] {height:7px}
+.ef-live-card .ef-live-stem>div:first-child {line-height:1.7;letter-spacing:-.01em}
+.ef-live-card .ef-answer-row>button:first-child {border-radius:.7rem;line-height:1.6}
+.ef-live-card .ef-answer-row>button[aria-pressed=true] {border-color:var(--st-primary-color)}
+.ef-live-card .ef-strike {min-width:40px;min-height:40px}
+.ef-live-card .ef-badge {font-size:.78rem;letter-spacing:0}
+.ef-navigator button[aria-current] {outline-offset:2px}
+[data-reading="High contrast"] .ef-surface {border-color:var(--st-border-color)}
+
+@media(max-width:1140px) {
+  .ef-path {display:none}
+  .ef-compose .ef-tools[role=group] {grid-template-columns:repeat(4,minmax(0,1fr))}
+  .ef-modes button {gap:.55rem;padding:.75rem}
+}
+@media(max-width:900px) {
+  .ef-modes {grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:767px) {
+  .ef-toolbar {padding-inline:1rem}
+  .ef-toolbar .ef-search {width:auto;min-height:42px}
+  main .ef-sections :is(button,a) {font-size:.82rem;line-height:1.3}
+  main :is(input,select,textarea):focus {font-size:1rem}
+  .ef-today .ef-next-session {min-height:0}
+  .ef-today .ef-next-session h3 {font-size:1.42rem}
+  .ef-mode-head {margin-bottom:.65rem}
+  .ef-modes {gap:.45rem}
+  .ef-modes button {font-size:.85rem;gap:.35rem;flex-direction:column;padding:.7rem}
+  .ef-modes button small {font-size:.76rem}
+  .ef-builder .ef-subject-list {grid-template-columns:1fr}
+  .ef-builder .ef-subject-list button {min-height:44px}
+  .ef-analysis-filters {grid-template-columns:repeat(2,minmax(0,1fr));gap:.7rem}
+  .ef-analysis-filters>div:first-child {grid-column:1/-1}
+  .ef-compose .ef-tools[role=group] button {min-height:3.2rem;padding:.4rem .1rem}
+  .ef-hint-row {flex-wrap:wrap;gap:.15rem}
+  .ef-hint-row p {font-size:.83rem}
+  .ef-hint-row button {min-height:38px}
+  .ef-compose .ef-text-action {order:2}
+  .ef-queue {gap:.5rem}
+  .ef-settings .ef-sections {display:grid;grid-template-columns:repeat(3,1fr)}
+  .ef-settings .ef-sections a {padding:.45rem .25rem;font-size:.8rem}
+  .ef-commands:modal {margin-top:1rem}
+}
+@media(max-width:420px) {
+  main .ef-compose .ef-tools[role=group][aria-label="Tutor mode"] {grid-template-columns:repeat(4,minmax(0,1fr))}
+  main .ef-compose .ef-tools button[aria-pressed] {font-size:.74rem}
+  .ef-mode-head {flex-wrap:wrap;gap:.2rem}
+  .ef-mode-head h2 {font-size:1rem}
+  .ef-queue .ef-btn-secondary {font-size:.83rem}
+}
+
+body:has(.ef-palette-open) {overflow:hidden}
+.ef-palette-open {overscroll-behavior:contain}
+.ef-palette-open>div:first-child {position:sticky;top:-1rem;z-index:2;background:var(--ef-panel);padding-block:.4rem}
+.ef-navigator button[aria-current=step] {outline:2px solid var(--st-primary-color)}
+@media(max-width:767px) {
+  nav.fixed>a[aria-current=page] {box-shadow:inset 0 2px var(--st-primary-color)}
+  nav.fixed>a[aria-current=page] svg {width:1.22rem;height:1.22rem;padding:0}
+  .ef-choice-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%}
+  .ef-choice-grid button,select[aria-label="Filter vault by subject"] {min-height:42px;width:100%}
+  .ef-question-count {display:grid;grid-template-columns:repeat(6,minmax(0,1fr))}
+  .ef-question-count button {padding-inline:0}
+  .ef-builder .ef-launch {position:fixed;left:1rem;right:1rem;bottom:calc(4.7rem + env(safe-area-inset-bottom));margin:0}
+  main:has(.ef-launch) {padding-bottom:calc(10rem + env(safe-area-inset-bottom))}
+  main:has(input[type=search]:focus,textarea:focus) .ef-launch {visibility:hidden}
+}
+@media(max-width:365px) {
+  .ef-analysis-filters {grid-template-columns:minmax(0,1fr)}
+  .ef-analysis-filters select {width:100%}
+}

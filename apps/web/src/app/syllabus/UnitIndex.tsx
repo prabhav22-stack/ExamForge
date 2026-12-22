@@ -17,7 +17,7 @@ export type Syllabus = Omit<ForecastData,"units"> & {
   subject_coverage:Record<string,{pct?:number}>;
   appearance_validation: {unit:{priority_replay?:Replay[]}};
 };
-type Props = {data:Syllabus; busy:boolean; drill:(id:string, subject:string, level:"unit"|"subtopic")=>void};
+type Props = {initialSearch:string; data:Syllabus; busy:boolean; drill:(id:string, subject:string, level:"unit"|"subtopic")=>void};
 type Sort = "priority"|"probability"|"mean";
 const pct = (x:number) => (100*x).toFixed(1)+"%";
 const notes = (name:string) => "/guide?mode=Notes&prompt="+encodeURIComponent("Reverse engineer PYQs for "+name);
@@ -33,9 +33,9 @@ function History({cycles,unit}:{cycles:string[];unit:Unit}) {
   </div>;
 }
 
-export function UnitIndex({data, busy, drill}: Props) {
+export function UnitIndex({data, busy, drill, initialSearch}: Props) {
   const {reviewed, storageIssue, toggleReviewed} = useReviewList();
-  const [query,setQuery] = useState("");
+  const [query,setQuery] = useState(initialSearch);
   const [scope,setScope] = useState("");
   const [sort,setSort] = useState<Sort>("priority");
   const [remaining,setRemaining] = useState(false);

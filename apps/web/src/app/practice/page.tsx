@@ -3,12 +3,21 @@
 import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
-import { Search } from "lucide-react";
+import { Search, BookOpen, Clock3, FileCheck2, Timer, Library, Newspaper, ChevronDown } from "lucide-react";
 import { api } from "@/lib/api";
 import type { PracticeFilters, PracticeSession, QuestionCard } from "@/lib/types";
 import { ExamRunner } from "@/components/ExamRunner";
 
 type PracticeModeTab = "Learn" | "Timed" | "Mock" | "Mini Mock (QB)" | "QB Practice" | "Current affairs";
+
+const modes = {
+  Learn: [BookOpen, "Past papers, optional feedback"],
+  Timed: [Clock3, "Timed set, review at the end"],
+  Mock: [FileCheck2, "Full exam or past paper"],
+  "Mini Mock (QB)": [Timer, "50 timed bank questions"],
+  "QB Practice": [Library, "Choose topic and difficulty"],
+  "Current affairs": [Newspaper, "Recent events and updates"],
+} as const;
 
 function PracticeStudioInner() {
   const searchParams = useSearchParams();
@@ -190,15 +199,6 @@ function PracticeStudioInner() {
     );
   }
 
-  const descriptions: Record<PracticeModeTab, string> = {
-    Learn: "Past questions with optional instant feedback.",
-    Timed: "Race the clock across subjects. Review answers at the end.",
-    Mock: "Simulate a full exam or work through a past paper.",
-    "Mini Mock (QB)": "50 timed questions from the question bank, balanced to full-paper subject ratios.",
-    "QB Practice": "Practise by topic and difficulty from the extra question bank.",
-    "Current affairs": "Review recent events separately from your timed scores.",
-  };
-
   const subjList = tab === "QB Practice" ? filters?.qb_subjects || [] : filters?.pyq_subjects || [];
   const unitsMap =
     tab === "QB Practice" ? filters?.qb_units_by_subject || {} : filters?.pyq_units_by_subject || {};
@@ -238,16 +238,14 @@ function PracticeStudioInner() {
 
   return (
     <div className="space-y-5">
-      <div>
-        <h1 className="text-[clamp(1.85rem,2.5vw,2.35rem)] font-bold tracking-[-0.045em]">Practice</h1>
-        <p className="text-sm text-[var(--ef-muted)]">
-          Choose a session or find a specific question by keyword or ID.
-        </p>
-      </div>
+      <header className="ef-page-heading">
+        <h1>Practice</h1>
+        <p>Build a session or look up a question from either bank.</p>
+      </header>
 
       {/* Find a question expander */}
       <details className="ef-surface p-4" open={Boolean(initialQuery)}>
-        <summary className="cursor-pointer text-sm font-semibold">Find a question</summary>
+        <summary className="ef-disclosure"><Search size={17}/>Find a question<ChevronDown size={16}/></summary>
         <form onSubmit={runSearch} className="mt-3 grid grid-cols-1 sm:grid-cols-[2fr_1fr_auto] gap-3 items-end">
           <div>
             <label htmlFor="question-search" className="block text-xs font-semibold mb-1">Question ID or keywords</label>
@@ -323,9 +321,19 @@ function PracticeStudioInner() {
       {/* Session Builder (.st-key-session_builder) */}
       <div className="ef-builder ef-surface p-5 sm:p-6 space-y-5">
         <div>
-          <h2 className="font-bold mb-3">Choose a session</h2>
-          <div className="flex flex-wrap gap-1.5">
-            {(["Learn", "Timed", "Mock", "Mini Mock (QB)", "QB Practice", "Current affairs"] as PracticeModeTab[]).map((t) => (
+          <div className="ef-mode-head">
+            <h2>Choose a session</h2>
+            {(selectedSubjects.length>0 || selectedBranches.length>0 || selectedUnits.length>0 || examCycle!=="ALL" || difficulty!=="All" || watchlistOnly) &&
+              ["Learn","Timed","QB Practice"].includes(tab) &&
+              <button type="button" onClick={()=>{
+                setSelectedSubjects([]); setSelectedBranches([]); setSelectedUnits([]);
+                setUnitSearch(""); setExamCycle("ALL"); setDifficulty("All"); setWatchlistOnly(false);
+              }}>Reset all filters</button>}
+          </div>
+          <div className="ef-modes" role="group" aria-label="Practice mode">
+            {(Object.keys(modes) as PracticeModeTab[]).map(t => {
+              const [Icon,detail] = modes[t];
+              return (
               <button
                 key={t}
                 aria-pressed={tab===t}
@@ -336,17 +344,13 @@ function PracticeStudioInner() {
                   setTab(t);
                   restorePreferences(t, [], language);
                 }}
-                className={`px-3.5 py-2 rounded-[0.65rem] text-sm font-semibold border transition-colors ${
-                  tab === t
-                    ? "border-[var(--st-primary-color)] bg-[var(--ef-wash)] text-[var(--st-primary-color)]"
-                    : "border-[var(--ef-line)] text-[var(--ef-muted)] hover:text-[var(--st-text-color)]"
-                }`}
+                aria-label={t}
               >
-                {t}
+                <Icon size={19}/><span>{t}<small>{detail}</small></span>
               </button>
-            ))}
+              );
+            })}
           </div>
-          <p className="text-xs text-[var(--ef-muted)] mt-2">{descriptions[tab]}</p>
         </div>
 
         {/* Questions Row */}
@@ -354,7 +358,7 @@ function PracticeStudioInner() {
           {(tab === "Learn" || tab === "Timed" || tab === "QB Practice") && (
             <div>
               <label className="block text-xs font-semibold mb-1.5">Questions: {count}</label>
-              <div className="flex flex-wrap gap-1.5">
+              <div className="ef-question-count flex flex-wrap gap-1.5" role="group" aria-label="Question count">
                 {(tab === "Timed"
                   ? [10, 20, 30, 50, 75]
                   : tab === "QB Practice"
@@ -385,8 +389,8 @@ function PracticeStudioInner() {
         {tab === "Mock" && (
           <div className="space-y-4">
             <div>
-              <label className="block text-xs font-semibold mb-1.5">Paper</label>
-              <select
+              <label htmlFor="paper-choice" className="block text-xs font-semibold mb-1.5">Paper</label>
+              <select id="paper-choice"
                 value={mockChoice}
                 onChange={(e) => setMockChoice(e.target.value)}
                 className="w-full rounded-xl border border-[var(--ef-line)] bg-[var(--st-background-color)] px-3 py-2.5 text-sm"
@@ -653,7 +657,7 @@ function PracticeStudioInner() {
               <div>
                 <div className="flex items-center gap-3 my-3">
                   <input type="search" className="ef-unit-search" placeholder="Filter units by name" aria-label="Filter units by name" value={unitSearch} onChange={e=>setUnitSearch(e.target.value)}/>
-                  <button type="button" className="text-sm shrink-0" onClick={()=>{setSelectedUnits([]);setSelectedBranches([]);setUnitSearch("");}}>Clear filters</button>
+                  <button type="button" className="text-sm shrink-0" onClick={()=>{setSelectedUnits([]);setSelectedBranches([]);setUnitSearch("");}}>Clear unit filters</button>
                 </div>
                 {matchingUnits.length===0 && <p role="status">No units match. Try a shorter keyword or use all subjects.</p>}
                 <div className="ef-subject-list max-h-64 overflow-y-auto">
@@ -679,8 +683,8 @@ function PracticeStudioInner() {
             </details>
             {tab === "QB Practice" ? (
               <div className="max-w-xs">
-                <label className="block text-xs font-semibold mb-1.5">Difficulty</label>
-                <select
+                <label htmlFor="difficulty" className="block text-xs font-semibold mb-1.5">Difficulty</label>
+                <select id="difficulty"
                   value={difficulty}
                   onChange={(e) => setDifficulty(e.target.value)}
                   className="w-full rounded-xl border border-[var(--ef-line)] bg-[var(--st-background-color)] px-3 py-2 text-sm"
@@ -696,8 +700,8 @@ function PracticeStudioInner() {
             ) : (
               <>
                 <div className="max-w-xs">
-                  <label className="block text-xs font-semibold mb-1.5">Exam cycle</label>
-                  <select
+                  <label htmlFor="cycle" className="block text-xs font-semibold mb-1.5">Exam cycle</label>
+                  <select id="cycle"
                     value={examCycle}
                     onChange={(e) => setExamCycle(e.target.value)}
                     className="w-full rounded-xl border border-[var(--ef-line)] bg-[var(--st-background-color)] px-3 py-2 text-sm"
@@ -777,7 +781,7 @@ function PracticeStudioInner() {
               <details className="rounded-xl border border-[var(--ef-line)] p-4 space-y-3 mt-4">
                 <summary className="cursor-pointer text-sm font-semibold">Facts to Remember</summary>
                 <div className="grid sm:grid-cols-2 gap-3 pt-2">
-                  <select
+                  <select aria-label="Filter facts by subject"
                     value={factSubj}
                     onChange={(e) => {
                       setFactSubj(e.target.value);

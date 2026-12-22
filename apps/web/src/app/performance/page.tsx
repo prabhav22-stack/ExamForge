@@ -197,15 +197,13 @@ export default function PerformancePage() {
 
   return (
     <div className="space-y-5">
-      <div>
-        <h1 className="text-[clamp(1.85rem,2.5vw,2.35rem)] font-bold tracking-[-0.045em]">Performance</h1>
-        <p className="text-sm text-[var(--ef-muted)]">
-          Find recurring mistakes, test uncertain answers and choose your next drill.
-        </p>
-      </div>
+      <header className="ef-page-heading">
+        <h1>Performance</h1>
+        <p>Find patterns in your answers and choose what to practise next.</p>
+      </header>
 
       {/* 5 Tabs matching st.tabs */}
-      <div className="ef-sections">
+      <div className="ef-sections" role="group" aria-label="Performance views">
         {(["Study focus", "Trends & pace", "Error & CA Themes", "AI coach", "History"] as PerfTab[]).map((t) => (
           <button
             key={t}
@@ -232,10 +230,10 @@ export default function PerformancePage() {
       {/* TAB 1: STUDY FOCUS */}
       {tab === "Study focus" && (
         <div className="space-y-5">
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div className="ef-analysis-filters grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div>
-              <label className="block text-xs font-semibold mb-1.5">Question source</label>
-              <select
+              <label htmlFor="analysis-0" className="block text-xs font-semibold mb-1.5">Question source</label>
+              <select id="analysis-0"
                 value={pool}
                 onChange={(e) => {
                   const p = e.target.value as typeof pool;
@@ -252,8 +250,8 @@ export default function PerformancePage() {
               </select>
             </div>
             <div>
-              <label className="block text-xs font-semibold mb-1.5">Subject</label>
-              <select
+              <label htmlFor="analysis-1" className="block text-xs font-semibold mb-1.5">Subject</label>
+              <select id="analysis-1"
                 value={subjectId}
                 onChange={(e) => {
                   setSubjectId(e.target.value);
@@ -270,8 +268,8 @@ export default function PerformancePage() {
               </select>
             </div>
             <div>
-              <label className="block text-xs font-semibold mb-1.5">Compare by</label>
-              <select
+              <label htmlFor="analysis-2" className="block text-xs font-semibold mb-1.5">Compare by</label>
+              <select id="analysis-2"
                 value={level}
                 onChange={(e) => { setLevel(e.target.value as typeof level); setBranchId("All branches"); }}
                 className="w-full rounded-xl border border-[var(--ef-line)] bg-[var(--ef-panel)] px-3 py-2 text-sm"
@@ -286,8 +284,8 @@ export default function PerformancePage() {
 
           {subjectId !== "ALL" && (level === "unit" || level === "subtopic") && (focusData?.branches || []).length > 1 && (
             <div className="max-w-xs">
-              <label className="block text-xs font-semibold mb-1">Branch</label>
-              <select
+              <label htmlFor="analysis-3" className="block text-xs font-semibold mb-1">Branch</label>
+              <select id="analysis-3"
                 value={branchId}
                 onChange={(e) => setBranchId(e.target.value)}
                 className="w-full rounded-xl border border-[var(--ef-line)] bg-[var(--ef-panel)] px-3 py-2 text-sm"
@@ -305,7 +303,8 @@ export default function PerformancePage() {
           {/* Headline 4-Card Strip (.ef-performance-stats) */}
           {focusData && (
             <>
-              {focusData.headline.seen===0 && <div className="ef-start"><div><strong>Get your first baseline</strong><p>Answer a few questions to see which topics need work.</p></div><Link className="ef-btn-secondary" href="/practice">Go to practice →</Link></div>}
+              {focusData.headline.seen===0 && <div className="ef-start"><div><strong>Start with a practice set</strong><p>Your first set will unlock accuracy, mistakes and retest results here.</p></div><Link className="ef-btn-secondary" href="/practice">Go to practice →</Link></div>}
+              {focusData.headline.seen>0 && <>
               <div className="ef-performance-stats">
                 <div>
                   <span>First answers</span>
@@ -332,7 +331,9 @@ export default function PerformancePage() {
                   <small>At least 24 hours later</small>
                 </div>
               </div>
-              <p className="text-xs text-[var(--ef-muted)]">
+              <details className="ef-breakdown">
+                <summary>Coverage and accuracy details</summary>
+              <p className="text-sm text-[var(--ef-muted)]">
                 {focusData.headline.seen.toLocaleString()} of {focusData.headline.total.toLocaleString()} questions seen ·{" "}
                 {focusData.headline.blanks} last left blank · {focusData.headline.skips} last skipped. Blanks and skips
                 are excluded from accuracy.
@@ -343,6 +344,8 @@ export default function PerformancePage() {
                   {level} label. They count above. Choose Subject to include them in the ranking.
                 </p>
               )}
+              </details>
+              </>}
             </>
           )}
 
@@ -350,7 +353,7 @@ export default function PerformancePage() {
           <div className="space-y-3">
             <h3 className="text-lg font-bold">Where to focus</h3>
             <div className="flex flex-wrap items-end justify-between gap-4">
-              {pool === "PYQ" && (
+              {pool === "PYQ" && !!focusData?.headline.seen && (
                 <div className="flex gap-2 text-xs">
                   {[
                     { val: false, label: "Your mistakes" },
@@ -358,6 +361,7 @@ export default function PerformancePage() {
                   ].map((opt) => (
                     <button
                       key={opt.label}
+                      aria-pressed={historical===opt.val}
                       type="button"
                       onClick={() => setHistorical(opt.val)}
                       className={`px-3 py-1.5 rounded-lg border font-semibold ${
@@ -373,8 +377,8 @@ export default function PerformancePage() {
               )}
 
               <div className="flex items-center gap-2 text-xs">
-                <span className="font-semibold">Drill length:</span>
-                <select
+                <label htmlFor="drill-length" className="font-semibold">Drill length</label>
+                <select id="drill-length"
                   value={drillLimit}
                   onChange={(e) => setDrillLimit(Number(e.target.value))}
                   className="rounded-lg border border-[var(--ef-line)] bg-[var(--ef-panel)] px-2.5 py-1.5"
@@ -388,11 +392,12 @@ export default function PerformancePage() {
               </div>
             </div>
 
-            <div className="flex flex-wrap gap-1.5">
+            <div className="ef-choice-grid flex flex-wrap gap-1.5">
               {(["Priority order", "Open mistakes", "Unanswered", "Untested"] as const).map((v) => (
                 <button
                   key={v}
                   type="button"
+                  aria-pressed={topicView===v}
                   onClick={() => {
                     setTopicView(v);
                     setPickedTopicIdx(0);
@@ -411,8 +416,8 @@ export default function PerformancePage() {
             {filteredTopics.length > 0 && selectedTopic ? (
               <div className="space-y-4">
                 <div>
-                  <label className="block text-xs font-semibold mb-1">Choose a topic</label>
-                  <select
+                  <label htmlFor="focus-topic" className="block text-xs font-semibold mb-1">Choose a topic</label>
+                  <select id="focus-topic"
                     value={pickedTopicIdx}
                     onChange={(e) => setPickedTopicIdx(Number(e.target.value))}
                     className="w-full rounded-xl border border-[var(--ef-line)] bg-[var(--ef-panel)] px-3 py-2 text-sm"
@@ -440,6 +445,7 @@ export default function PerformancePage() {
                       </div>
                       <h3 className="text-xl sm:text-2xl font-bold">{selectedTopic.name}</h3>
                       <p className="text-sm text-[var(--st-text-color)] max-w-[76ch]">{tip}</p>
+                      {selectedTopic.n>0 && <>
                       <div className="text-xs text-[var(--ef-muted)]">
                         {selectedTopic.correct} of {selectedTopic.n} first answers correct · {selectedTopic.open} open
                         mistakes · {selectedTopic.repeated} missed repeatedly
@@ -448,8 +454,9 @@ export default function PerformancePage() {
                           : ""}
                       </div>
                       <div className="text-xs text-[var(--ef-muted)]">
-                        95% Wilson range: {rangeStr(selectedTopic)}
+                        Estimated accuracy range (95% Wilson interval) · {rangeStr(selectedTopic)}
                       </div>
+                      </>}
 
                       {availableDrillKinds.length > 0 && (
                         <div className="pt-2 space-y-2.5">
@@ -457,6 +464,7 @@ export default function PerformancePage() {
                             {availableDrillKinds.map((dk) => (
                               <button
                                 key={dk}
+                                aria-pressed={activeDrillKind===dk}
                                 type="button"
                                 onClick={() => setDrillKind(dk)}
                                 className={`px-3 py-1.5 rounded-lg text-xs font-semibold border ${

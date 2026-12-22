@@ -14,7 +14,10 @@ const destinations = [
   { label: "Bookmarks", href: "/revision?quick=Bookmarked", icon: Bookmark },
   { label: "Personal notes", href: "/revision?quick=Personal+notes", icon: BookOpen },
   { label: "Score plan · 100 / 110 marks", href: "/syllabus?tab=Score+plan", icon: TrendingUp },
-  { label: "Syllabus and paper forecast", href: "/syllabus", icon: BookOpen },
+  { label: "Syllabus · Unit priorities", href: "/syllabus", icon: BookOpen },
+  { label: "Forecast lab", href: "/syllabus?tab=72nd+forecast", icon: TrendingUp },
+  { label: "Study planner", href: "/syllabus?tab=Study+planner", icon: ListChecks },
+  { label: "Past papers", href: "/practice?quick=Past+papers", icon: Clock },
   { label: "Performance", href: "/performance", icon: TrendingUp },
   { label: "Settings", href: "/settings", icon: Settings },
 ];
@@ -33,6 +36,7 @@ export function WorkspaceSearch() {
     ...(term.length > 1 ? [{ label: "Find questions about “" + term + "”", href: "/practice?q=" + encodeURIComponent(term), icon: Search }] : []),
     { label: "Ask Study Tutor about “" + term + "”", href: "ask", icon: Sparkles },
     { label: "Get revision notes on “" + term + "”", href: "notes", icon: BookOpen },
+    { label: "Search syllabus for “" + term + "”", href: "/syllabus?q=" + encodeURIComponent(term), icon: ListChecks },
   ] : destinations;
   function open(href: string) {
     ref.current?.close();
@@ -48,7 +52,7 @@ export function WorkspaceSearch() {
         ref.current?.querySelector("[role=listbox]")?.scrollTo(0,0);
       }}>
       <Search size={16}/><span className="hidden sm:inline">Search or jump to…</span>
-      <span className="sm:hidden">Search</span><kbd className="hidden sm:block ml-auto">Ctrl K</kbd>
+      <span className="sm:hidden">Search</span><kbd className="ef-keys hidden sm:block ml-auto">Ctrl K</kbd>
     </button>
     <dialog className="ef-commands" aria-label="Quick search" ref={ref}
       onClick={e => { if (e.target === e.currentTarget) e.currentTarget.close(); }}>

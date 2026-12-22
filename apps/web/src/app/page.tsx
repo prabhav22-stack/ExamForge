@@ -118,7 +118,7 @@ export default function TodayPage() {
   const subjScores = data?.trends?.subject_scores || [];
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 ef-today">
       <header className="study-heading">
         <div>
           <div className="study-date"><CalendarDays size={16}/>{data?.today_pretty}</div>
@@ -435,12 +435,10 @@ export default function TodayPage() {
 
         {/* Right Side Column */}
         <div className="space-y-5">
-          <Link href="/syllabus?tab=Score+plan" className="ef-surface p-4 flex items-center gap-3 hover:border-[var(--st-primary-color)]">
-            <Crosshair className="text-[var(--st-primary-color)]" size={22}/>
-            <div><strong className="block">100 / 110 score plan</strong>
-              <span className="text-xs text-[var(--ef-muted)]">Check readiness and marks needed</span></div>
-            <ArrowUpRight className="ml-auto" size={16}/>
-          </Link>
+          <div className="ef-destinations">
+            <Link href="/syllabus"><BookOpen size={20}/><span>Unit priorities<small>See what to study first</small></span><ArrowUpRight size={16}/></Link>
+            <Link href="/syllabus?tab=Score+plan"><Crosshair size={20}/><span>100 / 110 score plan<small>Check readiness and marks needed</small></span><ArrowUpRight size={16}/></Link>
+          </div>
           {/* Daily Goal Ring Card */}
           <div className="goal-summary ef-surface p-5 space-y-4">
             <div className="flex items-center gap-4">
@@ -461,12 +459,12 @@ export default function TodayPage() {
                   {data?.streak_days ?? 0} day{data?.streak_days === 1 ? "" : "s"}
                 </strong>
               </div>
-              <div className="text-xs text-[var(--ef-muted)]">
+              <Link href="/revision" className="text-xs text-[var(--ef-muted)] hover:underline">
                 <BookOpen size={16} className="inline text-violet-400 mr-1"/> Due for review
                 <strong className="block text-xl text-[var(--st-text-color)] mt-1">
                   {(data?.due_revision_count ?? 0).toLocaleString()}
                 </strong>
-              </div>
+              </Link>
             </div>
             {pctGoal === 100 && (
               <div className="flex items-center gap-2 rounded-xl bg-emerald-500/15 border border-emerald-500/40 px-3 py-2 text-xs text-emerald-300 font-semibold">

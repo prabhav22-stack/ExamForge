@@ -5,7 +5,7 @@ import Link from "next/link";
 import { takeQuestion } from "@/lib/tutorNavigation";
 import { useSearchParams } from "next/navigation";
 import {
-  ArrowUpRight,
+  ArrowUpRight, ClipboardCheck, FileText, MessagesSquare, Layers, Telescope,
   BookOpen,
   Download,
   ListChecks,
@@ -51,6 +51,17 @@ const MODES: TutorMode[] = [
   "Research",
   "My progress",
 ];
+
+const modeTools = {
+  Auto: [Sparkles, "How should I approach negative marking in BPSC Prelims?"],
+  Assess: [ClipboardCheck, "All subjects"],
+  Notes: [FileText, "Reverse engineer PYQs on Bihar modern history and list common traps."],
+  Test: [ListChecks, "10 questions on the Indian Constitution"],
+  "Teach back": [MessagesSquare, "The Champaran Satyagraha"],
+  Flashcards: [Layers, "Rivers and tributaries of Bihar"],
+  Research: [Telescope, "Which articles of the Constitution govern the State Public Service Commission?"],
+  "My progress": [TrendingUp, "Which topics cost me the most marks in recent practice?"],
+} as const;
 
 const modeHelp: Record<TutorMode, string> = {
   Auto: "Ask about exam rules, eligibility, preparation or a topic. Follow up in the same chat.",
@@ -636,8 +647,10 @@ function StudyTutorInner() {
   return (
     <div className={styles.guide}>
       <header>
-        <Sparkles size={28} />
-        <h1>Study Tutor</h1>
+        <div className="ef-page-heading">
+          <h1>Study Tutor</h1>
+          <p>Ask a question, study a topic or test your recall.</p>
+        </div>
         <div className="flex items-center gap-2 ml-auto">
           {(result || history.length > 0 || isStreaming) && (
             <button
@@ -659,8 +672,10 @@ function StudyTutorInner() {
           void ask();
         }}
       >
-        <div className={styles.row} role="group" aria-label="Tutor mode">
-          {MODES.map((value) => (
+        <div className={styles.row+" ef-tools"} role="group" aria-label="Tutor mode">
+          {MODES.map((value) => {
+            const Icon = modeTools[value][0];
+            return (
             <button
               type="button"
               key={value}
@@ -671,12 +686,18 @@ function StudyTutorInner() {
                 if (value !== "Teach back") setTeachBackState(undefined);
               }}
             >
-              {value}
+              <Icon size={17}/>{value}
             </button>
-          ))}
+          );})}
         </div>
 
-        <p id="tutor-mode-help" className={styles.modeHelp}>{modeHelp[mode]}</p>
+        <div className="ef-hint-row">
+          <p id="tutor-mode-help" className={styles.modeHelp}>{modeHelp[mode]}</p>
+          {!question && !busy && <button type="button" onClick={()=>{
+            setQuestion(modeTools[mode][1]);
+            composerInput.current?.focus();
+          }}>Try an example</button>}
+        </div>
 
         {mode === "Assess" && (
           <select
@@ -730,6 +751,8 @@ function StudyTutorInner() {
 
         <div className={styles.row}>
           <small className={styles.hint}>{question.length}/1200 <span className="hidden sm:inline">· Ctrl/⌘ + Enter to send</span></small>
+          {question && !busy && <button className="ef-text-action" type="button"
+            onClick={()=>{setQuestion("");composerInput.current?.focus();}}>Clear</button>}
           <select aria-label="Answer language" className="ef-btn-secondary" disabled={busy} value={language}
             onChange={e => setLanguage(e.target.value as TutorLanguage)}>
             <option value="en">English</option>

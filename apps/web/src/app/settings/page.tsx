@@ -180,7 +180,7 @@ export default function SettingsPage() {
         <div>
           <h1 className="text-[2.15rem] font-extrabold tracking-tight leading-tight">Settings</h1>
           <p className="text-sm text-[var(--ef-muted)] mt-1">
-            Storage, exam pacing, reading comfort, and AI Coach configuration.
+            Set your daily goal, exam defaults and reading preferences.
           </p>
         </div>
         <button
@@ -210,73 +210,11 @@ export default function SettingsPage() {
         <a href="#pacing">Daily goal</a><a href="#exam-defaults">Exam defaults</a>
         <a href="#reading">Reading &amp; profile</a><a href="#coach">AI coach</a><a href="#storage">Storage</a>
       </nav>
-      {/* 1. Storage & GitHub Sync */}
-      <div className="ef-surface p-6 space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-2.5">
-            <Database className="w-5 h-5 text-indigo-300" />
-            <h2 id="storage" className="text-lg font-bold">Storage &amp; GitHub Sync</h2>
-          </div>
-          <span className={`ef-badge ${settings?.is_postgres ? "ef-badge-success" : "ef-badge-warn"}`}>
-            {settings?.backend_mode || "Loading…"}
-          </span>
-        </div>
-
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
-          <div className="ef-metric-card">
-            <div className="text-[var(--ef-muted)]">Save status</div>
-            <div className="text-sm font-bold mt-1 truncate">{settings?.save_status || "—"}</div>
-          </div>
-          <div className="ef-metric-card">
-            <div className="text-[var(--ef-muted)]">Last synced</div>
-            <div className="text-sm font-bold mt-1 truncate">{settings?.last_sync_at || "—"}</div>
-          </div>
-          <div className="ef-metric-card">
-            <div className="text-[var(--ef-muted)]">Recorded sessions</div>
-            <div className="text-sm font-bold mt-1 tabular-nums">{settings?.sessions_count ?? 0}</div>
-          </div>
-          <div className="ef-metric-card">
-            <div className="text-[var(--ef-muted)]">Total attempts</div>
-            <div className="text-sm font-bold mt-1 tabular-nums">{settings?.attempts_count ?? 0}</div>
-          </div>
-        </div>
-
-        {settings?.pg_error && (
-          <div className="rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs text-amber-200">
-            Postgres note: {settings.pg_error}
-          </div>
-        )}
-
-        <div className="flex flex-wrap gap-2.5">
-          <button
-            type="button"
-            onClick={handleSync}
-            className="ef-btn-secondary inline-flex items-center gap-2 text-xs"
-          >
-            <RefreshCw className="w-3.5 h-3.5" /> Sync Ledger Now
-          </button>
-          <a
-            href="/api/v1/settings/export-ledger-json"
-            download="examforge_ledger.json"
-            className="ef-btn-secondary inline-flex items-center gap-2 text-xs"
-          >
-            <Download className="w-3.5 h-3.5" /> Export Ledger JSON
-          </a>
-          <a
-            href="/api/v1/settings/export-ledger-csv"
-            download="examforge_attempts.csv"
-            className="ef-btn-secondary inline-flex items-center gap-2 text-xs"
-          >
-            <Download className="w-3.5 h-3.5" /> Export Attempts CSV
-          </a>
-        </div>
-      </div>
-
       {/* 2. Daily Pacing & Bank Progress */}
       <div className="ef-surface p-6 space-y-5">
         <div className="flex items-center gap-2.5">
           <SlidersHorizontal className="w-5 h-5 text-emerald-300" />
-          <h2 id="pacing" className="text-lg font-bold">Daily Pacing &amp; Bank Progress</h2>
+          <h2 id="pacing" className="text-lg font-bold">Daily goal and progress</h2>
         </div>
 
         {opt && (
@@ -343,11 +281,11 @@ export default function SettingsPage() {
         </div>
       </div>
 
-      {/* 3. Exam Runner Defaults */}
+      {/* 3. Practice defaults */}
       <div className="ef-surface p-6 space-y-5">
         <div className="flex items-center gap-2.5">
           <ShieldCheck className="w-5 h-5 text-indigo-300" />
-          <h2 id="exam-defaults" className="text-lg font-bold">Exam Runner Defaults</h2>
+          <h2 id="exam-defaults" className="text-lg font-bold">Practice defaults</h2>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
@@ -421,12 +359,12 @@ export default function SettingsPage() {
         <div className="ef-surface p-6 space-y-4">
           <div className="flex items-center gap-2.5">
             <Sparkles className="w-5 h-5 text-indigo-300" />
-            <h2 id="reading" className="text-lg font-bold">Profile &amp; Reading Comfort</h2>
+            <h2 id="reading" className="text-lg font-bold">Profile and reading</h2>
           </div>
 
           <div>
-            <label className="block text-xs text-[var(--ef-muted)] mb-1.5">Display name</label>
-            <input
+            <label htmlFor="profile-name" className="block text-xs text-[var(--ef-muted)] mb-1.5">Display name</label>
+            <input id="profile-name"
               type="text"
               value={displayName}
               onChange={(e) => setDisplayName(e.target.value)}
@@ -524,12 +462,12 @@ export default function SettingsPage() {
           </div>
         </div>
 
-        {/* AI Coach (Gemini) Settings */}
+        {/* AI coach · Gemini */}
         <div className="ef-surface p-6 space-y-4">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2.5">
               <Bot id="coach" className="w-5 h-5 text-emerald-300" />
-              <h2 className="text-lg font-bold">AI Coach (Gemini) Settings</h2>
+              <h2 className="text-lg font-bold">AI coach · Gemini</h2>
             </div>
             <span className={`ef-badge ${settings?.gemini_connected ? "ef-badge-success" : "ef-badge-danger"}`}>
               {settings?.gemini_connected ? "Gemini Connected" : "Key Missing"}
@@ -537,8 +475,8 @@ export default function SettingsPage() {
           </div>
 
           <div>
-            <label className="block text-xs text-[var(--ef-muted)] mb-1.5">Deep reasoning model</label>
-            <select
+            <label htmlFor="deep-model" className="block text-xs text-[var(--ef-muted)] mb-1.5">Deep reasoning model</label>
+            <select id="deep-model"
               value={aiDeepModel}
               onChange={(e) => setAiDeepModel(e.target.value)}
               className="w-full px-3 py-2 rounded-xl bg-[var(--st-background-color)] border border-[var(--ef-line)] text-sm"
@@ -550,8 +488,8 @@ export default function SettingsPage() {
           </div>
 
           <div>
-            <label className="block text-xs text-[var(--ef-muted)] mb-1.5">Fast model</label>
-            <select
+            <label htmlFor="fast-model" className="block text-xs text-[var(--ef-muted)] mb-1.5">Fast model</label>
+            <select id="fast-model"
               value={aiFastModel}
               onChange={(e) => setAiFastModel(e.target.value)}
               className="w-full px-3 py-2 rounded-xl bg-[var(--st-background-color)] border border-[var(--ef-line)] text-sm"
@@ -574,6 +512,68 @@ export default function SettingsPage() {
           >
             <Trash2 className="w-3.5 h-3.5" /> Clear AI response cache
           </button>
+        </div>
+      </div>
+
+      {/* 1. Storage & GitHub Sync */}
+      <div className="ef-surface p-6 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5">
+            <Database className="w-5 h-5 text-indigo-300" />
+            <h2 id="storage" className="text-lg font-bold">Storage and GitHub sync</h2>
+          </div>
+          <span className={`ef-badge ${settings?.is_postgres ? "ef-badge-success" : "ef-badge-warn"}`}>
+            {settings?.backend_mode || "Loading…"}
+          </span>
+        </div>
+
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+          <div className="ef-metric-card">
+            <div className="text-[var(--ef-muted)]">Save status</div>
+            <div className="text-sm font-bold mt-1 truncate">{settings?.save_status || "—"}</div>
+          </div>
+          <div className="ef-metric-card">
+            <div className="text-[var(--ef-muted)]">Last synced</div>
+            <div className="text-sm font-bold mt-1 truncate">{settings?.last_sync_at || "—"}</div>
+          </div>
+          <div className="ef-metric-card">
+            <div className="text-[var(--ef-muted)]">Recorded sessions</div>
+            <div className="text-sm font-bold mt-1 tabular-nums">{settings?.sessions_count ?? 0}</div>
+          </div>
+          <div className="ef-metric-card">
+            <div className="text-[var(--ef-muted)]">Total attempts</div>
+            <div className="text-sm font-bold mt-1 tabular-nums">{settings?.attempts_count ?? 0}</div>
+          </div>
+        </div>
+
+        {settings?.pg_error && (
+          <div className="rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs text-amber-200">
+            Postgres note: {settings.pg_error}
+          </div>
+        )}
+
+        <div className="flex flex-wrap gap-2.5">
+          <button
+            type="button"
+            onClick={handleSync}
+            className="ef-btn-secondary inline-flex items-center gap-2 text-xs"
+          >
+            <RefreshCw className="w-3.5 h-3.5" /> Sync Ledger Now
+          </button>
+          <a
+            href="/api/v1/settings/export-ledger-json"
+            download="examforge_ledger.json"
+            className="ef-btn-secondary inline-flex items-center gap-2 text-xs"
+          >
+            <Download className="w-3.5 h-3.5" /> Export Ledger JSON
+          </a>
+          <a
+            href="/api/v1/settings/export-ledger-csv"
+            download="examforge_attempts.csv"
+            className="ef-btn-secondary inline-flex items-center gap-2 text-xs"
+          >
+            <Download className="w-3.5 h-3.5" /> Export Attempts CSV
+          </a>
         </div>
       </div>
 

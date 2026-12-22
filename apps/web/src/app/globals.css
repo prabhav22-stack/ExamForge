@@ -2,12 +2,12 @@
 
 :root,
 [data-theme="dark"] {
-  --st-primary-color: #7cdeca;
-  --st-background-color: #0e131a;
-  --st-secondary-background-color: #161e28;
-  --st-text-color: #f1f5f9;
-  --st-border-color: #354455;
-  --ef-muted: color-mix(in srgb, var(--st-text-color) 70%, var(--st-background-color));
+  --st-primary-color: #83dec6;
+  --st-background-color: #0d141b;
+  --st-secondary-background-color: #16212b;
+  --st-text-color: #f3f5f4;
+  --st-border-color: #354955;
+  --ef-muted: color-mix(in srgb, var(--st-text-color) 74%, var(--st-background-color));
   --ef-panel: var(--st-secondary-background-color);
   --ef-line: color-mix(in srgb, var(--st-border-color) 78%, var(--ef-panel));
   --ef-wash: color-mix(in srgb, var(--st-primary-color) 12%, var(--ef-panel));
@@ -20,7 +20,7 @@
   --st-secondary-background-color: #ffffff;
   --st-text-color: #0f172a;
   --st-border-color: #cbd5e1;
-  --ef-muted: color-mix(in srgb, var(--st-text-color) 70%, var(--st-background-color));
+  --ef-muted: color-mix(in srgb, var(--st-text-color) 74%, var(--st-background-color));
   --ef-panel: var(--st-secondary-background-color);
   --ef-line: color-mix(in srgb, var(--st-border-color) 78%, var(--ef-panel));
   --ef-wash: color-mix(in srgb, var(--st-primary-color) 10%, var(--ef-panel));
@@ -38,7 +38,8 @@
   --st-background-color: #000000;
   --st-secondary-background-color: #0c0c10;
   --st-text-color: #ffffff;
-  --st-border-color: #475569;
+  --st-border-color: #8495a8;
+  --ef-muted: #e2e8f0;
 }
 
 @theme inline {

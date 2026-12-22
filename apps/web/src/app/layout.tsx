@@ -1,7 +1,10 @@
 import type { Metadata } from "next";
-import { JetBrains_Mono, Plus_Jakarta_Sans, Inter } from "next/font/google";
+import { JetBrains_Mono, Plus_Jakarta_Sans, Inter, Lora } from "next/font/google";
 import "./globals.css";
+import "./workspace.css";
 import { AppShell } from "@/components/AppShell";
+
+const display = Lora({variable:"--font-display",subsets:["latin"],weight:["600"]});
 
 const inter = Inter({variable:"--font-workspace",subsets:["latin"]});
 
@@ -27,7 +30,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html
       lang="en"
       data-theme="dark"
-      className={`${inter.variable} ${plusJakarta.variable} ${jetbrainsMono.variable} h-full antialiased`}
+      className={`${display.variable} ${inter.variable} ${plusJakarta.variable} ${jetbrainsMono.variable} h-full antialiased`}
     >
       <body className="min-h-full">
         <AppShell>{children}</AppShell>

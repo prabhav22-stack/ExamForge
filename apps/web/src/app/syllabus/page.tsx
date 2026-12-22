@@ -251,7 +251,7 @@ function SyllabusInner() {
         <AppearanceForecast data={data} busy={launching} drill={launchTopicDrill} />
       )}
 
-      {tab==="Subjects" && data && <UnitIndex data={data} busy={launching} drill={launchTopicDrill}/>}
+      {tab==="Subjects" && data && <UnitIndex key={searchParams.get("q")} initialSearch={searchParams.get("q") || ""} data={data} busy={launching} drill={launchTopicDrill}/>}
 
       {/* TAB 2: Study planner */}
       {tab === "Study planner" && data && (

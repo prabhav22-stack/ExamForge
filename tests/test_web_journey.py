@@ -30,6 +30,13 @@ def test_resume_grade_report(width):
         page.get_by_text("Start practice").first.click()
         runner = page.locator(".ef-exam-topbar")
         runner.wait_for()
+        if width < 640:
+            palette = runner.get_by_role("button", name="Questions")
+            palette.click()
+            drawer = page.get_by_role("dialog", name="Question navigator")
+            expect(drawer.get_by_role("button", name="Close", exact=True)).to_be_focused()
+            page.keyboard.press("Escape")
+            expect(palette).to_be_focused()
         page.keyboard.press("1")
         page.keyboard.press("m")
         selected = page.locator("button[aria-pressed=true]").first
@@ -172,4 +179,39 @@ def test_syllabus_priority_index(width):
         expect(page.get_by_role("checkbox", name="Reviewed Logical Reasoning")).to_have_count(0)
         page.locator(".ef-sections").get_by_text("Score plan", exact=True).click()
         expect(page.get_by_role("region", name="Study checklist")).to_contain_text("1 of")
+        browser.close()
+
+
+@pytest.mark.parametrize("width", [320, 1366])
+def test_study_navigation_and_mode_examples(width):
+    from playwright.sync_api import sync_playwright, expect
+
+    with sync_playwright() as playwright:
+        browser = playwright.chromium.launch()
+        page = browser.new_page(viewport={"width":width, "height":800})
+        page.set_default_timeout(15000)
+        page.goto("http://127.0.0.1:3181/practice", wait_until="networkidle")
+        expect(page.get_by_role("group", name="Practice mode").get_by_role("button")).to_have_count(6)
+        page.get_by_role("button", name="Reset all filters").click()
+        expect(page.locator(".ef-subject-list button[aria-pressed=true]")).to_have_count(0)
+        if width < 768:
+            nav = page.get_by_role("navigation", name="Mobile study navigation")
+            launch = page.get_by_text("Start practice", exact=False).first.bounding_box()
+            assert launch["y"] + launch["height"] <= nav.bounding_box()["y"]
+            nav.get_by_role("button", name="More").click()
+            page.get_by_role("dialog", name="More study tools").get_by_text("Study Tutor").click()
+        else:
+            page.get_by_role("link", name="Study Tutor", exact=True).click()
+        page.get_by_role("button", name="Notes", exact=True).click()
+        page.get_by_role("button", name="Try an example").click()
+        prompt = page.get_by_role("textbox", name="Ask Study Tutor")
+        assert "PYQs" in prompt.input_value()
+        page.get_by_role("button", name="Clear", exact=True).click()
+        expect(prompt).to_have_value("")
+        page.keyboard.press("Control+k")
+        page.get_by_role("combobox", name="Search the workspace").fill("Algebra")
+        page.get_by_role("option", name="Search syllabus for").click()
+        expect(page.get_by_label("Search syllabus units")).to_have_value("Algebra")
+        expect(page.locator("article button[aria-expanded]").first).to_contain_text("Algebra")
+        assert page.evaluate("document.documentElement.scrollWidth") <= width
         browser.close()

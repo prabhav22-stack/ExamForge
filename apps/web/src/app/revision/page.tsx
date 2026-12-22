@@ -1,5 +1,6 @@
 "use client";
 
+import { CircleCheckBig, NotebookPen, ChevronDown as ExpandStudio } from "lucide-react";
 import { Suspense, useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -239,16 +240,14 @@ function RevisionInner() {
 
   return (
     <div className="space-y-5">
-      <div>
-        <h1 className="text-[clamp(1.85rem,2.5vw,2.35rem)] font-bold tracking-[-0.045em]">Revision</h1>
-        <p className="text-sm text-[var(--ef-muted)]">
-          Review due questions, revisit bookmarks and keep your notes together.
-        </p>
-      </div>
+      <header className="ef-page-heading">
+        <h1>Revision</h1>
+        <p>Review missed questions, bookmarks and personal notes.</p>
+      </header>
 
       {/* Create notes and Anki cards Expander (exact match to _render_notes_anki_studio) */}
       <details className="ef-surface p-5 space-y-4">
-        <summary className="cursor-pointer text-sm font-semibold">Create notes and Anki cards</summary>
+        <summary className="ef-disclosure"><NotebookPen size={17}/>Create notes and Anki cards<ExpandStudio size={16}/></summary>
         <p className="text-xs text-[var(--ef-muted)]">
           Turn mistakes into linked study notes or short flashcards for Anki.
         </p>
@@ -258,6 +257,7 @@ function RevisionInner() {
             <button
               key={sc}
               type="button"
+              aria-pressed={studioScope===sc}
               onClick={() => setStudioScope(sc)}
               className={`px-3 py-1.5 rounded-lg text-xs font-semibold border ${
                 studioScope === sc
@@ -359,31 +359,30 @@ function RevisionInner() {
       </div>
 
       {/* 3 Metrics + Start Revision Button */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 items-center">
+      <div className="ef-queue grid grid-cols-2 sm:grid-cols-4 gap-3 items-center">
         <div className="ef-metric-card">
           <div className="text-xs text-[var(--ef-muted)]">Due now</div>
           <div className="text-2xl font-bold mt-0.5">{counts.due}</div>
         </div>
         <div className="ef-metric-card">
-          <div className="text-xs text-[var(--ef-muted)]">Unresolved Mistakes</div>
+          <div className="text-xs text-[var(--ef-muted)]">Open mistakes</div>
           <div className="text-2xl font-bold mt-0.5">{counts.unresolved}</div>
         </div>
         <div className="ef-metric-card">
           <div className="text-xs text-[var(--ef-muted)]">Repeated errors</div>
           <div className="text-2xl font-bold mt-0.5">{counts.repeated}</div>
         </div>
-        <button
-          disabled={counts.due === 0}
+        {counts.due ? <button
           onClick={startRevision}
           className="ef-btn-primary text-sm inline-flex items-center justify-center gap-1.5 h-full"
         >
           <Play className="w-4 h-4" />
-          <span>{counts.due ? "Start revision" : "No reviews due"}</span>
-        </button>
+          <span>Start revision</span>
+        </button> : <Link className="ef-btn-secondary" href="/guide?mode=Flashcards">Make flashcards →</Link>}
       </div>
 
       {/* Tabs */}
-      <div className="ef-sections">
+      <div className="ef-sections" role="group" aria-label="Revision views">
         {(["Mistakes & Bookmarks", "2026-27 CA Update Hooks", "Saved Flashcards", "Scheduled Retests"] as const).map((t) => (
           <button
             key={t}
@@ -405,7 +404,7 @@ function RevisionInner() {
 
       {tab === "Mistakes & Bookmarks" && (
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex flex-wrap gap-2">
+          <div className="ef-choice-grid flex flex-wrap gap-2">
             {(
               [
                 ["due", `Due (${counts.due})`],
@@ -644,8 +643,9 @@ function RevisionInner() {
         {pool.length === 0 && (
           <div
             className="ef-surface p-8 space-y-2"
-            style={{ background: "linear-gradient(115deg, var(--ef-wash), var(--ef-panel) 75%)" }}
+            data-empty="revision"
           >
+            {!search.trim() && vaultSubject==="ALL" && filterKind==="due" && <CircleCheckBig size={31}/>}
             <h3 className="text-lg font-bold">{search.trim() || vaultSubject!=="ALL" ? "No matching questions" : filterKind==="notes" ? "No personal notes yet" : filterKind==="bookmarked" ? "No bookmarks yet" : "Your review queue is clear"}</h3>
             <p className="text-sm text-[var(--ef-muted)]">
               {search.trim() || vaultSubject!=="ALL" ? "Try another keyword or include all subjects." : "Save a question during practice or finish a test to collect mistakes here. Reviews are scheduled after 1, 3 and 7 days."}
