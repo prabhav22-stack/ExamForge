@@ -1,0 +1,3 @@
+{
+  "install": "set -euo pipefail; extra_reqs=$(grep -Ev '^[[:space:]]*(-r|#|$)' archive/streamlit/requirements-streamlit.txt || true); if command -v uv >/dev/null 2>&1; then [ -d .venv ] || uv venv .venv; uv pip install --python .venv/bin/python -r requirements.txt pytest beautifulsoup4 httpx $extra_reqs; else [ -d .venv ] || python3 -m venv .venv; .venv/bin/pip install --no-input -q -r requirements.txt pytest beautifulsoup4 httpx $extra_reqs; fi; npm --prefix apps/web ci --no-audit --no-fund; (cd apps/web && npx next typegen)"
+}
