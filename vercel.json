@@ -1,12 +1,13 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "regions": ["bom1"],
-  "ignoreCommand": "sh deploy/skip-unchanged.sh",
   "services": {
     "frontend": {
+      "ignoreCommand": "cd \"$(git rev-parse --show-toplevel)\" && sh deploy/skip-unchanged.sh",
       "root": "apps/web"
     },
     "backend": {
+      "ignoreCommand": "cd \"$(git rev-parse --show-toplevel)\" && sh deploy/skip-unchanged.sh",
       "root": ".",
       "entrypoint": "backend/api.py",
       "functions": {
