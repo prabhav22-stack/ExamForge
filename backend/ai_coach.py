@@ -20,7 +20,9 @@ from pydantic import BaseModel
 
 from backend.ai_schemas import (
     CAMirrorUpdate,
+    CognitiveErrorCluster,
     ComparativeCheatSheet,
+    EliminationForensics,
     ExecutivePrescriptionBrief,
     MistakeAutopsyReport,
     SessionMicroDebrief,
@@ -55,9 +57,19 @@ _AUTH_OR_BAD_REQ_MARKERS = (
 )
 
 
-def _is_non_transient_error(exc: Exception) -> bool:
+def _is_model_unavailable_error(exc: Exception) -> bool:
     code = getattr(exc, "status_code", None) or getattr(exc, "code", None)
-    if code in (400, 401, 403, 404):
+    if code == 404:
+        return True
+    msg = f"{type(exc).__name__} {exc}".lower()
+    return ("404" in msg) or ("not found" in msg and "model" in msg) or ("not supported for generatecontent" in msg)
+
+
+def _is_non_transient_error(exc: Exception) -> bool:
+    if _is_model_unavailable_error(exc):
+        return False
+    code = getattr(exc, "status_code", None) or getattr(exc, "code", None)
+    if code in (400, 401, 403):
         return True
     msg = f"{type(exc).__name__} {exc}".lower()
     if any(tok in msg for tok in _TRANSIENT_MARKERS):
@@ -342,6 +354,191 @@ class GeminiCoach:
                 subject_b=subj_b,
                 rationale="Highest recoverable mark yield from deterministic focus ranker.",
                 recommended_split="20 + 30 PYQs",
+            ),
+        )
+
+    @staticmethod
+    def build_offline_mistake_autopsy(
+        missed_attempts: List[Dict[str, Any]],
+        bank_lookup: Dict[str, Dict[str, Any]],
+    ) -> MistakeAutopsyReport:
+        """Deterministic offline mistake autopsy grouped by error/confidence cues."""
+        buckets: Dict[str, List[str]] = {}
+        rushed_qids: List[str] = []
+        sure_wrong_qids: List[str] = []
+        neg_stem_qids: List[str] = []
+        fifty_fifty_qids: List[str] = []
+
+        for row in missed_attempts:
+            qid = str(row.get("question_id", ""))
+            if not qid:
+                continue
+            b = bank_lookup.get(qid, {})
+            stem = str(b.get("stem_en", "") or "").lower()
+            conf = str(row.get("confidence_tag", "") or "").upper()
+            err = str(row.get("error_tag", "") or "UNTAGGED").upper()
+            try:
+                t_sec = float(row.get("time_sec", 0.0) or 0.0)
+            except Exception:
+                t_sec = 0.0
+
+            if any(k in stem for k in ("not ", "incorrect", "except", "wrong")):
+                neg_stem_qids.append(qid)
+            if conf == "SURE":
+                sure_wrong_qids.append(qid)
+            elif conf == "FIFTY_FIFTY":
+                fifty_fifty_qids.append(qid)
+            if 0 < t_sec < 15:
+                rushed_qids.append(qid)
+
+            buckets.setdefault(err, []).append(qid)
+
+        clusters: List[CognitiveErrorCluster] = []
+        if neg_stem_qids:
+            clusters.append(
+                CognitiveErrorCluster(
+                    cluster_name="Negative-stem misreads (offline)",
+                    pattern_type="NEGATIVE_STEM_TRAP",
+                    frequency=len(neg_stem_qids),
+                    question_ids=list(dict.fromkeys(neg_stem_qids))[:10],
+                    why_it_happens="Stems with NOT/EXCEPT/INCORRECT invert the expected choice under time pressure.",
+                    fix_rule="Underline the negation word before reading options A–D.",
+                )
+            )
+        if sure_wrong_qids:
+            clusters.append(
+                CognitiveErrorCluster(
+                    cluster_name="Overconfident misses (offline)",
+                    pattern_type="CONCEPT_CONFUSION",
+                    frequency=len(sure_wrong_qids),
+                    question_ids=list(dict.fromkeys(sure_wrong_qids))[:10],
+                    why_it_happens="Marked SURE on questions that still missed, pointing to a misconception or trap option.",
+                    fix_rule="Re-check the distinguishing fact between your pick and the keyed option before moving on.",
+                )
+            )
+        if rushed_qids:
+            clusters.append(
+                CognitiveErrorCluster(
+                    cluster_name="Rushed under-15s misses (offline)",
+                    pattern_type="DISTRACTOR_BAIT",
+                    frequency=len(rushed_qids),
+                    question_ids=list(dict.fromkeys(rushed_qids))[:10],
+                    why_it_happens="Fast picks skipped option comparison and fell for familiar distractor phrasing.",
+                    fix_rule="Pause for one full check of all four options before locking an answer.",
+                )
+            )
+        if not clusters and buckets:
+            for tag, qids in sorted(buckets.items(), key=lambda kv: -len(kv[1]))[:3]:
+                clusters.append(
+                    CognitiveErrorCluster(
+                        cluster_name=f"{tag.replace('_', ' ').title()} cluster (offline)",
+                        pattern_type="FACT_GAP",
+                        frequency=len(qids),
+                        question_ids=list(dict.fromkeys(qids))[:10],
+                        why_it_happens=f"Grouped deterministically from {len(qids)} logged misses tagged {tag}.",
+                        fix_rule="Review the linked verified explanations and schedule a short retest.",
+                    )
+                )
+
+        return MistakeAutopsyReport(
+            clusters=clusters,
+            elimination_forensics=EliminationForensics(
+                premature_correct_eliminations=(
+                    f"{len(rushed_qids)} misses were answered in under 15s (offline mode)."
+                    if rushed_qids
+                    else "No under-15s rushed misses detected in the logged sample (offline mode)."
+                ),
+                fifty_fifty_diagnosis=(
+                    f"{len(fifty_fifty_qids)} misses were marked 50-50."
+                    if fifty_fifty_qids
+                    else "No 50-50 misses logged yet."
+                ),
+                option_e_advice="Skip when fewer than two options are eliminated to avoid -1/3 drag.",
+                recurring_distractor_patterns=[
+                    f"{tag}: {len(qids)} misses"
+                    for tag, qids in sorted(buckets.items(), key=lambda kv: -len(kv[1]))[:4]
+                ],
+            ),
+        )
+
+    @staticmethod
+    def build_offline_comparative_sheet(
+        vault_items: List[Dict[str, Any]],
+        subject_id: str,
+    ) -> ComparativeCheatSheet:
+        """Deterministic offline comparison table built from Revision Vault items."""
+        rows: List[List[str]] = []
+        qids: List[str] = []
+        for item in vault_items[:12]:
+            qid = str(item.get("question_id", ""))
+            if qid:
+                qids.append(qid)
+            unit = str(item.get("unit_id", "") or item.get("unit", "") or "-")
+            stem = str(item.get("stem_en", "") or "").strip().replace("\n", " ")
+            if len(stem) > 90:
+                stem = stem[:87] + "..."
+            ans = str(item.get("correct_option", "") or "-")
+            err = str(item.get("error_tag", "") or item.get("last_outcome", "") or "-")
+            rows.append([unit, stem or qid, ans, err])
+        return ComparativeCheatSheet(
+            title=f"{subject_id.replace('_', ' ').title()} Quick Review Sheet (Offline)",
+            subject_id=subject_id,
+            comparison_columns=["Unit", "Question Focus", "Key", "Tag"],
+            comparison_rows=rows,
+            memory_hooks=[
+                "Compare adjacent items row-by-row to separate similar dates, acts, and names.",
+            ],
+            high_risk_traps=[
+                "Built deterministically from your Revision Vault because Gemini is currently unavailable.",
+            ],
+            source_question_ids=qids,
+        )
+
+    @staticmethod
+    def build_offline_session_debrief(
+        session_row: Dict[str, Any],
+        attempt_rows: List[Dict[str, Any]],
+        bank_lookup: Dict[str, Dict[str, Any]],
+    ) -> SessionMicroDebrief:
+        """Deterministic offline debrief computed directly from session attempts."""
+        total = len(attempt_rows)
+        correct = sum(1 for r in attempt_rows if str(r.get("outcome", "")).upper() == "CORRECT")
+        wrong = sum(1 for r in attempt_rows if str(r.get("outcome", "")).upper() == "WRONG")
+        blank = sum(1 for r in attempt_rows if str(r.get("outcome", "")).upper() in {"BLANK", "BLANK_PENALTY", "SKIPPED"})
+        times = []
+        tag_counts: Dict[str, int] = {}
+        for r in attempt_rows:
+            try:
+                t = float(r.get("time_sec", 0.0) or 0.0)
+                if t > 0:
+                    times.append(t)
+            except Exception:
+                pass
+            if str(r.get("outcome", "")).upper() == "WRONG":
+                tag = str(r.get("error_tag", "") or "UNTAGGED").upper()
+                tag_counts[tag] = tag_counts.get(tag, 0) + 1
+
+        acc = (100.0 * correct / total) if total else 0.0
+        avg_t = (sum(times) / len(times)) if times else 0.0
+        top_tag = max(tag_counts.items(), key=lambda kv: kv[1])[0] if tag_counts else "NONE"
+        mode = str(session_row.get("mode", "") or "Practice")
+
+        return SessionMicroDebrief(
+            headline_verdict=f"{correct}/{total} correct ({acc:.0f}% accuracy) in {mode} (offline debrief).",
+            biggest_leak=(
+                f"{wrong} wrong (top tag: {top_tag}) and {blank} skipped."
+                if (wrong or blank)
+                else "No wrong or skipped questions in this session."
+            ),
+            pacing_and_guessing_note=(
+                f"Average pace: {avg_t:.1f}s/Q vs 48s target."
+                if avg_t > 0
+                else "Timing data not recorded for this session."
+            ),
+            next_15min_action=(
+                f"Review the {wrong} missed question(s) and add repeat traps to the Revision Vault."
+                if wrong
+                else "Log a short timed drill on your weakest syllabus unit next."
             ),
         )
 

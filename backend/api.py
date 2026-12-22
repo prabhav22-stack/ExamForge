@@ -130,11 +130,15 @@ def _load_service(extra_ids=()) -> tuple[DiagnosticService, str, dict]:
     return svc, backend_mode, pb
 
 
-def _require_coach(store):
+def _get_coach(store):
     from backend.ai_coach import GeminiCoach
 
-    coach = GeminiCoach(store=store, deep_model=store.get_setting("ai_deep_model", ""),
-                        fast_model=store.get_setting("ai_fast_model", ""))
+    return GeminiCoach(store=store, deep_model=store.get_setting("ai_deep_model", ""),
+                       fast_model=store.get_setting("ai_fast_model", ""))
+
+
+def _require_coach(store):
+    coach = _get_coach(store)
     if not coach.is_configured:
         raise HTTPException(status_code=503, detail="GEMINI_API_KEY is not configured.")
     return coach
@@ -667,31 +671,53 @@ class AskLedgerRequest(BaseModel):
 @router.post("/v1/ai/executive-brief", response_model=ExecutivePrescriptionBrief)
 def post_ai_executive_brief(regenerate: bool = False) -> ExecutivePrescriptionBrief:
     from datetime import date
+    from backend.ai_coach import GeminiCoach
 
     svc, _, pb = _load_service()
-    coach = _require_coach(pb.get("store"))
+    summary = svc.get_full_report()
+    action_plan = svc.get_action_plan()
     days_rem = max(1, (date(2027, 1, 17) - date.today()).days)
-    return coach.generate_executive_brief(svc.get_full_report(), svc.get_action_plan(), days_rem, regenerate=regenerate)
+    coach = _get_coach(pb.get("store"))
+    if coach.is_configured:
+        try:
+            return coach.generate_executive_brief(summary, action_plan, days_rem, regenerate=regenerate)
+        except Exception:
+            pass
+    return GeminiCoach.build_offline_executive_brief(summary, action_plan, days_rem)
 
 
 @router.post("/v1/ai/mistake-autopsy", response_model=MistakeAutopsyReport)
 def post_ai_mistake_autopsy(regenerate: bool = False) -> MistakeAutopsyReport:
+    from backend.ai_coach import GeminiCoach
+
     svc, _, pb = _load_service()
-    coach = _require_coach(pb.get("store"))
     att = svc.attempts_df
     missed = att[att["outcome"].isin(["WRONG", "BLANK_PENALTY"])].to_dict(orient="records") if not att.empty else []
     bank_lk = {str(r["question_id"]): dict(r) for _, r in svc.bank_df.iterrows()} if not svc.bank_df.empty else {}
-    return coach.run_mistake_autopsy(missed, bank_lk, regenerate=regenerate)
+    coach = _get_coach(pb.get("store"))
+    if coach.is_configured:
+        try:
+            return coach.run_mistake_autopsy(missed, bank_lk, regenerate=regenerate)
+        except Exception:
+            pass
+    return GeminiCoach.build_offline_mistake_autopsy(missed, bank_lk)
 
 
 @router.post("/v1/ai/comparative-sheet", response_model=ComparativeCheatSheet)
 def post_ai_comparative_sheet(req: SubjectSheetRequest) -> ComparativeCheatSheet:
+    from backend.ai_coach import GeminiCoach
+
     svc, _, pb = _load_service()
-    coach = _require_coach(pb.get("store"))
     vdf = svc.vault_df
     merged = vdf.merge(svc.bank_df, on="question_id", how="left") if (not vdf.empty and not svc.bank_df.empty) else vdf
     items = merged[merged["subject_id"].astype(str) == req.subject_id].to_dict(orient="records") if (not merged.empty and "subject_id" in merged.columns) else []
-    return coach.synthesize_comparative_sheet(items, req.subject_id, regenerate=req.regenerate)
+    coach = _get_coach(pb.get("store"))
+    if coach.is_configured:
+        try:
+            return coach.synthesize_comparative_sheet(items, req.subject_id, regenerate=req.regenerate)
+        except Exception:
+            pass
+    return GeminiCoach.build_offline_comparative_sheet(items, req.subject_id)
 
 
 @router.post("/v1/ai/ca-update", response_model=CAMirrorUpdate)
@@ -775,6 +801,8 @@ def record_reflection(req: Reflection):
 
 @router.post("/v1/ai/debrief")
 def session_debrief(session_id: str):
+    from backend.ai_coach import GeminiCoach
+
     store = get_store()
     sessions = store.load_sessions_df()
     attempts = store.load_attempts_df()
@@ -783,8 +811,16 @@ def session_debrief(session_id: str):
         raise HTTPException(404, "Session unavailable")
     rows = attempts[attempts.session_id.eq(session_id)]
     bank = _find_questions_by_ids(rows.question_id.tolist())
-    return _require_coach(store).debrief_session(session.to_dict("records")[0],
-        rows.to_dict("records"), bank.set_index("question_id").to_dict("index"))
+    s_row = session.to_dict("records")[0]
+    a_rows = rows.to_dict("records")
+    b_map = bank.set_index("question_id").to_dict("index") if not bank.empty else {}
+    coach = _get_coach(store)
+    if coach.is_configured:
+        try:
+            return coach.debrief_session(s_row, a_rows, b_map)
+        except Exception:
+            pass
+    return GeminiCoach.build_offline_session_debrief(s_row, a_rows, b_map)
 
 
 class SynthesizeRequest(BaseModel):

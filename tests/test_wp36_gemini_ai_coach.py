@@ -238,8 +238,8 @@ def test_wp36_graceful_offline_and_api_503(tmp_path, monkeypatch):
 
     client = TestClient(fastapi_app)
     r = client.post("/v1/ai/executive-brief")
-    assert r.status_code == 503
-    assert "GEMINI_API_KEY" in r.json()["detail"]
+    assert r.status_code == 200
+    assert "offline mode" in r.json()["readiness_headline"].lower()
 
     at = AppTest.from_file(str(REPO_ROOT / "archive" / "streamlit" / "app.py"), default_timeout=30).run()
     assert len(at.exception) == 0, f"Offline app raised: {at.exception}"
