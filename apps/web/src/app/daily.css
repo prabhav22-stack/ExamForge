@@ -1,0 +1,132 @@
+/* Today's dashboard */
+.ef-today {container-type:inline-size}
+.study-heading, .study-date, .exam-countdown, .exam-countdown div, .feature-tag,
+.session-info, .feature-actions, .feature-actions > *, .daily-grid .ef-surface h2,
+.daily-grid h2 a, .daily-total, .daily-tasks button {display:flex;align-items:center}
+.study-heading {justify-content:space-between;gap:1rem;margin:.35rem 0 1.55rem}
+.study-heading>div {min-width:0;overflow-wrap:anywhere}
+.study-date {gap:.5rem;color:var(--ef-muted);font-size:.875rem;margin-bottom:.38rem;font-weight:500}
+.study-date svg {color:var(--st-primary-color)}
+.exam-countdown {gap:.75rem;font-size:.875rem;flex-shrink:0;border-radius:.8rem;padding:.68rem .9rem;border:var(--rule);background:var(--ef-panel)}
+.exam-countdown div {gap:.72rem}
+.exam-countdown b,.exam-countdown svg:first-child {color:var(--gold)}
+.exam-countdown span {border-left:1px solid var(--st-border-color);padding-left:.72rem;font-size:.82rem}
+.exam-countdown span,.exam-countdown svg:last-child {color:var(--ef-muted)}
+.exam-countdown:hover {border-color:var(--gold)}
+.exam-countdown[data-urgent=true] {--gold:#ff9b90}
+.daily-grid {display:grid;grid-template-columns:minmax(0,1.92fr) minmax(18rem,1fr);gap:1.25rem}
+.daily-grid>* {min-width:0}
+.daily-grid .ef-review-alert {grid-column:1/-1}
+.daily-feature {
+  display:flex;flex-direction:column;justify-content:center;align-items:flex-start;
+  gap:1.05rem;min-height:18rem;padding:clamp(1.25rem,3cqi,2.2rem);border-radius:1.15rem;
+  background:linear-gradient(90deg,#232048 0%,#282354 30%,#342967cf 49%,#34296700 75%),
+    url('/ascent.svg') right center / auto 100% no-repeat,#26214b;
+  color:white;box-shadow:inset 0 0 0 1px #eeeaff22;
+}
+.feature-tag {gap:.55rem;font-size:.73rem;font-weight:700;letter-spacing:.105em;text-transform:uppercase;color:#d4ccff}
+.feature-tag svg {fill:#c6baff55}
+.daily-feature :is(h2,h3) {line-height:1.28;letter-spacing:-.035em;font-weight:700;font-size:clamp(1.28rem,2.45cqi,1.87rem);max-width:70%;text-wrap:pretty}
+.daily-feature h2 span {display:block}
+.daily-feature h2 em {color:#c7b9ff;font-style:normal}
+.session-info {flex-wrap:wrap;gap:.55rem;color:#eeeaff;font-size:.87rem}
+.session-info i {height:.22rem;width:.22rem;border-radius:100%;background:#cbc6ee;margin-inline:.15rem}
+.feature-actions {gap:.75rem;flex-wrap:wrap;margin-top:.42rem}
+.feature-actions > * {gap:.55rem;font-weight:600;font-size:.9rem;min-height:44px;padding:.58rem 1rem;border-radius:.64rem}
+.feature-actions > :last-child {background:#1c183c70;border:1px solid #e4e2ff52}
+.feature-actions > :last-child:hover {background:#40376c}
+.ef-resume {gap:.55rem}
+.ef-resume button {min-height:44px}
+.daily-grid .ef-surface h2 {gap:.6rem;font-size:1.09rem;font-weight:700;letter-spacing:-.025em}
+.daily-grid .ef-surface h2>svg {color:var(--st-primary-color);width:1.3rem;height:1.3rem}
+.daily-grid h2 a,.activity select {margin-left:auto;font:500 .81rem var(--font-workspace),sans-serif;letter-spacing:0;color:var(--st-primary-color);gap:.3rem}
+.daily-grid h2 a:hover {text-decoration:underline}
+.daily-grid .ef-surface {padding:clamp(1rem,2.2cqi,1.55rem)}
+.goal-summary {display:flex;flex-direction:column;justify-content:space-between;gap:1rem}
+.goal-summary h2 a {color:var(--ef-muted);padding:.5rem;margin-block:-.5rem}
+.goal-summary h2 a:hover {color:var(--st-primary-color)}
+.daily-total {gap:clamp(.8rem,2cqi,1.5rem)}
+.daily-total .ef-ring {box-shadow:none;width:clamp(5.65rem,9.9cqi,7.2rem);height:auto;aspect-ratio:1;background:conic-gradient(var(--st-primary-color) var(--fill),var(--ef-line) 0)}
+.daily-total .ef-ring:before {inset:9px}
+.daily-total .ef-ring b {font-size:1.38rem;letter-spacing:-.04em}
+.daily-total strong {font-size:1.95rem;letter-spacing:-.04em;line-height:1.2}
+.daily-total span {font-size:1.3rem;color:var(--ef-muted);font-weight:500}
+.daily-total p {font-size:.85rem;color:var(--ef-muted);margin-top:.25rem}
+.daily-stats {display:grid;grid-template-columns:1fr 1fr;border-top:var(--rule);padding-top:1rem}
+.daily-stats>* {font-size:.78rem;color:var(--ef-muted)}
+.daily-stats svg {display:inline;color:#ffab69;margin-right:.35rem;vertical-align:text-bottom}
+.daily-stats a {border-left:var(--rule);padding-left:1.1rem}
+.daily-stats a svg {color:#6bd6c1}
+.daily-stats strong {display:block;font-size:1.18rem;color:var(--st-text-color);margin-top:.23rem}
+.daily-stats a:hover strong {color:var(--st-primary-color)}
+.daily-tasks h2 {margin-bottom:.5rem}
+.daily-tasks button {width:100%;text-align:left;gap:1rem;padding:.85rem 0;font-size:.92rem;font-weight:600}
+.daily-tasks button+button {border-top:var(--rule)}
+.daily-tasks button:last-child {padding-bottom:0}
+.daily-tasks small {display:block;color:var(--ef-muted);font-size:.8rem;font-weight:400;margin-top:.12rem}
+.daily-tasks button>svg {flex:none;color:var(--ef-muted)}
+.daily-tasks button:enabled:hover,.daily-tasks button:enabled:hover>svg {color:var(--st-primary-color)}
+.task-icon {flex:none;display:grid;place-items:center;border-radius:.75rem;width:2.65rem;height:2.65rem;background:color-mix(in srgb,currentColor 12%,transparent);color:var(--task-color,var(--st-primary-color))}
+.daily-tasks button:nth-of-type(2) {--task-color:#6ad8c4}
+.daily-tasks button:nth-of-type(3) {--task-color:#ffc386}
+.daily-tasks button>span:nth-child(2) {flex:1}
+.task-meter {text-align:right;font-size:.78rem;color:var(--ef-muted);width:19%}
+.daily-grid progress {display:block;appearance:none;width:100%;height:5px;border:none;border-radius:8px;overflow:hidden;margin-top:.35rem;accent-color:var(--task-color,var(--st-primary-color))}
+.daily-grid progress::-webkit-progress-bar {background:var(--ef-line)}
+.daily-grid progress::-webkit-progress-value {background:var(--task-color,var(--st-primary-color))}
+.daily-grid .ef-desk {background:radial-gradient(ellipse at 95% 0%,var(--ef-wash),transparent 68%),var(--ef-panel)}
+.ef-desk p {font-size:.86rem;color:var(--ef-muted);line-height:1.6}
+.ef-desk form input {font-size:.875rem}
+.ef-desk form .ef-btn-primary {padding:.6rem;min-height:2.3rem}
+.ef-desk>div:last-child a {border-radius:.6rem;background:var(--tint);border:var(--rule);padding:.42rem .65rem;font-size:.78rem}
+.ef-desk>div:last-child a:hover {color:var(--st-primary-color);text-decoration:none;border-color:currentColor}
+.activity-scroll {overflow:auto;scrollbar-width:thin}
+.activity select {background:var(--tint);padding:0 .45rem;color:var(--ef-muted)}
+.activity .ef-week button:last-child .ef-track i {background:var(--st-primary-color)}
+@container (max-width: 53rem) {
+  .daily-grid {grid-template-columns:minmax(0,1fr) minmax(16rem,.72fr);gap:1rem}
+  .daily-feature {background-size:cover,auto 100%;background-position:center,right top;background-image:linear-gradient(90deg,#28224ff2,#2c2354b0 53%,transparent),url('/ascent.svg')}
+  .daily-feature h2 {max-width:75%}
+  .daily-tasks button {gap:.6rem}
+  .daily-stats a {padding-left:.65rem}
+}
+@container (max-width: 43rem) {
+  .daily-grid {grid-template-columns:minmax(0,1fr)}
+  .daily-feature {background-size:cover,auto 100%}
+  .daily-total .ef-ring {width:5.25rem}
+  .daily-total .ef-ring b {font-size:1.1rem}
+  .daily-total .ef-ring:before {inset:7px}
+  .daily-stats {padding-top:.75rem}
+  .study-heading {margin:0 0 1.15rem;gap:.5rem}
+  .exam-countdown {padding:.55rem .72rem;gap:.4rem}
+  .exam-countdown div {flex-direction:column;gap:0;align-items:start}
+  .exam-countdown span {padding:0;border:0;font-size:.72rem}
+  .exam-countdown svg:last-child {display:none}
+}
+@container (max-width: 31rem) {
+  .daily-feature {
+    background:linear-gradient(0deg,#25204d 12%,transparent 55%),linear-gradient(90deg,#272250f5,#2a2256d4 54%,transparent 86%),url('/ascent.svg') right top/auto 82% no-repeat,#25204d;
+    gap:.9rem;padding:1.1rem;min-height:16.7rem;
+  }
+  .daily-feature h2 {max-width:66%;font-size:1.14rem;text-shadow:0 1px 4px #171637}
+  .feature-tag {font-size:.64rem}
+  .session-info {font-size:.8rem}
+  .feature-actions {gap:.5rem}
+  .feature-actions>* {font-size:.83rem;padding:.5rem .7rem}
+  .daily-tasks button {font-size:.85rem}
+  .daily-tasks small {font-size:.73rem}
+  .task-icon {width:2.15rem;height:2.15rem}
+  .study-date {font-size:.76rem}
+  .exam-countdown svg {display:none}
+  .exam-countdown b {font-size:.78rem}
+  .daily-grid .activity h2 {font-size:.96rem;flex-wrap:wrap}
+}
+@container (max-width: 22rem) {
+  .study-heading {flex-wrap:wrap}
+  .exam-countdown div {flex-direction:row;gap:.6rem}
+  .daily-grid .ef-surface h2 {font-size:.97rem}
+  .daily-tasks button {gap:.48rem}
+  .daily-tasks button>svg {display:none}
+  .feature-actions>* {padding:.45rem .55rem}
+}
+[data-reading="High contrast"] .daily-feature {background:#080810;border:var(--rule)}

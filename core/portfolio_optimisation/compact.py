@@ -6,6 +6,7 @@ import numpy as np
 from scipy.optimize import Bounds, LinearConstraint, milp
 
 from .coverage import yield_order
+from .score_risk import RHO, replay_risk
 
 
 def balanced_order(training, subjects):
@@ -76,6 +77,15 @@ def compact_plan(cycles, training, subjects, accuracy, target, evidence=None):
             weight = correct + wrong + skipped + blank
             if weight:
                 mock = dict(weight=float(weight), net=float((correct-(wrong+blank)/3)/weight))
-        frontier.append(dict(size=k, outside=outside, mock=mock))
-    return dict(order=order, minimum=minimum, frontier=frontier, replay=replay,
+        # Precompute the small UI grid so budget/strategy edits work instantly.
+        risks = {}
+        for pct in (0, *range(40, 81, 5)):
+            if pct >= round(100 * accuracy):
+                continue
+            other = pct / 100 if pct else None
+            clustered = replay_risk(replay, k, accuracy, other, target)
+            independent = replay_risk(replay, k, accuracy, other, target, rho=0)
+            risks[str(pct)] = dict(**clustered, independent=independent["chance"])
+        frontier.append(dict(size=k, outside=outside, mock=mock, risks=risks))
+    return dict(order=order, rho=RHO, minimum=minimum, frontier=frontier, replay=replay,
                 bound=len(oracle) if oracle is not None else None, fitted=fitted)

@@ -640,9 +640,9 @@ export default function PerformancePage() {
           </p>
           <div className="ef-surface p-5 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <label className="text-xs font-semibold">Explore performance</label>
+              <label htmlFor="trend-chart" className="text-xs font-semibold">Explore performance</label>
               <select
-                value={explorePanel}
+                id="trend-chart" value={explorePanel}
                 onChange={(e) => setExplorePanel(e.target.value)}
                 className="rounded-xl border border-[var(--ef-line)] bg-[var(--st-background-color)] px-3 py-1.5 text-sm"
               >
@@ -1012,7 +1012,7 @@ export default function PerformancePage() {
               <h4 className="font-bold text-base">Current Affairs Theme Focus</h4>
               <HorizontalBarChart
                 xMax={5}
-                xSuffix=" errs"
+                xSuffix=" priority"
                 defaultColor="#8B5CF6"
                 rows={((caThemes.themes as Record<string, unknown>[]) || []).map((t) => ({
                   label: String(t.theme_label || t.theme_id || ""),

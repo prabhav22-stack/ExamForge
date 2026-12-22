@@ -73,6 +73,7 @@
 
 .guide {max-width:58rem;gap:.9rem}
 .guide header h1 {margin:0}
+.guide>header .ef-page-heading {flex:1;min-width:min(14rem,100%)}
 .guide header > svg {background:var(--ef-wash);border-radius:1rem;padding:.65rem;width:2.9rem;height:2.9rem}
 .composer {box-shadow:0 14px 40px #0002;transition:border-color .18s}
 .composer textarea {background:var(--st-background-color);line-height:1.65;padding:1rem}
@@ -83,6 +84,8 @@
 .examples {grid-template-columns:repeat(3,minmax(0,1fr))}
 .examples button {display:flex;flex-direction:column;padding:1rem;font-size:.85rem;transition:background .15s}
 .examples button:hover {background:var(--ef-wash)}
+.examples button b svg:last-child {margin-left:auto}
+@media(max-width:410px){.guide>header>svg {display:none}}
 .examples b {width:100%;gap:.4rem;font-size:.94rem}
 .examples button:nth-child(3n+2) b svg:first-child {color:#ffc285}
 .examples button:nth-child(3n+3) b svg:first-child {color:#aabfff}

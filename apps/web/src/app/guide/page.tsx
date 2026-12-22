@@ -647,6 +647,7 @@ function StudyTutorInner() {
   return (
     <div className={styles.guide}>
       <header>
+        <Sparkles aria-hidden="true"/>
         <div className="ef-page-heading">
           <h1>Study Tutor</h1>
           <p>Ask a question, study a topic or test your recall.</p>
@@ -742,7 +743,7 @@ function StudyTutorInner() {
           value={question}
           onChange={(event) => setQuestion(event.target.value)}
           onKeyDown={(event) => {
-            if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) {
+            if (event.key === "Enter" && (event.ctrlKey || event.metaKey) && !event.nativeEvent.isComposing && document.documentElement.dataset.shortcuts !== "off") {
               event.preventDefault();
               event.currentTarget.form?.requestSubmit();
             }
@@ -750,7 +751,7 @@ function StudyTutorInner() {
         />
 
         <div className={styles.row}>
-          <small className={styles.hint}>{question.length}/1200 <span className="hidden sm:inline">· Ctrl/⌘ + Enter to send</span></small>
+          <small className={styles.hint}>{question.length}/1200 <span className="ef-keys hidden sm:inline">· Ctrl/⌘ + Enter to send</span></small>
           {question && !busy && <button className="ef-text-action" type="button"
             onClick={()=>{setQuestion("");composerInput.current?.focus();}}>Clear</button>}
           <select aria-label="Answer language" className="ef-btn-secondary" disabled={busy} value={language}

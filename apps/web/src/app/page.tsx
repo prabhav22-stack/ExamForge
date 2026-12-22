@@ -4,15 +4,20 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { tutorDestination } from "@/lib/tutorNavigation";
 import Link from "next/link";
-import { CalendarDays, ArrowUpRight, CheckCircle2, Play, Flame, BookOpen, ChartColumn, ListChecks, Crosshair, Sparkles } from "lucide-react";
+import { CalendarDays, ArrowUpRight, CheckCircle2, Play, Flame, BookOpen, ChartColumn, ListChecks, Crosshair, Sparkles, Clock3, Timer, Layers, Target, ChevronRight, Newspaper, ArrowRight, Pencil, Zap, Flag } from "lucide-react";
 import { api } from "@/lib/api";
 import type { PracticeSession, WorkspaceOverview } from "@/lib/types";
 import { ExamRunner } from "@/components/ExamRunner";
 import { AreaLineChart, HorizontalBarChart } from "@/components/Charts";
 
+function showLatest(node: HTMLDivElement | null) {
+  if (node) node.scrollLeft = node.scrollWidth;
+}
+
 export default function TodayPage() {
   const router = useRouter();
   const [data, setData] = useState<WorkspaceOverview | null>(null);
+  const [period, setPeriod] = useState(7);
   const [day, setDay] = useState("");
   const [error, setError] = useState("");
   const [activeSession, setActiveSession] = useState<PracticeSession | null>(null);
@@ -51,6 +56,7 @@ export default function TodayPage() {
 
   const launchDraft = async () => {
     setLaunching(true);
+    setError("");
     try {
       setActiveSession(await api.resumeSession());
     } catch (error) {
@@ -61,14 +67,16 @@ export default function TodayPage() {
   };
 
   const discardDraft = async () => {
-    const prevDraft = data?.active_draft ?? null;
     setConfirmDiscard(false);
-    setData((prev) => (prev ? { ...prev, active_draft: null } : prev));
+    setLaunching(true);
+    setError("");
     try {
       await api.clearDraft();
+      setData(prev => prev ? { ...prev, active_draft:null } : prev);
     } catch (err) {
-      setData((prev) => (prev ? { ...prev, active_draft: prevDraft } : prev));
       setError(err instanceof Error ? err.message : "Unable to discard draft");
+    } finally {
+      setLaunching(false);
     }
   };
 
@@ -97,7 +105,7 @@ export default function TodayPage() {
         </div>
         <div className="grid grid-cols-1 lg:grid-cols-[2.15fr_1fr] gap-5 items-start">
           <div className="space-y-5">
-            <div className="ef-next-session h-48 opacity-80" />
+            <div className="daily-feature opacity-80" />
             <div className="ef-surface p-6 h-56" />
           </div>
           <div className="space-y-5">
@@ -108,50 +116,59 @@ export default function TodayPage() {
       </div>
     );
   }
-  const pctGoal = data ? Math.min(100, Math.round((data.today_count * 100) / Math.max(1, data.daily_target))) : 0;
-  const ceiling = Math.max(1, data?.daily_target || 50, ...(data?.activity_7d.map((d) => d.count) || [0]));
-  const remainingSubject = data ? Math.max(0, data.routine_plan.same_day_target - data.split.same_day_done) : 0;
-  const timedMixTarget = Math.max(50, data?.routine_plan.mixed_target || 50);
-  const mixLeft = data ? Math.max(0, timedMixTarget - data.split.mixed_done) : timedMixTarget;
-  const pending = Boolean(data?.active_draft);
+  if (!data) return <div role="alert" className="ef-surface p-6 space-y-4">
+    <h1>Today’s study plan</h1><p>{error}</p><button className="ef-btn-primary" onClick={load}>Retry loading plan</button>
+  </div>;
+
+  const pctGoal = Math.min(100, Math.floor(data.today_count * 100 / Math.max(1, data.daily_target)));
+  const days = period === 7 ? data.activity_7d : data.activity_84d.slice(-period);
+  const total = days.reduce((sum,d) => sum + d.count, 0);
+  const activeDays = days.filter(d => d.count).length;
+  const selected = days.find(d => d.date === day);
+  const ceiling = Math.max(1, data.daily_target, ...days.map(d => d.count));
+  const remainingSubject = Math.max(0, data.routine_plan.same_day_target - data.split.same_day_done);
+  const timedMixTarget = data.routine_plan.mixed_target;
+  const mixLeft = Math.max(0, timedMixTarget - data.split.mixed_done);
+  const pending = Boolean(data.active_draft);
   const accDaily = data?.trends?.accuracy_daily || [];
   const subjScores = data?.trends?.subject_scores || [];
 
+  const timedCount = Math.min(150, mixLeft || timedMixTarget);
+  const studyCount = Math.min(150, remainingSubject);
+  const timed = () => launch({mode:"DAILY_MIXED_CAPSULE", pool:"PYQ", count:timedCount,
+    timed:true, feedback:false, enforce_blank_penalty:true});
+  const subjects = (count: number) => launch({mode:"SAME_DAY_TWO_SUBJECT", pool:"PYQ",
+    subjects:data.today_subjects.map(s => s.id), count});
+  const review = data.due_revision_count > 0;
+  const recommended = review ? Math.min(30,data.due_revision_count) : studyCount || timedCount;
+  const tasks = [
+    {label:"Subject practice", icon:Layers, done:data.split.same_day_done, count:data.routine_plan.same_day_target,
+      start:() => subjects(studyCount || Math.min(150,data.routine_plan.same_day_target))},
+    {label:"Timed mix", icon:Timer, done:data.split.mixed_done, count:timedMixTarget, start:timed},
+    {label:"Current affairs", icon:Newspaper, done:data.split.ca_lab_done, count:Math.min(15,data.fresh_ca_count),
+      start:() => launch({mode:"CA_PATTERN_LAB",pool:"CA",count:Math.min(15,data.fresh_ca_count)}), optional:true},
+  ].filter(t => t.count > 0);
+
   return (
-    <div className="space-y-5 ef-today">
+    <div className="ef-today">
       <header className="study-heading">
         <div>
-          <div className="study-date"><CalendarDays size={16}/>{data?.today_pretty}</div>
-          <h1>{data?.display_name ? `Welcome back, ${data.display_name}` : "Today"}</h1>
+          <div className="study-date"><CalendarDays size={16}/>{data.today_pretty}</div>
+          <h1>{data.display_name ? `Welcome back, ${data.display_name}` : "Today’s study plan"}</h1>
         </div>
-        {data && (
-          <Link href="/settings#target-date" className="exam-countdown"
-            data-urgent={data.days_left <= 7} title="Edit your planning date">
-            {data.days_left > 0 && <strong>{data.days_left}</strong>}
-            <div>
-              <b>{data.days_left < 0 ? "Update your target" : data.days_left === 0
-                ? "Target day is here" : data.days_left === 1 ? "Day left" : "Days left"}</b>
-              <span>Target &middot; {data.exam_date_pretty}</span>
-            </div>
-            <ArrowUpRight size={17} aria-hidden="true"/>
-          </Link>
-        )}
+        <Link href="/settings#target-date" className="exam-countdown"
+          data-urgent={data.days_left <= 7} title="Edit your planning date">
+          <Flag size={18}/>
+          <div><b>{data.days_left < 0 ? "Update target" : data.days_left === 0 ? "Target day" :
+            data.days_left + (data.days_left === 1 ? " day left" : " days left")}</b>
+            <span>{data.exam_date_pretty}</span></div>
+          <ChevronRight size={16}/>
+        </Link>
       </header>
-
-      {error && (
-        <div role="alert" className="rounded-xl border border-rose-500/40 bg-rose-500/10 p-3 text-sm text-rose-200">
-          {error}
-          {!data && <button className="ef-btn-secondary ml-3" onClick={load}>Retry loading plan</button>}
-        </div>
-      )}
-
-      {/* 2-Column Main [2.15] + Side [1] */}
-      <div className="grid grid-cols-1 lg:grid-cols-[2.15fr_1fr] gap-5 items-start">
-        {/* Main Column */}
-        <div className="space-y-5">
-          {/* Active Draft Resume OR Next Session Hero */}
+      {error && <div role="alert" className="ef-review-alert mb-4">{error}<button onClick={load}>Reload plan</button></div>}
+      <div className="daily-grid">
           {pending ? (
-            <div className="ef-next-session ef-resume space-y-4">
+            <div className="daily-feature ef-resume space-y-4">
               <div className="text-xs font-semibold uppercase tracking-wider text-[var(--st-primary-color)]">
                 Continue studying
               </div>
@@ -179,134 +196,70 @@ export default function TodayPage() {
                     Discard session
                   </button>
                 ) : (
-                  <button onClick={discardDraft} className="ef-btn-secondary text-xs !border-rose-500/50 text-rose-300">
+                  <><button className="text-sm" onClick={()=>setConfirmDiscard(false)}>Cancel</button><button onClick={discardDraft} disabled={launching} className="ef-btn-secondary text-xs !border-rose-500/50 text-rose-300">
                     Confirm discard
-                  </button>
+                  </button></>
                 )}
               </div>
             </div>
           ) : (
-            <div className="ef-next-session space-y-4">
-              <div className="text-xs font-semibold uppercase tracking-wider text-[#c3c4ff]"><Sparkles size={15} className="inline mr-2"/>Recommended session</div>
-              {data && data.due_revision_count > 0 ? (
-                <>
-                  <h3 className="text-[clamp(1.55rem,2.5vw,2.1rem)] font-bold tracking-[-0.04em] leading-tight max-w-[20ch]">
-                    Review your mistakes
-                  </h3>
-                  <p className="text-sm text-[#e4e6ff] max-w-[36ch]">
-                    {Math.min(30, data.due_revision_count)} due questions · Oldest first · Answers hidden until you check
-                  </p>
-                  <div className="flex flex-wrap gap-3 pt-1">
-                    <button
-                      disabled={launching}
-                      onClick={() => launch({ pool: "REVISION", count: Math.min(30, data.due_revision_count) })}
-                      className="px-4 py-2.5 rounded-xl bg-white text-[#282366] font-semibold text-sm hover:bg-[#e6eaff]"
-                    >
-                      Start revision
-                    </button>
-                    <button
-                      disabled={launching}
-                      onClick={() =>
-                        launch({
-                          mode: "DAILY_MIXED_CAPSULE",
-                          pool: "PYQ",
-                          count: mixLeft || timedMixTarget,
-                          timed: true,
-                          feedback: false,
-                          enforce_blank_penalty: true,
-                        })
-                      }
-                      className="px-4 py-2.5 rounded-xl bg-[#282366]/70 border border-white/40 text-white font-semibold text-sm hover:border-white"
-                    >
-                      Timed mix · {mixLeft || timedMixTarget} questions
-                    </button>
-                  </div>
-                </>
-              ) : remainingSubject > 0 && data ? (
-                <>
-                  <h3 className="text-[clamp(1.55rem,2.5vw,2.1rem)] font-bold tracking-[-0.04em] leading-tight">
-                    {data.today_subjects.map((s,i) => <span className="block" key={s.id}>{i>0 && <span className="text-[var(--st-primary-color)]">+ </span>}{s.label}</span>)}
-                  </h3>
-                  <p className="text-sm text-[#e4e6ff]">
-                    {remainingSubject} questions · About {Math.max(1, Math.round(remainingSubject * 0.85))} min
-                  </p>
-                  <div className="flex flex-wrap gap-3 pt-1">
-                    <button
-                      disabled={launching}
-                      onClick={() =>
-                        launch({
-                          mode: "SAME_DAY_TWO_SUBJECT",
-                          pool: "PYQ",
-                          subjects: data.today_subjects.map((s) => s.id),
-                          count: remainingSubject,
-                        })
-                      }
-                      className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-white text-[#282366] font-semibold text-sm hover:bg-[#e6eaff]"
-                    >
-                      <Play className="w-4 h-4" />
-                      <span>Start 2-Subject Check</span>
-                    </button>
-                    <button
-                      disabled={launching}
-                      onClick={() =>
-                        launch({
-                          mode: "DAILY_MIXED_CAPSULE",
-                          pool: "PYQ",
-                          count: mixLeft || timedMixTarget,
-                          timed: true,
-                          feedback: false,
-                          enforce_blank_penalty: true,
-                        })
-                      }
-                      className="px-4 py-2.5 rounded-xl bg-[#282366]/70 border border-white/40 text-white font-semibold text-sm hover:border-white"
-                    >
-                      Timed mix · {mixLeft || timedMixTarget} questions
-                    </button>
-                  </div>
-                </>
-              ) : (
-                <>
-                  <h3 className="text-[clamp(1.55rem,2.5vw,2.1rem)] font-bold tracking-[-0.04em] leading-tight">
-                    {mixLeft > 0 ? "Mixed practice" : "Daily plan complete"}
-                  </h3>
-                  <p className="text-sm text-[#e4e6ff]">
-                    Timed practice across subjects · Review solutions after submission
-                  </p>
-                  <button
-                    disabled={launching}
-                    onClick={() =>
-                      launch({
-                        mode: "DAILY_MIXED_CAPSULE",
-                        pool: "PYQ",
-                        count: mixLeft || timedMixTarget,
-                        timed: true,
-                        feedback: false,
-                        enforce_blank_penalty: true,
-                      })
-                    }
-                    className="px-4 py-2.5 rounded-xl bg-white text-[#282366] font-semibold text-sm hover:bg-[#e6eaff]"
-                  >
-                    Timed mix · {mixLeft || timedMixTarget} questions
-                  </button>
-                </>
-              )}
-            </div>
+            <section className="daily-feature">
+              <div className="feature-tag"><Sparkles size={16}/>Recommended session</div>
+              <h2>{review ? "Review your mistakes" : studyCount ?
+                data.today_subjects.map((s,i) => <span key={s.id}>{i>0 && <em>+ </em>}{s.label}</span>) :
+                mixLeft ? "Mixed practice" : "Daily plan complete"}</h2>
+              <div className="session-info"><Layers size={16}/>{recommended} questions
+                <i/><Clock3 size={16}/>{review || studyCount ? "About " : ""}{Math.max(!review && !studyCount ? 10 : 1, Math.ceil(recommended * .8))} min</div>
+              <div className="feature-actions">
+                <button className="ef-btn-primary" disabled={launching} onClick={() => review ?
+                  launch({pool:"REVISION", count:recommended}) : studyCount ? subjects(studyCount) : timed()}>
+                  <Play size={16} fill="currentColor"/>{launching ? "Starting…" : review ? "Start revision" : studyCount ? "Start practice" : mixLeft ? "Start timed mix" : "Extra timed mix"}
+                </button>
+                {studyCount > 5 && !review ?
+                  <button disabled={launching} onClick={()=>subjects(5)}><Zap size={16}/>Quick 5</button> :
+                  <Link href="/practice">Choose a set <ChevronRight size={15}/></Link>}
+              </div>
+            </section>
           )}
-
-          {/* Weekly Activity Card */}
+          <section className="goal-summary ef-surface">
+            <h2><Target/>Daily goal<Link href="/settings#daily-goal" aria-label="Edit daily goal"><Pencil size={16}/></Link></h2>
+            <div className="daily-total">
+              <div className="ef-ring" style={{ ["--fill" as string]: `${pctGoal}%` }}><b>{pctGoal}%</b></div>
+              <div><strong>{data.today_count} <span>/ {data.daily_target}</span></strong>
+                <p>{pctGoal === 100 ? "Daily goal reached" : "questions solved"}</p></div>
+            </div>
+            <div className="daily-stats">
+              <div><Flame size={18}/>Study streak<strong>{data.streak_days} {data.streak_days === 1 ? "day" : "days"}</strong></div>
+              <Link href="/revision"><BookOpen size={17}/>Due for review<strong>{data.due_revision_count}</strong></Link>
+            </div>
+          </section>
+          <section className="daily-tasks ef-surface">
+            <h2><ListChecks/>Practice plan<Link href="/practice">Customize <ArrowUpRight size={14}/></Link></h2>
+            {data.today_count > data.split.same_day_done + data.split.mixed_done &&
+              <p className="text-xs text-[var(--ef-muted)]">Your daily goal includes all sessions. These rows track each practice mode separately.</p>}
+            {pending && <p className="text-sm text-[var(--ef-muted)]">Resume or discard your session before starting another set.</p>}
+            {tasks.map(t => <button type="button" key={t.label} disabled={pending || launching} onClick={t.start}>
+              <span className="task-icon"><t.icon size={21}/></span>
+              <span>{t.label}<small>{t.optional ? (t.done ? t.done + " done · " : "") + t.count + " available · Optional" :
+                t.done >= t.count ? "Complete · Practise again" : Math.min(150,t.count-t.done)+" questions · "+(t.icon===Timer ? Math.max(10,Math.ceil(timedCount*.8))+" min" : "Untimed")}</small></span>
+              {!t.optional && <span className="task-meter">{t.done} / {t.count}<progress value={Math.min(t.done,t.count)} max={t.count}/></span>}
+              {t.done >= t.count && !t.optional ? <CheckCircle2 size={17}/> : <ChevronRight size={17}/>}
+            </button>)}
+          </section>
           <section className="ef-desk ef-surface p-5 space-y-3">
             <div className="flex items-center justify-between gap-2">
               <h2 className="font-bold flex items-center gap-2"><Sparkles size={18}/>Study Tutor</h2>
-              <Link href="/guide" className="text-xs inline-flex items-center gap-1">All tools <ArrowUpRight size={14}/></Link>
+              <Link href="/guide" className="text-xs inline-flex items-center gap-1">Open tutor <ArrowUpRight size={14}/></Link>
             </div>
+            <p>Get a quick explanation or build a revision sprint.</p>
             <form className="flex items-center gap-2" onSubmit={event => {
               event.preventDefault();
               const prompt = new FormData(event.currentTarget).get("prompt");
               if (typeof prompt === "string" && prompt.trim()) router.push(tutorDestination(prompt));
             }}>
               <input name="prompt" maxLength={1200} required pattern=".*\S.*" aria-label="Ask Study Tutor"
-                placeholder="Ask about BPSC…" className="flex-1 px-3"/>
-              <button className="ef-btn-primary text-sm" type="submit">Ask <ArrowUpRight size={15}/></button>
+                placeholder="Ask a study question…" className="flex-1 px-3"/>
+              <button className="ef-btn-primary text-sm" aria-label="Ask" type="submit"><ArrowRight size={18}/></button>
             </form>
             <div className="flex flex-wrap gap-2 text-xs">
               <Link href="/guide?prompt=Explain+the+BPSC+exam+pattern">Exam pattern</Link>
@@ -316,29 +269,27 @@ export default function TodayPage() {
             </div>
           </section>
 
-          <div className="ef-surface p-5 sm:p-6 space-y-4">
-            <div className="flex items-center justify-between text-xs text-[var(--ef-muted)]">
-              <strong className="text-[1.15rem] text-[var(--st-text-color)]"><ChartColumn size={19} className="inline mr-2 text-[var(--st-primary-color)]"/>Study activity</strong>
-              <span aria-live="polite">{day ? data?.activity_7d.filter(d=>d.date===day).map(d=> <span key={day}>{d.date_short || day} &middot; {d.count} questions</span>) : "Last 7 days"}</span>
-            </div>
-            <div className="text-sm text-[var(--ef-muted)]">
-              <strong className="text-2xl text-[var(--st-text-color)] mr-1.5">
-                {(data?.week_count ?? 0).toLocaleString()}
-              </strong>
-              question{data?.week_count === 1 ? "" : "s"} &middot; {data?.active_days_7d ?? 0} active day
-              {data?.active_days_7d === 1 ? "" : "s"}
-            </div>
-            {data && data.week_count===0 ? <div className="ef-start"><p>Finish a set to start your weekly activity chart.</p><Link href="/practice">Choose a set →</Link></div> : <div className="ef-week pt-2">
-              {(data?.activity_7d || []).map((d) => (
-                <button type="button" aria-pressed={day===d.date} onClick={() => setDay(day===d.date ? "" : d.date)} key={d.date} title={`${d.date_short || d.date}: ${d.count} questions`}>
-                  <b>{d.count}</b>
-                  <div className="ef-track">
-                    <i style={{ height: `${(d.count * 100) / ceiling}%` }} />
-                  </div>
-                  <span>{d.label}</span>
-                </button>
-              ))}
-            </div>}
+
+          <div className="space-y-5">
+          <section className="ef-surface p-5 space-y-4 activity">
+            <h2><ChartColumn/>Study activity
+              <select aria-label="Activity period" value={period} onChange={e=>{setPeriod(Number(e.target.value));setDay("");}}>
+                {[7,14,28].map(n=><option key={n} value={n}>Last {n} days</option>)}
+              </select>
+            </h2>
+            <p className="text-sm text-[var(--ef-muted)]" aria-live="polite">
+              {selected ? (selected.date_short || day) + " · " : ""}
+              <strong className="text-[var(--st-text-color)]">{selected?.count ?? total}</strong> {(selected?.count ?? total)===1?"question":"questions"}
+              {!selected && " · "+activeDays+(activeDays===1?" active day":" active days")}
+            </p>
+            {total === 0 ? <div className="ef-start"><p>Finish a set to see your activity here.</p><Link href="/practice">Choose a set →</Link></div> :
+            <div className="activity-scroll" key={period} ref={showLatest}><div className="ef-week" style={{gridTemplateColumns:`repeat(${period},minmax(2rem,1fr))`}}>
+              {days.map(d=><button key={d.date} aria-pressed={day===d.date} onClick={()=>setDay(day===d.date?"":d.date)}
+                aria-label={`${d.date_short || d.date}, ${d.count} questions`}>
+                <b>{d.count}</b><div className="ef-track"><i style={{height:`${d.count*100/ceiling}%`}}/></div>
+                <span>{period===7?d.label:d.date.slice(-2)}</span>
+              </button>)}
+            </div></div>}
             <details className="pt-2 border-t border-[var(--ef-line)]">
               <summary className="cursor-pointer text-xs font-semibold text-[var(--ef-muted)] hover:text-[var(--st-text-color)]">
                 12-week history
@@ -367,7 +318,7 @@ export default function TodayPage() {
                 </div>
               </div>
             </details>
-          </div>
+          </section>
 
           {/* Progress Trend Card */}
           {data && data.total_attempts > 0 && (
@@ -378,7 +329,7 @@ export default function TodayPage() {
                   {(["Accuracy", "Subjects"] as const).map((tab) => (
                     <button
                       key={tab}
-                      onClick={() => setProgressTab(tab)}
+                      aria-pressed={progressTab===tab} onClick={() => setProgressTab(tab)}
                       className={`px-3 py-1.5 rounded-lg text-xs font-semibold border ${
                         progressTab === tab
                           ? "border-[var(--st-primary-color)] bg-[var(--ef-wash)] text-[var(--st-primary-color)]"
@@ -420,7 +371,7 @@ export default function TodayPage() {
 
           {/* Recent Sessions */}
           {data && data.recent_sessions.length > 0 && (
-            <div className="space-y-2">
+            <div className="ef-surface p-5 space-y-2">
               <h3 className="text-lg font-bold">Recent sessions</h3>
               <div className="space-y-1.5 text-sm">
                 {data.recent_sessions.map((s) => (
@@ -433,82 +384,15 @@ export default function TodayPage() {
           )}
         </div>
 
-        {/* Right Side Column */}
         <div className="space-y-5">
           <div className="ef-destinations">
             <Link href="/syllabus"><BookOpen size={20}/><span>Unit priorities<small>See what to study first</small></span><ArrowUpRight size={16}/></Link>
             <Link href="/syllabus?tab=Score+plan"><Crosshair size={20}/><span>100 / 110 score plan<small>Check readiness and marks needed</small></span><ArrowUpRight size={16}/></Link>
           </div>
-          {/* Daily Goal Ring Card */}
-          <div className="goal-summary ef-surface p-5 space-y-4">
-            <div className="flex items-center gap-4">
-              <div className="ef-ring" style={{ ["--fill" as string]: `${pctGoal}%` }}>
-                <b>{pctGoal}%</b>
-              </div>
-              <div>
-                <strong className="text-[1.15rem] block">Daily goal</strong>
-                <div className="text-sm text-[var(--ef-muted)]">
-                  {(data?.today_count ?? 0).toLocaleString()} / {(data?.daily_target ?? 50).toLocaleString()} questions
-                </div>
-              </div>
-            </div>
-            <div className="grid grid-cols-2 gap-3 pt-4 border-t border-[var(--ef-line)]">
-              <div className="text-xs text-[var(--ef-muted)]">
-                <Flame size={16} className="inline text-orange-400 mr-1"/> Study streak
-                <strong className="block text-xl text-[var(--st-text-color)] mt-1">
-                  {data?.streak_days ?? 0} day{data?.streak_days === 1 ? "" : "s"}
-                </strong>
-              </div>
-              <Link href="/revision" className="text-xs text-[var(--ef-muted)] hover:underline">
-                <BookOpen size={16} className="inline text-violet-400 mr-1"/> Due for review
-                <strong className="block text-xl text-[var(--st-text-color)] mt-1">
-                  {(data?.due_revision_count ?? 0).toLocaleString()}
-                </strong>
-              </Link>
-            </div>
-            {pctGoal === 100 && (
-              <div className="flex items-center gap-2 rounded-xl bg-emerald-500/15 border border-emerald-500/40 px-3 py-2 text-xs text-emerald-300 font-semibold">
-                <CheckCircle2 className="w-4 h-4" />
-                <span>Daily goal reached</span>
-              </div>
-            )}
-          </div>
-
-          {/* Daily Plan Breakdown Card */}
-          <div className="ef-surface p-5 space-y-3.5">
-            <h3 className="text-lg font-bold"><ListChecks size={19} className="inline mr-2 text-[var(--st-primary-color)]"/>Daily plan</h3>
-            {data && (
-              <>
-                {[
-                  {
-                    name: "Subject practice",
-                    done: data.split.same_day_done,
-                    target: data.routine_plan.same_day_target,
-                  },
-                  {
-                    name: "Timed practice",
-                    done: data.split.mixed_done,
-                    target: timedMixTarget,
-                  },
-                ]
-                  .filter((x) => x.target > 0)
-                  .map((item) => (
-                    <div key={item.name} className="space-y-1">
-                      <div className="flex justify-between text-sm font-medium pb-1">
-                        {item.name}<span className="text-[var(--ef-muted)] tabular-nums">{item.done} / {item.target}</span>
-                      </div>
-                      <div className="w-full h-2 rounded-full bg-[var(--ef-line)] overflow-hidden">
-                        <div
-                          className="h-full bg-[var(--st-primary-color)]"
-                          style={{ width: `${Math.min(100, (item.done * 100) / Math.max(1, item.target))}%` }}
-                        />
-                      </div>
-                    </div>
-                  ))}
-                <div className="text-xs text-[var(--ef-muted)]">
-                  {data.split.ca_lab_done} current affairs questions today &middot;{" "}
-                  {data.seen_pyq_count.toLocaleString()} of {data.pyq_bank_size.toLocaleString()} questions seen
-                </div>
+          <div className="ef-surface p-5 space-y-3">
+            <h2><BookOpen/>Past papers</h2>
+            <p className="text-sm text-[var(--ef-muted)]">{data.seen_pyq_count.toLocaleString()} of {data.pyq_bank_size.toLocaleString()} questions seen</p>
+            <progress aria-label="Past questions seen" value={data.seen_pyq_count} max={data.pyq_bank_size || 1}/>
                 {data.mocks.past_count > 0 && (
                   <div className="ef-metric-card mt-2">
                     <div className="text-xs text-[var(--ef-muted)]">Last 5 past-paper mocks &middot; /150</div>
@@ -524,21 +408,7 @@ export default function TodayPage() {
                     {data.mocks.reconstructed_count} attempt(s) — mixed years, excluded from the past-paper average.
                   </div>
                 )}
-              </>
-            )}
           </div>
-
-          {/* CA Pattern Lab Quick Button */}
-          {!pending && data && data.fresh_ca_count > 0 && (
-            <button
-              disabled={launching}
-              onClick={() => launch({ mode: "CA_PATTERN_LAB", pool: "CA", count: 15 })}
-              className="ef-btn-secondary w-full text-sm"
-            >
-              CA Pattern Lab &middot; {Math.min(15, data.fresh_ca_count)} updated questions
-            </button>
-          )}
-
           {/* Where to Focus */}
           {data && data.where_to_focus.length > 0 && (
             <div className="ef-surface p-5 space-y-3">

@@ -19,12 +19,12 @@
 .controls button[aria-pressed=true] {background:var(--ef-wash);color:var(--st-primary-color)}
 .controls p {padding-bottom:.6rem}
 .panel .note {border-top:1px solid var(--ef-line);padding-top:1rem}
-.hero {display:grid;grid-template-columns:1.5fr 1fr;gap:1.8rem;border:1px solid #5ff5cd33;background:radial-gradient(ellipse at top left,#204e50,transparent 75%),#102630;color:#f2fffc;border-radius:1.3rem;padding:clamp(1.25rem,3vw,2rem)}
-.hero span {font-size:.76rem;font-weight:700;color:#94ecda;letter-spacing:.1em;text-transform:uppercase}
+.hero {display:grid;grid-template-columns:1.5fr 1fr;gap:1.8rem;border:1px solid var(--ef-line);background:linear-gradient(125deg,var(--ef-wash),var(--ef-panel));color:var(--st-text-color);border-radius:1.3rem;padding:clamp(1.25rem,3vw,2rem)}
+.hero span {font-size:.76rem;font-weight:700;color:var(--st-primary-color);letter-spacing:.1em;text-transform:uppercase}
 .hero h3 {display:flex;flex-wrap:wrap;align-items:center;gap:.75rem;font-size:clamp(1.65rem,3vw,2.8rem);font-weight:600;margin:.32rem 0}
-.hero h3 b {color:#83f0d9}
+.hero h3 b {color:var(--st-primary-color)}
 .hero small {font-size:1rem;font-weight:400}
-.hero p {color:#d2e6e6}
+.hero p {color:var(--ef-muted)}
 .context {display:grid;gap:.6rem;align-content:center;padding-left:1.5rem;border-left:1px solid #ffffff21}
 .targets {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem}
 .targets progress {height:.65rem;display:block;width:100%;accent-color:var(--st-primary-color);margin:1rem 0;border:0;border-radius:1rem;overflow:hidden}
@@ -59,4 +59,20 @@
   .line:has(.reviewUnit)>div:first-child {grid-column:1/-1}
   .controls label {flex:1 1 auto;min-width:0}
   .controls select {min-width:0}
+}
+
+.riskPanel {background:var(--tint);border:var(--rule);padding:1rem;border-radius:.85rem}
+.riskPanel .top button {color:var(--st-primary-color);min-height:36px;text-align:left}
+.riskPanel .top button:hover {text-decoration:underline}
+.riskGrid {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,12rem),1fr));gap:1rem;margin:1rem 0;color:var(--ef-muted);font-size:.84rem}
+.riskGrid strong {display:block;font-size:1.65rem;letter-spacing:-.035em;color:var(--st-text-color)}
+.riskGrid small {font-size:.89rem;font-weight:500;color:var(--ef-muted)}
+.riskGrid progress {width:100%;display:block;height:.5rem;appearance:none;border:0;border-radius:1rem;overflow:hidden;--bar:#79d8c2;accent-color:var(--bar)}
+.riskGrid>div:nth-child(2) progress {--bar:var(--st-primary-color)}
+.riskGrid progress::-webkit-progress-bar {background:var(--ef-line)}
+.riskGrid progress::-webkit-progress-value {background:var(--bar)}
+@media(max-width:600px) {
+  .riskGrid {grid-template-columns:repeat(2,minmax(0,1fr));font-size:.78rem}
+  .riskGrid>div:last-child {grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:.5rem}
+  .riskGrid strong {font-size:1.32rem}
 }

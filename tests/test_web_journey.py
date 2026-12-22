@@ -52,7 +52,12 @@ def test_resume_grade_report(width):
         page.keyboard.press("ArrowLeft")
         expect(selected).to_have_text(choice)
         runner.get_by_text("Review" if width < 640 else "Review & submit", exact=True).click()
-        page.get_by_text("Confirm & Grade", exact=True).click()
+        confirm = page.get_by_role("dialog", name="Ready to submit?")
+        expect(confirm).to_be_visible()
+        confirm.get_by_text("First marked question").click()
+        expect(runner).to_contain_text("1 of 20")
+        runner.get_by_text("Review" if width < 640 else "Review & submit", exact=True).click()
+        confirm.get_by_text("Confirm & Grade", exact=True).click()
         expect(page.get_by_text("Marked (1)", exact=True)).to_be_visible(timeout=15000)
         page.get_by_text("Blank (19)", exact=True).click()
         page.get_by_text("Report a problem", exact=True).first.click()
@@ -133,7 +138,10 @@ def test_workspace_controls(width):
         page.keyboard.press("Control+k")
         page.get_by_role("combobox",name="Search the workspace").fill("Bihar Modern History")
         page.get_by_role("option",name="Get revision notes",exact=False).click()
-        page.get_by_role("button",name="Reading view",exact=True).click()
+        # The initial notes query builds the local retrieval index on a cold API.
+        reader_button = page.get_by_role("button", name="Reading view", exact=True)
+        expect(reader_button).to_be_visible(timeout=45000)
+        reader_button.click()
         reader = page.get_by_role("dialog",name="Reading view")
         expect(reader).to_contain_text("PYQ evidence")
         assert "Bihar" not in page.url
@@ -214,4 +222,48 @@ def test_study_navigation_and_mode_examples(width):
         expect(page.get_by_label("Search syllabus units")).to_have_value("Algebra")
         expect(page.locator("article button[aria-expanded]").first).to_contain_text("Algebra")
         assert page.evaluate("document.documentElement.scrollWidth") <= width
+        browser.close()
+
+
+@pytest.mark.parametrize("width", [360, 1280])
+def test_today_and_replay_controls(width):
+    from playwright.sync_api import sync_playwright, expect
+
+    origin = "http://127.0.0.1:3181"
+    with sync_playwright() as playwright:
+        browser = playwright.chromium.launch()
+        page = browser.new_page(viewport={"width": width, "height": 812})
+        page.set_default_timeout(15000)
+        errors = []
+        page.on("pageerror", lambda error: errors.append(str(error)))
+        page.goto(origin)
+        page.get_by_label("Activity period").select_option("28")
+        plan = page.request.get(origin + "/api/v1/workspace/overview").json()
+        expected = plan["routine_plan"]["mixed_target"] - plan["split"]["mixed_done"]
+        if expected > 0:
+            expect(page.get_by_role("button", name="Timed mix", exact=False).last).to_contain_text(
+                f"{min(expected,150)} questions"
+            )
+        assert page.evaluate("document.documentElement.scrollWidth") <= width
+        page.get_by_role("link", name="Edit daily goal").click()
+        goal = page.get_by_label("Daily question goal")
+        expect(goal).to_be_visible()
+        original = goal.input_value()
+        goal.fill("93" if original != "93" else "94")
+        page.once("dialog", lambda d: d.dismiss())
+        page.get_by_role("link", name="Today", exact=True).click()
+        expect(goal).to_be_visible()
+        page.get_by_text("Undo changes", exact=True).click()
+        expect(goal).to_have_value(original)
+        page.goto(origin+"/syllabus?tab=Score+plan")
+        risk = page.get_by_role("progressbar", name="Chance with clustered errors")
+        expect(risk).to_be_visible()
+        before = float(risk.get_attribute("value"))
+        page.get_by_label("Accuracy outside your list").select_option("60")
+        page.get_by_label("Study budget").select_option("39")
+        assert float(risk.get_attribute("value")) > before
+        page.get_by_text("How to read these odds").click()
+        expect(page.get_by_text("split between its sittings", exact=False)).to_be_visible()
+        assert page.evaluate("document.documentElement.scrollWidth") <= width
+        assert not errors
         browser.close()

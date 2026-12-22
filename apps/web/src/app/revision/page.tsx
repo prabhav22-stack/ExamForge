@@ -1,6 +1,6 @@
 "use client";
 
-import { CircleCheckBig, NotebookPen, ChevronDown as ExpandStudio } from "lucide-react";
+import { CircleCheckBig, AlarmClock, CircleX, Repeat2, NotebookPen, ChevronDown as ExpandStudio } from "lucide-react";
 import { Suspense, useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -361,15 +361,15 @@ function RevisionInner() {
       {/* 3 Metrics + Start Revision Button */}
       <div className="ef-queue grid grid-cols-2 sm:grid-cols-4 gap-3 items-center">
         <div className="ef-metric-card">
-          <div className="text-xs text-[var(--ef-muted)]">Due now</div>
+          <div className="text-xs text-[var(--ef-muted)]"><AlarmClock size={16}/>Due now</div>
           <div className="text-2xl font-bold mt-0.5">{counts.due}</div>
         </div>
         <div className="ef-metric-card">
-          <div className="text-xs text-[var(--ef-muted)]">Open mistakes</div>
+          <div className="text-xs text-[var(--ef-muted)]"><CircleX size={16}/>Open mistakes</div>
           <div className="text-2xl font-bold mt-0.5">{counts.unresolved}</div>
         </div>
         <div className="ef-metric-card">
-          <div className="text-xs text-[var(--ef-muted)]">Repeated errors</div>
+          <div className="text-xs text-[var(--ef-muted)]"><Repeat2 size={16}/>Repeated errors</div>
           <div className="text-2xl font-bold mt-0.5">{counts.repeated}</div>
         </div>
         {counts.due ? <button

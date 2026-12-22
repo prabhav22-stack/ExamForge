@@ -166,6 +166,10 @@ export function ExamRunner({
   }, [idx]);
   const [submitting, setSubmitting] = useState(false);
   const [confirmSubmit, setConfirmSubmit] = useState(false);
+  const reviewDialog = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    if (confirmSubmit) reviewDialog.current?.showModal();
+  }, [confirmSubmit]);
   const [report, setReport] = useState<SubmitSessionResponse | null>(null);
   const [solutionIndex, setSolutionIndex] = useState(0);
   const [reportFilter, setReportFilter] = useState<"ALL" | "WRONG" | "SKIPPED" | "BLANK" | "MARKED" | "CORRECT">("ALL");
@@ -398,6 +402,7 @@ export function ExamRunner({
       setConfirmSubmit(false);
       onCompleted?.(res);
     } catch (e) {
+      setConfirmSubmit(false);
       setSubmitFailed(true);
       setErrorMsg(e instanceof Error ? e.message : "Failed to submit session");
     } finally {
@@ -865,26 +870,38 @@ export function ExamRunner({
       )}
 
       {confirmSubmit && (
-        <div className="ef-surface p-4 border-amber-500/50 flex flex-wrap items-center justify-between gap-3">
-          <div className="text-sm">
-            Ready to submit? <strong>{counts.answered}</strong> answered · <strong>{counts.skipped}</strong> skipped ·{" "}
-            <strong>{total - counts.answered - counts.skipped}</strong> left blank. {counts.marked} marked for review.
+        <dialog className="ef-submit" ref={reviewDialog} aria-labelledby="submit-title"
+          onCancel={event=>{event.preventDefault();if(!submitting) setConfirmSubmit(false);}}>
+          <h2 id="submit-title">Ready to submit?</h2>
+          <div className="ef-submit-stats">
+            <div><strong>{counts.answered}</strong>Answered</div>
+            <div><strong>{counts.skipped}</strong>Skipped</div>
+            <div><strong>{blanks}</strong>Blank</div>
+            <div><strong>{counts.marked}</strong>Marked</div>
+          </div>
+          <div className="text-sm space-y-2">
             <p>Correct +1 · Incorrect −⅓ · Skip 0 · Blank {session.enforce_blank_penalty ? "−⅓" : "0"}</p>
             {session.enforce_blank_penalty && blanks > 0 && <p className="text-amber-300">Blanks will cost {(blanks / 3).toFixed(2)} marks. Use Skip to leave an item unanswered without penalty.</p>}
-            {questions.some(q => !answers[q.question_id]) && <button className="ef-btn-secondary mt-2"
-              onClick={() => { setIdx(questions.findIndex(q => !answers[q.question_id])); setConfirmSubmit(false); }}>
-              First unanswered
-            </button>}
+            <div className="flex flex-wrap gap-3">
+              {blanks > 0 && <button disabled={submitting} className="ef-text-action"
+                onClick={() => { setIdx(questions.findIndex(q => !answers[q.question_id])); setConfirmSubmit(false); }}>
+                First unanswered
+              </button>}
+              {counts.marked > 0 && <button disabled={submitting} className="ef-text-action"
+                onClick={() => { setIdx(questions.findIndex(q => marked[q.question_id])); setConfirmSubmit(false); }}>
+                First marked question
+              </button>}
+            </div>
           </div>
           <div className="flex gap-2">
-            <button onClick={() => setConfirmSubmit(false)} className="ef-btn-secondary text-xs">
+            <button disabled={submitting} onClick={() => setConfirmSubmit(false)} className="ef-btn-secondary text-xs">
               Return to questions
             </button>
             <button onClick={handleSubmit} disabled={submitting} className="ef-btn-primary text-xs">
               {submitting ? "Submitting…" : "Confirm & Grade"}
             </button>
           </div>
-        </div>
+        </dialog>
       )}
 
       {/* Split Layout: Question Card + Palette Drawer */}

@@ -12,9 +12,9 @@ type Risk = {rho:number; additions:number[] | null; floor:number; extendedFloor:
 type Coverage = {selected:number[]; compact:number[] | null; required:number; feasible:boolean;
   floor:number; fraction:number; score:Tail;
   folds:{cycle:string; size:number; marks:number; counts:number[]; met:boolean; feasible:boolean}[]};
-type Lean = {order:number[]; minimum:number|null; bound:number|null; fitted:number[]|null;
+type Lean = {rho:number; order:number[]; minimum:number|null; bound:number|null; fitted:number[]|null;
   replay:{cycle:string; sitting:number; total:number; covered:number[]}[];
-  frontier:{size:number; outside:number|null; mock:{weight:number; net:number}|null}[]};
+  frontier:{size:number; risks?:Record<string,Tail & {independent:number}>; outside:number|null; mock:{weight:number; net:number}|null}[]};
 type Unit = { id:string; name:string; group:string; subject:string; volume:number; probability:number; playable:number };
 export type ReadinessReport = {
   units: Unit[];
@@ -50,6 +50,8 @@ export function Readiness({drill, busy, refresh}: ScoreProps) {
   const match = lean?.frontier.find(f=>f.outside!==null && f.outside<=outside/100+1e-9);
   const size = budget || match?.size || lean?.order.length || 0;
   const profile = lean?.frontier.find(f=>f.size===size);
+  const riskAtSize = profile?.risks?.[outside];
+  const thresholdPlan = lean?.frontier.find(f=>(f.risks?.[outside]?.chance ?? 0)>=.8);
   const replay = lean?.replay.map(f=>{
     const q = f.covered[size-1];
     const marks = q*(4*accuracy-100)/300 + (f.total-q)*Math.max(0,4*outside-100)/300;
@@ -86,7 +88,7 @@ export function Readiness({drill, busy, refresh}: ScoreProps) {
       <div className={styles.controls}>
         {[100,110].map(t=><button key={t} aria-pressed={goal===t} onClick={()=>setGoal(t)}>{t}+ marks</button>)}
         <label>Accuracy on covered questions
-          <select className="ef-btn-secondary" value={accuracy} onChange={e=>{setReport(undefined);setOutside(0);setAccuracy(+e.target.value);}}>
+          <select className="ef-btn-secondary" value={accuracy} onChange={e=>{setReport(undefined);setError("");setOutside(0);setAccuracy(+e.target.value);}}>
             {[70,75,80,85,90,95,100].map(a=><option key={a} value={a}>{a}%</option>)}
           </select>
         </label>
@@ -118,6 +120,26 @@ export function Readiness({drill, busy, refresh}: ScoreProps) {
             </label>
           </div>
           <h2>{size} of {lean.order.length} units · {passed}/{cycles.length} cycles at {goal}+</h2>
+          {riskAtSize && <div className={styles.riskPanel}>
+            <div className={styles.top}>
+              <h3>Chance of {goal}+ on replayed papers</h3>
+              {thresholdPlan && thresholdPlan.size !== size && <button onClick={()=>setBudget(thresholdPlan.size)}>
+                Try {thresholdPlan.size} units for ≥80% clustered odds ↗
+              </button>}
+            </div>
+            <div className={styles.riskGrid} aria-live="polite">
+              <div>Independent errors<strong>{pct(riskAtSize.independent)}</strong>
+                <progress value={riskAtSize.independent} max={1} aria-label="Chance with independent errors"/></div>
+              <div>Clustered errors<strong>{pct(riskAtSize.chance)}</strong>
+                <progress value={riskAtSize.chance} max={1} aria-label="Chance with clustered errors"/></div>
+              <div>Lowest 10% average<strong>{riskAtSize.low.toFixed(1)} <small>marks</small></strong></div>
+            </div>
+            <details><summary>How to read these odds</summary>
+              <p>Each cycle has equal weight, split between its sittings. We count a correct answer as +1, a miss as −⅓ and an explicit skip as zero. Unmapped questions are skipped.</p>
+              <p>The first estimate treats answers as independent. The second lets errors cluster within each group of questions, with an assumed correlation of {lean.rho}. Covered and outside groups vary independently. The lowest 10% average uses this second model.</p>
+              <p>The clustered model averages {riskAtSize.mean.toFixed(1)} marks. The average shortfall is {riskAtSize.deficit.toFixed(1)} marks, counting zero when you reach {goal}. These estimates depend on your chosen accuracy and historical question mixes.</p>
+            </details>
+          </div>}
           <p>Weakest sitting averaged <strong>{Math.min(...replay.map(r=>r.marks)).toFixed(2)} marks</strong>.
             {match ? " The smallest passing size in this replay is "+match.size+" units." : " Even full coverage falls short. Check the accuracy assumptions."}</p>
           <p className={styles.caution}>Each ranking used earlier cycles only. We chose the ranking method and size after reviewing the results. These are hypothetical means, not observed passes.</p>

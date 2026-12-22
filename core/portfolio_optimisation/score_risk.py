@@ -1,9 +1,10 @@
 """Conditional score risk and minimum historical coverage extension."""
+from collections import Counter
 from functools import lru_cache
 
 import numpy as np
 from scipy.optimize import Bounds, LinearConstraint, milp
-from scipy.special import betaln, gammaln
+from scipy.special import betaln, gammaln, xlogy
 
 # Deliberate sensitivity setting, not fitted to the candidate.
 RHO = .02
@@ -12,9 +13,16 @@ RHO = .02
 @lru_cache(maxsize=512)
 def _distribution(n, accuracy, rho):
     """PMF of correct answers conditional on n attempted, with a shared beta draw."""
+    if not 0 <= accuracy <= 1 or not 0 <= rho < 1:
+        raise ValueError("Accuracy must be in [0, 1] and correlation in [0, 1)")
     k = np.arange(n + 1)
     if accuracy in (0, 1):
         return (k == n * accuracy).astype(float)
+    if rho == 0:
+        log_p = (gammaln(n + 1) - gammaln(k + 1) - gammaln(n - k + 1)
+                 + xlogy(k, accuracy) + xlogy(n - k, 1 - accuracy))
+        p = np.exp(log_p - log_p.max())
+        return p / p.sum()
     scale = 1 / rho - 1
     a, b = accuracy * scale, (1 - accuracy) * scale
     log_p = (gammaln(n + 1) - gammaln(k + 1) - gammaln(n - k + 1)
@@ -25,10 +33,41 @@ def _distribution(n, accuracy, rho):
 
 def downside(counts, accuracy, target, rho=RHO):
     """Exact mixture on the integer lattice of thirds, with explicit E outside coverage."""
+    counts = np.asarray(counts)
+    if (counts.size == 0 or not np.all((counts >= 0) & (counts <= 150))
+            or np.any(counts != np.floor(counts))):
+        raise ValueError("Expected one or more whole counts from 0 to 150")
     sizes, frequencies = np.unique(counts, return_counts=True)
     mass = np.zeros(601)  # -150 to +450 thirds
     for n, freq in zip(sizes.astype(int), frequencies):
         mass[150 + 4*np.arange(n+1) - n] += freq * _distribution(n, accuracy, rho)
+    return _summarize(mass, target)
+
+
+def replay_risk(replay, size, accuracy, outside, target, rho=RHO):
+    """Exact score mixture, weighting cycles equally and sittings equally within a cycle.
+
+    Outside=None means explicit skips. With outside attempts, separate latent
+    accuracies allow errors to cluster independently within each group.
+    """
+    if not replay or size < 1:
+        raise ValueError("A replay and positive study budget are required")
+    sittings = Counter(row["cycle"] for row in replay)
+    mass = np.zeros(601)
+    for row in replay:
+        covered = row["covered"][size - 1]
+        if not 0 <= covered <= row["total"] <= 150:
+            raise ValueError("Invalid replay question counts")
+        attempted = covered if outside is None else row["total"]
+        pmf = _distribution(covered, accuracy, rho)
+        if attempted > covered:
+            pmf = np.convolve(pmf, _distribution(attempted - covered, outside, rho))
+        # k correct and n-k wrong earn 4k-n thirds. Unmapped slots always skip.
+        mass[150 - attempted : 151 + 3 * attempted : 4] += pmf / sittings[row["cycle"]]
+    return _summarize(mass, target)
+
+
+def _summarize(mass, target):
     mass /= mass.sum()
     scores = (np.arange(len(mass)) - 150) / 3
     # Include a fractional atom at the lower-decile boundary.

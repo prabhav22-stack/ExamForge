@@ -10,7 +10,7 @@ import {
   BookmarkCheck,
   BookOpen,
   History,
-  Home,
+  LayoutGrid, GraduationCap, Settings2,
   MoreHorizontal,
   PanelLeftClose,
   PanelLeftOpen,
@@ -41,9 +41,10 @@ function savedCompact() {
 
 function BookMark() {
   return <svg aria-hidden="true" width="34" height="34" viewBox="0 0 36 36" fill="none">
-    <path d="M3 7l13 5v19L3 26z" fill="#57d5bd"/>
-    <path d="M19 12l14-5v19l-14 5z" fill="#b2f5df"/>
-    <path d="M8 3l10 4 10-4M8 14l4 1.5M8 19l4 1.5M24 15l5-2M24 20l5-2" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/>
+    <path d="M2 8 17 14v19L2 26Z" fill="#8374ff"/>
+    <path d="m34 8-15 6v19l15-7Z" fill="#bcb5ff"/>
+    <path d="m7 2 10 5v5L7 7zm22 0L19 7v5l10-5Z" fill="#e3dfff"/>
+    <path d="m19 21 15-7v4l-15 7Z" fill="#7665f4"/>
   </svg>;
 }
 
@@ -120,7 +121,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     return ()=>desktop.removeEventListener("change",close);
   },[]);
   const primary = [
-    { href: "/", label: "Today", icon: Home },
+    { href: "/", label: "Today", icon: LayoutGrid },
     { href: "/practice", label: "Practice", icon: PenSquare },
     { href: "/performance", label: "Performance", icon: TrendingUp },
     { href: "/revision", label: dueCount > 0 ? `Revision · ${dueCount}` : "Revision", icon: BookmarkCheck },
@@ -149,7 +150,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   return (
     <div className="min-h-screen flex flex-col md:flex-row bg-[var(--st-background-color)] text-[var(--st-text-color)]">
       <a href="#workspace-content" className="ef-skip-link">Skip to content</a>
-      {/* Desktop Sidebar — matches .st-key-study_nav */}
+
       <aside aria-label="Study navigation" data-compact={compact}
         className={`${examRunning ? "hidden" : "hidden md:flex"} md:flex-col md:fixed md:inset-y-0 border-r border-[var(--ef-line)] bg-[var(--ef-panel)] transition-all duration-150 z-30 ${
           compact ? "w-20 px-2.5 py-3" : "w-60 px-4 py-5"
@@ -163,6 +164,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </div>
 
         {/* Primary Links */}
+        {!compact && <div className="rail-label">Workspace</div>}
         <nav className="space-y-1">
           {primary.map(({ href, label, icon: Icon }) => {
             const active = pathname === href || (href !== "/" && pathname.startsWith(href));
@@ -198,11 +200,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </Link>
         </nav>
 
-        {/* QUICK ACCESS */}
+        {/* Quick access */}
         <div className="rail-shortcuts mt-6 pt-4 border-t border-[var(--ef-line)] space-y-1 flex-1">
           {!compact && (
-            <div className="px-3 pb-1 text-[0.7rem] font-semibold tracking-wider text-[var(--ef-muted)] uppercase">
-              QUICK ACCESS
+            <div className="rail-label">
+              Quick access
             </div>
           )}
           {shortcuts.map(({ href, label, icon: Icon }) => (
@@ -222,7 +224,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
         <div className="rail-footer">
           <Link href="/settings" title="Settings" aria-label="Settings" aria-current={pathname === "/settings" ? "page" : undefined}>
-            <SlidersHorizontal size={17}/>
+            {compact || !displayName ? <Settings2 size={18}/> : <b className="rail-avatar">{displayName.charAt(0).toUpperCase()}</b>}
             {!compact && <span className="truncate">{displayName || "Settings"}</span>}
           </Link>
           <button type="button" aria-label={compact ? "Expand sidebar" : "Collapse sidebar"}
@@ -243,7 +245,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       >
         {!examRunning && <header className="ef-toolbar">
           <Link href="/" className="flex gap-2 items-center font-bold"><span className="md:hidden"><BookMark/></span>
-            <span className="md:hidden">ExamForge</span><span className="hidden md:inline">72nd BPSC Prelims</span>
+            <span className="md:hidden">ExamForge</span><GraduationCap className="hidden md:block" size={21}/><span className="hidden md:inline">72nd BPSC Prelims</span>
           </Link>
           <span className="ef-path"><ChevronRight size={15}/>{current?.label}</span>
           <WorkspaceSearch />

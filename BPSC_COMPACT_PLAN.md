@@ -19,6 +19,14 @@ Use **39 units** if you can answer unfamiliar covered questions at 90% accuracy 
 
 The third column assumes you attempt every remaining classified question. Percentages are rounded up. For 30 units on the 69th, 95 covered slots at 90% contribute 82.33 marks. The remaining 44 mapped slots must add 27.67 net marks. This requires a mean net yield of 0.629 per outside slot, equivalent to 72.2% accuracy if attempting all 44. Unmapped questions always earn zero. [The official scoring rule](https://bpsc.bihar.gov.in/wp-content/uploads/BPSC_content/Notices/Advertisement-Integrated-72th-CCE-PT_BPSC-20260505-p1euvo.pdf#page=6) gives expected net yield (4p − 1)/3 at accuracy p.
 
+## How much can scores vary?
+
+Under the 39-unit scenario above, every replayed sitting has a mean above 110. Individual results can still fall short. At 90% accuracy with explicit skips elsewhere, the modeled chance of scoring at least 110 is **87.9%** for independent answers and **78.9%** when errors cluster. The lowest 10% of scores in the clustered model average **98.3 marks**.
+
+In **Syllabus → Score plan → Compact plan**, change the study budget or outside accuracy to compare the two estimates. The suggested budget is the smallest tested size with at least 80% modeled odds under clustered errors. The 80% level is a planning choice.
+
+Both estimates use the exact distribution of correct counts. Independent answers use a binomial model. The clustered model uses a beta-binomial distribution with an illustrative within-group correlation of 0.02. When outside questions are attempted, the engine combines the two groups by convolution, assuming independent group accuracies. For each sitting, `k` correct among `n` attempts gives `4k − n` thirds of a mark. Each cycle has equal weight, split evenly between its sittings. These are conditional historical scenarios. The correlation has not been fitted to personal results.
+
 ## Replay with 39 units and zero outside credit
 
 |Held-out sitting|Covered slots|Conditional mean|

@@ -2,9 +2,9 @@ from itertools import combinations
 
 import numpy as np
 import pytest
-from scipy.stats import betabinom
+from scipy.stats import betabinom, binom
 
-from core.portfolio_optimisation.score_risk import downside, extend, stress_test
+from core.portfolio_optimisation.score_risk import downside, extend, replay_risk, stress_test
 
 
 def test_tail_against_reference_pmf():
@@ -53,3 +53,49 @@ def test_baseline_is_preserved():
     assert risk["additions"] == [2]
     assert risk["floor"] < 110 <= risk["extendedFloor"]
     assert plan["extra"] == [1]
+
+
+@pytest.mark.parametrize("rho", [0, .02])
+def test_two_group_replay_matches_enumeration(rho):
+    # Two sittings in A should have the same combined weight as B.
+    rows = [dict(cycle="A", covered=[2], total=5), dict(cycle="A", covered=[4], total=5),
+            dict(cycle="B", covered=[1], total=4)]
+    result = replay_risk(rows, 1, .8, .4, 2, rho=rho)
+
+    def probability(k, n, p):
+        if not rho:
+            return binom.pmf(k, n, p)
+        return betabinom.pmf(k, n, 49*p, 49*(1-p))
+
+    outcomes = []
+    for weight, row in zip([.25, .25, .5], rows):
+        n = row["covered"][0]
+        m = row["total"] - n
+        for x in range(n+1):
+            for y in range(m+1):
+                prob = weight * probability(x, n, .8) * probability(y, m, .4)
+                outcomes.append(((4*(x+y)-n-m)/3, prob))
+    assert result["chance"] == pytest.approx(sum(p for s,p in outcomes if s >= 2))
+    assert result["mean"] == pytest.approx(sum(p*s for s,p in outcomes))
+    assert result["deficit"] == pytest.approx(sum(p*max(0,2-s) for s,p in outcomes))
+    tail, remaining = 0, .1
+    for score, prob in sorted(outcomes):
+        tail += score * min(prob, remaining)
+        remaining -= min(prob, remaining)
+    assert result["low"] == pytest.approx(tail*10)
+
+
+def test_outside_skip_is_distinct_from_attempts_and_cutoff_is_inclusive():
+    rows = [dict(cycle="A", covered=[110], total=150)]
+    assert replay_risk(rows, 1, 1, None, 110)["chance"] == 1
+    assert replay_risk(rows, 1, 1, 0, 110)["chance"] == 0
+    assert replay_risk(rows, 1, 1, 1, 110)["mean"] == 150
+    assert replay_risk(rows, 1, .8, None, 110) == pytest.approx(downside([110], .8, 110))
+    independent = replay_risk(rows, 1, .8, .8, 110, rho=0)
+    assert independent["chance"] == pytest.approx(binom.sf(119,150,.8))
+
+
+@pytest.mark.parametrize("values", [[], [-1], [1.2], [151], [np.nan]])
+def test_invalid_counts_rejected(values):
+    with pytest.raises(ValueError):
+        downside(values, .9, 110)

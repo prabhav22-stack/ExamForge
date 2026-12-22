@@ -120,8 +120,29 @@ export default function SettingsPage() {
   useEffect(()=>{
     if(!dirty) return;
     const warn = (event:BeforeUnloadEvent)=>{ event.preventDefault(); event.returnValue=""; };
+    function checkLink(event: MouseEvent) {
+      if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
+      const link = event.target instanceof Element ? event.target.closest("a") : null;
+      if (!link || link.target === "_blank" || link.hasAttribute("download") || link.pathname === location.pathname) return;
+      if (!window.confirm("Leave settings and discard your unsaved changes?")) {
+        event.preventDefault();
+        event.stopPropagation();
+      }
+    }
+    function saveShortcut(event:KeyboardEvent) {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase()==="s" && document.documentElement.dataset.shortcuts!=="off") {
+        event.preventDefault();
+        if(!document.querySelector("dialog[open]")) document.getElementById("save-settings")?.click();
+      }
+    }
     window.addEventListener("beforeunload",warn);
-    return ()=>window.removeEventListener("beforeunload",warn);
+    document.addEventListener("click",checkLink,true);
+    document.addEventListener("keydown",saveShortcut);
+    return ()=>{
+      window.removeEventListener("beforeunload",warn);
+      document.removeEventListener("click",checkLink,true);
+      document.removeEventListener("keydown",saveShortcut);
+    };
   },[dirty]);
 
   const handleSave = async () => {
@@ -172,7 +193,22 @@ export default function SettingsPage() {
     }
   };
 
-  const opt = settings?.opt_pacing;
+  const ready = !!settings;
+  useEffect(() => {
+    if (ready && location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView({block:"center"});
+  }, [ready]);
+
+  if (!settings) return <div className="ef-settings space-y-5">
+    <h1>Settings</h1>
+    {error ? <div role="alert" className="ef-review-alert">
+      {error}<button onClick={()=>{setError("");setLoadAttempt(n=>n+1);}}>Retry loading settings</button>
+    </div> : <div role="status" className="ef-surface p-6 space-y-4">
+      <p>Loading your preferences…</p>
+      <div className="h-24 rounded-xl animate-pulse bg-[var(--ef-line)]"/>
+    </div>}
+  </div>;
+
+  const opt = settings.opt_pacing;
 
   return (
     <div className="space-y-6 max-w-5xl ef-settings">
@@ -185,7 +221,7 @@ export default function SettingsPage() {
         </div>
         <button
           type="button"
-          onClick={handleSave}
+          id="save-settings" title="Save settings (Ctrl or ⌘ S)" onClick={handleSave}
           disabled={saving || !settings}
           className="ef-btn-primary inline-flex items-center gap-2 text-sm"
         >
@@ -197,7 +233,6 @@ export default function SettingsPage() {
       {error && (
         <div role="alert" className="rounded-xl border border-rose-500/40 bg-rose-500/10 p-3 text-sm text-rose-200">
           {error}
-          {!settings && <button className="ef-btn-secondary ml-2" onClick={() => setLoadAttempt(n => n + 1)}>Retry loading settings</button>}
         </div>
       )}
       {savedMsg && !dirty && (
@@ -248,7 +283,7 @@ export default function SettingsPage() {
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
             <div className="flex items-center justify-between text-xs text-[var(--ef-muted)] mb-1.5">
-              <span>Daily practice goal (questions/day)</span>
+              <label htmlFor="daily-goal">Daily practice goal (questions/day)</label>
               {settings?.recommended_daily_qs && (
                 <button
                   type="button"
@@ -260,7 +295,7 @@ export default function SettingsPage() {
               )}
             </div>
             <input
-              type="number"
+              id="daily-goal" aria-label="Daily question goal" type="number"
               min={5}
               max={300}
               value={dailyTarget}

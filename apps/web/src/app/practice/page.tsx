@@ -27,7 +27,7 @@ function PracticeStudioInner() {
   const initialQuery = searchParams.get("q")?.trim() || "";
   const [tab, setTab] = useState<PracticeModeTab>(
     quickParam === "Mock tests" || quickParam === "Past papers" ? "Mock" : "Learn");
-  const [filters, setFilters] = useState<PracticeFilters | null>(() => api.getCachedPracticeFilters() ?? null);
+  const [filters, setFilters] = useState<PracticeFilters | null>(null);
   const [language, setLanguage] = useState<"English" | "Hindi" | "Both">("English");
   const [unitSearch,setUnitSearch] = useState("");
   const [selectedSubjects, setSelectedSubjects] = useState<string[]>([]);
@@ -91,6 +91,8 @@ function PracticeStudioInner() {
   }
 
   useEffect(() => {
+    const cached = api.getCachedPracticeFilters();
+    if (cached) queueMicrotask(() => setFilters(current => current ?? cached));
     api
       .getPracticeFilters()
       .then((f) => {
@@ -657,7 +659,7 @@ function PracticeStudioInner() {
               <div>
                 <div className="flex items-center gap-3 my-3">
                   <input type="search" className="ef-unit-search" placeholder="Filter units by name" aria-label="Filter units by name" value={unitSearch} onChange={e=>setUnitSearch(e.target.value)}/>
-                  <button type="button" className="text-sm shrink-0" onClick={()=>{setSelectedUnits([]);setSelectedBranches([]);setUnitSearch("");}}>Clear unit filters</button>
+                  <button type="button" className="text-sm shrink-0" onClick={()=>{setSelectedUnits([]);setSelectedBranches([]);setUnitSearch("");}} title="Clear unit, branch and keyword filters">Clear filters</button>
                 </div>
                 {matchingUnits.length===0 && <p role="status">No units match. Try a shorter keyword or use all subjects.</p>}
                 <div className="ef-subject-list max-h-64 overflow-y-auto">
