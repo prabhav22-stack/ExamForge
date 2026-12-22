@@ -11,7 +11,7 @@
       "entrypoint": "backend/api.py",
       "functions": {
         "backend/api.py": {
-          "excludeFiles": "{apps/**,content_engine/cache/**,data/knowledge_base/**,data/processed/qb_mcqs_no_explanation.json,data/processed/bpsc_raw_corpus.parquet,data/processed/*_audit_report.json,data/processed/groq_*.csv,archive/**,tests/**,tools/**,scratch/**,outputs/**,data/raw/**,data/personal/**}"
+          "excludeFiles": "{apps/**,content_engine/cache/**,data/knowledge_base/**,data/processed/qb_mcqs_no_explanation.json,data/processed/bpsc_raw_corpus.parquet,data/processed/*_audit_report.json,data/processed/groq_*.csv,data/personal/**,data/raw/**,tests/**,archive/**}"
         }
       }
     }
