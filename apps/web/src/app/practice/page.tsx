@@ -324,7 +324,7 @@ function PracticeStudioInner() {
         <p>Follow the revision plan or build a custom session.</p>
       </header>
 
-      {!initialQuery && !quickParam && !drillParam && <Routine initialDay={lastPlanDay} busy={loading || paused} start={launch}/>}
+      {!initialQuery && !quickParam && !drillParam && <Routine initialDay={lastPlanDay??Number(searchParams.get("day"))} paused={paused} busy={loading || paused} start={launch}/>}
       {/* Find a question expander */}
       <details className="ef-surface p-4" open={Boolean(initialQuery)}>
         <summary className="ef-disclosure"><Search size={17}/>Find a question<ChevronDown size={16}/></summary>

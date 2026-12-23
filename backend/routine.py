@@ -1,6 +1,5 @@
 """The dated PDF schedule, subject draws and read-only views of the existing ledger."""
 import json
-import random
 import re
 from collections import Counter
 from datetime import date, datetime, timedelta, timezone
@@ -8,6 +7,7 @@ from pathlib import Path
 
 import pandas as pd
 
+from backend.plan_pool import scope, select
 from backend.labels import unit_label
 from backend.plan_ca import dated_cards, background_cards
 from core.practice.random_sampler import apply_option_order
@@ -43,12 +43,6 @@ def ca_bank():
     return pd.DataFrame([*dated_cards(), *background_cards()]).fillna("")
 
 
-def terms(text):
-    return {x.rstrip("s") for x in re.findall(r"[a-z]{4,}|\d{4}", text.lower())
-            if x not in {"with", "india", "indian", "bihar", "part", "history", "general",
-                         "science", "period", "current", "affairs", "questions", "important"}}
-
-
 def topic(row):
     return unit_label(row.get("unit_id") or row.get("subject_id"))
 
@@ -61,92 +55,27 @@ def theme_numbers(text):
     return sorted(found & THEMES.keys(), key=int)
 
 
-def match_topics(row, keywords):
-    qid = row["question_id"]
-    if qid.startswith("PLAN_CA_BG_"):
-        n = qid.split("_")[3]
-        return {n: 5} if n in keywords else {}
-    stem = terms(str(row["stem_en"]))
-    labels = terms(str(row.get("unit_id"))+" "+str(row.get("subtopic_id")))
-    return {n: len(stem & words)*2 + len(labels & words) for n, words in keywords.items()
-            if (stem | labels) & words}
+def tracker():
+    rows = {num: {"name": name, "dates": []} for num, name in THEMES.items()}
+    for entry in DAYS:
+        for name, text in entry["slots"]:
+            for num in theme_numbers(text):
+                rows[num]["subject"] = subject(name)
+                rows[num]["dates"].append(entry["day"])
+    return rows
 
 
-def draw(day, slot, count, pyq, qb, attempts, sessions):
+def draw(day, slot, count, pyq, qb, attempts, sessions, exposed=()):
     if not 1 <= day <= len(DAYS) or not 0 <= slot < len(DAYS[day-1]["slots"]) or not 20 <= count <= 30:
         raise ValueError("Choose a scheduled subject and 20–30 questions.")
     entry = DAYS[day-1]
     name, themes = entry["slots"][slot]
     sid = subject(name)
-    banks = [pyq, qb]
-    if sid == "CURRENT_AFFAIRS":
-        banks.append(ca_bank())
-    rows = [r for bank in banks if not bank.empty
-            for r in bank[bank.subject_id == sid].to_dict("records")]
-    seen = {}
-    misses = set()
-    earlier = {r.session_id for r in sessions.itertuples()
-               if 0 < plan_day(r.mode) < day and cycle(plan_day(r.mode)) < cycle(day)}
-    for a in attempts.itertuples():
-        if a.subject_id != sid:
-            continue
-        seen[a.question_id] = a.outcome
-        if a.outcome == "CORRECT":
-            misses.discard(a.question_id)
-        elif a.session_id in earlier:
-            misses.add(a.question_id)
-    numbers = theme_numbers(themes)
-    keywords = {n: terms(THEMES[n]) for n in numbers}
-    for part in themes.split(";"):
-        for n in theme_numbers(part):
-            keywords[n].update(terms(part))
-    if "36" in keywords:
-        keywords["36"].update(terms("noncooperation civil disobedience quit gandhi gandhian"))
-    if "25" in keywords:
-        keywords["25"].update(terms("harappan harappa mohenjo lothal"))
-    if "14" in keywords:
-        keywords["14"].add("history")
-        if "Ancient & Medieval" in themes:
-            keywords["14"].discard("modern")
-    if "22" in keywords:
-        keywords["22"].update(terms("maurya ashoka chandragupta"))
-    random.shuffle(rows)
-    matches = {r["question_id"]: match_topics(r, keywords) for r in rows}
-    def rank(r):
-        qid = r["question_id"]
-        scores = matches[qid]
-        return (bool(scores), qid in misses, not qid.startswith("PLAN_CA_BG_"),
-                qid not in seen, max(scores.values(), default=0))
-    ordered = sorted(rows, key=rank, reverse=True)
-    # Keep the revision queue in scope. Extend to the subject only after topic matches.
-    picked = {}
-    def take(r):
-        key = " ".join(str(r["stem_en"]).lower().split())
-        picked.setdefault(key, r)
-    for r in ordered:
-        qid = r["question_id"]
-        if qid in misses and (matches[qid] or not any(matches.values())):
-            take(r)
-        if len(picked) >= count//2:
-            break
-    # Round-robin matching themes so a large unit cannot crowd out smaller ones.
-    queues = [[r for r in reversed(ordered) if n in matches[r["question_id"]]] for n in numbers]
-    while any(queues) and len(picked) < count:
-        for queue in queues:
-            if queue and len(picked) < count:
-                take(queue.pop())
-    for r in ordered:
-        if len(picked) == count:
-            break
-        take(r)
-    if len(picked) < 20:
-        raise ValueError("Fewer than 20 eligible questions remain for this subject.")
-    selected = list(picked.values())
-    random.shuffle(selected)
+    tags = scope(day, sid, theme_numbers(themes))
+    selected, repeats = select(pyq, qb, sid, tags, count, attempts, exposed, day)
     timed = entry["recall"] == "Test" or (sid == "MENTAL_ABILITY" and day in (16, 22))
-    return dict(ids=[r["question_id"] for r in selected], subject=sid, timed=timed,
-                mode=f"PLAN_{day:02}_{sid}", repeats=sum(r["question_id"] in misses for r in selected),
-                matches=sum(rank(r)[0] for r in selected))
+    return dict(ids=selected, subject=sid, timed=timed, mode=f"PLAN_{day:02}_{sid}",
+                repeats=repeats, matches=len(selected))
 
 
 def history(store, detail=None):

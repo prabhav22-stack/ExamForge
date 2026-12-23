@@ -17,10 +17,14 @@ import { api } from "@/lib/api";
 import type { PracticeSession, QuestionCard, SubmitSessionResponse } from "@/lib/types";
 import { SessionAssessment } from "./TutorAssessment";
 import { ReviewTools, Debrief } from "./ReviewTools";
+import { AnswerCode, QuestionText } from "./QuestionText";
+import { parseQuestion } from "@/lib/questionFormat";
 import { SolutionPanel } from "@/components/SolutionPanel";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 
 function examLabel(mode:string) {
+  const plan=mode.match(/^PLAN_(\d+)_(.*)$/);
+  if(plan) return "Day "+Number(plan[1])+" · "+(plan[2]==="SCIENCE"?"General Science":plan[2].toLowerCase().replaceAll("_"," ").replace(/\b\w/g,c=>c.toUpperCase()));
   const labels: Record<string,string> = {
     DAILY_SUBJECT_DRILL:"Subject practice", SAME_DAY_TWO_SUBJECT:"Two-subject check",
     DAILY_MIXED_CAPSULE:"Timed mix", QB_MINI_MOCK:"Mini mock", TARGETED_DRILL:"Focused practice",
@@ -126,6 +130,7 @@ export function ExamRunner({
   }, [session.session_id, serverDraft]);
 
   const flags = (ids?: string[]) => Object.fromEntries((ids || []).map((id) => [id, true]));
+  const [largePrint, setLargePrint] = useState(false);
   const [idx, setIdx] = useState(Math.min(Math.max(0, draft?.current_index ?? 0), Math.max(0, total - 1)));
   const [roughWork, setRoughWork] = useState<Record<string, string>>(draft?.rough_work || {});
   const [highlights, setHighlights] = useState<Record<string, string>>(draft?.highlights || {});
@@ -718,7 +723,7 @@ export function ExamRunner({
                 </summary>
                 <div className="mt-4 pt-4 border-t border-[var(--ef-line)] space-y-4">
                   {(lang === "English" || lang === "Both" || !q.stem_hi) && (
-                    <p className="text-base leading-relaxed whitespace-pre-wrap">{q.stem_en}</p>
+                    <QuestionText text={q.stem_en}/>
                   )}
                   {(lang === "Hindi" || lang === "Both") && q.stem_hi && (
                     <p className="text-sm leading-relaxed whitespace-pre-wrap text-[var(--ef-muted)]">{q.stem_hi}</p>
@@ -752,6 +757,7 @@ export function ExamRunner({
   }
 
   // Active CBT Runner
+  const parsed = parseQuestion(currentQ?.stem_en || "");
   const expanded = desktopPalette ?? preferences.default_palette_expanded;
   const remainSec = session.timed && session.duration_limit_sec > 0 ? session.duration_limit_sec - elapsedSec : elapsedSec;
   const blanks = total - counts.answered - counts.skipped;
@@ -798,12 +804,7 @@ export function ExamRunner({
     });
 
   return (
-    <div inert={pausing || submitting} className="space-y-4">
-      {session.mode.startsWith("PLAN_") && <div className="text-sm text-[var(--ef-muted)]">
-        {examLabel(session.mode)} · {questions[0]?.subject_name}
-        {session.plan_matches !== undefined && <> · {session.plan_matches} topic keyword matches · {total-session.plan_matches} wider subject review</>}
-        {!!session.plan_repeats && <strong> · {session.plan_repeats} earlier misses to revisit</strong>}
-      </div>}
+    <div inert={pausing || submitting} className="exam-desk" data-large={largePrint}>
       {/* Top Exam Header Bar — matches .ef-exam-topbar */}
       <div className="ef-exam-topbar sticky top-0 z-20 backdrop-blur">
         <div className="ef-pacing-meta">
@@ -863,6 +864,7 @@ export function ExamRunner({
         </div>
       </div>
       <div className="ef-response-progress">
+        {!!session.plan_repeats && <strong>{session.plan_repeats} earlier misses to revisit</strong>}
         <div role="progressbar" aria-label="Questions answered or skipped" aria-valuemin={0}
           aria-valuenow={counts.answered+counts.skipped} aria-valuemax={total}>
           <i style={{width:(100*counts.answered/total)+"%"}}/>
@@ -932,27 +934,20 @@ export function ExamRunner({
       )}
 
       {/* Split Layout: Question Card + Palette Drawer */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+      <div className="exam-layout grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
         {/* Question Card */}
         {currentQ && (
           <div className={`ef-live-card ef-surface p-4 sm:p-6 space-y-5 ${expanded ? "lg:col-span-8" : "lg:col-span-12"}`}>
-            {/* Metadata & Badges */}
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div hidden={preferences.focus_mode} className="flex flex-wrap items-center gap-1.5">
-                <span className="ef-badge ef-badge-accent">{currentQ.subject_name}</span>
-                {currentQ.unit_name && <span className="ef-badge">{currentQ.unit_name}</span>}
-                {currentQ.cycle_label && <span className="ef-badge">{currentQ.cycle_label}</span>}
-                {currentQ.question_format && (
-                  <span className="ef-badge">{examLabel(currentQ.question_format)}</span>
-                )}
-                {currentQ.repeat_cycle_count > 1 && (
-                  <span className="ef-badge ef-badge-violet" title={currentQ.repeat_cycles}>
-                    Repeat Concept ({currentQ.repeat_cycle_count}x)
-                  </span>
-                )}
+            <div className="exam-tools">
+              <div hidden={preferences.focus_mode} className="exam-topic">
+                <strong>{currentQ.subject_name}</strong>
+                <span>{[currentQ.unit_name, currentQ.cycle_label?.replace(/^QB_PRACTICE.*/, "Question bank").replaceAll("_"," "),
+                  currentQ.question_format && examLabel(currentQ.question_format),
+                  currentQ.repeat_cycle_count>1 && "Repeated "+currentQ.repeat_cycle_count+"×"].filter(Boolean).join(" · ")}</span>
               </div>
-
-              <div className="flex flex-wrap items-center gap-2">
+              <div className="exam-actions">
+                <button type="button" aria-label="Larger question text" title="Larger question text"
+                  aria-pressed={largePrint} onClick={()=>setLargePrint(v=>!v)}>Aa</button>
                 <select aria-label="Question language" value={lang}
                   className="ef-exam-language"
                   onChange={event => setLang(event.target.value as typeof lang)}>
@@ -962,7 +957,7 @@ export function ExamRunner({
                 </select>
                 <button
                   type="button"
-                  onClick={() => toggleBookmark(currentQ.question_id)}
+                  title="Save for revision" aria-label="Save for revision" aria-pressed={!!bookmarked[currentQ.question_id]} onClick={() => toggleBookmark(currentQ.question_id)}
                   className={`ef-btn-secondary !min-h-9 !px-3 text-xs inline-flex items-center gap-1.5 ${
                     bookmarked[currentQ.question_id]
                       ? "!border-amber-400 !bg-amber-500/15 text-amber-300"
@@ -970,10 +965,11 @@ export function ExamRunner({
                   }`}
                 >
                   <Bookmark className="w-3.5 h-3.5" />
-                  <span>{bookmarked[currentQ.question_id] ? "Saved" : "Save for revision"}</span>
+                  <span>{bookmarked[currentQ.question_id] ? "Saved" : "Save"}</span>
                 </button>
                 <button
                   type="button"
+                  title="Mark for this test (M)" aria-label="Mark for this test" aria-pressed={!!marked[currentQ.question_id]}
                   onClick={() =>
                     setMarked((prev) => ({ ...prev, [currentQ.question_id]: !prev[currentQ.question_id] }))
                   }
@@ -984,7 +980,7 @@ export function ExamRunner({
                   }`}
                 >
                   <Flag className="w-3.5 h-3.5" />
-                  <span>{marked[currentQ.question_id] ? "Marked" : "Mark for this test"}</span>
+                  <span>{marked[currentQ.question_id] ? "Marked" : "Mark"}</span>
                 </button>
               </div>
             </div>
@@ -993,12 +989,12 @@ export function ExamRunner({
             <div ref={stem} tabIndex={-1} className="ef-live-stem space-y-3 outline-none" aria-label={`Question ${idx + 1}`}>
               {(lang === "English" || lang === "Both" || !currentQ.stem_hi) && (
                 <div className="text-[1.08rem] leading-[1.7] font-medium whitespace-pre-wrap max-w-[78ch]">
-                  {highlightText(currentQ.stem_en)}
+                  <QuestionText text={currentQ.stem_en} render={highlightText}/>
                 </div>
               )}
               {(lang === "Hindi" || lang === "Both") && currentQ.stem_hi && (
                 <div lang="hi" className={`text-[0.95rem] leading-[1.6] whitespace-pre-wrap max-w-[78ch] ${lang === "Both" ? "text-[var(--ef-muted)]" : ""}`}>
-                  {highlightText(currentQ.stem_hi)}
+                  <QuestionText text={currentQ.stem_hi} render={highlightText}/>
                 </div>
               )}
             </div>
@@ -1052,7 +1048,7 @@ export function ExamRunner({
                           isStruck ? "line-through opacity-50" : ""
                         }`}
                       >
-                        {displayTxt}
+                        <AnswerCode text={displayTxt} letters={parsed.kind==="match"?parsed.letters:undefined}/>
                       </span>
                     </button>
                     <button
@@ -1070,7 +1066,7 @@ export function ExamRunner({
               })}
             </div>
 
-            <div className="flex items-center flex-wrap gap-4 text-sm">
+            <div className="exam-notes flex items-center flex-wrap gap-4 text-sm">
               <button type="button" className="underline underline-offset-4"
                 onMouseDown={event => event.preventDefault()}
                 onClick={() => {
@@ -1092,7 +1088,7 @@ export function ExamRunner({
               </details>
             </div>
             {/* Skip / Clear / Confidence / Check Answer */}
-            <div className="pt-3 border-t border-[var(--ef-line)] flex flex-wrap items-center justify-between gap-3">
+            <div className="exam-confidence pt-3 border-t border-[var(--ef-line)] flex flex-wrap items-center justify-between gap-3">
               <div className="flex flex-wrap items-center gap-1.5">
                 <span className="text-xs text-[var(--ef-muted)] mr-1">Confidence:</span>
                 {CONFIDENCE_LEVELS.map((c) => {
@@ -1235,7 +1231,7 @@ export function ExamRunner({
             )}
 
             {/* Navigation Footer */}
-            <div className="flex items-center justify-between pt-2">
+            <div className="exam-bottom flex items-center justify-between pt-2">
               <button
                 type="button"
                 disabled={idx === 0}
@@ -1245,6 +1241,7 @@ export function ExamRunner({
                 <ChevronLeft className="w-4 h-4" />
                 <span>Previous</span>
               </button>
+              <span className="reading-index">{idx+1} / {total}</span>
               {idx < total - 1 ? (
                 <button
                   type="button"
@@ -1278,7 +1275,7 @@ export function ExamRunner({
           <div className="flex items-center gap-2">
             <LayoutGrid size={17} className="text-[var(--st-primary-color)]"/>
             <h3 className="font-semibold flex-1">Questions</h3>
-            <span className="text-sm font-semibold tabular-nums">{idx+1} / {total}</span>
+            <span className="text-sm font-semibold tabular-nums">{counts.answered} / {total} answered</span>
             <button className="lg:hidden ef-btn-secondary" onClick={() => {setPaletteOpen(false);paletteButton.current?.focus({preventScroll:true});}}>Close</button>
           </div>
           <div className="ef-completion" role="img" aria-label={`${counts.answered} answered, ${counts.skipped} skipped, ${counts.seenBlank} seen blank, ${counts.toVisit} unvisited`}>

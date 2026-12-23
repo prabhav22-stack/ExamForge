@@ -5,7 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import {
-  ArrowUp, Crosshair, Sparkles, X, ChevronRight,
+  CalendarDays, ArrowUp, Crosshair, Sparkles, X, ChevronRight,
   Bookmark,
   BookmarkCheck,
   BookOpen,
@@ -120,6 +120,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     desktop.addEventListener("change",close);
     return ()=>desktop.removeEventListener("change",close);
   },[]);
+  const plan = { href: "/plan", label: "24-day plan", icon: CalendarDays };
   const ledger = { href: "/ledger", label: "Test ledger", icon: History };
   const primary = [
     { href: "/", label: "Today", icon: LayoutGrid },
@@ -132,7 +133,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const mobile = [primary[0], primary[1], syllabus, primary[3]];
   const sections = [
     {href:"/guide",label:"Study Tutor",icon:Sparkles},
-    primary[2], ledger,
+    primary[2], plan, ledger,
     {href:"/settings",label:"Settings",icon:SlidersHorizontal},
   ];
   const isMoreActive = sections.some(item=>pathname===item.href);
@@ -167,7 +168,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         {/* Primary Links */}
         {!compact && <div className="rail-label">Workspace</div>}
         <nav className="space-y-1">
-          {[...primary,ledger].map(({ href, label, icon: Icon }) => {
+          {[primary[0], plan, ...primary.slice(1), ledger].map(({ href, label, icon: Icon }) => {
             const active = pathname === href || (href !== "/" && pathname.startsWith(href));
             return (
               <Link

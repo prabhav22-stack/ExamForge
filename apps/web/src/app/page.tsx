@@ -151,16 +151,16 @@ export default function TodayPage() {
       </header>
       {error && <div role="alert" className="ef-review-alert mb-4">{error}<button onClick={load}>Reload plan</button></div>}
       {pending && (
-            <div className="daily-feature ef-resume space-y-4">
+            <div className="resume-strip">
               <div className="text-xs font-semibold uppercase tracking-wider text-[var(--st-primary-color)]">
-                Continue studying
+                Saved session
               </div>
               <h3 className="text-3xl font-bold tracking-tight">
                 {String((data?.active_draft as Record<string, unknown>)?.mode || "Practice")
                   .toLowerCase()
                   .replaceAll("_", " ")
                   .replace(/\b\w/g, (c) => c.toUpperCase())
-                  .replace("Ca ", "CA ")}
+                  .replace("Ca ", "CA ").replace(/^Plan 0?(\d+) Science$/, "Day $1 · General Science").replace(/^Plan 0?(\d+) /, "Day $1 · ")}
               </h3>
               <div className="text-xs text-[var(--ef-muted)]">
                 Question {Number((data?.active_draft as Record<string, unknown>)?.current_index || 0) + 1} of{" "}
@@ -186,7 +186,7 @@ export default function TodayPage() {
               </div>
             </div>
       )}
-      <Routine initialDay={lastPlanDay} busy={pending || launching} start={launch}/>
+      <Routine initialDay={lastPlanDay} paused={pending} busy={pending || launching} start={launch}/>
       <div className="daily-grid mt-5">
           <section className="goal-summary ef-surface">
             <h2><Target/>Daily goal<Link href="/settings#daily-goal" aria-label="Edit daily goal"><Pencil size={16}/></Link></h2>

@@ -1,15 +1,16 @@
 "use client";
 
+import { QuestionText } from "./QuestionText";
 import Link from "next/link";
-import { useEffect, useState } from "react";
-import { ArrowRight, ChevronLeft, ChevronRight, History } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { ArrowRight, ChevronLeft, ChevronRight, History, CalendarDays, Landmark, Atom, Newspaper, MapPin, Scale, Brain, ChartNoAxesCombined, Globe2, BookOpen, ChevronDown, ArrowUpRight, Clock3, Check, Search } from "lucide-react";
 import { api } from "@/lib/api";
 
 type RecordRow = {id:string; subject:string; date:string; day:number; mode:string; total:number; correct:number; wrong:number; focus:[string,number][]};
 type Day = {day:number; date:string; slots:[string,string][]; recall:string};
-type Plan = {days:Day[]; today:number; records:RecordRow[]};
+type Plan = {themes:Record<string,{name:string;subject:string;dates:number[]}>;study:Record<number,string[]>;days:Day[]; today:number; records:RecordRow[]};
 type Mistake = {id:string;subject:string;topic:string;stem:string;selected:string;correct:string;explanation:string;tag:string};
-type Props = {initialDay?:number;busy:boolean; start:(payload:Parameters<typeof api.startSession>[0])=>void};
+type Props = {paused?:boolean;initialDay?:number;busy:boolean; start:(payload:Parameters<typeof api.startSession>[0])=>void};
 const cycle = (d:number) => !d ? 0 : d<=13 ? 1 : d<=20 ? 2 : 3;
 const title = (s:string) => s==="SCIENCE" ? "General Science" : s.toLowerCase().replaceAll("_"," ").replace(/\b\w/g,c=>c.toUpperCase());
 const subject = (s:string) => s.startsWith("General Science") ? "SCIENCE" : s.split(" (")[0].toUpperCase().replaceAll(" ","_");
@@ -38,68 +39,207 @@ function priorities(rows:RecordRow[]) {
   return [...scores].sort((a,b)=>b[1]-a[1]).slice(0,3).map(([name,n])=>name+" ("+n+")").join(" · ");
 }
 
-export function Routine({busy,start,initialDay}:Props) {
+const icons = {HISTORY: Landmark, SCIENCE: Atom, CURRENT_AFFAIRS: Newspaper, BIHAR_SPECIAL: MapPin,
+  POLITY: Scale, MENTAL_ABILITY: Brain, ECONOMY: ChartNoAxesCombined, GEOGRAPHY: Globe2};
+
+function Topics({text}:{text:string}){
+  return <ul className="goal-topics">{text.split(/;\s*/).map((t,i)=>{
+    const number=t.match(/^([\d–, ]+)[.:]\s+/);
+    return <li key={i}>{number && <b>{number[1]}</b>}{t.slice(number?.[0].length || 0)}</li>;
+  })}</ul>;
+}
+
+function Contours(){
+  return <svg aria-hidden="true" viewBox="0 0 480 156" preserveAspectRatio="none" className="contours">
+    {Array.from({length:24},(_,i)=><path key={i} fill="none" stroke="currentColor"
+      d={"M0 "+(180+i*5)+" C170 "+(104-i*6)+" 199 "+(257-i*6)+" 340 "+(63-i*4)+" S495 "+(140-i*6)+" 530 "+(43-i*4)}/>)}
+  </svg>;
+}
+
+function tally(data:Plan,d:Day){
+  return (data.study[d.day]||[]).length;
+}
+
+function ThemeTracker({data,query}:{data:Plan;query:string}) {
+  const rows=Object.entries(data.themes).filter(([id,item])=>
+    [id,title(item.subject),item.name,...item.dates.map(n=>data.days[n-1].date)].join(" ").toLowerCase().includes(query.trim().toLowerCase()));
+  return <div className="theme-tracker">
+    <p>{rows.length} of 105 themes · Checkmarks follow your daily study checklist. Select a date to open practice.</p>
+    <div className="tracker-row"><strong>Theme</strong>{[1,2,3].map(rev=><strong key={rev}>Rev {rev}</strong>)}</div>
+    {rows.map(([id,item])=><div key={id} className="tracker-row">
+      <div><small>{id} · {title(item.subject)}</small>{item.name}</div>
+      {[1,2,3].map(rev=><div key={rev}>{item.dates.filter(n=>cycle(n)===rev).map(n=>{
+        const checked=data.study[n]?.includes(item.subject);
+        return <Link key={n} data-done={checked} href={"/practice?day="+n} title={"Day "+n+" · "+item.name}>
+          {checked && <Check size={13} aria-label="Studied"/>}{data.days[n-1].date.slice(0,6)}
+        </Link>;
+      })}</div>)}
+    </div>)}
+  </div>;
+}
+
+export function Roadmap(){
+  const {data,placeholder}=useData<Plan>("plan");
+  const [query,search]=useState("");
+  const [tracking,setTracking]=useState(false);
+  const [phase,setPhase]=useState(0);
+  if(!data) return placeholder;
+  const done=data.days.filter(d=>tally(data,d)===d.slots.length).length;
+  const rows=data.days.filter(d=>(!phase||cycle(d.day)===phase) &&
+    [d.date,d.recall,...d.slots.flat()].join(" ").toLowerCase().includes(query.trim().toLowerCase()));
+  return <section className="agenda atlas">
+    <header className="atlas-cover"><Contours/><small>72nd BPSC Prelims · 2027</small>
+      <h1>24-day revision plan</h1>
+      <p>23 Dec – 15 Jan · 10 hours a day · {done}/24 days studied</p>
+      <div className="atlas-meter">{data.days.map(d=><span key={d.day} title={d.date}
+        style={{backgroundSize:100*tally(data,d)/d.slots.length+"% 100%"}}/>)}</div>
+    </header>
+    <div className="atlas-switch">
+      <button aria-pressed={!tracking} onClick={()=>setTracking(false)}>Schedule</button>
+      <button aria-pressed={tracking} onClick={()=>setTracking(true)}>105 themes</button>
+    </div>
+    <div className="atlas-tools">
+      {!tracking && <div>{["All days",...phases.slice(1)].map((p,i)=><button key={p} aria-pressed={phase===i} onClick={()=>setPhase(i)}>{p}</button>)}</div>}
+      <label><Search size={16}/><input type="search" placeholder="Find a subject, topic or date" aria-label="Search plan" value={query} onChange={e=>search(e.target.value)}/></label>
+    </div>
+    {tracking?<ThemeTracker data={data} query={query}/>:<>
+    {!rows.length && <p>No days match this search. <button onClick={()=>{search("");setPhase(0);}}>Clear filters</button></p>}
+    {[1,2,3].map(rev=>{
+      const days=rows.filter(d=>cycle(d.day)===rev);
+      return !!days.length && <div key={rev} className="atlas-phase">
+        <h2><small>Revision {rev}</small> {phases[rev]}</h2>
+        {days.map(d=><details key={d.day} open={!!query.trim() || d.day===Math.max(1,Math.min(data.today,24))}>
+          <summary><span>Day {d.day}<small>{d.date.split(" •")[0]}</small></span>
+            <span>{d.slots.map(s=>s[0].split(" (")[0]).join(" · ")}<small>{d.recall} · 1 h</small></span>
+            <strong>{tally(data,d)}/{d.slots.length}</strong><ChevronRight size={18}/></summary>
+          {d.slots.map(([name,text],i)=><div key={name}><h3>{data.study[d.day]?.includes(subject(name)) && <Check size={16}/>}{name}
+            <small>{timeBlock(i)}</small></h3><Topics text={text}/></div>)}
+          <Link href={"/practice?day="+d.day} className="launch-goal">Open day {d.day} <ArrowRight size={16}/></Link>
+        </details>)}
+      </div>;
+    })}</>}
+  </section>;
+}
+
+const timeBlock=(i:number)=>i===4?"Recall block":i===2?"1 h 30 min":"2 h 30 min";
+
+export function Routine({busy,start,initialDay,paused}:Props) {
   const {data,placeholder}=useData<Plan>("plan");
   const [choice,choose]=useState<number | undefined>(initialDay);
   const [count,setCount]=useState(25);
+  const [changes,update]=useState<Record<number,string[]>>({});
+  const [pending,setPending]=useState(false);
+  const [failed,setFailed]=useState(false);
+  const saves=useRef(Promise.resolve());
+  const confirmed=useRef<Record<number,string[]>>({});
   if (!data) return <section className="ef-surface p-5">{placeholder}</section>;
   const current=Math.min(24,Math.max(1,data.today));
-  const n=choice??current;
+  const n=choice && data.days[choice-1]?choice:current;
   const day=data.days[n-1];
   const rev=cycle(n);
   const results=data.records.filter(r=>r.day===n);
   const last=results.filter((r,i)=>results.findIndex(t=>t.subject===r.subject)===i);
   const focus=priorities(last);
-  return <section className="routine ef-surface" aria-label="24-day revision plan">
-    <div className="routine-head">
-      <div><small>72nd BPSC · 23 Dec 2026 – 15 Jan 2027</small>
-        <h2>Revision {rev} · {phases[rev]}</h2></div>
-      <Link href="/ledger"><History size={16}/> Test ledger</Link>
-    </div>
-    <div className="routine-controls">
-      <button aria-label="Previous day" disabled={n===1} onClick={()=>choose(n-1)}><ChevronLeft size={17}/></button>
-      <select aria-label="Plan day" value={n} onChange={e=>choose(+e.target.value)}>
-        {data.days.map(d=><option key={d.day} value={d.day}>{d.date} · R{cycle(d.day)}</option>)}
-      </select>
-      <button aria-label="Next day" disabled={n===24} onClick={()=>choose(n+1)}><ChevronRight size={17}/></button>
+  const done=changes[n]??data.study[n]??[];
+  const all=day.slots.map(([name])=>subject(name));
+  const complete=done.length===all.length;
+  const first=Math.max(0,Math.min(17,n-4));
+  const [date,month,weekday]=day.date.split(" ");
 
-      <span className="routine-break"/>
-      {n!==current && <button onClick={()=>choose(current)}>{data.today===current?"Today":"Reset"}</button>}
-      <select aria-label="Questions per subject" value={count} onChange={e=>setCount(+e.target.value)}>
-        {[20,25,30].map(v=><option key={v} value={v}>{v} per test</option>)}
-      </select>
+  function save(next:string[]){
+    const original=data?.study[n]??[];
+    update(old=>({...old,[n]:next}));
+    setPending(true);
+    setFailed(false);
+    const request=saves.current.then(async()=>{
+      const res=await fetch("/api/v1/practice/plan/"+n+"/study",{method:"POST",keepalive:true,
+        headers:{"Content-Type":"application/json"},body:JSON.stringify({done:next})});
+      if(!res.ok) throw Error();
+      confirmed.current[n]=next;
+    }).catch(()=>{
+      update(old=>old[n]===next?{...old,[n]:confirmed.current[n]??original}:old);
+      setFailed(true);
+    }).finally(()=>{if(saves.current===request)setPending(false);});
+    saves.current=request;
+  }
+
+  return <section className="agenda ef-surface" aria-label="24-day revision plan">
+    <header className="agenda-cover">
+      <Contours/>
+      <div className="cover-title">
+        <div><small>Day {n} of 24　 /　 Revision {rev} · {phases[rev]}</small>
+          <h2><label>{n===data.today?"Today":weekday}, {date} {month}<ChevronDown size={19}/>
+            <select aria-label="Plan day" value={n} onChange={e=>choose(+e.target.value)}>
+              {data.days.map(d=><option key={d.day} value={d.day}>{d.date} · R{cycle(d.day)}</option>)}
+            </select></label></h2>
+        </div>
+        <Link href="/plan"><CalendarDays size={16}/>24-day plan <ArrowUpRight size={15}/></Link>
+      </div>
+      <div className="week-line">
+        <button aria-label="Previous day" disabled={n===1} onClick={()=>choose(n-1)}><ChevronLeft size={18}/></button>
+        {data.days.slice(first,first+7).map(d=>{
+          const [num,mon,wd]=d.date.split(" ");
+          const finished=(changes[d.day]??data.study[d.day]??[]).length===d.slots.length;
+          return <button key={d.day} aria-label={"Day "+d.day} title={d.date} aria-pressed={n===d.day}
+            aria-current={d.day===data.today?"date":undefined} onClick={()=>choose(d.day)}>
+            {wd}<b>{num}<span> {mon}</span></b>{finished&&<Check size={13}/>}</button>;
+        })}
+        <button aria-label="Next day" disabled={n===24} onClick={()=>choose(n+1)}><ChevronRight size={18}/></button>
+      </div>
+    </header>
+    <div className="goal-head">
+      <div><b>{done.length} of {all.length} studied</b><span>{last.length}/{all.length} tests complete</span>
+        {n!==current && <button onClick={()=>choose(current)}>{data.today===current?"Today":"Reset"}</button>}
+      </div>
+      <div><label><input type="checkbox" checked={complete}
+        ref={el=>{if(el)el.indeterminate=!!done.length&&!complete;}}
+        onChange={()=>save(complete?[]:all)}/>{complete?"Clear all":"Select all"}</label>
+        <select aria-label="Questions per subject" value={count} onChange={e=>setCount(+e.target.value)}>
+          {[20,25,30].map(v=><option key={v} value={v}>{v} per test</option>)}
+        </select></div>
     </div>
-    <div className="routine-track">{data.days.map(d=><button key={d.day} aria-label={"Day "+d.day} aria-pressed={n===d.day} onClick={()=>choose(d.day)}
-      data-rev={cycle(d.day)} title={d.date}>{d.day}</button>)}</div>
-    <p>{data.today<1 && n===1 ? "Plan starts 23 Dec · Preview · " : data.today>24 ? "Plan ended · Replay · " : ""}
-      {day.recall} · 1 h &nbsp; / &nbsp; {last.length} of {day.slots.length} tests complete</p>
-    {rev===2 && <aside>Revision 2 prioritizes missed questions from your first pass. Recheck the topics below before each test.</aside>}
-    <div className="routine-slots">{day.slots.map(([name,themes],i)=>{
+    <div className="goal-meter">{all.map(id=><i key={id} data-active={done.includes(id)}/>)}</div>
+    <span role="status" className="sr-only">{pending?"Saving study progress":"Study progress saved"}</span>
+    {failed && <aside role="alert">Couldn’t save study progress. Please check the boxes again.</aside>}
+    {data.today<1 && <aside>Preview · The plan starts on 23 December 2026.</aside>}
+    {data.today>24 && <aside>The plan ended on 15 January 2027. Select a day to revisit it.</aside>}
+    {paused && <aside>Resume or discard your saved session <Link href="/">on Today</Link> to start another test.</aside>}
+    {rev===2 && <aside>Revision 2 prioritizes wrong answers from your first pass within each scheduled topic.</aside>}
+    {day.slots.map(([name,themes],i)=>{
       const sid=subject(name);
       const result=last.find(r=>r.subject===sid);
       const prior=data.records.filter(r=>r.subject===sid && r.day>0 && cycle(r.day)<rev);
       const gaps=priorities(prior);
       const timed=day.recall==="Test" || (sid==="MENTAL_ABILITY" && [16,22].includes(n));
-      return <article key={name}>
-        <small>{i===0?"1.5 h":i===4?"Recall block":"2.5 h"} study · {timed?(day.recall==="Test"?15:count*.8)+" min timed":"Untimed"}{result?" · "+result.correct+"/"+result.total+" correct":""}</small>
-        <h3>{name}</h3><p>{themes}</p>
-        {gaps && <aside>Earlier misses · {gaps}</aside>}
-        {result && <Link href={"/ledger#"+result.id}>Review {result.total-result.correct} missed or skipped</Link>}
-        <button className="ef-btn-secondary" disabled={busy} onClick={()=>start({plan_day:n,plan_slot:i,count})}>
-          {result?"Retake":"Start"} {name.split(" (")[0]} <ArrowRight size={15}/></button>
+      const Icon=icons[sid as keyof typeof icons]||BookOpen;
+      const checked=done.includes(sid);
+      return <article key={name} className="goal" data-done={checked}>
+        <label className="goal-check">
+          <input id={"study-"+sid} type="checkbox" checked={checked} aria-label={name+" studied"}
+            onChange={()=>save(checked?done.filter(s=>s!==sid):[...done,sid])}/>
+          <span><Icon size={20}/></span>
+        </label>
+        <div><h3><label htmlFor={"study-"+sid}>{name}</label></h3>
+          <Topics text={themes}/>
+          {gaps && <p>Earlier misses · {gaps}</p>}
+          {result && <Link href={"/ledger#"+result.id}>{result.correct}/{result.total} correct · Review {result.total-result.correct} missed or skipped</Link>}
+        </div>
+        <div className="goal-time"><b>{timeBlock(i)}</b><span>{timed?(day.recall==="Test"?15:count*.8)+" min timed":"Untimed"}</span></div>
+        <button className="launch-goal" aria-label={(result?"Retake ":"Start ")+name.split(" (")[0]} disabled={busy} onClick={()=>start({plan_day:n,plan_slot:i,count})}>
+          {result?"Retake":"Start"} <span className="sr-only">{name.split(" (")[0]}</span>test <ArrowRight size={15}/></button>
       </article>;
-    })}</div>
+    })}
+    <footer><span><Clock3 size={16}/>{day.recall} · 1 h</span>
+      <Link href="/ledger"><History size={16}/> Test ledger</Link></footer>
     {last.length>0 && <aside><strong>{last.length===day.slots.length?"Day summary":"Focus so far"}</strong> · {focus ? "Review missed and omitted questions in "+focus : "All answered correctly. Revisit low-confidence answers."}</aside>}
-    <p>Each subject is graded separately. Topic matches come first, then wider subject review. Current Affairs uses the available dated source records and theme background questions and may repeat across days.</p>
   </section>;
 }
-
 function Details({record}:{record:RecordRow}) {
   const {data,placeholder}=useData<Mistake[]>("ledger/"+encodeURIComponent(record.id));
   if(!data) return placeholder;
   return <>{data.filter(m=>m.subject===record.subject).map(m=><article key={m.id}>
     <small>{m.topic} {m.tag && m.tag!=="NONE" ? " · "+title(m.tag):""}</small>
-    <h3>{m.stem}</h3><p>Your answer · {m.selected}</p><b>Correct · {m.correct}</b>
+    <QuestionText text={m.stem}/><p>Your answer · {m.selected}</p><b>Correct · {m.correct}</b>
     {m.explanation && <p>{m.explanation}</p>}
     <Link href={"/practice?drill="+encodeURIComponent(m.id)}>Retry this question →</Link>
   </article>)}</>;

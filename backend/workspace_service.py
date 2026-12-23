@@ -238,7 +238,7 @@ def _serialize_question(row: Dict[str, Any]) -> Dict[str, Any]:
     return {
         "question_id": qid,
         "exam_cycle": str(row.get("exam_cycle", "")),
-        "cycle_label": (str(row["exam_cycle"]) if qid.startswith("PLAN_CA_") else cycle_label(row.get("exam_cycle", ""))),
+        "cycle_label": (str(row["exam_cycle"]) if qid.startswith(("PLAN_CA_", "PLAN_X_")) else cycle_label(row.get("exam_cycle", ""))),
         "q_num": str(row.get("q_num", "")),
         "subject_id": str(row.get("subject_id", "")),
         "subject_name": subject_label(row.get("subject_id", ""), get_master_priorities()),
@@ -277,6 +277,10 @@ def _find_questions_by_ids(qids: List[str]) -> pd.DataFrame:
     pyq = get_pyq_bank()
     qb = get_qb_bank()
     parts = [df[df["question_id"].astype(str).isin(qids)] for df in (pyq, qb) if not df.empty]
+    if any(q.startswith("PLAN_X_") for q in qids):
+        from backend.plan_pool import extras
+        extra = extras()
+        parts.append(extra[extra.question_id.isin(qids)])
     if any(q.startswith("PLAN_CA_") for q in qids):
         from backend.routine import ca_bank
         ca = ca_bank()
@@ -880,7 +884,10 @@ def start_practice_session(
     questions = [_serialize_question(r) for r in rows]
     if questions:
         drawn_ids = [q["question_id"] for q in questions]
-        if background_tasks is not None:
+        if session_mode.startswith("PLAN_"):
+            store.record_question_draws(drawn_ids, plan=True)
+            store.flush_pending()
+        elif background_tasks is not None:
             background_tasks.add_task(store.record_question_draws, drawn_ids)
         else:
             store.record_question_draws(drawn_ids)
@@ -982,7 +989,7 @@ def submit_practice_session(payload: Dict[str, Any]) -> Dict[str, Any]:
         previous = {s.session_id for s in store.load_sessions_df().itertuples()
                     if 0 < plan_day(s.mode) and cycle(plan_day(s.mode)) < cycle(plan_day(mode))}
         missed = {a.question_id for a in store.load_attempts_df().itertuples()
-                  if a.session_id in previous and a.outcome != "CORRECT"}
+                  if a.session_id in previous and a.outcome == "WRONG"}
         for result in per_question:
             result["prior_miss"] = result["question_id"] in missed
     summary = store.save_session_attempts(

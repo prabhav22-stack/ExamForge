@@ -217,7 +217,29 @@ def api_practice_search(
 
 @router.get("/v1/practice/plan")
 def practice_plan() -> dict:
-    return dict(days=routine.DAYS, today=routine.today(), records=routine.history(get_store()))
+    store = get_store()
+    study = {d["day"]: store.get_setting("bpsc72_study_" + str(d["day"])).split()
+             for d in routine.DAYS}
+    return dict(days=routine.DAYS, today=routine.today(), records=routine.history(store),
+                study=study, themes=routine.tracker())
+
+
+class StudyChecklist(BaseModel):
+    done: list[str]
+
+
+@router.post("/v1/practice/plan/{day}/study")
+def save_study(day: int, req: StudyChecklist) -> dict:
+    if not 1 <= day <= len(routine.DAYS):
+        raise HTTPException(422, "Invalid plan day")
+    available = [routine.subject(name) for name, _ in routine.DAYS[day - 1]["slots"]]
+    if not set(req.done).issubset(available):
+        raise HTTPException(422, "Choose subjects scheduled for this day")
+    store = get_store()
+    done = [s for s in available if s in req.done]
+    store.set_setting(f"bpsc72_study_{day}", " ".join(done))
+    store.flush_pending()
+    return {"done": done}
 
 
 @router.get("/v1/practice/ledger/{session_id}")
@@ -266,7 +288,8 @@ def api_practice_session_start(req: StartSessionRequest, background_tasks: Backg
             plan = routine.draw(req.plan_day, req.plan_slot if req.plan_slot is not None else -1,
                                 req.count if req.count is not None else 25,
                                 eligible_questions(get_pyq_bank()), get_qb_bank(),
-                                store.load_attempts_df(), store.load_sessions_df())
+                                store.load_attempts_df(), store.load_sessions_df(),
+                                exposed=store.plan_exposures())
         except ValueError as exc:
             raise HTTPException(422, str(exc)) from exc
         session = start_practice_session(mode=plan["mode"], question_ids=plan["ids"],

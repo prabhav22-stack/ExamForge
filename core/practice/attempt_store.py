@@ -823,7 +823,11 @@ class AttemptStore:
         settings["_draft_session_json"] = encoded
         self._commit_deferred(message="Autosave unfinished exam session")
 
-    def record_question_draws(self, question_ids: List[str]) -> None:
+    def plan_exposures(self):
+        prior = self.get_setting("_plan_exposures", "").split()
+        return set(prior).union(qid for draw in self.load_recent_draws() for qid in draw)
+
+    def record_question_draws(self, question_ids: List[str], plan=False) -> None:
         """Record one session's drawn question IDs (WP43.4 exposure tracking).
 
         Kept as the last 20 draws in user_settings so the randomizer can
@@ -836,6 +840,10 @@ class AttemptStore:
                 draws = []
         except Exception:
             draws = []
+        if plan:
+            # Retain even discarded plan sets after the general 20-draw cooldown expires.
+            ids = set(self.get_setting("_plan_exposures", "").split()).union(question_ids)
+            self._doc["user_settings"]["_plan_exposures"] = " ".join(sorted(ids))
         draws.append([str(q) for q in question_ids])
         self._doc["user_settings"]["_recent_draws_json"] = json.dumps(draws[-20:])
         self._commit_deferred(message="Record session question draws")

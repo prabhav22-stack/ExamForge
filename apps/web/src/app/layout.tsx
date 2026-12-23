@@ -3,6 +3,7 @@ import { JetBrains_Mono, Plus_Jakarta_Sans, Inter, Lora } from "next/font/google
 import "./globals.css";
 import "./workspace.css";
 import "./daily.css";
+import "./study.css";
 import { AppShell } from "@/components/AppShell";
 
 const display = Lora({variable:"--font-display",subsets:["latin"],weight:["600"]});

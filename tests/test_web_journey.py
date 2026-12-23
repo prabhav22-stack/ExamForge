@@ -345,10 +345,12 @@ def test_subject_plan_and_ledger():
         expect(plan.locator("article")).to_have_count(4)
         assert page.evaluate("document.documentElement.scrollWidth") <= 390
         plan.get_by_label("Questions per subject").select_option("20")
-        plan.get_by_role("button", name="Start History").click()
+        with page.expect_response("**/practice/session/start") as first_draw:
+            plan.get_by_role("button", name="Start History").click()
+        first_questions = first_draw.value.json()["questions"]
         runner = page.locator(".ef-exam-topbar")
         expect(runner).to_contain_text("1 of 20")
-        page.keyboard.press("1")
+        page.keyboard.press("2" if first_questions[0]["correct_option"] == "A" else "1")
         runner.get_by_text("Review", exact=True).click()
         page.get_by_text("Confirm & Grade", exact=True).click()
         expect(page.get_by_text("What to focus on next")).to_be_visible()
@@ -362,7 +364,11 @@ def test_subject_plan_and_ledger():
         page.goto(origin + "/practice")
         plan.get_by_label("Plan day").select_option("14")
         expect(plan.get_by_text("Earlier misses", exact=False).first).to_be_visible()
-        plan.get_by_role("button", name="Start History").click()
+        with page.expect_response("**/practice/session/start") as second_draw:
+            plan.get_by_role("button", name="Start History").click()
+        second_questions = second_draw.value.json()["questions"]
+        overlap = {q["question_id"] for q in first_questions} & {q["question_id"] for q in second_questions}
+        assert overlap == {first_questions[0]["question_id"]}
         expect(page.get_by_text("earlier misses to revisit", exact=False)).to_be_visible()
         expect(runner).to_contain_text("1 of 25")
         runner.get_by_text("Review", exact=True).click()
@@ -371,4 +377,41 @@ def test_subject_plan_and_ledger():
         page.get_by_text("Return to Studio", exact=True).click()
         expect(plan.get_by_label("Plan day")).to_have_value("14")
         assert not errors
+        browser.close()
+
+
+@pytest.mark.parametrize("width", [320, 1440])
+def test_plan_checklist_and_tracker(width):
+    from playwright.sync_api import sync_playwright, expect
+
+    with sync_playwright() as playwright:
+        browser = playwright.chromium.launch()
+        page = browser.new_page(viewport={"width": width, "height": 850})
+        origin = "http://127.0.0.1:3181"
+        page.goto(origin + "/practice?day=1")
+        plan = page.get_by_role("region", name="24-day revision plan")
+        expect(plan.locator("article h3")).to_have_text(["History", "General Science", "Current Affairs", "Bihar Special"])
+        expect(plan.locator("article").nth(2)).to_contain_text("1 h 30 min")
+        with page.expect_response("**/plan/1/study"):
+            plan.get_by_label("Select all").check()
+        expect(plan.get_by_text("4 of 4 studied")).to_be_visible()
+        with page.expect_response("**/plan/1/study"):
+            plan.get_by_label("Clear all").uncheck()
+        with page.expect_response("**/plan/1/study"):
+            plan.get_by_label("History studied").check()
+        page.reload()
+        expect(plan.get_by_label("History studied")).to_be_checked()
+        plan.get_by_role("link", name="24-day plan").click()
+        expect(page.locator(".atlas-phase details")).to_have_count(24)
+        page.get_by_role("button", name="105 themes").click()
+        expect(page.locator(".tracker-row")).to_have_count(106)
+        page.get_by_label("Search plan").fill("Indus Valley")
+        expect(page.locator(".tracker-row")).to_have_count(2)
+        expect(page.locator(".tracker-row a[data-done=true]")).to_have_count(1)
+        assert page.evaluate("document.documentElement.scrollWidth") <= width
+        page.locator(".tracker-row a").nth(1).click()
+        expect(plan.get_by_label("Plan day")).to_have_value("14")
+        plan.get_by_label("Plan day").select_option("1")
+        with page.expect_response("**/plan/1/study"):
+            plan.get_by_label("History studied").uncheck()
         browser.close()
