@@ -11,10 +11,10 @@ export function QuestionText({text,render=(s)=>s}:{text:string;render?:(s:string
     {q.kind==="match"?<div className="match-lists">
       {q.columns.map((column,c)=><section key={c}>
         <h4>List {c?"II":"I"}{q.titles[c] && " · "}{render(q.titles[c])}</h4>
-        <ol>{column.map((cell,i)=><li key={i}><b>{c?q.right[i]:q.letters[i]}</b>{render(cell)}</li>)}</ol>
+        <ol>{column.map((cell,i)=><li key={i}><b>{c?q.right[i]:q.left[i]}</b>{render(cell)}</li>)}</ol>
       </section>)}
     </div>:<>
-      <ol className="statements">{q.lines.map((line,i)=><li key={i}><b>{i+1}</b><span>{render(line)}</span></li>)}</ol>
+      <ol className="statements">{q.lines.map((line,i)=><li key={i}><b>{q.markers[i]}</b><span>{render(line)}</span></li>)}</ol>
       {q.tail && <div>{prompt(q.tail)}</div>}
     </>}
   </div>;
@@ -22,8 +22,10 @@ export function QuestionText({text,render=(s)=>s}:{text:string;render?:(s:string
 
 export function AnswerCode({text,question}:{text:string;question:ReturnType<typeof parseQuestion>}){
   if(question.kind!=="match") return text;
-  const {letters,right}=question;
-  const values=parseCode(text,letters,right);
+  const {left,right}=question;
+  const direct=parseCode(text,left,right);
+  const letters=direct?left:right;
+  const values=direct??parseCode(text,right,left);
   if(!values) return text;
   return <span className="match-code">{values.map((value,i)=><span key={i}><small>{letters[i]} → </small>{value}</span>)}</span>;
 }

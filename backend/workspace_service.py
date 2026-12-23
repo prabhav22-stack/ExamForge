@@ -98,13 +98,37 @@ def _has_gemini_api_key() -> bool:
 
 
 @lru_cache(maxsize=1)
-def get_pyq_bank() -> pd.DataFrame:
+def _original_pyq_bank() -> pd.DataFrame:
     return playable_questions(load_question_bank(ROOT)).reset_index(drop=True)
 
 
 @lru_cache(maxsize=1)
-def get_qb_bank() -> pd.DataFrame:
+def _original_qb_bank() -> pd.DataFrame:
     return load_qb_practice_bank(ROOT).reset_index(drop=True)
+
+
+# Keep damaged source scans accessible by ID for old attempts and saved drafts.
+# Do not assign them to new tests until the original source is reconciled.
+REVIEW_REQUIRED = {
+    "70th_reexam_Q147", "EDU_EDU_INDIAN_GEOGRAPHY_60-62nd_Q104",  # unrelated or truncated options
+    "QB_ET-1411", "QB_ET-1529", "QB_ET-2032", "QB_ET-2512",  # missing list cells
+    "QB_ET-5508", "QB_ET-2826",  # unreadable or out-of-range codes
+    "QB_ET-6003", "QB_ET-6660",  # duplicate statement numbers
+}
+
+
+def _reviewed(bank):
+    return bank.loc[~bank.question_id.isin(REVIEW_REQUIRED)].reset_index(drop=True)
+
+
+@lru_cache(maxsize=1)
+def get_pyq_bank() -> pd.DataFrame:
+    return _reviewed(_original_pyq_bank())
+
+
+@lru_cache(maxsize=1)
+def get_qb_bank() -> pd.DataFrame:
+    return _reviewed(_original_qb_bank())
 
 
 @lru_cache(maxsize=1)
@@ -274,8 +298,8 @@ def _serialize_question(row: Dict[str, Any]) -> Dict[str, Any]:
 
 
 def _find_questions_by_ids(qids: List[str]) -> pd.DataFrame:
-    pyq = get_pyq_bank()
-    qb = get_qb_bank()
+    pyq = _original_pyq_bank()
+    qb = _original_qb_bank()
     parts = [df[df["question_id"].astype(str).isin(qids)] for df in (pyq, qb) if not df.empty]
     if any(q.startswith("PLAN_X_") for q in qids):
         from backend.plan_pool import extras

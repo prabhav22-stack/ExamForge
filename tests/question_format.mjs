@@ -40,3 +40,17 @@ test("QB_ET-5392 preserves Roman labels and separates joined answer pairs",()=>{
   ]);
   assert.equal(parseCode("a-i b-ii d-iv",q.letters,q.right),null);
 });
+
+test("reversed columns, surplus choices, and OCR footers",()=>{
+  const q=parseQuestion("Match the following: 1. Aster (a) India 2. Birch (b) Nepal (c) Bhutan Select the correct answer using the code given below – (1) (2) (3) (4)");
+  assert.deepEqual(q.left,["1","2"]);
+  assert.deepEqual(q.columns[1],["India","Nepal","Bhutan"]);
+  assert.deepEqual(parseCode("(b) (a)",q.left,q.right),["B","A"]);
+  assert.equal(parseCode("1-C 2-D",q.left,q.right),null);
+});
+
+test("retain Roman statement markers and numbers at the end of sentences",()=>{
+  const q=parseQuestion("Consider these statements. I. First claim. II. Second claim. Which is correct?");
+  assert.deepEqual(q.markers,["I","II"]);
+  assert.deepEqual(parseQuestion("Consider the following. 1. It is 25. 2. It is 30.").lines,["It is 25.","It is 30."]);
+});
