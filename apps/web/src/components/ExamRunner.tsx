@@ -543,6 +543,15 @@ export function ExamRunner({
   // Post-Test Report Card (matches ui/components/report_card.py)
   if (report) {
     const s = report.summary;
+    const gaps = new Map<string,number>();
+    const repeats = report.results.filter(r=>r.prior_miss);
+    for (const item of report.results) {
+      if (item.outcome === "CORRECT") continue;
+      const q = questions.find(q=>q.question_id===item.question_id);
+      const topic = q?.unit_name || q?.subject_name || "Other";
+      gaps.set(topic,(gaps.get(topic)||0)+1);
+    }
+    const focus = [...gaps].sort((a,b)=>b[1]-a[1]).slice(0,3);
     const acc = s.attempted > 0 ? Math.round((s.correct / s.attempted) * 100) : 0;
     const resMap = Object.fromEntries(report.results.map((r) => [r.question_id, r]));
 
@@ -594,6 +603,17 @@ export function ExamRunner({
           </div>
         </div>
 
+        <section className="ef-surface p-5 space-y-2">
+          <h3 className="font-bold">What to focus on next</h3>
+          {focus.length ? <p>Review these topics in order, then retry the questions you missed or left unanswered.</p> :
+            <p>All correct. Check your guesses before moving to the next subject.</p>}
+          {focus.map(([topic,n])=><p key={topic}>{topic} · {n} to review</p>)}
+          {!!repeats.length && <aside className="ef-review-alert">
+            Previously missed · {repeats.filter(r=>r.outcome==="CORRECT").length} of {repeats.length} corrected.
+            {repeats.some(r=>r.outcome!=="CORRECT") && <span>Review again · {repeats.filter(r=>r.outcome!=="CORRECT").map(r=>"Q"+(questions.findIndex(q=>q.question_id===r.question_id)+1)).join(", ")}</span>}
+          </aside>}
+          <a className="ef-text-action" href={"/ledger#"+session.session_id}>View mistakes in test ledger →</a>
+        </section>
         {session.mode === "DIAGNOSTIC" && (
           <ErrorBoundary title="Diagnostic report unavailable">
             <SessionAssessment sessionId={session.session_id} />
@@ -779,6 +799,11 @@ export function ExamRunner({
 
   return (
     <div inert={pausing || submitting} className="space-y-4">
+      {session.mode.startsWith("PLAN_") && <div className="text-sm text-[var(--ef-muted)]">
+        {examLabel(session.mode)} · {questions[0]?.subject_name}
+        {session.plan_matches !== undefined && <> · {session.plan_matches} topic keyword matches · {total-session.plan_matches} wider subject review</>}
+        {!!session.plan_repeats && <strong> · {session.plan_repeats} earlier misses to revisit</strong>}
+      </div>}
       {/* Top Exam Header Bar — matches .ef-exam-topbar */}
       <div className="ef-exam-topbar sticky top-0 z-20 backdrop-blur">
         <div className="ef-pacing-meta">

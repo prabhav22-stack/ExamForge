@@ -1,0 +1,554 @@
+[
+  {
+    "day": 1,
+    "date": "23 Dec Wed • Day 1",
+    "slots": [
+      [
+        "Current Affairs",
+        "1. Government Schemes (National & Bihar) — Part 1 (National schemes)"
+      ],
+      [
+        "History",
+        "25. Indus Valley Civilization; 26. Vedic Period; 23. Mahajanapadas & Rise of Magadha"
+      ],
+      [
+        "General Science",
+        "51. Weight vs Mass, Scalar/Vector, Motion; 47. Units, Instruments, Energy Conversion; 46. Light & Radiation"
+      ],
+      [
+        "Bihar Special",
+        "14. History of Bihar — Part 1 (Ancient & Medieval Bihar)"
+      ]
+    ],
+    "recall": "Test"
+  },
+  {
+    "day": 2,
+    "date": "24 Dec Thu • Day 2",
+    "slots": [
+      [
+        "Current Affairs",
+        "1. Government Schemes — Part 2 (Bihar schemes, Mission Daksh, STIP 2020, Atmanirbhar Bharat); 9. Important Days & Themes"
+      ],
+      [
+        "Geography",
+        "95. Physical Geography — Earth's Interior, Landforms, Atmosphere, Ocean Currents"
+      ],
+      [
+        "Polity",
+        "82. Constitutional Development, Acts & Sources; 76. Preamble, FR, DPSP, FD; 83. Citizenship"
+      ],
+      [
+        "Mental Ability",
+        "105. Reasoning: Number Series; Coding-Decoding"
+      ]
+    ],
+    "recall": "Active Recall"
+  },
+  {
+    "day": 3,
+    "date": "25 Dec Fri • Day 3",
+    "slots": [
+      [
+        "Current Affairs",
+        "2. Reports and Indices"
+      ],
+      [
+        "History",
+        "21. Buddhism & Jainism; 22. Mauryan Empire; 27. Post-Mauryan Period"
+      ],
+      [
+        "General Science",
+        "52. Sound; 49. Heat; 50. Electricity"
+      ],
+      [
+        "Bihar Special",
+        "14. History of Bihar — Part 2 (Modern Bihar & Freedom Struggle)"
+      ]
+    ],
+    "recall": "Active Recall"
+  },
+  {
+    "day": 4,
+    "date": "26 Dec Sat • Day 4",
+    "slots": [
+      [
+        "Current Affairs",
+        "3. Environment and Ecology"
+      ],
+      [
+        "Geography",
+        "92. Mountains, Plateaus, Passes; 86. Rivers and Dams"
+      ],
+      [
+        "Polity",
+        "81. Schedules & Parts of the Constitution; 73. Parliament; 74. Executive"
+      ],
+      [
+        "History",
+        "24. Gupta Empire; 28. Harsha Period"
+      ]
+    ],
+    "recall": "Test"
+  },
+  {
+    "day": 5,
+    "date": "27 Dec Sun • Day 5",
+    "slots": [
+      [
+        "Current Affairs",
+        "4. National Parks, Biosphere Reserves & Important Species"
+      ],
+      [
+        "General Science",
+        "48. Solar System & Satellites; 68. Space Technology; 56. Atoms, Molecules, Water, Isotopes, Sublimation"
+      ],
+      [
+        "Bihar Special",
+        "15. Geography of Bihar — Physiography, Rivers, Minerals, Climate, Soils"
+      ],
+      [
+        "Mental Ability",
+        "104. Arithmetic: Percentage, Ratio, Average"
+      ]
+    ],
+    "recall": "Active Recall"
+  },
+  {
+    "day": 6,
+    "date": "28 Dec Mon • Day 6",
+    "slots": [
+      [
+        "Current Affairs",
+        "5. Awards and Honours; 10. Books and Authors"
+      ],
+      [
+        "History",
+        "30. Delhi Sultanate (Slave, Khilji, Tughlaq); 33. Important Travellers & Accounts; 35. Vijayanagar & Bahmani Kingdoms"
+      ],
+      [
+        "Polity",
+        "75. Judiciary; 79. State Government (SLC, Governor); 78. PRIs and ULBs"
+      ],
+      [
+        "Geography",
+        "88. Islands, Deserts, Lakes, Straits; 89. Climate"
+      ]
+    ],
+    "recall": "Active Recall"
+  },
+  {
+    "day": 7,
+    "date": "29 Dec Tue • Day 7",
+    "slots": [
+      [
+        "Current Affairs",
+        "6. Sports"
+      ],
+      [
+        "General Science",
+        "53. Acids, Bases & pH Values; 54. Metals, Ores, Semiconductors, Alloys; 55. Gases and Pollution"
+      ],
+      [
+        "Bihar Special",
+        "16. Bihar Current Affairs — Schemes, Appointments, Events, Valmiki NP, State Symbols, Sanctuaries"
+      ],
+      [
+        "History",
+        "29. Mughal Empire (Babur to Aurangzeb); 31. Sher Shah Suri; 32. Bhakti & Sufi; 34. Books & Authors"
+      ]
+    ],
+    "recall": "Test"
+  },
+  {
+    "day": 8,
+    "date": "30 Dec Wed • Day 8",
+    "slots": [
+      [
+        "Current Affairs",
+        "7. Summits and Conferences (Organisations & Institutions)"
+      ],
+      [
+        "General Science",
+        "57. Fuels; 58. Soaps, Detergents, Plastics & Polymers; 71. Renewable Energy"
+      ],
+      [
+        "Polity",
+        "85. Centre-State Relations; 80. Emergency Provisions; 77. Constitutional Amendments; 84. Election Process & Bodies"
+      ],
+      [
+        "Geography",
+        "91. Soils and Forests; 90. Minerals"
+      ]
+    ],
+    "recall": "Active Recall"
+  },
+  {
+    "day": 9,
+    "date": "31 Dec Thu • Day 9",
+    "slots": [
+      [
+        "Current Affairs",
+        "8. Defence News and Military Exercises"
+      ],
+      [
+        "History",
+        "42. British Economic Policies, Governor-Generals & Viceroys; 44. Education Reforms & Press Acts; 38. Revolt of 1857"
+      ],
+      [
+        "Bihar Special",
+        "17. Bihar Economic Survey (GSDP, Agriculture, Industry, Social Sector, Infra, Banking); 18. Bihar Budget"
+      ],
+      [
+        "Economy",
+        "97. National Income; 103. Terminologies and Inflation"
+      ]
+    ],
+    "recall": "Active Recall"
+  },
+  {
+    "day": 10,
+    "date": "01 Jan Fri • Day 10",
+    "slots": [
+      [
+        "Current Affairs",
+        "11. GI Tags; 12. UNESCO World Heritage Sites"
+      ],
+      [
+        "General Science",
+        "67. Cell & Tissue Biology (Mitochondria); 66. Genetics; 65. Human Physiology (Blood)"
+      ],
+      [
+        "History",
+        "41. Socio-Religious Reform Movements; 39. INC & Congress Sessions; 43. Revolutionary Movements, Wars & Battles"
+      ],
+      [
+        "Geography",
+        "96. Agriculture & Crops of India; 93. Natural Disasters; 87. Census (India & Bihar)"
+      ]
+    ],
+    "recall": "Test"
+  },
+  {
+    "day": 11,
+    "date": "02 Jan Sat • Day 11",
+    "slots": [
+      [
+        "Current Affairs",
+        "13. Miscellaneous"
+      ],
+      [
+        "General Science",
+        "61. Diseases (AIDS); 70. Vaccines; 62. Hormones (Insulin) & Enzymes"
+      ],
+      [
+        "Economy",
+        "98. Money and Banking; 99. Budget, Taxation and GST"
+      ],
+      [
+        "Mental Ability",
+        "105. Reasoning: Blood Relations, Directions, Tables & Graphs (DI); 104. Profit & Loss, Interest"
+      ]
+    ],
+    "recall": "Active Recall"
+  },
+  {
+    "day": 12,
+    "date": "03 Jan Sun • Day 12",
+    "slots": [
+      [
+        "Current Affairs",
+        "Monthly CA Compilation — Aug, Sept & Oct 2026 (persons in news, appointments, indices)"
+      ],
+      [
+        "History",
+        "36. NCM, CDM, QIM; 37. Personalities; 40. Peasant & Tribal Movements; 45. Indian Art and Culture"
+      ],
+      [
+        "General Science",
+        "59. Vitamins & Nutrition; 60. Evolution & Biodiversity; 63. Photosynthesis & Plant Nutrition; 64. Plant Products"
+      ],
+      [
+        "Economy",
+        "100. External Sector (WTO, Foreign Exchange); 101. Population, Unemployment & Poverty; 102. Industry"
+      ]
+    ],
+    "recall": "Active Recall"
+  },
+  {
+    "day": 13,
+    "date": "04 Jan Mon • Day 13",
+    "slots": [
+      [
+        "Current Affairs",
+        "Monthly CA Compilation — Nov & Dec 2026"
+      ],
+      [
+        "General Science",
+        "69. Computers and IT; 72. Missiles and Defence Technology"
+      ],
+      [
+        "Bihar Special",
+        "19. Bihar Polity (Legislature, Governor, CM, HC, PRI, Commissions, Bihar Firsts); 20. Art, Culture & Tourism of Bihar"
+      ],
+      [
+        "Geography",
+        "94. Mapping-based Questions — India Map & World Map"
+      ]
+    ],
+    "recall": "Test"
+  },
+  {
+    "day": 14,
+    "date": "05 Jan Tue • Day 14",
+    "slots": [
+      [
+        "Current Affairs",
+        "1. Government Schemes; 2. Reports & Indices; 9. Important Days & Themes"
+      ],
+      [
+        "History",
+        "21. Buddhism & Jainism; 22. Mauryan; 23. Mahajanapadas; 24. Gupta; 25. IVC; 26. Vedic; 27. Post-Mauryan; 28. Harsha"
+      ],
+      [
+        "General Science",
+        "46. Light; 47. Units & Instruments; 48. Solar System; 49. Heat; 50. Electricity; 51. Motion; 52. Sound"
+      ],
+      [
+        "Geography",
+        "95. Physical Geography; 92. Mountains, Plateaus, Passes; 86. Rivers & Dams; 88. Islands, Deserts, Lakes, Straits"
+      ]
+    ],
+    "recall": "Active Recall"
+  },
+  {
+    "day": 15,
+    "date": "06 Jan Wed • Day 15",
+    "slots": [
+      [
+        "Current Affairs",
+        "3. Environment & Ecology; 4. National Parks, Biosphere Reserves & Species"
+      ],
+      [
+        "Bihar Special",
+        "14. History of Bihar; 15. Geography of Bihar; 16. Bihar Current Affairs"
+      ],
+      [
+        "Polity",
+        "82. Constitutional Dev; 76. Preamble/FR/DPSP/FD; 83. Citizenship; 81. Schedules & Parts; 73. Parliament"
+      ],
+      [
+        "Mental Ability",
+        "105. Mixed Reasoning PYQs (38th–71st BPSC)"
+      ]
+    ],
+    "recall": "Active Recall"
+  },
+  {
+    "day": 16,
+    "date": "07 Jan Thu • Day 16",
+    "slots": [
+      [
+        "Current Affairs",
+        "5. Awards & Honours; 6. Sports; 10. Books & Authors"
+      ],
+      [
+        "History",
+        "29. Mughal Empire; 30. Delhi Sultanate; 31. Sher Shah Suri; 32. Bhakti & Sufi; 33. Travellers; 34. Books & Authors; 35. Vijayanagar & Bahmani"
+      ],
+      [
+        "General Science",
+        "53. Acids/Bases/pH; 54. Metals & Ores; 55. Gases & Pollution; 56. Atoms & Molecules; 57. Fuels; 58. Soaps/Polymers; 71. Renewable Energy"
+      ],
+      [
+        "Mental Ability",
+        "104. Arithmetic (Time & Work, Speed & Distance); 105. Timed Set: 10 Reasoning PYQs"
+      ]
+    ],
+    "recall": "Test"
+  },
+  {
+    "day": 17,
+    "date": "08 Jan Fri • Day 17",
+    "slots": [
+      [
+        "Current Affairs",
+        "7. Summits & Conferences; 8. Defence News & Military Exercises"
+      ],
+      [
+        "Bihar Special",
+        "17. Bihar Economic Survey; 18. Bihar Budget"
+      ],
+      [
+        "Polity",
+        "74. Executive; 75. Judiciary; 79. State Govt (SLC, Governor); 78. PRIs & ULBs; 80. Emergency Provisions"
+      ],
+      [
+        "Geography",
+        "89. Climate; 91. Soils & Forests; 90. Minerals; 96. Agriculture & Crops of India"
+      ]
+    ],
+    "recall": "Active Recall"
+  },
+  {
+    "day": 18,
+    "date": "09 Jan Sat • Day 18",
+    "slots": [
+      [
+        "Current Affairs",
+        "11. GI Tags; 12. UNESCO World Heritage Sites; 13. Miscellaneous"
+      ],
+      [
+        "History",
+        "42. British Policies, GG & Viceroys; 44. Education & Press Acts; 38. Revolt of 1857; 41. Socio-Religious Reform; 39. INC Sessions"
+      ],
+      [
+        "General Science",
+        "67. Cell & Tissue; 66. Genetics; 65. Human Physiology (Blood); 61. Diseases (AIDS); 70. Vaccines"
+      ],
+      [
+        "Economy",
+        "97. National Income; 103. Terminologies & Inflation; 98. Money & Banking; 99. Budget, Taxation & GST"
+      ]
+    ],
+    "recall": "Active Recall"
+  },
+  {
+    "day": 19,
+    "date": "10 Jan Sun • Day 19",
+    "slots": [
+      [
+        "Current Affairs",
+        "Monthly CA Compilation — Aug to Oct 2026"
+      ],
+      [
+        "Bihar Special",
+        "19. Bihar Polity; 20. Art, Culture & Tourism of Bihar"
+      ],
+      [
+        "Polity",
+        "85. Centre-State Relations; 77. Constitutional Amendments; 84. Election Process & Bodies"
+      ],
+      [
+        "Geography",
+        "93. Natural Disasters; 87. Census (India & Bihar); 94. Mapping-based Questions (India & World)"
+      ]
+    ],
+    "recall": "Test"
+  },
+  {
+    "day": 20,
+    "date": "11 Jan Mon • Day 20",
+    "slots": [
+      [
+        "Current Affairs",
+        "Monthly CA Compilation — Nov & Dec 2026 (full)"
+      ],
+      [
+        "History",
+        "43. Revolutionary Movements, Wars & Battles; 36. NCM, CDM, QIM; 37. Personalities; 40. Peasant & Tribal; 45. Indian Art & Culture"
+      ],
+      [
+        "General Science",
+        "62. Hormones & Enzymes; 59. Vitamins; 63. Photosynthesis; 64. Plant Products; 60. Evolution; 68. Space Tech; 69. Computers; 72. Missiles"
+      ],
+      [
+        "Economy",
+        "100. External Sector (WTO, Forex); 101. Population, Unemployment & Poverty; 102. Industry"
+      ]
+    ],
+    "recall": "Active Recall"
+  },
+  {
+    "day": 21,
+    "date": "12 Jan Tue • Day 21",
+    "slots": [
+      [
+        "Current Affairs",
+        "1. Govt Schemes; 2. Reports & Indices; 9. Important Days; 3. Environment & Ecology; 4. National Parks & Species"
+      ],
+      [
+        "History (Ancient)",
+        "21–28: Buddhism/Jainism, Mauryan, Mahajanapadas, Gupta, IVC, Vedic, Post-Mauryan, Harsha"
+      ],
+      [
+        "General Science (Physics)",
+        "46–52: Light, Units/Instruments, Solar System, Heat, Electricity, Motion, Sound"
+      ],
+      [
+        "Geography (Part 1)",
+        "95. Physical Geo; 92. Mountains/Passes; 86. Rivers & Dams; 88. Islands/Lakes; 89. Climate; 91. Soils & Forests"
+      ]
+    ],
+    "recall": "Active Recall"
+  },
+  {
+    "day": 22,
+    "date": "13 Jan Wed • Day 22",
+    "slots": [
+      [
+        "Current Affairs",
+        "5. Awards & Honours; 6. Sports; 10. Books & Authors; 11. GI Tags; 12. UNESCO Sites"
+      ],
+      [
+        "History (Medieval)",
+        "29–35: Mughals, Delhi Sultanate, Sher Shah Suri, Bhakti & Sufi, Travellers, Books & Authors, Vijayanagar/Bahmani"
+      ],
+      [
+        "General Science (Chem)",
+        "53–58, 71: Acids/Bases, Metals/Ores, Gases/Pollution, Atoms/Water, Fuels, Soaps/Polymers, Renewable Energy"
+      ],
+      [
+        "Polity (Part 1)",
+        "82. Const Dev; 76. Preamble/FR/DPSP/FD; 83. Citizenship; 81. Schedules/Parts; 73. Parliament; 74. Executive; 75. Judiciary"
+      ]
+    ],
+    "recall": "Active Recall + 105. Timed DI"
+  },
+  {
+    "day": 23,
+    "date": "14 Jan Thu • Day 23",
+    "slots": [
+      [
+        "Current Affairs",
+        "7. Summits & Conferences; 8. Defence News & Exercises; 13. Miscellaneous"
+      ],
+      [
+        "History (Modern & Art)",
+        "36–45: 1857, INC, Reform, Policies, Education/Press, Revolutionaries, NCM/CDM/QIM, Personalities, Peasant/Tribal, Art & Culture"
+      ],
+      [
+        "Bihar Special (Full)",
+        "14–20: History, Geography, Bihar CA, Economic Survey, Budget, Polity, Art/Culture + One-Page Facts Sheet"
+      ],
+      [
+        "Polity (Part 2)",
+        "79. State Govt; 78. PRIs & ULBs; 80. Emergency; 85. Centre-State; 77. Amendments; 84. Elections & Bodies"
+      ]
+    ],
+    "recall": "Active Recall"
+  },
+  {
+    "day": 24,
+    "date": "15 Jan Fri • Day 24",
+    "slots": [
+      [
+        "Current Affairs",
+        "Flash Revision: CA Compilation One-Liners (Aug–Dec 2026)"
+      ],
+      [
+        "General Science (Bio/Tech)",
+        "59–70, 72: Vitamins, Evolution, Diseases, Hormones, Plants, Physiology, Genetics, Cell, Space, IT, Vaccines, Missiles"
+      ],
+      [
+        "Geography (Part 2)",
+        "90. Minerals; 96. Agriculture & Crops; 93. Natural Disasters; 87. Census (India & Bihar); 94. Mapping-based Questions"
+      ],
+      [
+        "Economy (Full)",
+        "97–103: National Income, Money/Banking, Budget/GST, External Sector, Poverty/Population, Industry, Inflation"
+      ]
+    ],
+    "recall": "104–105 Formula Sheet + Recall"
+  }
+]

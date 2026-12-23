@@ -140,6 +140,8 @@ export interface QuestionCard {
 }
 
 export interface PracticeSession {
+  plan_matches?: number;
+  plan_repeats?: number;
   resume?: {
     current_index: number;
     elapsed_sec: number;
@@ -182,6 +184,7 @@ export interface SubmitSessionResponse {
     scaled_150_score: number;
   };
   results: {
+    prior_miss?: boolean;
     question_id: string;
     selected_option: string;
     correct_option: string;

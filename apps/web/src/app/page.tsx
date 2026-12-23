@@ -4,9 +4,10 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { tutorDestination } from "@/lib/tutorNavigation";
 import Link from "next/link";
-import { CalendarDays, ArrowUpRight, CheckCircle2, Play, Flame, BookOpen, ChartColumn, ListChecks, Crosshair, Sparkles, Clock3, Timer, Layers, Target, ChevronRight, Newspaper, ArrowRight, Pencil, Zap, Flag } from "lucide-react";
+import { CalendarDays, ArrowUpRight, Flame, BookOpen, ChartColumn, Crosshair, Sparkles, Target, ChevronRight, ArrowRight, Pencil, Flag } from "lucide-react";
 import { api } from "@/lib/api";
 import type { PracticeSession, WorkspaceOverview } from "@/lib/types";
+import { Routine } from "@/components/Routine";
 import { ExamRunner } from "@/components/ExamRunner";
 import { AreaLineChart, HorizontalBarChart } from "@/components/Charts";
 
@@ -41,11 +42,13 @@ export default function TodayPage() {
     return () => clearTimeout(timer);
   }, []);
 
+  const [lastPlanDay,setLastPlanDay]=useState<number>();
   const launch = async (payload: Parameters<typeof api.startSession>[0]) => {
     setLaunching(true);
     setError("");
     try {
       const sess = await api.startSession(payload);
+      if(payload.plan_day) setLastPlanDay(payload.plan_day);
       setActiveSession(sess);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Failed to start session");
@@ -126,28 +129,9 @@ export default function TodayPage() {
   const activeDays = days.filter(d => d.count).length;
   const selected = days.find(d => d.date === day);
   const ceiling = Math.max(1, data.daily_target, ...days.map(d => d.count));
-  const remainingSubject = Math.max(0, data.routine_plan.same_day_target - data.split.same_day_done);
-  const timedMixTarget = data.routine_plan.mixed_target;
-  const mixLeft = Math.max(0, timedMixTarget - data.split.mixed_done);
   const pending = Boolean(data.active_draft);
   const accDaily = data?.trends?.accuracy_daily || [];
   const subjScores = data?.trends?.subject_scores || [];
-
-  const timedCount = Math.min(150, mixLeft || timedMixTarget);
-  const studyCount = Math.min(150, remainingSubject);
-  const timed = () => launch({mode:"DAILY_MIXED_CAPSULE", pool:"PYQ", count:timedCount,
-    timed:true, feedback:false, enforce_blank_penalty:true});
-  const subjects = (count: number) => launch({mode:"SAME_DAY_TWO_SUBJECT", pool:"PYQ",
-    subjects:data.today_subjects.map(s => s.id), count});
-  const review = data.due_revision_count > 0;
-  const recommended = review ? Math.min(30,data.due_revision_count) : studyCount || timedCount;
-  const tasks = [
-    {label:"Subject practice", icon:Layers, done:data.split.same_day_done, count:data.routine_plan.same_day_target,
-      start:() => subjects(studyCount || Math.min(150,data.routine_plan.same_day_target))},
-    {label:"Timed mix", icon:Timer, done:data.split.mixed_done, count:timedMixTarget, start:timed},
-    {label:"Current affairs", icon:Newspaper, done:data.split.ca_lab_done, count:Math.min(15,data.fresh_ca_count),
-      start:() => launch({mode:"CA_PATTERN_LAB",pool:"CA",count:Math.min(15,data.fresh_ca_count)}), optional:true},
-  ].filter(t => t.count > 0);
 
   return (
     <div className="ef-today">
@@ -166,8 +150,7 @@ export default function TodayPage() {
         </Link>
       </header>
       {error && <div role="alert" className="ef-review-alert mb-4">{error}<button onClick={load}>Reload plan</button></div>}
-      <div className="daily-grid">
-          {pending ? (
+      {pending && (
             <div className="daily-feature ef-resume space-y-4">
               <div className="text-xs font-semibold uppercase tracking-wider text-[var(--st-primary-color)]">
                 Continue studying
@@ -202,25 +185,9 @@ export default function TodayPage() {
                 )}
               </div>
             </div>
-          ) : (
-            <section className="daily-feature">
-              <div className="feature-tag"><Sparkles size={16}/>Recommended session</div>
-              <h2>{review ? "Review your mistakes" : studyCount ?
-                data.today_subjects.map((s,i) => <span key={s.id}>{i>0 && <em>+ </em>}{s.label}</span>) :
-                mixLeft ? "Mixed practice" : "Daily plan complete"}</h2>
-              <div className="session-info"><Layers size={16}/>{recommended} questions
-                <i/><Clock3 size={16}/>{review || studyCount ? "About " : ""}{Math.max(!review && !studyCount ? 10 : 1, Math.ceil(recommended * .8))} min</div>
-              <div className="feature-actions">
-                <button className="ef-btn-primary" disabled={launching} onClick={() => review ?
-                  launch({pool:"REVISION", count:recommended}) : studyCount ? subjects(studyCount) : timed()}>
-                  <Play size={16} fill="currentColor"/>{launching ? "Starting…" : review ? "Start revision" : studyCount ? "Start practice" : mixLeft ? "Start timed mix" : "Extra timed mix"}
-                </button>
-                {studyCount > 5 && !review ?
-                  <button disabled={launching} onClick={()=>subjects(5)}><Zap size={16}/>Quick 5</button> :
-                  <Link href="/practice">Choose a set <ChevronRight size={15}/></Link>}
-              </div>
-            </section>
-          )}
+      )}
+      <Routine initialDay={lastPlanDay} busy={pending || launching} start={launch}/>
+      <div className="daily-grid mt-5">
           <section className="goal-summary ef-surface">
             <h2><Target/>Daily goal<Link href="/settings#daily-goal" aria-label="Edit daily goal"><Pencil size={16}/></Link></h2>
             <div className="daily-total">
@@ -232,19 +199,6 @@ export default function TodayPage() {
               <div><Flame size={18}/>Study streak<strong>{data.streak_days} {data.streak_days === 1 ? "day" : "days"}</strong></div>
               <Link href="/revision"><BookOpen size={17}/>Due for review<strong>{data.due_revision_count}</strong></Link>
             </div>
-          </section>
-          <section className="daily-tasks ef-surface">
-            <h2><ListChecks/>Practice plan<Link href="/practice">Customize <ArrowUpRight size={14}/></Link></h2>
-            {data.today_count > data.split.same_day_done + data.split.mixed_done &&
-              <p className="text-xs text-[var(--ef-muted)]">Your daily goal includes all sessions. These rows track each practice mode separately.</p>}
-            {pending && <p className="text-sm text-[var(--ef-muted)]">Resume or discard your session before starting another set.</p>}
-            {tasks.map(t => <button type="button" key={t.label} disabled={pending || launching} onClick={t.start}>
-              <span className="task-icon"><t.icon size={21}/></span>
-              <span>{t.label}<small>{t.optional ? (t.done ? t.done + " done · " : "") + t.count + " available · Optional" :
-                t.done >= t.count ? "Complete · Practise again" : Math.min(150,t.count-t.done)+" questions · "+(t.icon===Timer ? Math.max(10,Math.ceil(timedCount*.8))+" min" : "Untimed")}</small></span>
-              {!t.optional && <span className="task-meter">{t.done} / {t.count}<progress value={Math.min(t.done,t.count)} max={t.count}/></span>}
-              {t.done >= t.count && !t.optional ? <CheckCircle2 size={17}/> : <ChevronRight size={17}/>}
-            </button>)}
           </section>
           <section className="ef-desk ef-surface p-5 space-y-3">
             <div className="flex items-center justify-between gap-2">

@@ -371,3 +371,44 @@ body:has(.ef-submit[open]) {overflow:hidden}
 .ef-chart-row small {font-size:.78rem;margin-left:.4rem}
 .ef-chart-row .ef-bar {grid-column:1/-1;height:.52rem;background:var(--ef-line);border-radius:.5rem;overflow:hidden}
 .ef-chart-row i {display:block;height:100%;border-radius:inherit}
+/* The plan and subject ledger share the same study cards. */
+.routine {padding:clamp(.95rem,2.3vw,1.65rem);margin-block:1rem;display:grid;gap:1rem;min-width:0;grid-template-columns:minmax(0,1fr)}
+.routine-head,.routine-controls,.routine a,.routine button {display:flex;align-items:center;gap:.55rem;flex-wrap:wrap}
+.routine-head {justify-content:space-between}
+.routine h2,.routine h3 {font-weight:700;letter-spacing:-.02em;line-height:1.35}
+.routine h2 {font-size:clamp(1.15rem,2.4vw,1.6rem)}
+.routine h3 {font-size:1.06rem}
+.routine small,.routine a {color:var(--st-primary-color);font-weight:600;font-size:.82rem}
+.routine p,.routine aside,.ledger b {font-size:.86rem;line-height:1.6;color:var(--ef-muted);overflow-wrap:anywhere}
+.routine aside {padding:.7rem .85rem;border-left:3px solid var(--gold);background:var(--quiet);color:inherit;border-radius:.3rem .75rem .75rem .3rem}
+.routine button,.routine select {justify-content:center;min-height:42px;font-size:.86rem;cursor:pointer}
+.routine-controls button,.routine-controls select,.routine-track button {border:var(--rule);border-radius:.65rem;padding:.5rem .7rem;background:var(--tint);color:inherit;max-width:100%}
+.routine-controls select:first-of-type {flex:1}
+.routine-track {display:grid;grid-template-columns:repeat(24,minmax(0,1fr));gap:.25rem}
+.routine-track button {padding:0;font-size:.78rem;border-radius:.45rem;min-height:36px;border-bottom:2px solid var(--st-primary-color)}
+.routine-track button[data-rev="2"] {border-bottom-color:#63d7c4}
+.routine-track button[data-rev="3"] {border-bottom-color:var(--gold)}
+.routine-track button[aria-pressed=true],.routine button:hover:not(:disabled) {background:var(--st-primary-color);color:var(--st-background-color)}
+.routine-slots {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.8rem}
+.routine article,.ledger details {border:var(--rule);background:var(--tint);border-radius:.95rem;padding:1rem;display:flex;flex-direction:column;gap:.55rem;overflow-wrap:anywhere}
+.routine article:first-child {background:var(--quiet)}
+.routine article button {align-self:flex-start;margin-top:auto}
+.routine article:nth-child(2) small,.ledger b {color:#76dcca}
+.routine article:nth-child(3) small {color:var(--gold)}
+.routine article:nth-child(4) small {color:#ffaaa3}
+.ledger summary {cursor:pointer;line-height:1.8}
+.ledger article {margin-top:.7rem;background:var(--ef-panel)}
+.ledger details {scroll-margin-top:5rem}
+.ledger article p {white-space:pre-line}
+@media(max-width:1150px){.routine-track {grid-template-columns:repeat(12,minmax(0,1fr))}}
+.routine-break {display:none}
+@media(max-width:767px){
+ .routine-break {display:block;flex:1 0 100%;height:0}
+ .routine-controls {row-gap:.35rem}
+ .routine-slots {grid-template-columns:minmax(0,1fr)}
+ .routine-track {grid-template-columns:repeat(6,minmax(0,1fr))}
+ .routine-track button {min-height:40px}
+ .routine-controls select:first-of-type {min-width:0;width:7rem}
+ .routine article button {width:100%}
+ main:has(.routine) .ef-builder .ef-launch {position:sticky}
+}

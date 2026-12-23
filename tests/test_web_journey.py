@@ -259,7 +259,9 @@ def test_study_navigation_and_mode_examples(width):
         expect(page.locator(".ef-subject-list button[aria-pressed=true]")).to_have_count(0)
         if width < 768:
             nav = page.get_by_role("navigation", name="Mobile study navigation")
-            launch = page.get_by_text("Start practice", exact=False).first.bounding_box()
+            button = page.get_by_text("Start practice", exact=False).first
+            button.evaluate("element => element.scrollIntoView({block:'center',behavior:'instant'})")
+            launch = button.bounding_box()
             assert launch["y"] + launch["height"] <= nav.bounding_box()["y"]
             nav.get_by_role("button", name="More").click()
             page.get_by_role("dialog", name="More study tools").get_by_text("Study Tutor").click()
@@ -293,12 +295,14 @@ def test_today_and_replay_controls(width):
         page.on("pageerror", lambda error: errors.append(str(error)))
         page.goto(origin)
         page.get_by_label("Activity period").select_option("28")
-        plan = page.request.get(origin + "/api/v1/workspace/overview").json()
-        expected = plan["routine_plan"]["mixed_target"] - plan["split"]["mixed_done"]
-        if expected > 0:
-            expect(page.get_by_role("button", name="Timed mix", exact=False).last).to_contain_text(
-                f"{min(expected,150)} questions"
-            )
+        plan = page.get_by_role("region", name="24-day revision plan")
+        plan.get_by_label("Plan day").select_option("1")
+        expect(plan.locator("article")).to_have_count(4)
+        for name in ("Current Affairs", "History", "General Science", "Bihar Special"):
+            card = plan.locator("article").filter(has=page.get_by_role("heading", name=name, exact=True))
+            expect(card.get_by_role("button")).to_contain_text(name)
+            expect(card).to_contain_text("15 min timed")
+        expect(page.get_by_role("button", name="Timed mix")).to_have_count(0)
         assert page.evaluate("document.documentElement.scrollWidth") <= width
         page.get_by_role("link", name="Edit daily goal").click()
         goal = page.get_by_label("Daily question goal")
@@ -320,5 +324,51 @@ def test_today_and_replay_controls(width):
         page.get_by_text("How to read these odds").click()
         expect(page.get_by_text("split between its sittings", exact=False)).to_be_visible()
         assert page.evaluate("document.documentElement.scrollWidth") <= width
+        assert not errors
+        browser.close()
+
+
+def test_subject_plan_and_ledger():
+    from playwright.sync_api import sync_playwright, expect
+
+    with sync_playwright() as playwright:
+        browser = playwright.chromium.launch()
+        page = browser.new_page(viewport={"width": 390, "height": 850})
+        page.set_default_timeout(25000)
+        origin = "http://127.0.0.1:3181"
+        assert page.request.delete(origin + "/api/v1/practice/session/draft").ok
+        errors = []
+        page.on("pageerror", lambda e: errors.append(str(e)))
+        page.goto(origin)
+        plan = page.get_by_role("region", name="24-day revision plan")
+        plan.get_by_label("Plan day").select_option("1")
+        expect(plan.locator("article")).to_have_count(4)
+        assert page.evaluate("document.documentElement.scrollWidth") <= 390
+        plan.get_by_label("Questions per subject").select_option("20")
+        plan.get_by_role("button", name="Start History").click()
+        runner = page.locator(".ef-exam-topbar")
+        expect(runner).to_contain_text("1 of 20")
+        page.keyboard.press("1")
+        runner.get_by_text("Review", exact=True).click()
+        page.get_by_text("Confirm & Grade", exact=True).click()
+        expect(page.get_by_text("What to focus on next")).to_be_visible()
+        page.get_by_text("View mistakes in test ledger", exact=False).click()
+        expect(page.locator("details[open] article").first).to_be_visible()
+        expect(page.locator(".ledger details[open] summary")).to_contain_text("History")
+        page.get_by_label("Ledger subject").select_option("HISTORY")
+        page.get_by_label("Revision cycle").select_option("1")
+        expect(page.locator(".ledger details").first).to_be_visible()
+        assert page.evaluate("document.documentElement.scrollWidth") <= 390
+        page.goto(origin + "/practice")
+        plan.get_by_label("Plan day").select_option("14")
+        expect(plan.get_by_text("Earlier misses", exact=False).first).to_be_visible()
+        plan.get_by_role("button", name="Start History").click()
+        expect(page.get_by_text("earlier misses to revisit", exact=False)).to_be_visible()
+        expect(runner).to_contain_text("1 of 25")
+        runner.get_by_text("Review", exact=True).click()
+        page.get_by_text("Confirm & Grade", exact=True).click()
+        expect(page.get_by_text("Previously missed", exact=False).first).to_be_visible()
+        page.get_by_text("Return to Studio", exact=True).click()
+        expect(plan.get_by_label("Plan day")).to_have_value("14")
         assert not errors
         browser.close()

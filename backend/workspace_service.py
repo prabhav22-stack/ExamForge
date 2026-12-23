@@ -238,7 +238,7 @@ def _serialize_question(row: Dict[str, Any]) -> Dict[str, Any]:
     return {
         "question_id": qid,
         "exam_cycle": str(row.get("exam_cycle", "")),
-        "cycle_label": cycle_label(row.get("exam_cycle", "")),
+        "cycle_label": (str(row["exam_cycle"]) if qid.startswith("PLAN_CA_") else cycle_label(row.get("exam_cycle", ""))),
         "q_num": str(row.get("q_num", "")),
         "subject_id": str(row.get("subject_id", "")),
         "subject_name": subject_label(row.get("subject_id", ""), get_master_priorities()),
@@ -277,10 +277,15 @@ def _find_questions_by_ids(qids: List[str]) -> pd.DataFrame:
     pyq = get_pyq_bank()
     qb = get_qb_bank()
     parts = [df[df["question_id"].astype(str).isin(qids)] for df in (pyq, qb) if not df.empty]
+    if any(q.startswith("PLAN_CA_") for q in qids):
+        from backend.routine import ca_bank
+        ca = ca_bank()
+        parts.append(ca[ca.question_id.isin(qids)])
     if not parts:
         return pd.DataFrame()
     combined = pd.concat(parts, ignore_index=True).drop_duplicates("question_id")
     order = {q: i for i, q in enumerate(qids)}
+    combined = combined.astype(object).fillna("")
     combined["_ord"] = combined["question_id"].map(lambda x: order.get(str(x), 10**9))
     return combined.sort_values("_ord").drop(columns=["_ord"]).reset_index(drop=True)
 
@@ -972,6 +977,14 @@ def submit_practice_session(payload: Dict[str, Any]) -> Dict[str, Any]:
 
     for subject in by_subject.values():
         subject["marks"] = round(subject["marks"], 2)
+    from backend.routine import plan_day, cycle
+    if plan_day(mode) >= 14:
+        previous = {s.session_id for s in store.load_sessions_df().itertuples()
+                    if 0 < plan_day(s.mode) and cycle(plan_day(s.mode)) < cycle(plan_day(mode))}
+        missed = {a.question_id for a in store.load_attempts_df().itertuples()
+                  if a.session_id in previous and a.outcome != "CORRECT"}
+        for result in per_question:
+            result["prior_miss"] = result["question_id"] in missed
     summary = store.save_session_attempts(
         session_id=session_id,
         mode=mode,

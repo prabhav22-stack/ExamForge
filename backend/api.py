@@ -49,6 +49,7 @@ from backend.schemas import (
     UnitMasteryRow,
 )
 from backend.service import DiagnosticService
+from backend import routine
 from backend.workspace_service import (
     _has_gemini_api_key,
     delete_saved_flashcard,
@@ -214,7 +215,19 @@ def api_practice_search(
     return search_questions(query=q, source=source)
 
 
+@router.get("/v1/practice/plan")
+def practice_plan() -> dict:
+    return dict(days=routine.DAYS, today=routine.today(), records=routine.history(get_store()))
+
+
+@router.get("/v1/practice/ledger/{session_id}")
+def practice_ledger(session_id: str) -> list:
+    return routine.history(get_store(), session_id)
+
+
 class StartSessionRequest(BaseModel):
+    plan_day: Optional[int] = None
+    plan_slot: Optional[int] = None
     keep_session_id: Optional[str] = None
     mode: str = "LEARN"
     pool: str = "PYQ"
@@ -246,7 +259,25 @@ def api_practice_session_start(req: StartSessionRequest, background_tasks: Backg
         raise HTTPException(409, "You have an unfinished session.", headers={"X-Saved-Session": draft["session_id"]})
     if req.keep_session_id and (not draft or draft["session_id"] != req.keep_session_id):
         raise HTTPException(409, "Your saved session changed. Please try starting again.")
-    session = start_practice_session(**req.model_dump(exclude={"keep_session_id"}), background_tasks=background_tasks)
+    if req.plan_day is not None:
+        from backend.workspace_service import get_pyq_bank, get_qb_bank, eligible_questions
+        store = get_store()
+        try:
+            plan = routine.draw(req.plan_day, req.plan_slot if req.plan_slot is not None else -1,
+                                req.count if req.count is not None else 25,
+                                eligible_questions(get_pyq_bank()), get_qb_bank(),
+                                store.load_attempts_df(), store.load_sessions_df())
+        except ValueError as exc:
+            raise HTTPException(422, str(exc)) from exc
+        session = start_practice_session(mode=plan["mode"], question_ids=plan["ids"],
+            subject_id=plan["subject"], timed=plan["timed"], feedback=False,
+            enforce_blank_penalty=plan["timed"],
+            duration_minutes=15 if routine.DAYS[req.plan_day-1]["recall"] == "Test" else None,
+            background_tasks=background_tasks)
+        session["plan_matches"] = plan["matches"]
+        session["plan_repeats"] = plan["repeats"]
+    else:
+        session = start_practice_session(**req.model_dump(exclude={"keep_session_id", "plan_day", "plan_slot"}), background_tasks=background_tasks)
     if not session["questions"] and not req.question_ids:
         raise HTTPException(422, "No questions match this selection. Try clearing a filter.")
     if req.question_ids:

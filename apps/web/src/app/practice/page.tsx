@@ -7,6 +7,7 @@ import { Search, BookOpen, Clock3, FileCheck2, Timer, Library, Newspaper, Chevro
 import { clockLabel, countMatches, wholeNumber } from "@/lib/practicePlan";
 import { api } from "@/lib/api";
 import type { PracticeFilters, PracticeSession, QuestionCard } from "@/lib/types";
+import { Routine } from "@/components/Routine";
 import { ExamRunner } from "@/components/ExamRunner";
 
 type PracticeModeTab = "Learn" | "Timed" | "Mock" | "Mini Mock (QB)" | "QB Practice" | "Current affairs";
@@ -245,12 +246,14 @@ function PracticeStudioInner() {
   const toggleInList = (arr: string[], val: string) =>
     arr.includes(val) ? arr.filter((x) => x !== val) : [...arr, val];
 
+  const [lastPlanDay,setLastPlanDay]=useState<number>();
   const launch = async (payload: Parameters<typeof api.startSession>[0]) => {
     setLoading(true);
     setError("");
     try {
       rememberPreferences();
       const sess = await api.startSession(payload);
+      if(payload.plan_day) setLastPlanDay(payload.plan_day);
       setPaused(false);
       setSession(sess);
     } catch (e) {
@@ -318,9 +321,10 @@ function PracticeStudioInner() {
     <div className="space-y-5">
       <header className="ef-page-heading">
         <h1>Practice</h1>
-        <p>Build a session or look up a question from either bank.</p>
+        <p>Follow the revision plan or build a custom session.</p>
       </header>
 
+      {!initialQuery && !quickParam && !drillParam && <Routine initialDay={lastPlanDay} busy={loading || paused} start={launch}/>}
       {/* Find a question expander */}
       <details className="ef-surface p-4" open={Boolean(initialQuery)}>
         <summary className="ef-disclosure"><Search size={17}/>Find a question<ChevronDown size={16}/></summary>

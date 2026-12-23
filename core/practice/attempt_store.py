@@ -976,7 +976,7 @@ class AttemptStore:
         df["exclude_from_score_pace"] = df["exclude_from_score_pace"].fillna(False).astype(bool)
         return df[SESSION_COLS].sort_values("started_at", ascending=True).reset_index(drop=True)
 
-    def load_attempts_df(self) -> pd.DataFrame:
+    def load_attempts_df(self, *, with_order=False) -> pd.DataFrame:
         rows = self._doc.get("attempts", [])
         if not rows:
             return pd.DataFrame(columns=ATTEMPT_COLS)
@@ -985,7 +985,8 @@ class AttemptStore:
             if c not in df.columns:
                 df[c] = [[] for _ in range(len(df))] if c == "struck_options" else None
         df["struck_options"] = df["struck_options"].apply(lambda x: list(x) if isinstance(x, list) else [])
-        return df[ATTEMPT_COLS].sort_values("created_at", ascending=True).reset_index(drop=True)
+        columns = ATTEMPT_COLS + (["option_order"] if with_order and "option_order" in df else [])
+        return df[columns].sort_values("created_at", ascending=True).reset_index(drop=True)
 
     def load_vault_df(self) -> pd.DataFrame:
         rows = self._doc.get("mistake_vault", [])

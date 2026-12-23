@@ -120,6 +120,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     desktop.addEventListener("change",close);
     return ()=>desktop.removeEventListener("change",close);
   },[]);
+  const ledger = { href: "/ledger", label: "Test ledger", icon: History };
   const primary = [
     { href: "/", label: "Today", icon: LayoutGrid },
     { href: "/practice", label: "Practice", icon: PenSquare },
@@ -131,7 +132,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const mobile = [primary[0], primary[1], syllabus, primary[3]];
   const sections = [
     {href:"/guide",label:"Study Tutor",icon:Sparkles},
-    primary[2],
+    primary[2], ledger,
     {href:"/settings",label:"Settings",icon:SlidersHorizontal},
   ];
   const isMoreActive = sections.some(item=>pathname===item.href);
@@ -166,7 +167,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         {/* Primary Links */}
         {!compact && <div className="rail-label">Workspace</div>}
         <nav className="space-y-1">
-          {primary.map(({ href, label, icon: Icon }) => {
+          {[...primary,ledger].map(({ href, label, icon: Icon }) => {
             const active = pathname === href || (href !== "/" && pathname.startsWith(href));
             return (
               <Link

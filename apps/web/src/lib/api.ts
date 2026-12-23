@@ -192,6 +192,8 @@ export const api = {
       `/practice/search?q=${encodeURIComponent(q)}&source=${encodeURIComponent(source)}`
     ),
   startSession: (payload: {
+    plan_day?: number;
+    plan_slot?: number;
     keep_session_id?: string;
     mode?: string;
     pool?: string;
