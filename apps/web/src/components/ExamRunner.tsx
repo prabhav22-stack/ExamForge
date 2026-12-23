@@ -1048,7 +1048,7 @@ export function ExamRunner({
                           isStruck ? "line-through opacity-50" : ""
                         }`}
                       >
-                        <AnswerCode text={displayTxt} letters={parsed.kind==="match"?parsed.letters:undefined}/>
+                        <AnswerCode text={displayTxt} question={parsed}/>
                       </span>
                     </button>
                     <button

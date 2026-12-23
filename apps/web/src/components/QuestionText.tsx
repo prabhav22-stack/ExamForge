@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { parseQuestion } from "@/lib/questionFormat";
+import { parseQuestion, parseCode } from "@/lib/questionFormat";
 
 export function QuestionText({text,render=(s)=>s}:{text:string;render?:(s:string)=>ReactNode}){
   const q=parseQuestion(text);
@@ -11,7 +11,7 @@ export function QuestionText({text,render=(s)=>s}:{text:string;render?:(s:string
     {q.kind==="match"?<div className="match-lists">
       {q.columns.map((column,c)=><section key={c}>
         <h4>List {c?"II":"I"}{q.titles[c] && " · "}{render(q.titles[c])}</h4>
-        <ol>{column.map((cell,i)=><li key={i}><b>{c?i+1:q.letters[i]}</b>{render(cell)}</li>)}</ol>
+        <ol>{column.map((cell,i)=><li key={i}><b>{c?q.right[i]:q.letters[i]}</b>{render(cell)}</li>)}</ol>
       </section>)}
     </div>:<>
       <ol className="statements">{q.lines.map((line,i)=><li key={i}><b>{i+1}</b><span>{render(line)}</span></li>)}</ol>
@@ -20,9 +20,10 @@ export function QuestionText({text,render=(s)=>s}:{text:string;render?:(s:string
   </div>;
 }
 
-export function AnswerCode({text,letters}:{text:string;letters?:string}){
-  if(!letters || !/^\d(?:[\s,–-]+\d)+$/.test(text.trim())) return text;
-  const values=text.match(/\d/g)!;
-  if(values.length!==letters.length) return text;
+export function AnswerCode({text,question}:{text:string;question:ReturnType<typeof parseQuestion>}){
+  if(question.kind!=="match") return text;
+  const {letters,right}=question;
+  const values=parseCode(text,letters,right);
+  if(!values) return text;
   return <span className="match-code">{values.map((value,i)=><span key={i}><small>{letters[i]} → </small>{value}</span>)}</span>;
 }

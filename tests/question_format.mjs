@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import {parseQuestion} from "../apps/web/src/lib/questionFormat.ts";
+import {parseQuestion,parseCode} from "../apps/web/src/lib/questionFormat.ts";
 
 test("interleaved instruments and inventors",()=>{
   const q=parseQuestion("Match List-I with List-II? List-I (Instruments) List-II (Inventors) (a) Electric Battery (1) Alexander Volta (b) Dynamo (2) Michael Faraday (c) Gramophone (3) Thomas Alva Edison (d) Safety Lamp (4) Humphry Davy abc d");
@@ -27,4 +27,16 @@ test("leave incomplete and unrelated lists unchanged",()=>{
   for (const text of ["Consider the following 1. One 3. Three","Match List-I with List-II? (a) A (1) N (b) B", "Consider 1.2 and 2.5"]) {
     assert.deepEqual(parseQuestion(text),{kind:"plain",text});
   }
+});
+
+test("QB_ET-5392 preserves Roman labels and separates joined answer pairs",()=>{
+  const q=parseQuestion("Match the list given below and list two and give the correct answer. List-1 List-2 a. Audiometer i. Solar radiation b. Photometer ii. Sound intensity c. Pycnometer iii. Light intensity d. Pyrhiliometer iv. Special gravity of liquids");
+  assert.deepEqual(q.right,["I","II","III","IV"]);
+  assert.deepEqual(q.columns[0],["Audiometer","Photometer","Pycnometer","Pyrheliometer"]);
+  assert.equal(q.columns[1][3],"Specific gravity of liquids");
+  const codes=["a-ii b-ic-iii d-iv","a-ii b-iii c-iv d-i","a-iii b-iv c-I d-ii","a-iv b-iii c-ii d-i"];
+  assert.deepEqual(codes.map(c=>parseCode(c,q.letters,q.right)),[
+    ["II","I","III","IV"],["II","III","IV","I"],["III","IV","I","II"],["IV","III","II","I"]
+  ]);
+  assert.equal(parseCode("a-i b-ii d-iv",q.letters,q.right),null);
 });
