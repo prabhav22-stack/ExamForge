@@ -984,6 +984,19 @@ def qb_master():
         master["rows"][qid] = fields
     master["sources"] = {qid: row["source"] for qid, row in reviewed.items()}
     master["held"] = [qid for qid in master["held"] if qid not in reviewed]
+    audited = json.loads(Path(__file__).with_name("qb_audited.json").read_text(encoding="utf8"))
+    if not audited.keys() <= master["rows"].keys() - reviewed.keys():
+        raise ValueError("Unexpected or overlapping audited QB IDs")
+    for qid, entry in audited.items():
+        fields = dict(entry)
+        url = fields.pop("source")
+        choices = [fields["option_" + key].strip() for key in "abcd"]
+        if (not url.startswith("https://") or fields["correct_option"] not in list("ABCD")
+                or not all(choices) or len(set(choices)) != 4
+                or not fields["stem_en"].strip() or not fields["explanation_text"].strip()):
+            raise ValueError(f"Incomplete QB audit for {qid}")
+        master["rows"][qid].update(fields)
+        master["sources"][qid] = url
     return master
 
 

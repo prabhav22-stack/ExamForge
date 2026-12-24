@@ -146,6 +146,8 @@ def test_every_playable_key_survives_all_display_orders():
         6168C 6312B 6442A 6467A 6476A 6816A 6828B 6946B 7149D 7291A
     """
     changes = {"QB_ET-" + token[:4]: token[4] for token in master_keys.split()}
+    for token in "0004A 2236A 2476D 3610B 3896C 4217A 5620A 6852C 7116A".split():
+        changes["QB_ET-" + token[:4]] = token[4]
     import json
     answers = json.loads((root / "tests/qb_review_answers.json").read_text(encoding="utf8"))
     for row in reviewed.itertuples():

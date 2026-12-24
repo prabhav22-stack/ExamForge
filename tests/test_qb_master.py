@@ -8,6 +8,15 @@ from core.practice.question_bank import apply_qb_master, qb_master
 from core.practice.random_sampler import maybe_shuffle_options
 
 
+def test_option_references_stay_in_place():
+    for answer in ("Both (A) and (B)", "B + C", "(A) + (C) Both", "A and B", "Both B + C"):
+        row = dict(option_a="First", option_b="Second", option_c="Third",
+                   option_d=answer, correct_option="D")
+        assert maybe_shuffle_options(row, random.Random(0)) == row
+    row["option_d"] = "Fourth"
+    assert maybe_shuffle_options(row, random.Random(0))["option_order"] == "CABD"
+
+
 def test_complete_master_overlay():
     raw = pd.read_parquet(Path("data/processed/qb_practice_bank.parquet"))
     edited = apply_qb_master(raw.copy())
@@ -33,9 +42,14 @@ def test_complete_master_overlay():
     with gzip.open("core/practice/qb_master.json.gz", "rt", encoding="utf8") as f:
         original = json.load(f)
     sources = qb_master()["sources"]
-    assert set(original["held"]) == set(sources) | set(qb_master()["held"])
-    assert set(sources) <= set(active.index)
+    from core.practice.release_holds import held_question_ids
+    audited = json.loads(Path("core/practice/qb_audited.json").read_text(encoding="utf8"))
+    assert len(audited) >= 256
+    assert set(original["held"]) == (set(sources) - set(audited)) | set(qb_master()["held"])
+    assert set(sources) - set(active.index) == set(audited) & held_question_ids()
     for qid, url in sources.items():
+        if qid not in active.index:
+            continue
         question = ws._serialize_question(dict(active.loc[qid], question_id=qid))
         assert question["ca_source_url"] == url
         assert question["explanation_text"] == qb_master()["rows"][qid]["explanation_text"]

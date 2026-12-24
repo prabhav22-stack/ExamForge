@@ -26,6 +26,8 @@ COOLDOWN_FACTOR = 0.02
 EXPOSURE_EXPONENT = 2.5
 
 _DEPENDENCY_PATTERNS = [
+    # Composite answers refer to displayed letters, including "(A) + (C) both".
+    re.compile(r"\b[a-d]\)?\s*(?:and|or|&|\+)\s*\(?[a-d]\b", re.IGNORECASE),
     re.compile(r"\ball of the above\b", re.IGNORECASE),
     re.compile(r"\bnone of the above\b", re.IGNORECASE),
     re.compile(r"\bmore than one\b", re.IGNORECASE),
