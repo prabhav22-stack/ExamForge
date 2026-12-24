@@ -129,13 +129,30 @@ def merge_ledger_docs(remote_doc: Optional[Dict[str, Any]], local_doc: Optional[
             if t_cur >= t_prev:
                 flashcard_map[cid] = dict(item)
 
+    # Distinct unfinished tests can be saved concurrently on different devices.
+    settings = {**rem["user_settings"], **loc["user_settings"]}
+    for key in list(settings):
+        if not key.startswith("_test_draft:"):
+            continue
+        if key.split(":", 1)[1] in sess_map:
+            settings.pop(key)
+            continue
+        versions = [s[key] for s in (rem["user_settings"], loc["user_settings"]) if key in s]
+        if "" in versions:
+            settings[key] = ""
+        elif len(versions) > 1:
+            try:
+                settings[key] = max(versions, key=lambda raw: float(json.loads(raw).get("draft_saved_ts") or 0))
+            except (ValueError, TypeError, AttributeError):
+                pass
+
     return {
         "sessions": list(sess_map.values()),
         "attempts": list(att_map.values()),
         "mistake_vault": list(vault_map.values()),
         "scheduled_retests": list(retest_map.values()),
         "saved_flashcards": list(flashcard_map.values()),
-        "user_settings": {**rem["user_settings"], **loc["user_settings"]},
+        "user_settings": settings,
         "ai_coach_cache": {**rem["ai_coach_cache"], **loc["ai_coach_cache"]},
         "user_classification_overrides": overrides_map,
         # Immutable cache entries keyed by content hash: union, local wins.

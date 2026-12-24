@@ -221,8 +221,8 @@ export const api = {
       method: "POST",
       body: JSON.stringify(payload),
     }),
-  resumeSession: async () => {
-    const session=await apiFetch<PracticeSession>("/practice/session/resume");
+  resumeSession: async (id?:string) => {
+    const session=await apiFetch<PracticeSession>("/practice/session/resume"+(id?"?session_id="+encodeURIComponent(id):""));
     try { return await (await import("./memory")).restore(session); }
     catch { return session; }
   },
@@ -231,8 +231,8 @@ export const api = {
       method: "POST",
       body: JSON.stringify(payload),
     }),
-  clearDraft: () =>
-    apiFetch<{ cleared: boolean }>("/practice/session/draft", {
+  clearDraft: (id?:string) =>
+    apiFetch<{ cleared: boolean }>("/practice/session/draft"+(id?"?session_id="+encodeURIComponent(id):""), {
       method: "DELETE",
     }),
   submitSession: (payload: Record<string, unknown>) =>

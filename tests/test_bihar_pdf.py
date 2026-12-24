@@ -2,6 +2,7 @@ import json
 from pathlib import Path
 
 from backend import workspace_service as ws
+from core.practice.question_bank import qb_master
 from core.practice.random_sampler import apply_option_order
 
 
@@ -16,8 +17,8 @@ def test_bihar_explanations_in_review():
     for qid, row in active.iterrows():
         record = dict(row, question_id=qid)
         question = ws._serialize_question(apply_option_order(record, "DCBA"))
-        assert question["explanation_source"] == "bihar_pdf"
-        assert question["explanation_text"] == edits[qid]["explanation_text"]
+        assert question["explanation_source"] == "qb_master"
+        assert question["explanation_text"] == qb_master()["rows"][qid]["explanation_text"]
         assert "Update:" not in question["explanation_text"]
         assert question["options"][question["correct_option"]] == row["option_" + row.correct_option.lower()]
     assert active.loc["QB_ET-4038", "correct_option"] == "B"

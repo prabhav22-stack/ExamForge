@@ -134,7 +134,20 @@ def test_every_playable_key_survives_all_display_orders():
     held = held_question_ids()
     assert set(qb.question_id) == set(refs.question_id) - {"QB_ET-1349", "QB_ET-3993", "QB_ET-6755"} - held
     reviewed = qb.merge(refs, on="question_id", validate="one_to_one")
-    assert reviewed.correct_option.eq(reviewed.reviewed_key).all()
+    # Keep the printed source reference frozen. Compare every runtime key
+    # against that reference plus the independently recorded master changes.
+    master_keys = """
+        0032B 0067D 0681A 0683B 0831A 0868C 0937B 0979D 1380A 1534C
+        1633D 1707B 1770B 1903D 1908D 2244D 2295A 2366D 2458D 2482A
+        2576D 2774B 2954D 3193A 3338C 3429D 3616A 3673A 3674B 3680B
+        3743D 3764A 3774C 4038B 4053C 4144D 4326C 4425B 4505D 4572B
+        4594A 4643D 4774B 4935D 4980B 5017D 5058B 5059B 5105B 5224A
+        5326C 5583C 5591D 5601D 5728A 5954B 5961C 5963D 6059A 6114B
+        6168C 6312B 6442A 6467A 6476A 6816A 6828B 6946B 7149D 7291A
+    """
+    changes = {"QB_ET-" + token[:4]: token[4] for token in master_keys.split()}
+    expected = reviewed.question_id.map(changes).fillna(reviewed.reviewed_key)
+    assert reviewed.correct_option.eq(expected).all()
     exceptions = reviewed[reviewed.printed_key != reviewed.reviewed_key]
     assert set(exceptions.question_id) == {
         "QB_ET-0227", "QB_ET-0847", "QB_ET-2323", "QB_ET-2364", "QB_ET-2371", "QB_ET-2557",
@@ -294,9 +307,9 @@ def test_mocked_explanation_upgrade_structured_and_markdown(tmp_path):
     assert "Core Answer" in out["71st_Q1"]["markdown"]
     assert out["71st_Q1"]["structured"]["key_facts"]
 
-    from ui.components.solution import structured_explanation
+    from backend.workspace_service import _serialize_question
 
-    parsed = structured_explanation({"explanation_structured_json": json.dumps(out["71st_Q1"]["structured"])})
+    parsed = _serialize_question({**row, "explanation_structured_json": json.dumps(out["71st_Q1"]["structured"])})["explanation_structured"]
     assert parsed and parsed["core_answer"]
 
 

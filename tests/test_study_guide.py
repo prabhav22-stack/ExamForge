@@ -130,14 +130,10 @@ def test_custom_test_before_assessment_and_restore(tmp_path, monkeypatch):
                current_index=1, option_orders={ids[0]: "BACD"})
     assert client.post(base+"draft", json=old).is_success
     request = dict(mode="DIAGNOSTIC", question_ids=ids, timed=True, feedback=False)
-    conflict = client.post(base+"start", json=request)
-    assert conflict.status_code == 409 and conflict.headers["X-Saved-Session"] == "old"
-    request.update(keep_session_id="old")
+    # Starting another test leaves the prior draft available by ID.
     session = client.post(base+"start", json=request).json()
     assert len(session["questions"]) == 30 and session["duration_limit_sec"] == 1440
-    assert client.post(base+"start", json=request).status_code == 409
-    assert client.post(base+"draft", json=old).status_code == 409
-    assert client.get(base+"resume").json()["session_id"] == session["session_id"]
+    assert client.get(base+"resume?session_id=old").json()["session_id"] == "old"
     session["question_ids"] = ids
     assert client.post(base+"draft", json=session).is_success
     answers = [dict(question_id=q["question_id"], option_order=q["option_order"],

@@ -220,7 +220,15 @@ def practice_plan() -> dict:
     store = get_store()
     study = {d["day"]: store.get_setting("bpsc72_study_" + str(d["day"])).split()
              for d in routine.DAYS}
-    return dict(days=routine.DAYS, today=routine.today(), records=routine.history(store),
+    drafts = [
+        dict(id=d["session_id"], mode=d.get("mode", "Practice"), subject=d.get("subject_filter", "ALL"),
+             current=d.get("q_idx", 0)+1, total=len(d["questions"]),
+             answered=sum(v not in (None, "", "SKIP") for v in d.get("answers", {}).values()),
+             saved=d.get("draft_saved_ts"), elapsed=d.get("elapsed_sec", 0),
+             limit=d.get("duration_limit_sec", 0) if d.get("timed") else 0)
+        for d in store.draft_sessions()
+    ]
+    return dict(days=routine.DAYS, today=routine.today(), records=routine.history(store), drafts=drafts,
                 study=study, themes=routine.tracker())
 
 
@@ -277,8 +285,6 @@ class StartSessionRequest(BaseModel):
 @router.post("/v1/practice/session/start")
 def api_practice_session_start(req: StartSessionRequest, background_tasks: BackgroundTasks) -> dict:
     draft = get_store().load_draft_session()
-    if draft and not req.keep_session_id:
-        raise HTTPException(409, "You have an unfinished session.", headers={"X-Saved-Session": draft["session_id"]})
     if req.keep_session_id and (not draft or draft["session_id"] != req.keep_session_id):
         raise HTTPException(409, "Your saved session changed. Please try starting again.")
     if req.plan_day is not None:
@@ -350,11 +356,9 @@ def api_practice_save_draft(req: SaveDraftRequest) -> dict:
 
 def _save_draft(req: SaveDraftRequest, keep_id: Optional[str] = None) -> dict:
     store = get_store()
-    existing = store.load_draft_session()
+    existing = store.load_draft_session() if keep_id else None
     if keep_id and (not existing or existing["session_id"] != keep_id):
         raise HTTPException(409, "Saved session changed. Please retry.")
-    if not keep_id and existing and existing["session_id"] != req.session_id:
-        raise HTTPException(409, "Resume or discard the saved session on Today first.")
     draft = req.model_dump()
     if not 0 <= req.current_index < len(req.question_ids) or len(set(req.question_ids)) != len(req.question_ids):
         raise HTTPException(422, "Invalid question list or position.")
@@ -373,17 +377,17 @@ def _save_draft(req: SaveDraftRequest, keep_id: Optional[str] = None) -> dict:
 
 
 @router.get("/v1/practice/session/resume")
-def api_resume_session() -> dict:
+def api_resume_session(session_id: Optional[str] = None) -> dict:
     try:
-        return resume_practice_session()
+        return resume_practice_session(session_id)
     except ValueError as exc:
         raise HTTPException(409, str(exc)) from exc
 
 
 @router.delete("/v1/practice/session/draft")
-def api_practice_clear_draft() -> dict:
+def api_practice_clear_draft(session_id: Optional[str] = None) -> dict:
     store = get_store()
-    store.clear_draft_session()
+    store.clear_draft_session(session_id)
     return {"cleared": True}
 
 

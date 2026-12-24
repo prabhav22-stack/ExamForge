@@ -9,6 +9,8 @@ page citations (72ND_BPSC_FORECAST_MASTER.json), plus pre-66th EduTeria drills.
 from __future__ import annotations
 
 import json
+import gzip
+from functools import lru_cache
 import os
 import re
 from pathlib import Path
@@ -909,7 +911,7 @@ def _annotate_explanation_metadata(df: pd.DataFrame, default_inline_source: str 
         explicit_src = _clean_text(row.get("explanation_source", ""))
         has_struct = _has_nonempty_structured_json(row.get("explanation_structured_json"))
         has_text = bool(_clean_text(row.get("explanation_text", "")))
-        if explicit_src in {"staging_gemini", "staging_groq", "structured_wp43", "eduteria", "qb_inline", "bihar_pdf", "pib"} and (has_struct or has_text):
+        if explicit_src in {"staging_gemini", "staging_groq", "structured_wp43", "eduteria", "qb_inline", "bihar_pdf", "qb_master", "pib"} and (has_struct or has_text):
             src = explicit_src
             has_ver = True
         elif has_struct:
@@ -964,17 +966,26 @@ def load_question_bank(
     return _annotate_explanation_metadata(additions(df), default_inline_source="eduteria")
 
 
-def _apply_bihar_explanations(df: pd.DataFrame) -> pd.DataFrame:
-    """Apply the supplied BiharSpecialcompleteverified.pdf edits by stable QB ID."""
-    if df.empty or not {"question_id", "subject_id"}.issubset(df):
+@lru_cache(maxsize=1)
+def qb_master():
+    """Corrections keyed by source ID, independent of draw and answer order."""
+    with gzip.open(Path(__file__).with_name("qb_master.json.gz"), "rt", encoding="utf8") as f:
+        return json.load(f)
+
+
+def apply_qb_master(df):
+    if df.empty:
         return df
-    edits = json.loads(Path(__file__).with_name("bihar_qb.json").read_text(encoding="utf8"))
-    selected = df.subject_id.eq("BIHAR_SPECIAL") & df.question_id.isin(edits)
-    for index, qid in df.loc[selected, "question_id"].items():
-        for field, value in edits[qid].items():
-            df.at[index, field] = value
-        df.at[index, "explanation_structured_json"] = ""
-        df.at[index, "explanation_source"] = "bihar_pdf"
+    edits = qb_master()["rows"]
+    selected = df.question_id.isin(edits)
+    if not selected.any():
+        return df
+    patch = pd.DataFrame.from_dict(edits, orient="index")
+    for field in patch:
+        values = df.question_id.map(patch[field])
+        df.loc[values.notna(), field] = values.dropna()
+    df.loc[selected, "explanation_structured_json"] = ""
+    df.loc[selected, "explanation_source"] = "qb_master"
     return df
 
 
@@ -995,7 +1006,7 @@ def load_qb_practice_bank(root_dir: Optional[Path] = None) -> pd.DataFrame:
     df = pf.read(columns=cols).to_pandas() if cols else pf.read().to_pandas()
     df = eligible_questions(df).reset_index(drop=True)
     df = _apply_staging_explanations(df, base)
-    df = _apply_bihar_explanations(df)
+    df = apply_qb_master(df)
     return _annotate_explanation_metadata(df, default_inline_source="qb_inline")
 
 

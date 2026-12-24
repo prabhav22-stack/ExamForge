@@ -265,3 +265,14 @@ main .exam-desk .ef-exam-topbar {top:0;z-index:20;background:var(--tint);padding
 .miss-map td[data-level="1"] {background:#ffb44c38}
 .miss-map td[data-level="2"] {background:#ff7a4960}
 .miss-map td[data-level="3"] {background:#ab304b;color:white}
+
+.saved-tests {margin:1.2rem 0;padding:clamp(.9rem,2vw,1.5rem);background:var(--ef-wash);border:1px solid var(--ef-line);border-radius:1.1rem}
+.saved-tests :is(header,article,article>div:last-child) {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.8rem}
+.saved-tests header {padding-bottom:.8rem}
+.saved-tests header span {color:var(--st-primary-color);font-weight:600}
+.saved-tests article {border-top:1px solid var(--ef-line);padding:1rem 0}
+.saved-tests article:last-child {padding-bottom:0}
+.saved-tests article>div:first-child {min-width:0;flex:1 1 19rem;overflow-wrap:anywhere}
+.saved-tests progress {display:block;width:min(100%,22rem);height:.35rem;accent-color:var(--st-primary-color);margin:.6rem 0}
+.saved-tests :is(small,p,button:not([class])) {font-size:.84rem;color:var(--ef-muted)}
+.saved-tests button {min-height:42px}

@@ -272,6 +272,11 @@ def maybe_shuffle_options(question: Dict[str, Any], rng: random.Random) -> Dict[
     ans = str(out.get("correct_option") or "").strip().upper()
     if ans not in {"A", "B", "C", "D"}:
         return out
+    # Some master explanations refer to the original letter or compare old keys.
+    if out.get("explanation_source") == "qb_master" and re.search(
+        r"\b[A-D]\b|\([a-d]\)", str(out.get("explanation_text", ""))
+    ):
+        return out
     if has_option_dependencies(out):
         return out
     opts = [str(out.get(f"option_{c}") or "") for c in "abcd"]

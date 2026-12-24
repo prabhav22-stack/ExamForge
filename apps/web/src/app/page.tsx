@@ -61,7 +61,7 @@ export default function TodayPage() {
     setLaunching(true);
     setError("");
     try {
-      setActiveSession(await api.resumeSession());
+      setActiveSession(await api.resumeSession(String(data?.active_draft?.session_id)));
     } catch (error) {
       setError(error instanceof Error ? error.message : "Unable to resume");
     } finally {
@@ -74,7 +74,8 @@ export default function TodayPage() {
     setLaunching(true);
     setError("");
     try {
-      await api.clearDraft();
+      await api.clearDraft(String(data?.active_draft?.session_id));
+      load();
       setData(prev => prev ? { ...prev, active_draft:null } : prev);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Unable to discard draft");
@@ -186,7 +187,7 @@ export default function TodayPage() {
               </div>
             </div>
       )}
-      <Routine initialDay={lastPlanDay} paused={pending} busy={pending || launching} start={launch}/>
+      <Routine initialDay={lastPlanDay} paused={pending} busy={launching} start={launch}/>
       <div className="daily-grid mt-5">
           <section className="goal-summary ef-surface">
             <h2><Target/>Daily goal<Link href="/settings#daily-goal" aria-label="Edit daily goal"><Pencil size={16}/></Link></h2>
@@ -374,7 +375,7 @@ export default function TodayPage() {
                     <strong>{u.unit_name}</strong> &middot; {u.missed} missed
                   </div>
                   <button
-                    disabled={pending || launching}
+                    disabled={launching}
                     onClick={() =>
                       launch({ mode: "DAILY_SUBJECT_DRILL", pool: "PYQ", units: [u.unit_id], count: 10 })
                     }

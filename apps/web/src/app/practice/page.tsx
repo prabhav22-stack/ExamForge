@@ -324,7 +324,7 @@ function PracticeStudioInner() {
         <p>Follow the revision plan or build a custom session.</p>
       </header>
 
-      {!initialQuery && !quickParam && !drillParam && <Routine initialDay={lastPlanDay??Number(searchParams.get("day"))} paused={paused} busy={loading || paused} start={launch}/>}
+      {!initialQuery && !quickParam && !drillParam && <Routine initialDay={lastPlanDay??Number(searchParams.get("day"))} paused={paused} busy={loading} start={launch}/>}
       {/* Find a question expander */}
       <details className="ef-surface p-4" open={Boolean(initialQuery)}>
         <summary className="ef-disclosure"><Search size={17}/>Find a question<ChevronDown size={16}/></summary>
@@ -398,7 +398,7 @@ function PracticeStudioInner() {
         <section className="ef-resume-practice" aria-label="Paused session">
           <div>
             <strong>You have an unfinished session</strong>
-            <p>Continue where you left off or manage your saved session on <Link href="/">Today</Link>.</p>
+            <p>Start another test anytime. Find saved tests in the <Link href="/ledger">test ledger</Link>.</p>
           </div>
           <button className="ef-btn-primary" ref={resumeButton} disabled={loading} onClick={resume}>
             Resume session

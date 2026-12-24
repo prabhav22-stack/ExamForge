@@ -604,6 +604,9 @@ class AttemptStore:
 
         self._doc["attempts"] = attempts
         self._doc["mistake_vault"] = list(vault_map.values())
+        # Save the result and retire only its own draft in a single ledger revision.
+        self._migrate_drafts()
+        self._doc["user_settings"].pop("_test_draft:" + str(session_id), None)
         self._commit(message=f"Submit session {session_id} ({mode})")
 
         return {
@@ -813,14 +816,14 @@ class AttemptStore:
             for q in (draft.get("questions") or [])
         ]
         settings = self._doc["user_settings"]
-        encoded = _json.dumps(slim, ensure_ascii=False, default=str)
-        if keep_id:
-            if settings.get("_parked_session_json"):
-                raise ValueError("One session is already on hold. Finish the current test on Today first.")
-            if (self.load_draft_session() or {}).get("session_id") != keep_id:
-                raise ValueError("Saved session changed. Please retry.")
-            settings["_parked_session_json"] = settings["_draft_session_json"]
-        settings["_draft_session_json"] = encoded
+        sid = str(slim["session_id"])
+        if keep_id and (self.load_draft_session() or {}).get("session_id") != keep_id:
+            raise ValueError("Saved session changed. Please retry.")
+        key = "_test_draft:" + sid
+        if settings.get(key) == "" or any(s.get("session_id") == sid for s in self._doc.get("sessions", [])):
+            raise ValueError("This session was already completed or discarded.")
+        self._migrate_drafts()
+        settings[key] = _json.dumps(slim, ensure_ascii=False, default=str)
         self._commit_deferred(message="Autosave unfinished exam session")
 
     def plan_exposures(self):
@@ -869,24 +872,57 @@ class AttemptStore:
         except Exception:
             return []
 
-    def load_draft_session(self) -> Optional[Dict[str, Any]]:
-        import json as _json
+    def _migrate_drafts(self):
+        """Upgrade both legacy slots only when the next write succeeds."""
+        import json
+        settings = self._doc["user_settings"]
+        for key in ("_draft_session_json", "_parked_session_json"):
+            if not settings.get(key):
+                continue
+            try:
+                draft = json.loads(settings[key])
+                if draft.get("questions") and draft.get("session_id"):
+                    settings.setdefault("_test_draft:" + draft["session_id"], settings[key])
+                    settings[key] = ""
+            except (ValueError, AttributeError, TypeError):
+                continue
 
-        raw = self._doc.get("user_settings", {}).get("_draft_session_json", "")
-        if not raw:
-            return None
-        try:
-            draft = _json.loads(raw)
-        except Exception:
-            return None
-        return draft if isinstance(draft, dict) and draft.get("questions") else None
+    def draft_sessions(self):
+        import json
+        settings = self._doc.get("user_settings", {})
+        done = {s.get("session_id") for s in self._doc.get("sessions", [])}
+        result = {}
+        for key in ("_draft_session_json", "_parked_session_json",
+                    *(k for k in settings if k.startswith("_test_draft:"))):
+            if not settings.get(key):
+                continue
+            try:
+                draft = json.loads(settings[key])
+                sid = draft.get("session_id")
+                if sid and sid not in done and draft.get("questions") and settings.get("_test_draft:" + sid) != "":
+                    result[sid] = draft
+            except (ValueError, AttributeError, TypeError):
+                continue
+        return sorted(result.values(), key=lambda d: float(d.get("draft_saved_ts") or 0), reverse=True)
 
-    def clear_draft_session(self) -> None:
-        if self._doc.get("user_settings", {}).get("_draft_session_json"):
-            settings = self._doc["user_settings"]
-            settings.pop("_draft_session_json", None)
-            if settings.get("_parked_session_json"):
-                settings["_draft_session_json"] = settings.pop("_parked_session_json")
+    def load_draft_session(self, session_id=None) -> Optional[Dict[str, Any]]:
+        return next((d for d in self.draft_sessions()
+                     if session_id is None or d["session_id"] == session_id), None)
+
+    def clear_draft_session(self, session_id=None) -> None:
+        self._migrate_drafts()
+        sid = session_id or (self.load_draft_session() or {}).get("session_id")
+        if not sid:
+            return
+        key = "_test_draft:" + sid
+        settings = self._doc["user_settings"]
+        if settings.get(key):
+            # Completed IDs are already in the ledger. Only explicit discards
+            # need a tombstone to block delayed autosaves and remote retries.
+            if any(s.get("session_id") == sid for s in self._doc.get("sessions", [])):
+                settings.pop(key)
+            else:
+                settings[key] = ""
             self._commit(message="Clear exam draft")
 
     def save_classification_override(

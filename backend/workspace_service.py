@@ -58,6 +58,7 @@ from core.practice.attempt_store import (
 )
 from core.practice.question_bank import (
     load_bank_quality_summary,
+    qb_master,
     load_qb_facts,
     load_qb_practice_bank,
     load_question_bank,
@@ -110,11 +111,8 @@ def _original_qb_bank() -> pd.DataFrame:
 # Keep damaged source scans accessible by ID for old attempts and saved drafts.
 # Do not assign them to new tests until the original source is reconciled.
 REVIEW_REQUIRED = {
-    "QB_ET-5423",  # Bihar PDF flags all four as participants, leaving no valid answer
-    "70th_reexam_Q147", "EDU_EDU_INDIAN_GEOGRAPHY_60-62nd_Q104",  # unrelated or truncated options
-    "QB_ET-1411", "QB_ET-1529", "QB_ET-2032", "QB_ET-2512",  # missing list cells
-    "QB_ET-5508", "QB_ET-2826",  # unreadable or out-of-range codes
-    "QB_ET-6003", "QB_ET-6660",  # duplicate statement numbers
+    *qb_master()["held"],
+    "70th_reexam_Q147", "EDU_EDU_INDIAN_GEOGRAPHY_60-62nd_Q104",
 }
 
 
@@ -692,8 +690,8 @@ def _practice_filters_for_day(day: date) -> Dict[str, Any]:
     }
 
 
-def resume_practice_session() -> Dict[str, Any]:
-    draft = get_store().load_draft_session()
+def resume_practice_session(session_id=None) -> Dict[str, Any]:
+    draft = get_store().load_draft_session(session_id)
     if not draft:
         raise ValueError("No saved session. Refresh Today.")
     ids = [q["question_id"] for q in draft["questions"]]
@@ -1025,9 +1023,6 @@ def submit_practice_session(payload: Dict[str, Any]) -> Dict[str, Any]:
         subject_filter=subject_filter,
         started_at=started_at,
     )
-    draft = store.load_draft_session()
-    if draft and draft["session_id"] == session_id:
-        store.clear_draft_session()
     return {
         "summary": summary,
         "results": per_question,

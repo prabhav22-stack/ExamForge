@@ -3,6 +3,8 @@
 import {toast} from "sonner";
 import {useAutoAnimate} from "@formkit/auto-animate/react";
 import {useVirtualizer} from "@tanstack/react-virtual";
+import type {PracticeSession} from "@/lib/types";
+import dynamic from "next/dynamic";
 import { QuestionText } from "./QuestionText";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
@@ -11,7 +13,8 @@ import { api } from "@/lib/api";
 
 type RecordRow = {id:string; subject:string; date:string; day:number; mode:string; total:number; correct:number; wrong:number; focus:[string,number][]};
 type Day = {day:number; date:string; slots:[string,string][]; recall:string};
-type Plan = {themes:Record<string,{name:string;subject:string;dates:number[]}>;study:Record<number,string[]>;days:Day[]; today:number; records:RecordRow[]};
+type SavedTest = {id:string;mode:string;subject:string;current:number;total:number;answered:number;saved:number|null;elapsed:number;limit:number};
+type Plan = {drafts?:SavedTest[];themes:Record<string,{name:string;subject:string;dates:number[]}>;study:Record<number,string[]>;days:Day[]; today:number; records:RecordRow[]};
 type Mistake = {id:string;subject:string;topic:string;stem:string;selected:string;correct:string;explanation:string;tag:string};
 type Props = {paused?:boolean;initialDay?:number;busy:boolean; start:(payload:Parameters<typeof api.startSession>[0])=>void};
 const cycle = (d:number) => !d ? 0 : d<=13 ? 1 : d<=20 ? 2 : 3;
@@ -234,7 +237,7 @@ export function Routine({busy,start,initialDay,paused}:Props) {
     {failed && <aside role="alert">Couldn’t save study progress. Please check the boxes again.</aside>}
     {data.today<1 && <aside>Preview · The plan starts on 23 December 2026.</aside>}
     {data.today>24 && <aside>The plan ended on 15 January 2027. Select a day to revisit it.</aside>}
-    {paused && <aside>Resume or discard your saved session <Link href="/">on Today</Link> to start another test.</aside>}
+    {(paused||!!data.drafts?.length) && <aside>Keep studying in any order. <Link href="/ledger">View saved tests →</Link></aside>}
     {rev===2 && <aside>Revision 2 prioritizes wrong answers from your first pass within each scheduled topic.</aside>}
     {day.slots.map(([name,themes],i)=>{
       const sid=subject(name);
@@ -333,7 +336,55 @@ function LongLedger({rows}:{rows:RecordRow[]}){
   </div>
 }
 
+const SavedExam=dynamic(()=>import("./ExamRunner").then(m=>m.ExamRunner));
+
+function SavedTests({drafts,resume}:{drafts:SavedTest[];resume:(s:PracticeSession)=>void}){
+  const [busy,setBusy]=useState("");
+  const [confirm,setConfirm]=useState("");
+  const [removed,remove]=useState<string[]>([]);
+  const saved=drafts.filter(d=>!removed.includes(d.id));
+  if(!saved.length)return null;
+  async function act(id:string,discard=false){
+    setBusy(id);
+    try{
+      if(discard){
+        await api.clearDraft(id);
+        remove(prev=>[...prev,id]);
+        setConfirm("");
+        toast.success("Discarded one saved test");
+      }else resume(await api.resumeSession(id));
+    }catch(error){toast.error(error instanceof Error?error.message:"Unable to open saved test.")}
+    finally{setBusy("")}
+  }
+  return <section className="saved-tests" aria-label="Unfinished tests">
+    <header><h2>Continue studying</h2><span>{saved.length} saved</span></header>
+    {saved.map(d=>{
+      const plan=d.mode.match(/^PLAN_(\d+)_(.+)$/);
+      const name=plan?"Day "+Number(plan[1])+" · "+title(plan[2]):title(d.mode)+(d.subject&&d.subject!=="ALL"?" · "+title(d.subject):"");
+      const seconds=Math.floor(d.limit?Math.max(0,d.limit-d.elapsed):d.elapsed);
+      return <article key={d.id}>
+        <div><strong>{name}</strong>
+          <p>Question {d.current} of {d.total} · {d.answered} answered · {Math.floor(seconds/60)}m {seconds%60}s {d.limit?"left":"spent"}</p>
+          <progress aria-label={name+" answered"} value={d.answered} max={d.total}/>
+          {d.saved&&<small>Saved {dateTime.format(new Date(d.saved*1000))} IST</small>}
+        </div>
+        <div>{confirm===d.id?<><button className="ef-btn-secondary" onClick={()=>setConfirm("")}>Cancel</button>
+          <button disabled={!!busy} className="ef-btn-secondary" onClick={()=>act(d.id,true)}>Confirm discard</button></>:
+          <><button disabled={!!busy} aria-label={"Discard "+name} onClick={()=>setConfirm(d.id)}>Discard</button>
+          <button className="ef-btn-primary" aria-label={"Resume "+name} disabled={!!busy} onClick={()=>act(d.id)}>{busy===d.id?"Loading…":"Resume"} <ArrowRight size={15}/></button></>}</div>
+      </article>
+    })}
+  </section>
+}
+
 export function Ledger(){
+  const [session,setSession]=useState<PracticeSession>();
+  if(session)return <SavedExam key={session.session_id} session={session} onExit={()=>setSession(undefined)}
+    onLaunchIds={ids=>api.startSession({mode:"DAILY_SUBJECT_DRILL",question_ids:ids}).then(setSession).catch(e=>toast.error(e.message))}/>;
+  return <LedgerList resume={setSession}/>;
+}
+
+function LedgerList({resume}:{resume:(s:PracticeSession)=>void}){
   const {data,placeholder}=useData<Plan>("plan");
   const [filter,setFilter]=useState("");
   const [pass,setPass]=useState("");
@@ -343,6 +394,7 @@ export function Ledger(){
   if(oldest) rows.reverse();
   return <section className="routine ledger ef-surface">
     <div className="routine-head"><h1>Test ledger</h1><Link href="/practice">Practice →</Link></div>
+    <SavedTests drafts={data.drafts??[]} resume={resume}/>
     <p>Open any test to compare your answers with the key. Mixed tests appear once per subject.</p>
     <div className="routine-controls">
       <select aria-label="Ledger subject" value={filter} onChange={e=>setFilter(e.target.value)}>
