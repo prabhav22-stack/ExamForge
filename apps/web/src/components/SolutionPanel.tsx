@@ -52,7 +52,7 @@ export function SolutionPanel({
   const rawText = cleanText(q.explanation_text);
   const core = structured?.core_answer ? cleanText(structured.core_answer) : rawText;
 
-  let sourceLabel = q.explanation_source === "qb_master" ? "ExamForge · Complete QB" : q.explanation_source === "bihar_pdf" ? "Bihar Special · PDF" : q.question_id.startsWith("QB_") ? "Question bank key" : `${q.exam_cycle} · Answer key`;
+  let sourceLabel = q.explanation_source === "qb_master" ? (q.ca_source_url ? "ExamForge · Source reviewed" : "ExamForge · Complete QB") : q.explanation_source === "bihar_pdf" ? "Bihar Special · PDF" : q.question_id.startsWith("QB_") ? "Question bank key" : `${q.exam_cycle} · Answer key`;
   if (cleanText(q.booklet_keys)) {
     sourceLabel = "68th BPSC · 2023 · Series A · Final key";
   }

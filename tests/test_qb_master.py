@@ -27,7 +27,18 @@ def test_complete_master_overlay():
         assert shuffled["option_"+shuffled["correct_option"].lower()] == row["option_"+row["correct_option"].lower()]
     active = ws.get_qb_bank().set_index("question_id")
     assert not set(active.index).intersection(qb_master()["held"])
-    assert "QB_ET-5028" not in active.index
+    assert active.loc["QB_ET-5028", "option_" + active.loc["QB_ET-5028","correct_option"].lower()] == "Upper mantle"
+    import gzip
+    import json
+    with gzip.open("core/practice/qb_master.json.gz", "rt", encoding="utf8") as f:
+        original = json.load(f)
+    sources = qb_master()["sources"]
+    assert set(original["held"]) == set(sources) | set(qb_master()["held"])
+    assert set(sources) <= set(active.index)
+    for qid, url in sources.items():
+        question = ws._serialize_question(dict(active.loc[qid], question_id=qid))
+        assert question["ca_source_url"] == url
+        assert question["explanation_text"] == qb_master()["rows"][qid]["explanation_text"]
     assert active.loc["QB_ET-5017","correct_option"] == "D"
     assert active.loc["QB_ET-5508","option_b"] == "3 4 1 2"
     assert "Zambia" in active.loc["QB_ET-1411","stem_en"]

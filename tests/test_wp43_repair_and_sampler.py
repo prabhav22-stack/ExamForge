@@ -146,6 +146,13 @@ def test_every_playable_key_survives_all_display_orders():
         6168C 6312B 6442A 6467A 6476A 6816A 6828B 6946B 7149D 7291A
     """
     changes = {"QB_ET-" + token[:4]: token[4] for token in master_keys.split()}
+    import json
+    answers = json.loads((root / "tests/qb_review_answers.json").read_text(encoding="utf8"))
+    for row in reviewed.itertuples():
+        if row.question_id in answers:
+            changes[row.question_id] = next(
+                key for key in "ABCD" if getattr(row, "option_" + key.lower()) == answers[row.question_id]
+            )
     expected = reviewed.question_id.map(changes).fillna(reviewed.reviewed_key)
     assert reviewed.correct_option.eq(expected).all()
     exceptions = reviewed[reviewed.printed_key != reviewed.reviewed_key]

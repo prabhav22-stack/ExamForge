@@ -970,7 +970,21 @@ def load_question_bank(
 def qb_master():
     """Corrections keyed by source ID, independent of draw and answer order."""
     with gzip.open(Path(__file__).with_name("qb_master.json.gz"), "rt", encoding="utf8") as f:
-        return json.load(f)
+        master = json.load(f)
+    # The original edition is reproducible. Only separately sourced replacements
+    # can release its held rows. Independent release_holds still apply.
+    reviewed = json.loads(Path(__file__).with_name("qb_review.json").read_text(encoding="utf8"))
+    if not reviewed.keys() <= set(master["held"]):
+        raise ValueError("Unexpected question ID in QB review")
+    for qid, replacement in reviewed.items():
+        fields = dict(replacement)
+        url = fields.pop("source")
+        if not url.startswith("https://") or fields["correct_option"] not in list("ABCD"):
+            raise ValueError(f"Incomplete QB review for {qid}")
+        master["rows"][qid] = fields
+    master["sources"] = {qid: row["source"] for qid, row in reviewed.items()}
+    master["held"] = [qid for qid in master["held"] if qid not in reviewed]
+    return master
 
 
 def apply_qb_master(df):

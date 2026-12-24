@@ -230,6 +230,8 @@ def _serialize_question(row: Dict[str, Any]) -> Dict[str, Any]:
 
     qid = str(row.get("question_id", ""))
     src_url = str(row.get("ca_source_url") or "").strip() or _correction_sources().get(qid, "")
+    if qid in qb_master()["sources"]:
+        src_url = qb_master()["sources"][qid]
     b_ref = str(row.get("booklet_refs") or "").strip()
 
     raw_cycles = row.get("repeat_cycles")

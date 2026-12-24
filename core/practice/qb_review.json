@@ -1,0 +1,2042 @@
+{
+  "QB_ET-5423": {
+    "stem_en": "Which leader spearheaded the Individual Satyagraha campaign in Bihar in 1940?",
+    "option_a": "Rajagopalachari",
+    "option_b": "Shri Krishna Sinha",
+    "option_c": "Vinoba Bhave",
+    "option_d": "Jawaharlal Nehru",
+    "correct_option": "B",
+    "explanation_text": "Shri Krishna Sinha led the campaign in Bihar. Vinoba Bhave was the first satyagrahi at the national level.",
+    "source": "https://www.eduteria.com/beyond-the-book/bihar-freedom-struggle-civil-disobedience"
+  },
+  "QB_ET-7088": {
+    "stem_en": "For a standard term loan under RBI rules, how long must principal or interest remain overdue for NPA classification?",
+    "option_a": "More than 30 days",
+    "option_b": "Exactly 60 days",
+    "option_c": "Exactly 45 days",
+    "option_d": "More than 90 days",
+    "correct_option": "D",
+    "explanation_text": "The term-loan test uses a period exceeding 90 days. Agricultural advances can follow separate crop-season rules.",
+    "source": "https://www.rbi.org.in/ScriptS/NotificationPreVersion.aspx?Histid=156&id=13146"
+  },
+  "QB_ET-3278": {
+    "stem_en": "Which combination extended rice cultivation into lower-rainfall areas of northwestern India?",
+    "option_a": "Canals and tube wells",
+    "option_b": "Terracing and shifting cultivation",
+    "option_c": "Coastal lagoons and tidal channels",
+    "option_d": "Rain-fed farming alone",
+    "correct_option": "A",
+    "explanation_text": "Reliable irrigation through canals and tube wells supplies water even where rainfall alone would be insufficient.",
+    "source": "https://www.ncert.nic.in/textbook/pdf/jess104.pdf#page=5"
+  },
+  "QB_ET-0222": {
+    "stem_en": "Which prevailing winds generally blow from west to east in the middle latitudes?",
+    "option_a": "Trade winds",
+    "option_b": "Polar easterlies",
+    "option_c": "Sea breezes",
+    "option_d": "Westerlies",
+    "correct_option": "D",
+    "explanation_text": "The direction gives the westerlies their name. They flow from the west across the middle latitudes.",
+    "source": "https://www.gfdl.noaa.gov/bibliography/related_files/jrt0901.pdf#page=1"
+  },
+  "QB_ET-0343": {
+    "stem_en": "Which atmospheric layer immediately above the troposphere contains most atmospheric ozone?",
+    "option_a": "Mesosphere",
+    "option_b": "Stratosphere",
+    "option_c": "Thermosphere",
+    "option_d": "Exosphere",
+    "correct_option": "B",
+    "explanation_text": "In the stratosphere ozone absorbs ultraviolet radiation. This accounts for the general rise of temperature with altitude in this layer.",
+    "source": "https://science.nasa.gov/earth/earth-atmosphere/earths-atmosphere-a-multi-layered-cake/"
+  },
+  "QB_ET-2237": {
+    "stem_en": "In UK meteorological usage, what is a mixture of falling rain and snow called?",
+    "option_a": "Freezing rain",
+    "option_b": "Hail",
+    "option_c": "Sleet",
+    "option_d": "Hoarfrost",
+    "correct_option": "C",
+    "explanation_text": "The UK usage refers to mixed rain and snow. Freezing rain instead freezes on contact with cold surfaces.",
+    "source": "https://weather.metoffice.gov.uk/learn-about/met-office-for-schools/other-content/other-resources/what-is-precipitation"
+  },
+  "QB_ET-0649": {
+    "stem_en": "Which process is an example of mechanical weathering?",
+    "option_a": "Oxidation of iron minerals",
+    "option_b": "A rock splitting into smaller pieces without chemical change",
+    "option_c": "Dissolution of limestone",
+    "option_d": "Hydrolysis of feldspar",
+    "correct_option": "B",
+    "explanation_text": "Physical fragmentation leaves the chemical composition unchanged. The other processes alter or dissolve minerals.",
+    "source": "https://www.nps.gov/common/uploads/teachers/lessonplans/Mechanical%20and%20Chemical%20Weathering.pdf#page=1"
+  },
+  "QB_ET-4318": {
+    "stem_en": "What term describes the nearly flat dry lake bed at the bottom of a closed desert basin?",
+    "option_a": "Drumlin",
+    "option_b": "Levee",
+    "option_c": "Sea cliff",
+    "option_d": "Playa",
+    "correct_option": "D",
+    "explanation_text": "Water collects in the basin and evaporates, leaving a flat surface of fine sediment and sometimes salts.",
+    "source": "https://pubs.usgs.gov/bul/1148/report.pdf#page=75"
+  },
+  "QB_ET-5028": {
+    "stem_en": "In which part of Earth is the asthenosphere located?",
+    "option_a": "Upper mantle",
+    "option_b": "Inner core",
+    "option_c": "Outer core",
+    "option_d": "Continental crust",
+    "correct_option": "A",
+    "explanation_text": "The asthenosphere is a mechanically weak zone of the upper mantle below the lithosphere.",
+    "source": "https://apps.usgs.gov/thesaurus/term-simple.php?code=61&thcode=2"
+  },
+  "QB_ET-5762": {
+    "stem_en": "Which salinity range does NOAA describe as typical open-ocean conditions for reef-building corals?",
+    "option_a": "3–6 parts per thousand",
+    "option_b": "33–36 parts per thousand",
+    "option_c": "33–36 percent",
+    "option_d": "70–80 parts per thousand",
+    "correct_option": "B",
+    "explanation_text": "The range is expressed in parts per thousand. An equivalent percentage is approximately 3.3–3.6%.",
+    "source": "https://response.restoration.noaa.gov/sites/default/files/Oil_Spill_Coral.pdf#page=7"
+  },
+  "QB_ET-1968": {
+    "stem_en": "Dudhsagar Falls lies on which river?",
+    "option_a": "Luni",
+    "option_b": "Chambal",
+    "option_c": "Mandovi",
+    "option_d": "Banas",
+    "correct_option": "C",
+    "explanation_text": "The Mandovi descends from the Deccan plateau at Dudhsagar on the Goa–Karnataka border.",
+    "source": "https://www.goa.gov.in/places/dudhsagar-waterfalls/"
+  },
+  "QB_ET-3982": {
+    "stem_en": "The glacial deposits of the Talchir Formation in peninsular India record which interval?",
+    "option_a": "Early Jurassic",
+    "option_b": "Late Cretaceous",
+    "option_c": "Pleistocene",
+    "option_d": "Late Carboniferous to Early Permian",
+    "correct_option": "D",
+    "explanation_text": "The Talchir deposits belong to the late Palaeozoic glaciation recorded near the base of the Gondwana succession.",
+    "source": "https://onlinelibrary.wiley.com/doi/abs/10.1002/gj.4596"
+  },
+  "QB_ET-6654": {
+    "stem_en": "Which Indian state has the longest coastline?",
+    "option_a": "Kerala",
+    "option_b": "Odisha",
+    "option_c": "Gujarat",
+    "option_d": "Goa",
+    "correct_option": "C",
+    "explanation_text": "Gujarat ranks first among Indian states. The exact measured length depends on the coastline survey method.",
+    "source": "https://www.niti.gov.in/node/2097"
+  },
+  "QB_ET-2972": {
+    "stem_en": "Which river flows through the Leh region of Ladakh?",
+    "option_a": "Kaveri",
+    "option_b": "Mahanadi",
+    "option_c": "Godavari",
+    "option_d": "Indus",
+    "correct_option": "D",
+    "explanation_text": "The Leh region is in the Indus valley. Ladakh has been administered separately from Jammu and Kashmir since 2019.",
+    "source": "https://ladakh.gov.in/pioneering-initiative-by-l-g-vk-saxena-saves-90-million-litres-of-glacier-water-daily-channelises-it-to-ladakhs-parched-farmlands/"
+  },
+  "QB_ET-3275": {
+    "stem_en": "The Luni rises in which mountain range near Ajmer?",
+    "option_a": "Satpura",
+    "option_b": "Vindhya",
+    "option_c": "Eastern Ghats",
+    "option_d": "Aravalli",
+    "correct_option": "D",
+    "explanation_text": "The headwaters of this western Rajasthan river lie in the Aravalli hills of Ajmer district.",
+    "source": "https://www.nrsc.gov.in/nrscnew/assets/pdf/atlas/RiverBasinAtlas_Full.pdf#page=130"
+  },
+  "QB_ET-1367": {
+    "stem_en": "Which soil horizon is commonly called the subsoil?",
+    "option_a": "O horizon",
+    "option_b": "A horizon",
+    "option_c": "B horizon",
+    "option_d": "R layer",
+    "correct_option": "C",
+    "explanation_text": "The B horizon is the subsoil. It is clearer to identify it by its letter because not every soil profile has every layer.",
+    "source": "https://www.nrcs.usda.gov/sites/default/files/2024-10/FromTheGroundDown.pdf#page=5"
+  },
+  "QB_ET-2494": {
+    "stem_en": "Which soil is associated with intense leaching and residual enrichment in iron and aluminium oxides?",
+    "option_a": "Peaty soil",
+    "option_b": "Desert sand",
+    "option_c": "Lateritic soil",
+    "option_d": "Fresh alluvium",
+    "correct_option": "C",
+    "explanation_text": "Prolonged tropical weathering removes soluble material and concentrates iron and aluminium oxides in laterite.",
+    "source": "https://ageconsearch.umn.edu/record/171021/files/tb1282.pdf#page=8"
+  },
+  "QB_ET-3164": {
+    "stem_en": "Which group is known for seasonal herding of sheep and goats in Jammu and Kashmir?",
+    "option_a": "Santhals",
+    "option_b": "Khasis",
+    "option_c": "Irulas",
+    "option_d": "Gujjar Bakarwals",
+    "correct_option": "D",
+    "explanation_text": "The Gujjar Bakarwals move their livestock between seasonal pastures in the mountains.",
+    "source": "https://cse.ap.gov.in/loadsupdocumentuploadbyid?req_doc_id=2025-2026T09170122511041500250BYU6#page=172"
+  },
+  "QB_ET-4882": {
+    "stem_en": "What population threshold is commonly used by the UN for a megacity?",
+    "option_a": "10 million",
+    "option_b": "1 million",
+    "option_c": "5 million",
+    "option_d": "50 million",
+    "correct_option": "A",
+    "explanation_text": "The threshold is ten million residents in an urban agglomeration. Municipal boundaries alone can give a different population.",
+    "source": "https://www.un.org/development/desa/pd/sites/www.un.org.development.desa.pd/files/undesa_pd_2025_data-booklet_world_cities_in_2025.pdf#page=7"
+  },
+  "QB_ET-5516": {
+    "stem_en": "Which community is listed among the particularly vulnerable tribal groups of Tamil Nadu?",
+    "option_a": "Apatani",
+    "option_b": "Irula",
+    "option_c": "Garo",
+    "option_d": "Bakarwal",
+    "correct_option": "B",
+    "explanation_text": "The Irula are a recognised PVTG in Tamil Nadu. The question does not assume that they live in only one state.",
+    "source": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2294708&lang=2&reg=48"
+  },
+  "QB_ET-0599": {
+    "stem_en": "Which country did UN DESA project would overtake China in population in April 2023?",
+    "option_a": "Indonesia",
+    "option_b": "India",
+    "option_c": "Brazil",
+    "option_d": "Nigeria",
+    "correct_option": "B",
+    "explanation_text": "The UN projection put India ahead of China in April 2023. The reference date removes ambiguity.",
+    "source": "https://www.un.org/development/desa/pd/content/india-overtakes-china-world%E2%80%99s-most-populous-country"
+  },
+  "QB_ET-2401": {
+    "stem_en": "Sulawesi, historically known as Celebes, belongs to which country?",
+    "option_a": "Malaysia",
+    "option_b": "Philippines",
+    "option_c": "Indonesia",
+    "option_d": "Timor-Leste",
+    "correct_option": "C",
+    "explanation_text": "Sulawesi is one of Indonesia’s major islands. It lies east of Borneo.",
+    "source": "https://documents1.worldbank.org/curated/en/707811469181933626/pdf/107184-WP-SulawesiDevelopmentDiagnoticEnglish-PUBLIC.pdf#page=15"
+  },
+  "QB_ET-7239": {
+    "stem_en": "Which southern African kingdom is completely surrounded by South Africa?",
+    "option_a": "Eswatini",
+    "option_b": "Botswana",
+    "option_c": "Namibia",
+    "option_d": "Lesotho",
+    "correct_option": "D",
+    "explanation_text": "Lesotho is an enclave within South Africa. Eswatini also borders Mozambique.",
+    "source": "https://itj.dgciskol.gov.in/9f5Cz6paR5YTZon42pJYNeGdx5bjFh2WIn5P0Bsy.pdf#page=1"
+  },
+  "QB_ET-0263": {
+    "stem_en": "Who chaired the Sedition Committee whose recommendations led to the repressive bills introduced in 1919?",
+    "option_a": "Lord Hardinge",
+    "option_b": "Edwin Montagu",
+    "option_c": "Sidney Rowlatt",
+    "option_d": "John Simon",
+    "correct_option": "C",
+    "explanation_text": "The committee chaired by Justice Rowlatt recommended extending exceptional powers beyond the war.",
+    "source": "https://newmancollege.ac.in/wp-content/uploads/2022/07/NON-COOPERATION-MOVEMENT.pdf#page=9"
+  },
+  "QB_ET-0872": {
+    "stem_en": "What was the main purpose of the Vernacular Press Act of 1878?",
+    "option_a": "Restrict criticism in Indian-language newspapers",
+    "option_b": "Fund regional printing presses",
+    "option_c": "Require English in schools",
+    "option_d": "End newspaper taxation",
+    "correct_option": "A",
+    "explanation_text": "The colonial government sought to suppress criticism circulating through the vernacular press.",
+    "source": "https://iimc.gov.in/files/downloads_documents/Communicator-Jan-March-2022.pdf#page=54"
+  },
+  "QB_ET-2051": {
+    "stem_en": "Which commission was appointed in 1882 to examine education in British India?",
+    "option_a": "Hunter Commission",
+    "option_b": "Sadler Commission",
+    "option_c": "Kothari Commission",
+    "option_d": "Radhakrishnan Commission",
+    "correct_option": "A",
+    "explanation_text": "The Indian Education Commission of 1882 was chaired by William Hunter and reviewed the progress of education, especially primary education.",
+    "source": "https://www.wbnsou.ac.in/online_services/SLM/PG/PGED-01_English.pdf#page=175"
+  },
+  "QB_ET-5448": {
+    "stem_en": "In which year was the Madras Estates Land Act enacted?",
+    "option_a": "1898",
+    "option_b": "1919",
+    "option_c": "1908",
+    "option_d": "1935",
+    "correct_option": "C",
+    "explanation_text": "The Madras Estates Land Act dates to 1908. The exact statutory title distinguishes it from other tenancy laws.",
+    "source": "https://www.lbsnaa.gov.in/storage/uploads/pdf_data/1740658907_29-Readings_in_Land_Reforms.pdf#page=19"
+  },
+  "QB_ET-0661": {
+    "stem_en": "The seventh-century Sanskrit inscription at Aihole is engraved on which Jain temple?",
+    "option_a": "Meguti",
+    "option_b": "Kailasa",
+    "option_c": "Virupaksha",
+    "option_d": "Brihadisvara",
+    "correct_option": "A",
+    "explanation_text": "The inscription is on the eastern wall of the Meguti Jain temple at Aihole in Karnataka.",
+    "source": "https://www.mcrhrdi.gov.in/images/land/Telangana%20Land%20and%20People%20Vol-I.pdf#page=282"
+  },
+  "QB_ET-6933": {
+    "stem_en": "Which early Buddhist stories frequently mention merchants travelling in caravans?",
+    "option_a": "Sangam poems",
+    "option_b": "Vedic hymns",
+    "option_c": "Ashokan edicts",
+    "option_d": "Jataka tales",
+    "correct_option": "D",
+    "explanation_text": "The Jatakas include accounts of caravan traders and provide evidence for ancient commerce.",
+    "source": "https://egyankosh.ac.in/bitstream/123456789/62861/1/Block-5.pdf#page=22"
+  },
+  "QB_ET-0711": {
+    "stem_en": "Where is the Dhamek Stupa located?",
+    "option_a": "Sarnath",
+    "option_b": "Nalanda",
+    "option_c": "Bhitargaon",
+    "option_d": "Sanchi",
+    "correct_option": "A",
+    "explanation_text": "The Dhamek Stupa is a Buddhist monument at Sarnath near Varanasi.",
+    "source": "https://kashi.gov.in/listing-details/sarnath-dhamek-stupa"
+  },
+  "QB_ET-1430": {
+    "stem_en": "What does the expression tark-e-duniya mean in a Sufi context?",
+    "option_a": "Renunciation of worldly attachments",
+    "option_b": "Acquisition of political power",
+    "option_c": "Collection of land revenue",
+    "option_d": "Public debate",
+    "correct_option": "A",
+    "explanation_text": "The expression combines the idea of giving up with that of the material world.",
+    "source": "https://murshidmiyanacademy.org/wp-content/uploads/2023/08/Maalumaat-e-Qurani-wo-Islami-English-V12-Draft-1-1.pdf#page=107"
+  },
+  "QB_ET-3519": {
+    "stem_en": "Which pilgrimage centre is the destination of the annual Wari associated with the Varkari tradition?",
+    "option_a": "Nashik",
+    "option_b": "Ujjain",
+    "option_c": "Pandharpur",
+    "option_d": "Puri",
+    "correct_option": "C",
+    "explanation_text": "The Wari brings devotees to Pandharpur in Maharashtra to worship Vitthal.",
+    "source": "https://www.incredibleindia.gov.in/en/festivals-and-events/maharashtra/pandhrichi-vaari"
+  },
+  "QB_ET-0101": {
+    "stem_en": "Which power annexed the Sikh kingdom of Punjab in 1849?",
+    "option_a": "French East India Company",
+    "option_b": "Maratha Confederacy",
+    "option_c": "Portuguese Crown",
+    "option_d": "British East India Company",
+    "correct_option": "D",
+    "explanation_text": "British annexation followed the Second Anglo-Sikh War and ended the independent Sikh kingdom.",
+    "source": "https://amritsar.dcourts.gov.in/about-department/history/"
+  },
+  "QB_ET-2100": {
+    "stem_en": "Which raw material from India supplied British textile mills during colonial rule?",
+    "option_a": "Jute sacks",
+    "option_b": "Indigo cakes",
+    "option_c": "Saltpetre",
+    "option_d": "Cotton",
+    "correct_option": "D",
+    "explanation_text": "Indian raw cotton supplied British mills that turned the fibre into manufactured cloth.",
+    "source": "https://www.ncert.nic.in/pdf/publication/journalsandperiodicals/schoolscience/SchoolSciencejune2020.pdf#page=45"
+  },
+  "QB_ET-2152": {
+    "stem_en": "Which French officer helped Ranjit Singh modernise the Sikh cavalry?",
+    "option_a": "Claude Auguste Court",
+    "option_b": "Robert Clive",
+    "option_c": "Jean-François Allard",
+    "option_d": "Arthur Wellesley",
+    "correct_option": "C",
+    "explanation_text": "Ranjit Singh employed Allard to modernise his cavalry. Other European officers worked in different branches of the army.",
+    "source": "https://www.lkouniv.ac.in/site/writereaddata/siteContent/202004021930363442opshukla_The%20_Sikh_militry_system.pdf#page=2"
+  },
+  "QB_ET-5378": {
+    "stem_en": "The East India Company’s acquisition of the Diwani in 1765 concerned revenue collection in which territories?",
+    "option_a": "Punjab, Sind and Kashmir",
+    "option_b": "Mysore, Travancore and Cochin",
+    "option_c": "Awadh, Delhi and Agra",
+    "option_d": "Bengal, Bihar and Orissa",
+    "correct_option": "D",
+    "explanation_text": "The Diwani gave the Company revenue rights in Bengal, Bihar and Orissa, strengthening its fiscal control.",
+    "source": "https://www.parliament.uk/about/living-heritage/evolutionofparliament/legislativescrutiny/parliament-and-empire/parliament-and-the-american-colonies-before-1765/parliament-and-the-east-india-company/"
+  },
+  "QB_ET-2990": {
+    "stem_en": "In Jain tradition, Chelana married which ruler of Magadha, also called Shrenika?",
+    "option_a": "Ashoka",
+    "option_b": "Bindusara",
+    "option_c": "Bimbisara",
+    "option_d": "Chandragupta Maurya",
+    "correct_option": "C",
+    "explanation_text": "Jain accounts identify Shrenika, the husband of Chelana, with Bimbisara.",
+    "source": "https://jainworld.jainworld.com/jainbooks/life%20%26legacy%20of%20mahavira/CHAPTER%20II.pdf#page=6"
+  },
+  "QB_ET-4362": {
+    "stem_en": "In which religious tradition does parinirvana denote the final passing of an enlightened person?",
+    "option_a": "Sikhism",
+    "option_b": "Buddhism",
+    "option_c": "Zoroastrianism",
+    "option_d": "Judaism",
+    "correct_option": "B",
+    "explanation_text": "Buddhism distinguishes liberation attained in life from the final passing of an awakened person.",
+    "source": "https://www.getty.edu/vow/AATFullDisplay?find=&logic=AND&note=&subjectid=300404706"
+  },
+  "QB_ET-4408": {
+    "stem_en": "Which philosopher is closely associated with the Madhyamaka school of Buddhist philosophy?",
+    "option_a": "Kapila",
+    "option_b": "Kanada",
+    "option_c": "Nagarjuna",
+    "option_d": "Patanjali",
+    "correct_option": "C",
+    "explanation_text": "Nagarjuna developed the Middle Way approach centred on emptiness.",
+    "source": "https://plato.stanford.edu/entries/nagarjuna/?trk=article-ssr-frontend-pulse_little-text-block"
+  },
+  "QB_ET-7285": {
+    "stem_en": "In the Paharada Sutta, what happens to the names of great rivers when they enter the ocean, illustrating entry into the Sangha?",
+    "option_a": "Their former names are lost",
+    "option_b": "They retain separate titles",
+    "option_c": "They receive hereditary ranks",
+    "option_d": "They are grouped by their length",
+    "correct_option": "A",
+    "explanation_text": "The river analogy illustrates how people of different social origins give up their former designations on entering the monastic community.",
+    "source": "https://suttacentral.net/an8.19/en/sujato/"
+  },
+  "QB_ET-5528": {
+    "stem_en": "The Monpa and Sherdukpen traditions of ritual masked dancing are associated with which state?",
+    "option_a": "Arunachal Pradesh",
+    "option_b": "Bihar",
+    "option_c": "Haryana",
+    "option_d": "Gujarat",
+    "correct_option": "A",
+    "explanation_text": "The community names distinguish these traditions from other regional forms of masked dance.",
+    "source": "https://ignca.gov.in/man-and-mask/masks/masks_detail/group/Bardo%20Cham%20Masks.html"
+  },
+  "QB_ET-1799": {
+    "stem_en": "Which Delhi Sultan standardised the silver tanka and the billon jital?",
+    "option_a": "Iltutmish",
+    "option_b": "Balban",
+    "option_c": "Babur",
+    "option_d": "Sher Shah Suri",
+    "correct_option": "A",
+    "explanation_text": "Iltutmish established these coin types as standards in the Delhi Sultanate.",
+    "source": "https://cdnbbsr.s3waas.gov.in/s3d79c6256b9bdac53a55801a066b70da3/uploads/2020/10/2020101450-1.pdf#page=402"
+  },
+  "QB_ET-3945": {
+    "stem_en": "In which year did India ratify the UNESCO World Heritage Convention?",
+    "option_a": "1972",
+    "option_b": "1977",
+    "option_c": "1976",
+    "option_d": "1983",
+    "correct_option": "B",
+    "explanation_text": "UNESCO records India’s ratification on 14 November 1977. The convention itself was adopted in 1972.",
+    "source": "https://whc.unesco.org/en/statesparties/?searchStates=Inde"
+  },
+  "QB_ET-0475": {
+    "stem_en": "Who led the nationwide Non-Cooperation Movement launched in 1920?",
+    "option_a": "Bhagat Singh",
+    "option_b": "Subhas Chandra Bose",
+    "option_c": "Mahatma Gandhi",
+    "option_d": "Dadabhai Naoroji",
+    "correct_option": "C",
+    "explanation_text": "Gandhi led the Congress campaign to withdraw cooperation from British institutions.",
+    "source": "https://www.cbse.gov.in/cbsenew/ebooks/Cadets-SD-SW.pdf#page=55"
+  },
+  "QB_ET-0723": {
+    "stem_en": "Which method characterised the early Moderate phase of the Indian National Congress?",
+    "option_a": "Armed insurrection",
+    "option_b": "Petitions and deputations",
+    "option_c": "Underground sabotage",
+    "option_d": "Military mutiny",
+    "correct_option": "B",
+    "explanation_text": "The Moderates pursued constitutional agitation, presenting demands through petitions and delegations.",
+    "source": "https://brlibrary.unipune.ac.in/book/915-2/"
+  },
+  "QB_ET-0821": {
+    "stem_en": "Who sang Vande Mataram at the 1896 Calcutta session of the Indian National Congress?",
+    "option_a": "Bankim Chandra Chattopadhyay",
+    "option_b": "Sarojini Naidu",
+    "option_c": "Rabindranath Tagore",
+    "option_d": "Annie Besant",
+    "correct_option": "C",
+    "explanation_text": "Tagore performed the song at the session. Bankim Chandra Chattopadhyay wrote it.",
+    "source": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2186984&lang=2&reg=48"
+  },
+  "QB_ET-2481": {
+    "stem_en": "Which organisation founded in Calcutta in 1876 is considered a forerunner of the Indian National Congress?",
+    "option_a": "Ghadar Party",
+    "option_b": "Indian Association",
+    "option_c": "Home Rule League",
+    "option_d": "Forward Bloc",
+    "correct_option": "B",
+    "explanation_text": "The Indian Association helped organise political activity across provincial lines before the Congress was founded.",
+    "source": "https://www.indiainla.gov.in/page/know-your-india/"
+  },
+  "QB_ET-3848": {
+    "stem_en": "Which military organisation did Netaji Subhas Chandra Bose lead in Southeast Asia?",
+    "option_a": "Hindustan Socialist Republican Association",
+    "option_b": "Indian National Army",
+    "option_c": "Indian Home Rule League",
+    "option_d": "Servants of India Society",
+    "correct_option": "B",
+    "explanation_text": "Bose led the Azad Hind Fauj, also called the Indian National Army.",
+    "source": "https://newindiasamachar.pib.gov.in/WriteReadData/Magazine/2026/Oct/M202610161.pdf#page=46"
+  },
+  "QB_ET-5098": {
+    "stem_en": "Who unsuccessfully contested the Holborn seat in Britain in 1886 before entering Parliament in 1892?",
+    "option_a": "W.C. Bonnerjee",
+    "option_b": "Gopal Krishna Gokhale",
+    "option_c": "Dadabhai Naoroji",
+    "option_d": "Bal Gangadhar Tilak",
+    "correct_option": "C",
+    "explanation_text": "Naoroji lost at Holborn but won Central Finsbury in 1892. Contesting a seat and winning it are distinct milestones.",
+    "source": "https://heritagecollections.parliament.uk/?rpp=24&rpp=96&s=pen+and+brown+ink+drawing"
+  },
+  "QB_ET-5739": {
+    "stem_en": "Who led the Congress for Democracy formed shortly before the 1977 general election?",
+    "option_a": "Jagjivan Ram",
+    "option_b": "Morarji Desai",
+    "option_c": "Charan Singh",
+    "option_d": "Atal Bihari Vajpayee",
+    "correct_option": "A",
+    "explanation_text": "Jagjivan Ram broke away from Congress and led the Congress for Democracy in the 1977 election period.",
+    "source": "https://samagra.kite.kerala.gov.in/files/samagra-resource/uploads/tbookscmq/Class_XII/PoliticalScience/PoliticalScience_india.pdf#page=118"
+  },
+  "QB_ET-6915": {
+    "stem_en": "Which Gandhian principle is expressed by the word ahimsa?",
+    "option_a": "Economic self-reliance",
+    "option_b": "Self-government",
+    "option_c": "Civil disobedience",
+    "option_d": "Nonviolence",
+    "correct_option": "D",
+    "explanation_text": "Ahimsa is the ethical principle of avoiding harm, central to Gandhi’s nonviolent action.",
+    "source": "https://www.gandhiashramsevagram.org/pdf-books/my-nonviolence.pdf#page=161"
+  },
+  "QB_ET-7045": {
+    "stem_en": "Who discussed winning Swaraj for the masses in his presidential address at the Gaya Congress session of 1922?",
+    "option_a": "Chittaranjan Das",
+    "option_b": "C. Rajagopalachari",
+    "option_c": "Bipin Chandra Pal",
+    "option_d": "Gopal Krishna Gokhale",
+    "correct_option": "A",
+    "explanation_text": "The published Gaya presidential address identifies C. R. Das as the speaker and discusses how the masses could attain self-government.",
+    "source": "https://www.gutenberg.org/files/35349/35349-h/35349-h.htm"
+  },
+  "QB_ET-1583": {
+    "stem_en": "Which of these languages received classical language status from India in 2024?",
+    "option_a": "Tamil",
+    "option_b": "Bengali",
+    "option_c": "Sanskrit",
+    "option_d": "Kannada",
+    "correct_option": "B",
+    "explanation_text": "Bengali was one of five languages added in 2024. The other three choices had received recognition earlier.",
+    "source": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2061661&lang=2&reg=48"
+  },
+  "QB_ET-6704": {
+    "stem_en": "Who wrote the Bengali short story Kabuliwala?",
+    "option_a": "Bankim Chandra Chattopadhyay",
+    "option_b": "Sarat Chandra Chattopadhyay",
+    "option_c": "Munshi Premchand",
+    "option_d": "Rabindranath Tagore",
+    "correct_option": "D",
+    "explanation_text": "Tagore’s Kabuliwala is also translated into English as The Pedlar from Kabul.",
+    "source": "https://scalar.lehigh.edu/literature-of-colonial-south-asia/rabindranath-tagore-the-cabuliwallah-1892-translated-1916.meta"
+  },
+  "QB_ET-4571": {
+    "stem_en": "In Kautilya’s classification, which activities constituted varta?",
+    "option_a": "Poetry, music and dance",
+    "option_b": "Diplomacy, espionage and warfare",
+    "option_c": "Astronomy, grammar and logic",
+    "option_d": "Agriculture, animal husbandry and trade",
+    "correct_option": "D",
+    "explanation_text": "Varta grouped the principal productive activities of cultivation, livestock rearing and commerce.",
+    "source": "https://sde.uoc.ac.in/sites/default/files/sde_videos/SLM-Development%20of%20Economic%20Thought.pdf#page=154"
+  },
+  "QB_ET-5871": {
+    "stem_en": "Which practice was consistent with Ashoka’s dhamma?",
+    "option_a": "Compulsory conversion of all subjects",
+    "option_b": "Cruel treatment of servants",
+    "option_c": "Respect for Brahmanas and renunciants",
+    "option_d": "Disregard for elders",
+    "correct_option": "C",
+    "explanation_text": "Ashoka encouraged generosity towards religious communities and humane treatment of dependants.",
+    "source": "https://cdnbbsr.s3waas.gov.in/s3kv0574a76c330b2aea5a2035e9e04c7e/uploads/2024/09/2024091099.pdf#page=6"
+  },
+  "QB_ET-6643": {
+    "stem_en": "In which year did Shivaji travel to Agra to meet Aurangzeb and subsequently escape detention?",
+    "option_a": "1659",
+    "option_b": "1666",
+    "option_c": "1674",
+    "option_d": "1680",
+    "correct_option": "B",
+    "explanation_text": "Shivaji’s visit to the Mughal court at Agra and his escape took place in 1666.",
+    "source": "https://gazetteers.maharashtra.gov.in/cultural.maharashtra.gov.in/english/gazetteer/History%20Part/History_III/chapter_1.pdf#page=14"
+  },
+  "QB_ET-2264": {
+    "stem_en": "What does a viragal depicting armed men fighting from boats commemorate?",
+    "option_a": "A royal marriage",
+    "option_b": "A land survey",
+    "option_c": "A harvest festival",
+    "option_d": "A warrior’s death in naval combat",
+    "correct_option": "D",
+    "explanation_text": "A viragal is a memorial stone. The vessels and armed figures identify the maritime setting of this battle.",
+    "source": "https://museumsofindia.gov.in/repository/record/gom_goa-acc-no-0023-20"
+  },
+  "QB_ET-4189": {
+    "stem_en": "Which city on the Ganga was historically a centre of cotton weaving and is also known as Banaras?",
+    "option_a": "Patna",
+    "option_b": "Varanasi",
+    "option_c": "Prayagraj",
+    "option_d": "Kanpur",
+    "correct_option": "B",
+    "explanation_text": "Banaras is another name for Varanasi, a historic centre of textile production.",
+    "source": "https://textilescommittee.gov.in/wp-content/uploads/2025/09/banaras.pdf#page=11"
+  },
+  "QB_ET-1698": {
+    "stem_en": "The Heliodorus pillar at Besnagar is near which city in Madhya Pradesh?",
+    "option_a": "Ujjain",
+    "option_b": "Gwalior",
+    "option_c": "Jabalpur",
+    "option_d": "Vidisha",
+    "correct_option": "D",
+    "explanation_text": "The pillar stands at Besnagar near Vidisha and is an important source for early Bhagavata worship.",
+    "source": "https://censusindia.gov.in/nada/index.php/catalog/770/download/2730/DH_2011_2326_PART_A_DCHB_VIDISHA.pdf#page=8"
+  },
+  "QB_ET-3496": {
+    "stem_en": "In Gupta coin legends, what religious allegiance does the title Paramabhagavata indicate?",
+    "option_a": "Devotion to Vishnu",
+    "option_b": "Devotion to Agni",
+    "option_c": "Adherence to Jainism",
+    "option_d": "Adherence to Buddhism",
+    "correct_option": "A",
+    "explanation_text": "The epithet denotes a great devotee of Vishnu and appears in Gupta royal titulature.",
+    "source": "https://www.igntu.ac.in/eContent/MA-AIHC-04Sem-DrJitendraJain-%20Ancient%20Indian%20Coinage-Unit1-4.pdf#page=25"
+  },
+  "QB_ET-3014": {
+    "stem_en": "Which domesticated animal with a prominent hump is represented in Harappan material culture?",
+    "option_a": "Reindeer",
+    "option_b": "Zebu bull",
+    "option_c": "Llama",
+    "option_d": "Yak",
+    "correct_option": "B",
+    "explanation_text": "Harappan evidence includes humped cattle. The hump distinguishes the zebu from shorthorn cattle.",
+    "source": "https://www.nationalmuseumindia.gov.in/uploads/collections/1611899593_Animals%20of%20the%20Harappan%20civilisation.pdf#page=1"
+  },
+  "QB_ET-3393": {
+    "stem_en": "In which state is the major Harappan site of Rakhigarhi located?",
+    "option_a": "Gujarat",
+    "option_b": "Haryana",
+    "option_c": "Rajasthan",
+    "option_d": "Punjab",
+    "correct_option": "B",
+    "explanation_text": "Rakhigarhi is in Hisar district of Haryana. Its location is independent of changing estimates of site area.",
+    "source": "https://hisar.gov.in/rakhigarhi/"
+  },
+  "QB_ET-4140": {
+    "stem_en": "Which type of tool is associated with the Acheulian tradition at Attirampakkam?",
+    "option_a": "Polished iron ploughshare",
+    "option_b": "Bifacial hand axe",
+    "option_c": "Copper harpoon",
+    "option_d": "Bronze sword",
+    "correct_option": "B",
+    "explanation_text": "The Acheulian hand axes found at Attirampakkam were shaped by flaking both faces of the stone.",
+    "source": "https://ignca.gov.in/Asi_data/63274.pdf#page=18"
+  },
+  "QB_ET-6559": {
+    "stem_en": "Which feature of Dholavira illustrates the Harappans’ management of scarce water?",
+    "option_a": "Aqueducts supplied by glaciers",
+    "option_b": "Linked reservoirs for surface runoff",
+    "option_c": "Deep borewells with pumps",
+    "option_d": "Underground railways",
+    "correct_option": "B",
+    "explanation_text": "Dholavira collected and stored runoff through an extensive system of channels and reservoirs.",
+    "source": "https://whc.unesco.org/document/185385#page=6"
+  },
+  "QB_ET-1629": {
+    "stem_en": "Which prime minister gave the slogan Jai Jawan Jai Kisan?",
+    "option_a": "Morarji Desai",
+    "option_b": "Indira Gandhi",
+    "option_c": "Lal Bahadur Shastri",
+    "option_d": "Rajiv Gandhi",
+    "correct_option": "C",
+    "explanation_text": "Shastri’s slogan recognised the contributions of soldiers and farmers.",
+    "source": "https://www.pmindia.gov.in/en/news_updates/pms-address-to-the-nation-from-the-ramparts-of-the-red-fort-on-the-71th-independence-day/?comment=disable&tag_term=mudra-yojana"
+  },
+  "QB_ET-3923": {
+    "stem_en": "What did nationalist critics mean by political mendicancy in early Congress politics?",
+    "option_a": "Organisation of an armed revolt",
+    "option_b": "Boycott of all elections",
+    "option_c": "Formation of a parallel government",
+    "option_d": "Reliance on petitions and deputations for concessions",
+    "correct_option": "D",
+    "explanation_text": "Critics used the expression to describe the Moderates’ reliance on appeals to colonial authorities.",
+    "source": "https://nsktu.ac.in/storage/2022/11/CDOE-Study-Sastri-3rd-year-Paper-3-History.pdf#page=64"
+  },
+  "QB_ET-0572": {
+    "stem_en": "Which peasant campaign arose in northern Awadh towards the end of 1921 as part of anti-landlord protests?",
+    "option_a": "Bardoli Satyagraha",
+    "option_b": "Eka movement",
+    "option_c": "Tebhaga movement",
+    "option_d": "Indigo revolt",
+    "correct_option": "B",
+    "explanation_text": "The Eka or Unity movement continued agrarian resistance in Awadh after the decline of the Kisan Sabha movement.",
+    "source": "https://munshipremchandm.ac.in/wp-content/uploads/2025/01/David-Hardiman-Noncooperation-in-India_-Nonviolent-Strategy-and-Protest-1920-22.pdf#page=101"
+  },
+  "QB_ET-0722": {
+    "stem_en": "Which reformer established Sharada Sadan for the education of women, including widows?",
+    "option_a": "Sarojini Naidu",
+    "option_b": "Kasturba Gandhi",
+    "option_c": "Pandita Ramabai",
+    "option_d": "Aruna Asaf Ali",
+    "correct_option": "C",
+    "explanation_text": "Pandita Ramabai established Sharada Sadan as an educational refuge for women.",
+    "source": "https://sahitya.marathi.gov.in/ebooks/The%20Letters%20and%20Correspondence%20of%20Pandita%20Ramabai.pdf#page=176"
+  },
+  "QB_ET-2705": {
+    "stem_en": "In which year was the Child Marriage Restraint Act, also called the Sarda Act, passed?",
+    "option_a": "1930",
+    "option_b": "1935",
+    "option_c": "1929",
+    "option_d": "1947",
+    "correct_option": "C",
+    "explanation_text": "The Act was passed in 1929 and came into force the following year.",
+    "source": "https://www.indiacode.nic.in/bitstream/123456789/19301/1/576a376198f41prohibition_of_child_marriage_act.pdf#page=6"
+  },
+  "QB_ET-3798": {
+    "stem_en": "In which year was the Women’s Indian Association established?",
+    "option_a": "1917",
+    "option_b": "1885",
+    "option_c": "1930",
+    "option_d": "1947",
+    "correct_option": "A",
+    "explanation_text": "The association was established in 1917 by a group of women reformers including Margaret Cousins.",
+    "source": "https://tnrajbhavantour.tn.gov.in/tnrb-website-archive/Archives/Website1621/Speeches/2018/Sp080618-2.pdf#page=1"
+  },
+  "QB_ET-4019": {
+    "stem_en": "Which Indian political leader founded the East India Association in London in 1866?",
+    "option_a": "Gopal Krishna Gokhale",
+    "option_b": "Bal Gangadhar Tilak",
+    "option_c": "Dadabhai Naoroji",
+    "option_d": "Lala Lajpat Rai",
+    "correct_option": "C",
+    "explanation_text": "Naoroji used the association to draw British attention to Indian grievances and advocate reforms.",
+    "source": "https://www.ebsco.com/research-starters/history/dadabhai-naoroji/"
+  },
+  "QB_ET-5375": {
+    "stem_en": "In the non-Brahmin reform press of late colonial Maharashtra, how was the expression Bahujan Samaj used?",
+    "option_a": "As the name of one hereditary occupation",
+    "option_b": "As an umbrella term for a broad social constituency",
+    "option_c": "As a title awarded by the colonial government",
+    "option_d": "As a category limited to landowners",
+    "correct_option": "B",
+    "explanation_text": "Reform writers used the expression to reach across caste identities. This usage cannot be traced to a single organisational founder.",
+    "source": "https://wrap.warwick.ac.uk/id/eprint/110543/1/WRAP_Theses_Botre_2017.pdf#page=66"
+  },
+  "QB_ET-6565": {
+    "stem_en": "Which reform movement was founded by Swami Dayanand Saraswati?",
+    "option_a": "Brahmo Samaj",
+    "option_b": "Ramakrishna Mission",
+    "option_c": "Arya Samaj",
+    "option_d": "Prarthana Samaj",
+    "correct_option": "C",
+    "explanation_text": "Dayanand founded Arya Samaj in 1875 and advocated a return to Vedic teachings.",
+    "source": "https://www.pmindia.gov.in/en/news_updates/pm-inaugurates-200th-jayanti-celebrations-of-maharishi-dayanand-saraswati-in-new-delhi/"
+  },
+  "QB_ET-5086": {
+    "stem_en": "Which animal was central to the Vedic ritual called Ashvamedha?",
+    "option_a": "Horse",
+    "option_b": "Elephant",
+    "option_c": "Bull",
+    "option_d": "Goat",
+    "correct_option": "A",
+    "explanation_text": "Ashva means horse. The name of the sacrifice identifies the animal without relying on a disputed count of references in the hymns.",
+    "source": "https://vedicheritage.gov.in/ebooks/Perception_of_the_Vedas.pdf#page=59"
+  },
+  "QB_ET-5530": {
+    "stem_en": "Which ancient texts discuss the social exclusion of Chandalas in their rules on ritual purity?",
+    "option_a": "Sulbasutras on altar geometry",
+    "option_b": "Astronomical Siddhantas",
+    "option_c": "Medical Samhitas",
+    "option_d": "Dharmasutras",
+    "correct_option": "D",
+    "explanation_text": "The Dharmasutras record prescriptive rules concerning exclusion. These texts alone cannot establish a single starting date for the practice.",
+    "source": "https://egyankosh.ac.in/bitstream/123456789/115668/3/Unit-12.pdf#page=14"
+  },
+  "QB_ET-0208": {
+    "stem_en": "Which ruler of Bijapur is associated with the Dakhni song collection Kitab-i-Nauras?",
+    "option_a": "Ibrahim Adil Shah II",
+    "option_b": "Akbar",
+    "option_c": "Alauddin Khalji",
+    "option_d": "Muhammad bin Tughlaq",
+    "correct_option": "A",
+    "explanation_text": "Ibrahim Adil Shah II is associated with the collection composed around 1600, evidence of Dakhni literary patronage.",
+    "source": "https://sites.lsa.umich.edu/khamseen/topics/2026/inscribing-emotion-in-a-musical-manuscript-the-book-of-nine-tastes-kitab-i-nauras/"
+  },
+  "QB_ET-2144": {
+    "stem_en": "Who held ultimate authority in the administration of justice in the Vijayanagara kingdom?",
+    "option_a": "A village accountant",
+    "option_b": "A port customs officer",
+    "option_c": "A temple treasurer",
+    "option_d": "The king",
+    "correct_option": "D",
+    "explanation_text": "The king stood at the head of the judicial system. Local disputes could also be handled at lower levels.",
+    "source": "https://old.mu.ac.in/wp-content/uploads/2014/04/Book-No-81-History-Paper-IV-Medival-India.pdf#page=110"
+  },
+  "QB_ET-2263": {
+    "stem_en": "Which Bahmani ruler shifted his capital to Bidar?",
+    "option_a": "Mahmud Gawan",
+    "option_b": "Ibrahim Adil Shah II",
+    "option_c": "Quli Qutb Shah",
+    "option_d": "Ahmad Shah I Wali",
+    "correct_option": "D",
+    "explanation_text": "Ahmad Shah Wali made Bidar the Bahmani capital and rebuilt its fortifications.",
+    "source": "https://www.incredibleindia.gov.in/en/karnataka/bidar/bidar-fort"
+  },
+  "QB_ET-2358": {
+    "stem_en": "Which Vijayanagara ruler of the Sangama dynasty succeeded Bukka I and enjoyed peace in the closing years of his reign?",
+    "option_a": "Krishnadevaraya",
+    "option_b": "Achyuta Raya",
+    "option_c": "Sadasiva Raya",
+    "option_d": "Harihara II",
+    "correct_option": "D",
+    "explanation_text": "Harihara II succeeded Bukka I. The account of peace applies to the final years of his reign.",
+    "source": "https://www.wbnsou.ac.in/online_services/SLM_UGC_DEB/UG/SOSS/HHI/2nd%20Year/CC-HI-07.pdf#page=144"
+  },
+  "QB_ET-6890": {
+    "stem_en": "Which Bahmani minister established the celebrated madrasa at Bidar?",
+    "option_a": "Malik Kafur",
+    "option_b": "Todar Mal",
+    "option_c": "Mahmud Gawan",
+    "option_d": "Abul Fazl",
+    "correct_option": "C",
+    "explanation_text": "The fifteenth-century madrasa at Bidar is associated with the Bahmani statesman Mahmud Gawan.",
+    "source": "https://www.incredibleindia.gov.in/en/karnataka/bidar/mahmud-gawan-madrasa"
+  },
+  "QB_ET-7093": {
+    "stem_en": "Which Bijapur ruler was defeated by Krishnadevaraya in the 1520 campaign for Raichur?",
+    "option_a": "Quli Qutb Shah",
+    "option_b": "Ibrahim Adil Shah II",
+    "option_c": "Ismail Adil Shah",
+    "option_d": "Muhammad Quli Qutb Shah",
+    "correct_option": "C",
+    "explanation_text": "Ismail Adil Shah of Bijapur tried to recover the Raichur Doab in 1520. This was distinct from campaigns involving Golconda.",
+    "source": "https://egyankosh.ac.in/bitstream/123456789/20230/1/Unit-8.pdf#page=6"
+  },
+  "QB_ET-5916": {
+    "stem_en": "In whom does Article 154 vest the executive power of an Indian state?",
+    "option_a": "Chief Justice of the High Court",
+    "option_b": "Assembly Speaker",
+    "option_c": "Governor",
+    "option_d": "Chief Secretary",
+    "correct_option": "C",
+    "explanation_text": "Article 154 formally vests state executive power in the Governor.",
+    "source": "https://www.constitutionofindia.net/articles/article-154-executive-power-of-state/"
+  },
+  "QB_ET-0487": {
+    "stem_en": "Which principle is central to constitutionalism?",
+    "option_a": "The executive is above all law",
+    "option_b": "A written text guarantees unlimited power",
+    "option_c": "Government powers are subject to legal limits",
+    "option_d": "Courts must obey every executive direction",
+    "correct_option": "C",
+    "explanation_text": "Constitutionalism requires legal constraints on those who govern.",
+    "source": "https://plato.stanford.edu/entries/constitutionalism/index.html"
+  },
+  "QB_ET-3090": {
+    "stem_en": "How were the representatives of British Indian provinces chosen for the Constituent Assembly?",
+    "option_a": "Direct universal adult vote",
+    "option_b": "Nomination by princely rulers",
+    "option_c": "Indirect election through provincial assemblies",
+    "option_d": "Selection by the Federal Court",
+    "correct_option": "C",
+    "explanation_text": "Provincial legislators elected the representatives. Princely states followed a separate arrangement.",
+    "source": "https://eparlib.sansad.in/bitstream/123456789/58222/1/50th_Anniversary_Republic_India.English.pdf#page=130"
+  },
+  "QB_ET-3742": {
+    "stem_en": "Which country’s written federal constitution was drafted in 1787 and took effect in 1789?",
+    "option_a": "India",
+    "option_b": "United States",
+    "option_c": "Canada",
+    "option_d": "Australia",
+    "correct_option": "B",
+    "explanation_text": "The United States Constitution was drafted in 1787 and ratified in 1788 before government under it began in 1789.",
+    "source": "https://www.senate.gov/about/origins-foundations/senate-and-constitution/constitution-day.htm"
+  },
+  "QB_ET-4378": {
+    "stem_en": "Which article governs the powers and privileges of the Houses of India’s Parliament?",
+    "option_a": "Article 105",
+    "option_b": "Article 194",
+    "option_c": "Article 110",
+    "option_d": "Article 356",
+    "correct_option": "A",
+    "explanation_text": "Article 105 covers Parliament. Article 194 concerns state legislatures.",
+    "source": "https://www.constitutionofindia.net/articles/article-105-powers-privileges-etc-of-the-houses-of-parliament-and-of-the-members-and-committees-thereof/"
+  },
+  "QB_ET-5049": {
+    "stem_en": "Who chaired the National Commission to Review the Working of the Constitution set up in 2000?",
+    "option_a": "M. N. Venkatachaliah",
+    "option_b": "B. R. Ambedkar",
+    "option_c": "Sarkaria",
+    "option_d": "M. C. Setalvad",
+    "correct_option": "A",
+    "explanation_text": "Former Chief Justice M. N. Venkatachaliah headed the constitutional review commission.",
+    "source": "https://bstbpc.bihar.gov.in/api/uploads/books/chapters/1790775602197-58ec22d8-5da4-42f2-9b69-76baaa8aff7f.pdf#page=17"
+  },
+  "QB_ET-6061": {
+    "stem_en": "Which article provides for adult suffrage in elections to the Lok Sabha and state legislative assemblies?",
+    "option_a": "Article 324",
+    "option_b": "Article 330",
+    "option_c": "Article 368",
+    "option_d": "Article 326",
+    "correct_option": "D",
+    "explanation_text": "Article 326 establishes adult suffrage subject to the specified qualifications and disqualifications.",
+    "source": "https://www.constitutionofindia.net/articles/article-326-elections-to-the-house-of-the-people-and-to-the-legislative-assemblies-of-states-to-be-on-the-basis-of-adult-suffrage/"
+  },
+  "QB_ET-3055": {
+    "stem_en": "Under one route to national party recognition, in how many states must a party be recognised as a state party?",
+    "option_a": "Four",
+    "option_b": "Two",
+    "option_c": "Three",
+    "option_d": "Six",
+    "correct_option": "A",
+    "explanation_text": "Recognition in at least four states is one qualifying route. Other routes combine vote shares and seats.",
+    "source": "https://www.eci.gov.in/eci-backend/public/api/download?url=LMAhAK6sOPBp%2FNFF0iRfXbEB1EVSLT41NNLRjYNJJP1KivrUxbfqkDatmHy12e%2FzVx8fLfn2ReU7TfrqYobgIqlJ9M2YEkseSRjdGrRGykuKsYM9%2FBI6WYi%2F7Ts2QeGJ%2FhM99vj5E%2B33bgeX%2BEQlL1%2Bo%2BkDY8wCnzcjcD6LPrFaGYnyoBLX2WXyKHUINoqlxYvQJFitYo2NxD2IdA9DWwS8rp52wLGUrJ%2BZntJM2zog%3D#page=4"
+  },
+  "QB_ET-0368": {
+    "stem_en": "Which statute contains Section 62, titled Right to vote?",
+    "option_a": "Citizenship Act, 1955",
+    "option_b": "Delimitation Act, 2002",
+    "option_c": "Representation of the People Act, 1951",
+    "option_d": "Government of India Act, 1935",
+    "correct_option": "C",
+    "explanation_text": "Section 62 of the 1951 Act sets out the conditions for exercising the vote at elections.",
+    "source": "https://www.indiacode.nic.in/indiacode/handle/123456789/2096?col=123456789%2F1362&view_type=search"
+  },
+  "QB_ET-1262": {
+    "stem_en": "Which article prohibits trafficking in persons and begar?",
+    "option_a": "Article 19",
+    "option_b": "Article 25",
+    "option_c": "Article 32",
+    "option_d": "Article 23",
+    "correct_option": "D",
+    "explanation_text": "Article 23 prohibits trafficking and forms of forced labour including begar.",
+    "source": "https://www.constitutionofindia.net/articles/article-23-prohibition-of-traffic-in-human-beings-and-forced-labour/"
+  },
+  "QB_ET-1966": {
+    "stem_en": "Under Article 359, which two articles are protected from an order suspending the right to seek enforcement during an Emergency?",
+    "option_a": "Articles 14 and 15",
+    "option_b": "Articles 25 and 26",
+    "option_c": "Articles 20 and 21",
+    "option_d": "Articles 29 and 30",
+    "correct_option": "C",
+    "explanation_text": "Article 359 expressly excludes the protections in Articles 20 and 21 from such orders.",
+    "source": "https://www.constitutionofindia.net/articles/article-359-suspension-of-the-enforcement-of-the-rights-conferred-by-part-iii-during-emergencies/"
+  },
+  "QB_ET-2444": {
+    "stem_en": "Under Article 24, children below what age are prohibited from working in factories or mines?",
+    "option_a": "12 years",
+    "option_b": "16 years",
+    "option_c": "18 years",
+    "option_d": "14 years",
+    "correct_option": "D",
+    "explanation_text": "Article 24 sets the constitutional threshold at fourteen for these forms of employment.",
+    "source": "https://www.constitutionofindia.net/articles/article-24-prohibition-of-employment-of-children-in-factories-etc/"
+  },
+  "QB_ET-3487": {
+    "stem_en": "Which article guarantees equality before the law and equal protection of the laws to every person in India?",
+    "option_a": "Article 17",
+    "option_b": "Article 22",
+    "option_c": "Article 30",
+    "option_d": "Article 14",
+    "correct_option": "D",
+    "explanation_text": "Article 14 applies to every person within Indian territory.",
+    "source": "https://www.constitutionofindia.net/articles/article-14-equality-before-Law/"
+  },
+  "QB_ET-3914": {
+    "stem_en": "Which article specifically guarantees citizens equal opportunity in public employment?",
+    "option_a": "Article 18",
+    "option_b": "Article 20",
+    "option_c": "Article 25",
+    "option_d": "Article 16",
+    "correct_option": "D",
+    "explanation_text": "Article 16 concerns equality of opportunity for employment or appointment to public office.",
+    "source": "https://www.constitutionofindia.net/articles/article-16-equality-of-opportunity-in-matters-of-public-employment/"
+  },
+  "QB_ET-5860": {
+    "stem_en": "What does Article 37 say about the Directive Principles of State Policy?",
+    "option_a": "They guide governance but are not enforceable by courts",
+    "option_b": "They override all fundamental rights",
+    "option_c": "Only the President can enforce them",
+    "option_d": "They bind only local authorities",
+    "correct_option": "A",
+    "explanation_text": "The principles are fundamental to governance, and the State must apply them in making laws.",
+    "source": "https://www.constitutionofindia.net/articles/article-37-application-of-the-principles-contained-in-this-part/"
+  },
+  "QB_ET-6776": {
+    "stem_en": "Which provision protects a person against deprivation of property without authority of law?",
+    "option_a": "Article 19(1)(a)",
+    "option_b": "Article 32",
+    "option_c": "Article 360",
+    "option_d": "Article 300A",
+    "correct_option": "D",
+    "explanation_text": "The right to property is a constitutional right outside Part III under Article 300A.",
+    "source": "https://www.constitutionofindia.net/articles/article-300a-persons-not-to-be-deprived-of-property-save-by-authority-of-law/"
+  },
+  "QB_ET-1713": {
+    "stem_en": "Under which article may a High Court issue a writ of quo warranto?",
+    "option_a": "Article 123",
+    "option_b": "Article 226",
+    "option_c": "Article 280",
+    "option_d": "Article 352",
+    "correct_option": "B",
+    "explanation_text": "Article 226 empowers High Courts to issue writs, including quo warranto to question authority to hold public office.",
+    "source": "https://www.constitutionofindia.net/articles/article-226-power-of-high-courts-to-issue-certain-writs/"
+  },
+  "QB_ET-6927": {
+    "stem_en": "Which body proposed under Article 124A included two eminent persons in the selection of judges?",
+    "option_a": "Finance Commission",
+    "option_b": "Inter-State Council",
+    "option_c": "National Judicial Appointments Commission",
+    "option_d": "Union Public Service Commission",
+    "correct_option": "C",
+    "explanation_text": "The proposed NJAC included two eminent persons. The Supreme Court invalidated the constitutional amendment establishing this mechanism in 2015.",
+    "source": "https://cdnbbsr.s3waas.gov.in/s3ec0490f1f4972d133619a60c30f3559e/documents/aor_notice_circular/36.pdf#page=18"
+  },
+  "QB_ET-1710": {
+    "stem_en": "Under Bihar’s Panchayat Raj Act, who normally presides over a Zila Parishad meeting in the absence of the Adhyaksha?",
+    "option_a": "Mukhiya",
+    "option_b": "Gram Kachahari Sarpanch",
+    "option_c": "Up-Adhyaksha",
+    "option_d": "Panchayat Secretary",
+    "correct_option": "C",
+    "explanation_text": "Presiding in the Adhyaksha’s absence is a statutory function of the Up-Adhyaksha.",
+    "source": "https://sec.bihar.gov.in/Documents/Panchayat_Act_Rule/ACT_Bihar%20Panchayat%20Raj%20Act%202006.pdf#page=203"
+  },
+  "QB_ET-4299": {
+    "stem_en": "Under the Bihar Panchayat Raj Act, how frequently must a Gram Panchayat meet at a minimum for ordinary business?",
+    "option_a": "Once in two months",
+    "option_b": "Once in six months",
+    "option_c": "Once a year",
+    "option_d": "Once in three years",
+    "correct_option": "A",
+    "explanation_text": "The Bihar statute requires a Gram Panchayat meeting at least once every two months. Different bodies have different rules.",
+    "source": "https://sec.bihar.gov.in/Documents/Panchayat_Act_Rule/ACT_Bihar%20Panchayat%20Raj%20Act%202006%20-%20English.pdf#page=20"
+  },
+  "QB_ET-4300": {
+    "stem_en": "Under Bihar’s Panchayat Raj law, what is the minimum quorum for an ordinary Gram Panchayat meeting?",
+    "option_a": "One tenth of the electorate",
+    "option_b": "One fourth of those present",
+    "option_c": "Half of the total membership",
+    "option_d": "All registered voters",
+    "correct_option": "C",
+    "explanation_text": "The Bihar rule requires at least half of the Gram Panchayat members. A Gram Sabha is a different body.",
+    "source": "https://egazette.bihar.gov.in/GazettePrinting/GazettePublished/877_2_2015.pdf#page=15"
+  },
+  "QB_ET-4872": {
+    "stem_en": "Under Article 243E, how long does a Panchayat normally continue from its first meeting?",
+    "option_a": "Three years",
+    "option_b": "Five years",
+    "option_c": "Four years",
+    "option_d": "Six years",
+    "correct_option": "B",
+    "explanation_text": "The normal term runs for five years from the first meeting unless the Panchayat is dissolved earlier.",
+    "source": "https://www.constitutionofindia.net/articles/article-243e-duration-of-panchayats-etc/"
+  },
+  "QB_ET-2442": {
+    "stem_en": "Which British enactment introduced provincial autonomy in India in place of provincial dyarchy?",
+    "option_a": "Indian Councils Act, 1909",
+    "option_b": "Government of India Act, 1919",
+    "option_c": "Government of India Act, 1935",
+    "option_d": "Indian Councils Act, 1892",
+    "correct_option": "C",
+    "explanation_text": "The 1935 Act provided for provincial autonomy. The provincial arrangements came into operation in 1937.",
+    "source": "https://eacpm.gov.in/wp-content/uploads/2023/03/Enumeration-of-Legislative-Powers-in-India-2.pdf#page=7"
+  },
+  "QB_ET-2750": {
+    "stem_en": "How does Article 1 describe India’s political structure?",
+    "option_a": "Confederation of provinces",
+    "option_b": "Union of States",
+    "option_c": "League of republics",
+    "option_d": "Unitary monarchy",
+    "correct_option": "B",
+    "explanation_text": "Article 1 describes India, also called Bharat, as a Union of States.",
+    "source": "https://www.constitutionofindia.net/articles/article-1-name-and-territory-of-the-union/"
+  },
+  "QB_ET-4379": {
+    "stem_en": "Under provincial dyarchy introduced in 1919, how were government subjects divided?",
+    "option_a": "Union and concurrent",
+    "option_b": "Judicial and legislative",
+    "option_c": "Municipal and military",
+    "option_d": "Reserved and transferred",
+    "correct_option": "D",
+    "explanation_text": "The British authorities retained reserved subjects while ministers administered transferred subjects.",
+    "source": "https://egyankosh.ac.in/bitstream/123456789/89553/3/Unit-10.pdf#page=10"
+  },
+  "QB_ET-0271": {
+    "stem_en": "Which enactment introduced a bicameral central legislature in British India?",
+    "option_a": "Regulating Act, 1773",
+    "option_b": "Charter Act, 1813",
+    "option_c": "Government of India Act, 1919",
+    "option_d": "Indian Councils Act, 1861",
+    "correct_option": "C",
+    "explanation_text": "The 1919 reforms created the Council of State and Legislative Assembly at the centre.",
+    "source": "https://psou.ac.in/asset/docs/study_material/bla/sem3_bla.pdf#page=404"
+  },
+  "QB_ET-0486": {
+    "stem_en": "Who is the ex officio Chairman of the Rajya Sabha?",
+    "option_a": "President of India",
+    "option_b": "Prime Minister",
+    "option_c": "Vice-President of India",
+    "option_d": "Lok Sabha Speaker",
+    "correct_option": "C",
+    "explanation_text": "Article 89 assigns this role to the Vice-President.",
+    "source": "https://www.constitutionofindia.net/articles/article-89-the-chairman-and-deputy-chairman-of-the-council-of-states/"
+  },
+  "QB_ET-0489": {
+    "stem_en": "Under Article 85, who formally dissolves the Lok Sabha?",
+    "option_a": "Speaker",
+    "option_b": "Chief Election Commissioner",
+    "option_c": "President",
+    "option_d": "Vice-President",
+    "correct_option": "C",
+    "explanation_text": "Article 85 gives the President the formal power to dissolve the House of the People.",
+    "source": "https://www.constitutionofindia.net/articles/article-85-sessions-of-parliament-prorogation-and-dissolution/"
+  },
+  "QB_ET-1162": {
+    "stem_en": "When both offices of Chairman and Deputy Chairman of the Rajya Sabha are vacant, who appoints a member to perform the Chairman’s duties?",
+    "option_a": "President",
+    "option_b": "Prime Minister",
+    "option_c": "Lok Sabha Speaker",
+    "option_d": "Chief Justice of India",
+    "correct_option": "A",
+    "explanation_text": "Article 91 provides for the President to appoint a member of the Council of States in this situation.",
+    "source": "https://www.constitutionofindia.net/articles/article-91-power-of-the-deputy-chairman-or-other-person-to-perform-the-duties-of-the-office-of-or-to-act-as-chairman/"
+  },
+  "QB_ET-1607": {
+    "stem_en": "Which parliamentary device allows a member to draw a minister’s attention to an urgent matter of public importance?",
+    "option_a": "Cut motion",
+    "option_b": "Privilege motion",
+    "option_c": "Calling Attention",
+    "option_d": "Motion of thanks",
+    "correct_option": "C",
+    "explanation_text": "Calling Attention is used to request a ministerial statement on an urgent public matter.",
+    "source": "https://eparlib.sansad.in/bitstream/123456789/2975319/1/lsd_eng_15_02_30-07-2009.pdf#page=144"
+  },
+  "QB_ET-3550": {
+    "stem_en": "Who ranks first in India’s official Table of Precedence?",
+    "option_a": "Prime Minister",
+    "option_b": "Vice-President",
+    "option_c": "President of India",
+    "option_d": "Governor within the Governor’s own state",
+    "correct_option": "C",
+    "explanation_text": "The President occupies the first position in the ceremonial order of precedence.",
+    "source": "https://www.mha.gov.in/sites/default/files/2022-07/table_of_precedence.pdf#page=1"
+  },
+  "QB_ET-3995": {
+    "stem_en": "When did the First Lok Sabha hold its first sitting?",
+    "option_a": "13 May 1952",
+    "option_b": "26 January 1950",
+    "option_c": "15 August 1947",
+    "option_d": "31 May 1952",
+    "correct_option": "A",
+    "explanation_text": "The first sitting was held on 13 May 1952 following the first general election.",
+    "source": "https://eparlib.sansad.in/bitstream/123456789/758616/3/lsd_15_10_13-05-2012_english.pdf#page=12"
+  },
+  "QB_ET-5343": {
+    "stem_en": "In which year did Parliament approve the initial set of 17 department-related standing committees?",
+    "option_a": "1983",
+    "option_b": "1952",
+    "option_c": "2004",
+    "option_d": "1993",
+    "correct_option": "D",
+    "explanation_text": "Both Houses approved the departmental committee system in March 1993.",
+    "source": "https://sansad.in/uploads/Parliament_of_India_ba689f6179.pdf#page=44"
+  },
+  "QB_ET-5861": {
+    "stem_en": "What is a key duty of the Speaker pro tem at the start of a new Lok Sabha?",
+    "option_a": "Administering the oath or affirmation to members",
+    "option_b": "Presenting the Union Budget",
+    "option_c": "Appointing the Prime Minister",
+    "option_d": "Dissolving the House",
+    "correct_option": "A",
+    "explanation_text": "The temporary presiding officer oversees the swearing-in of newly elected members before the regular Speaker takes office.",
+    "source": "https://www.pib.gov.in/Pressreleaseshare.aspx?PRID=2089335&lang=2&reg=48"
+  },
+  "QB_ET-6581": {
+    "stem_en": "Under Article 75, to which body is the Union Council of Ministers collectively responsible?",
+    "option_a": "Rajya Sabha",
+    "option_b": "Supreme Court",
+    "option_c": "Finance Commission",
+    "option_d": "Lok Sabha",
+    "correct_option": "D",
+    "explanation_text": "Collective responsibility to the elected lower House is a defining feature of parliamentary government.",
+    "source": "https://www.constitutionofindia.net/articles/article-75-other-provisions-as-to-ministers/"
+  },
+  "QB_ET-6774": {
+    "stem_en": "Whose recommendation is required for introducing a Bill covered by Article 117(1)?",
+    "option_a": "Attorney General",
+    "option_b": "President",
+    "option_c": "Chief Justice of India",
+    "option_d": "Comptroller and Auditor General",
+    "correct_option": "B",
+    "explanation_text": "Article 117 requires presidential recommendation for introducing financial bills in this category.",
+    "source": "https://www.constitutionofindia.net/articles/article-117-special-provisions-as-to-financial-bills/"
+  },
+  "QB_ET-3297": {
+    "stem_en": "Which ion increases in concentration when an Arrhenius base dissolves in water?",
+    "option_a": "Hydronium",
+    "option_b": "Hydroxide",
+    "option_c": "Chloride",
+    "option_d": "Nitrate",
+    "correct_option": "B",
+    "explanation_text": "Arrhenius bases increase the concentration of hydroxide ions in aqueous solution.",
+    "source": "https://chem.libretexts.org/Bookshelves/Introductory_Chemistry/Chemistry_for_Allied_Health_%28Soult%29/08%3A_Properties_of_Solutions/8.05%3A_Acid-Base_Definitions"
+  },
+  "QB_ET-4107": {
+    "stem_en": "Why is a single pH value for the word “alcohol” alone poorly defined in an aqueous chemistry question?",
+    "option_a": "All alcohols have pH 2.8",
+    "option_b": "Alcohols dissociate completely into hydroxide ions",
+    "option_c": "The solution and its composition must be specified",
+    "option_d": "Every alcohol is a strong acid",
+    "correct_option": "C",
+    "explanation_text": "The usual aqueous pH scale describes hydrogen ion activity in a specified solution. A chemical class alone gives no unique value.",
+    "source": "https://chem.libretexts.org/Bookshelves/Physical_and_Theoretical_Chemistry_Textbook_Maps/Supplemental_Modules_%28Physical_and_Theoretical_Chemistry%29/Acids_and_Bases/Acids_and_Bases_in_Aqueous_Solutions/The_pH_Scale/Determining_and_Calculating_pH"
+  },
+  "QB_ET-0512": {
+    "stem_en": "Which animal phylum consists entirely of marine species?",
+    "option_a": "Echinodermata",
+    "option_b": "Porifera",
+    "option_c": "Arthropoda",
+    "option_d": "Mollusca",
+    "correct_option": "A",
+    "explanation_text": "Sea stars and sea urchins are echinoderms. The other phyla also include nonmarine species.",
+    "source": "https://echinotol.ucsd.edu/about-echinoderms/"
+  },
+  "QB_ET-5351": {
+    "stem_en": "Which structures pump blood between major blood vessels in an earthworm?",
+    "option_a": "Aortic arches",
+    "option_b": "Nephridia",
+    "option_c": "Setae",
+    "option_d": "Gizzards",
+    "correct_option": "A",
+    "explanation_text": "The contractile aortic arches act as pumps. The commonly illustrated arrangement has five pairs.",
+    "source": "https://ucanr.edu/sites/default/files/2016-03/235722.pdf#page=15"
+  },
+  "QB_ET-3659": {
+    "stem_en": "Which property generally increases from left to right across a period as effective nuclear charge increases?",
+    "option_a": "Atomic radius",
+    "option_b": "Metallic character",
+    "option_c": "Number of occupied principal shells",
+    "option_d": "First ionisation energy",
+    "correct_option": "D",
+    "explanation_text": "Stronger attraction usually makes the outer electron harder to remove. Subshell structure produces exceptions.",
+    "source": "https://chem.libretexts.org/Courses/Northern_Michigan_University/CH_215%253A_Chemistry_of_the_Elements_Fall_2023/01%253A_Atoms_and_Electronic_Structure/1.18%253A_The_Effects_of_Shielding_on_Periodic_Properties"
+  },
+  "QB_ET-3871": {
+    "stem_en": "Who grouped chemically similar elements into triads before the modern periodic table?",
+    "option_a": "Rutherford",
+    "option_b": "Chadwick",
+    "option_c": "Döbereiner",
+    "option_d": "Bohr",
+    "correct_option": "C",
+    "explanation_text": "Döbereiner identified groups of three elements with related chemical properties and atomic masses.",
+    "source": "https://www.rsc.org/news/2019/january/finding-the-periodic-table"
+  },
+  "QB_ET-4745": {
+    "stem_en": "Which assumption was part of Dalton’s original atomic theory but was revised after the discovery of subatomic particles?",
+    "option_a": "Atoms contain neutrons",
+    "option_b": "Electrons occupy quantised shells",
+    "option_c": "Atoms have a dense positive nucleus",
+    "option_d": "Atoms are indivisible",
+    "correct_option": "D",
+    "explanation_text": "Dalton treated atoms as indivisible. Electrons and nuclear particles were identified later.",
+    "source": "https://chem.libretexts.org/Bookshelves/Physical_and_Theoretical_Chemistry_Textbook_Maps/Supplemental_Modules_%28Physical_and_Theoretical_Chemistry%29/Atomic_Theory/Dalton%27s_Atomic_Theory/Postulates_of_Dalton%27s_Atomic_Theory"
+  },
+  "QB_ET-5763": {
+    "stem_en": "Who wrote A New System of Chemical Philosophy, a major early account of atomic theory?",
+    "option_a": "John Dalton",
+    "option_b": "Niels Bohr",
+    "option_c": "J. J. Thomson",
+    "option_d": "James Chadwick",
+    "correct_option": "A",
+    "explanation_text": "Dalton presented his atomic theory in this work. The exact title distinguishes it from later accounts.",
+    "source": "https://digital.sciencehistory.org/works/ff365590j/viewer/41687j10p"
+  },
+  "QB_ET-5782": {
+    "stem_en": "Which of these Period 3 elements shows the greatest metallic character?",
+    "option_a": "Sodium",
+    "option_b": "Magnesium",
+    "option_c": "Aluminium",
+    "option_d": "Silicon",
+    "correct_option": "A",
+    "explanation_text": "Metallic character generally decreases across a period from left to right. Sodium loses its outer electron particularly readily.",
+    "source": "https://chem.libretexts.org/Courses/Mount_Royal_University/Chem_1201/Unit_2._Periodic_Properties_of_the_Elements/2.11%3A_Metals_Nonmetals_and_Metalloids"
+  },
+  "QB_ET-2039": {
+    "stem_en": "Which marine ecosystem supports millions of species on and around structures built by colonies of tiny animals?",
+    "option_a": "Abyssal mud plain",
+    "option_b": "Open ocean gyre",
+    "option_c": "Coral reef",
+    "option_d": "Sandy intertidal flat",
+    "correct_option": "C",
+    "explanation_text": "Reef-building corals create complex habitats that provide food and shelter for many other organisms.",
+    "source": "https://oceanservice.noaa.gov/facts/coral_species.html"
+  },
+  "QB_ET-3335": {
+    "stem_en": "Who coined the term biodiversity in 1985 while planning a forum on biological diversity?",
+    "option_a": "Charles Darwin",
+    "option_b": "Walter G. Rosen",
+    "option_c": "Gregor Mendel",
+    "option_d": "Carl Linnaeus",
+    "correct_option": "B",
+    "explanation_text": "Walter Rosen introduced the shortened term during preparations for the National Forum on BioDiversity.",
+    "source": "https://www.uwgb.edu/biodiversity-old/about/biodiversity.asp"
+  },
+  "QB_ET-4396": {
+    "stem_en": "Which IUCN category indicates insufficient information to assess extinction risk?",
+    "option_a": "Least Concern",
+    "option_b": "Vulnerable",
+    "option_c": "Extinct in the Wild",
+    "option_d": "Data Deficient",
+    "correct_option": "D",
+    "explanation_text": "Data Deficient indicates inadequate evidence for an assessment. It does not imply that a species is safe.",
+    "source": "https://nc.iucnredlist.org/redlist/content/attachment_files/Guidelines_for_Appropriate_Uses_of_IUCN_Red_List_Data_ver_4.pdf#page=3"
+  },
+  "QB_ET-4723": {
+    "stem_en": "Why can a very small population face higher extinction risk even under stable environmental conditions?",
+    "option_a": "Every mutation is beneficial",
+    "option_b": "Competition immediately disappears",
+    "option_c": "Every individual has identical reproductive success",
+    "option_d": "Chance fluctuations in births and deaths have a larger proportional effect",
+    "correct_option": "D",
+    "explanation_text": "Random variation in survival and reproduction can eliminate a small population. This is demographic stochasticity.",
+    "source": "https://www.journals.uchicago.edu/doi/10.1086/645086"
+  },
+  "QB_ET-0285": {
+    "stem_en": "What process generates new DNA sequence variants that can give rise to new alleles?",
+    "option_a": "Mutation",
+    "option_b": "Independent assortment alone",
+    "option_c": "Random mating alone",
+    "option_d": "Natural selection alone",
+    "correct_option": "A",
+    "explanation_text": "Mutation changes DNA. Assortment and mating redistribute existing variants, while selection changes their frequencies.",
+    "source": "https://www.genome.gov/genetics-glossary/Mutation?id=134"
+  },
+  "QB_ET-1879": {
+    "stem_en": "Which statement about normal mitosis is false?",
+    "option_a": "It separates sister chromatids",
+    "option_b": "It halves the chromosome number",
+    "option_c": "It produces genetically similar daughter nuclei",
+    "option_d": "It supports tissue growth",
+    "correct_option": "B",
+    "explanation_text": "Mitosis preserves chromosome number. Reduction of chromosome number occurs in meiosis.",
+    "source": "https://www.genome.gov/genetics-glossary/Mitosis"
+  },
+  "QB_ET-2561": {
+    "stem_en": "Which structure contains RNA and protein and carries out protein synthesis?",
+    "option_a": "Cellulose cell wall",
+    "option_b": "Lipid droplet",
+    "option_c": "Ribosome",
+    "option_d": "Starch granule",
+    "correct_option": "C",
+    "explanation_text": "Ribosomal RNA and proteins form the machinery that translates messenger RNA.",
+    "source": "https://www.genome.gov/genetics-glossary/Ribosome?id=178"
+  },
+  "QB_ET-3069": {
+    "stem_en": "Which compartment often occupies most of the volume of a mature plant cell?",
+    "option_a": "Nucleolus",
+    "option_b": "Central vacuole",
+    "option_c": "Golgi apparatus",
+    "option_d": "Ribosome",
+    "correct_option": "B",
+    "explanation_text": "The large central vacuole stores water and solutes and contributes to turgor pressure.",
+    "source": "https://ccdb.ucsd.edu/browse/cellcomponent/Vacuole"
+  },
+  "QB_ET-3666": {
+    "stem_en": "Which division produces new somatic cells during ordinary tissue growth?",
+    "option_a": "Meiosis I",
+    "option_b": "Meiosis II",
+    "option_c": "Binary fission of bacteria",
+    "option_d": "Mitosis",
+    "correct_option": "D",
+    "explanation_text": "Mitosis supplies genetically similar cells for growth and repair in multicellular eukaryotes.",
+    "source": "https://askabiologist.asu.edu/cell-division"
+  },
+  "QB_ET-4267": {
+    "stem_en": "Which organelle carries out photosynthesis in green plant cells and is absent from typical animal cells?",
+    "option_a": "Mitochondrion",
+    "option_b": "Chloroplast",
+    "option_c": "Ribosome",
+    "option_d": "Golgi apparatus",
+    "correct_option": "B",
+    "explanation_text": "Chloroplasts contain the machinery for photosynthesis. Both plant and animal cells have the other structures.",
+    "source": "https://askabiologist.asu.edu/sites/default/files/resources/activities/biology-bits/Biology-Bits-cells-parts.pdf#page=5"
+  },
+  "QB_ET-4647": {
+    "stem_en": "What is a common modern estimate of the ATP yield per glucose molecule during aerobic respiration in a eukaryotic cell?",
+    "option_a": "30–32",
+    "option_b": "2–4",
+    "option_c": "8–10",
+    "option_d": "64–68",
+    "correct_option": "A",
+    "explanation_text": "The yield depends partly on how reducing equivalents enter mitochondria. A fixed yield of 38 is unsuitable for this estimate.",
+    "source": "https://www.monash.edu/student-academic-success/biology/cellular-respiration/the-process-of-aerobic-respiration"
+  },
+  "QB_ET-5595": {
+    "stem_en": "Which organelle in human cells contains its own circular DNA separate from nuclear DNA?",
+    "option_a": "Lysosome",
+    "option_b": "Golgi apparatus",
+    "option_c": "Ribosome",
+    "option_d": "Mitochondrion",
+    "correct_option": "D",
+    "explanation_text": "Mitochondrial DNA forms a separate genome. Ribosomes contain RNA but have no DNA genome.",
+    "source": "https://www.genome.gov/genetics-glossary/Mitochondrial-DNA"
+  },
+  "QB_ET-7030": {
+    "stem_en": "Which biologist developed the germ-plasm theory of heredity?",
+    "option_a": "Robert Hooke",
+    "option_b": "Louis Pasteur",
+    "option_c": "Edward Jenner",
+    "option_d": "August Weismann",
+    "correct_option": "D",
+    "explanation_text": "Weismann distinguished the hereditary germ line from the body’s somatic cells. This is different from claiming sole discovery of meiosis.",
+    "source": "https://embryo.asu.edu/pages/germ-plasm-theory-heredity-1893-august-weismann"
+  },
+  "QB_ET-3342": {
+    "stem_en": "Which approximate diameter commonly separates coarse suspensions from colloids in introductory classifications?",
+    "option_a": "1 nm",
+    "option_b": "0.01 nm",
+    "option_c": "1,000 nm",
+    "option_d": "0.001 nm",
+    "correct_option": "C",
+    "explanation_text": "Coarse suspension particles are typically larger than about one micrometre, equivalent to 1,000 nanometres.",
+    "source": "https://chem.libretexts.org/Courses/University_of_California_Davis/Chem_4B%3A_General_Chemistry_for_Majors_II/02%3A_Physical_Equilibria/2.04%3A_Solutions/2.4.07%3A_Colloidal_Suspensions"
+  },
+  "QB_ET-1338": {
+    "stem_en": "Cimetidine belongs to which pharmacological class?",
+    "option_a": "Penicillin antibiotics",
+    "option_b": "Histamine H2 receptor blockers",
+    "option_c": "Opioid analgesics",
+    "option_d": "Calcium supplements",
+    "correct_option": "B",
+    "explanation_text": "Cimetidine blocks histamine H2 receptors and reduces stomach acid secretion.",
+    "source": "https://www.medlineplus.gov/druginfo/meds/a682256.html"
+  },
+  "QB_ET-1577": {
+    "stem_en": "Which two gases form most of the biogas produced by anaerobic digestion?",
+    "option_a": "Nitrogen and oxygen",
+    "option_b": "Methane and carbon dioxide",
+    "option_c": "Hydrogen and helium",
+    "option_d": "Sulphur dioxide and ozone",
+    "correct_option": "B",
+    "explanation_text": "Microbial decomposition without oxygen yields a mixture dominated by methane and carbon dioxide. Its proportions vary with process conditions.",
+    "source": "https://www.epa.gov/agstar/how-does-anaerobic-digestion-work"
+  },
+  "QB_ET-1871": {
+    "stem_en": "What material class does the FDA describe for soft contact lenses?",
+    "option_a": "Ordinary window glass",
+    "option_b": "Rigid metal foils",
+    "option_c": "Flexible plastics that permit oxygen passage",
+    "option_d": "Uncoated paper fibres",
+    "correct_option": "C",
+    "explanation_text": "Soft lenses use flexible polymers that allow oxygen to reach the cornea.",
+    "source": "https://www.fda.gov/medical-devices/contact-lenses/types-contact-lenses"
+  },
+  "QB_ET-2500": {
+    "stem_en": "Which components of conventional snake antivenom bind venom toxins?",
+    "option_a": "Antibodies or their fragments",
+    "option_b": "Gold salts",
+    "option_c": "Glucose molecules",
+    "option_d": "Iron ions",
+    "correct_option": "A",
+    "explanation_text": "Antivenom contains immunoglobulins or antibody fragments able to bind venom components.",
+    "source": "https://www.who.int/teams/control-of-neglected-tropical-diseases/snakebite-envenoming/antivenoms"
+  },
+  "QB_ET-2502": {
+    "stem_en": "Which fuel can be produced by fermenting sugars derived from crops?",
+    "option_a": "Anthracite",
+    "option_b": "Bioethanol",
+    "option_c": "Petroleum diesel",
+    "option_d": "Fossil natural gas",
+    "correct_option": "B",
+    "explanation_text": "Ethanol made from plant feedstocks is a biofuel because its carbon comes from biomass.",
+    "source": "https://www.eia.gov/energyexplained/biofuels/ethanol.php"
+  },
+  "QB_ET-6092": {
+    "stem_en": "Which abbreviation denotes a commonly used tear-producing riot control agent?",
+    "option_a": "CO₂",
+    "option_b": "SO₂",
+    "option_c": "CS",
+    "option_d": "N₂",
+    "correct_option": "C",
+    "explanation_text": "CS is a recognised riot control agent. The expression tear gas covers multiple substances.",
+    "source": "https://www.cdc.gov/chemical-emergencies/chemical-fact-sheets/riot-control-agents.html"
+  },
+  "QB_ET-6199": {
+    "stem_en": "Which pair of metal contaminants has the FDA studied in cocoa powder and chocolate products?",
+    "option_a": "Sodium and potassium",
+    "option_b": "Calcium and magnesium",
+    "option_c": "Cadmium and lead",
+    "option_d": "Iron and zinc",
+    "correct_option": "C",
+    "explanation_text": "The FDA has measured cadmium and lead in cocoa products. Levels vary, so the presence of cocoa alone does not establish a health risk.",
+    "source": "https://www.accessdata.fda.gov/scripts/publications/search_result_record.cfm?id=59301"
+  },
+  "QB_ET-3913": {
+    "stem_en": "Where is the headquarters of the Indian Air Force’s Western Air Command?",
+    "option_a": "Gandhinagar",
+    "option_b": "Shillong",
+    "option_c": "Bengaluru",
+    "option_d": "Subroto Park, New Delhi",
+    "correct_option": "D",
+    "explanation_text": "Western Air Command is headquartered at Subroto Park. Gandhinagar is associated with South Western Air Command.",
+    "source": "https://dge.gov.in/dge/sites/default/files/2022-10/Career_Opportunities_In_Defence_Services_0.pdf#page=83"
+  },
+  "QB_ET-0086": {
+    "stem_en": "Which partnership forms a lichen?",
+    "option_a": "Two flowering plants",
+    "option_b": "A fungus with a green alga or cyanobacterium",
+    "option_c": "A moss and a fern",
+    "option_d": "Two animal species",
+    "correct_option": "B",
+    "explanation_text": "The fungal partner lives with a photosynthetic partner that supplies organic nutrients.",
+    "source": "https://www.fs.usda.gov/pnw/pubs/pnw_gtr986.pdf#page=7"
+  },
+  "QB_ET-1885": {
+    "stem_en": "What is the trophic role of an animal when it feeds directly on a green plant?",
+    "option_a": "Secondary consumer",
+    "option_b": "Primary consumer",
+    "option_c": "Primary producer",
+    "option_d": "Tertiary consumer",
+    "correct_option": "B",
+    "explanation_text": "A herbivore obtains energy directly from producers and occupies the second trophic level.",
+    "source": "https://ucanr.edu/sites/default/files/2020-04/322983.pdf#page=37"
+  },
+  "QB_ET-3030": {
+    "stem_en": "Why can an omnivore occupy more than one trophic level?",
+    "option_a": "It fixes nitrogen in all ecosystems",
+    "option_b": "It produces its own food by photosynthesis",
+    "option_c": "It always feeds only on predators",
+    "option_d": "It may eat both producers and consumers",
+    "correct_option": "D",
+    "explanation_text": "An omnivore’s trophic position depends on the food pathway being considered.",
+    "source": "https://www.csus.edu/indiv/t/telleena/biol300/biol300_su17_lecture16-ecology.pdf#page=2"
+  },
+  "QB_ET-3752": {
+    "stem_en": "In which city did the 2022 Save Soil motorcycle journey begin before travelling towards India?",
+    "option_a": "London",
+    "option_b": "Mumbai",
+    "option_c": "New Delhi",
+    "option_d": "Chennai",
+    "correct_option": "A",
+    "explanation_text": "The campaign organiser records London as the starting point of the international journey.",
+    "source": "https://consciousplanet.org/en/save-soil/press-releases/30-000km-journey-to-save-the-world-s-soil-begins-next-stop-europe"
+  },
+  "QB_ET-5578": {
+    "stem_en": "Which group contributes conspicuously to the diversity of tropical coral reef communities?",
+    "option_a": "River dolphins",
+    "option_b": "Octocorals",
+    "option_c": "Freshwater sponges",
+    "option_d": "Mangrove trees",
+    "correct_option": "B",
+    "explanation_text": "Octocorals are prominent components of tropical reef communities and contribute to their diversity.",
+    "source": "https://www.moef.gov.in/uploads/2019/10/Coral-Reefs-in-India-Status-Threats-Conservation-Measures.pdf#page=63"
+  },
+  "QB_ET-2985": {
+    "stem_en": "Which process can produce electromagnetic radiation from an electric charge in free space?",
+    "option_a": "Rest in a fixed reference frame",
+    "option_b": "Acceleration of the charge",
+    "option_c": "Uniform straight-line motion alone",
+    "option_d": "A constant electrostatic field alone",
+    "correct_option": "B",
+    "explanation_text": "An accelerating charge can radiate energy in the form of electromagnetic waves.",
+    "source": "https://www.wtamu.edu/~cbaird/BLecture6.pdf#page=1"
+  },
+  "QB_ET-0792": {
+    "stem_en": "Where is the headquarters of the Indian Council of Medical Research?",
+    "option_a": "Kolkata",
+    "option_b": "New Delhi",
+    "option_c": "Pune",
+    "option_d": "Hyderabad",
+    "correct_option": "B",
+    "explanation_text": "ICMR is headquartered in New Delhi. Its research institutes are located across the country.",
+    "source": "https://www.icmr.gov.in/icmrobject/uploads/Documents/1744706555_icmr_annualreport_2023-24_78804328_1.pdf#page=18"
+  },
+  "QB_ET-3565": {
+    "stem_en": "Equal masses of which substance require the most heat for a 1°C rise near room temperature?",
+    "option_a": "Iron",
+    "option_b": "Copper",
+    "option_c": "Aluminium",
+    "option_d": "Liquid water",
+    "correct_option": "D",
+    "explanation_text": "Water has a much higher specific heat capacity than the three metals. For equal mass and temperature change, heat required increases with specific heat capacity.",
+    "source": "https://books.byui.edu/general_college_chemistry/energy_heat_and_work"
+  },
+  "QB_ET-0451": {
+    "stem_en": "What is the primary function of sweating during exercise in humans?",
+    "option_a": "Thermoregulation",
+    "option_b": "Oxygen transport",
+    "option_c": "Digestion",
+    "option_d": "Formation of red blood cells",
+    "correct_option": "A",
+    "explanation_text": "Evaporation of sweat transfers heat away from the skin, helping regulate body temperature.",
+    "source": "https://www.medlineplus.gov/ency/article/003218.htm"
+  },
+  "QB_ET-0558": {
+    "stem_en": "Where does bile normally help emulsify dietary fats after leaving the biliary tract?",
+    "option_a": "Duodenum",
+    "option_b": "Oesophagus",
+    "option_c": "Large intestine",
+    "option_d": "Mouth",
+    "correct_option": "A",
+    "explanation_text": "The liver produces bile. Its salts help disperse fat droplets in the first part of the small intestine.",
+    "source": "https://www.ncbi.nlm.nih.gov/mesh/D001646"
+  },
+  "QB_ET-0562": {
+    "stem_en": "Triclosan was used in some consumer washes for which property?",
+    "option_a": "Sweetening ability",
+    "option_b": "Vitamin supplementation",
+    "option_c": "Water fluoridation",
+    "option_d": "Antibacterial activity",
+    "correct_option": "D",
+    "explanation_text": "Triclosan was an antibacterial ingredient in some washes. That use alone does not establish superior effectiveness over plain soap.",
+    "source": "https://www.fda.gov/consumers/consumer-updates/skip-antibacterial-soap-use-plain-soap-and-water"
+  },
+  "QB_ET-0608": {
+    "stem_en": "Which combination is important for normal spermatogenesis?",
+    "option_a": "FSH and testosterone",
+    "option_b": "Insulin and glucagon",
+    "option_c": "Melatonin and calcitonin",
+    "option_d": "Oxytocin and vasopressin",
+    "correct_option": "A",
+    "explanation_text": "FSH supports Sertoli cell function, while testosterone is required for normal sperm production.",
+    "source": "https://www.ncbi.nlm.nih.gov/sites/books/NBK279031/"
+  },
+  "QB_ET-0829": {
+    "stem_en": "What fundamental cellular process is impaired by cyanide poisoning?",
+    "option_a": "Storage of calcium in bones",
+    "option_b": "Production of bile salts",
+    "option_c": "Use of oxygen in cellular respiration",
+    "option_d": "Absorption of dietary fibre",
+    "correct_option": "C",
+    "explanation_text": "Cyanide interferes with the cellular use of oxygen, disrupting energy production even when oxygen is present in blood.",
+    "source": "https://wwwn.cdc.gov/TSP/ToxFAQs/ToxFAQsDetails.aspx?faqid=71&toxid=19"
+  },
+  "QB_ET-0881": {
+    "stem_en": "Which type of collagen is a major structural component of ligaments?",
+    "option_a": "Type II",
+    "option_b": "Type I",
+    "option_c": "Type IV",
+    "option_d": "Type VII",
+    "correct_option": "B",
+    "explanation_text": "Type I collagen provides tensile strength to ligaments and tendons. Elastic fibres also occur in varying proportions.",
+    "source": "https://www.ergo.human.cornell.edu/studentdownloads/DEA3250pdfs/biomechanics.pdf#page=2"
+  },
+  "QB_ET-0882": {
+    "stem_en": "Which cranial nerve supplies most of the muscles of the tongue?",
+    "option_a": "Optic",
+    "option_b": "Olfactory",
+    "option_c": "Vestibulocochlear",
+    "option_d": "Hypoglossal",
+    "correct_option": "D",
+    "explanation_text": "The hypoglossal nerve supplies most tongue muscles. Palatoglossus is an exception.",
+    "source": "https://ncbi.nlm.nih.gov/mesh/68007002"
+  },
+  "QB_ET-1091": {
+    "stem_en": "Which pair of senses relies primarily on chemical stimuli?",
+    "option_a": "Vision and hearing",
+    "option_b": "Taste and smell",
+    "option_c": "Touch and balance",
+    "option_d": "Hearing and balance",
+    "correct_option": "B",
+    "explanation_text": "Taste and smell detect chemicals through specialised receptor cells.",
+    "source": "https://www.nidcd.nih.gov/health/smell-disorders"
+  },
+  "QB_ET-1341": {
+    "stem_en": "Adrenaline and noradrenaline are both involved in which physiological response?",
+    "option_a": "Formation of enamel",
+    "option_b": "Production of bile",
+    "option_c": "Fight or flight",
+    "option_d": "Mineralisation of cartilage",
+    "correct_option": "C",
+    "explanation_text": "Both catecholamines help coordinate the body’s response to stress.",
+    "source": "https://my.clevelandclinic.org/health/articles/22513-neurotransmitters"
+  },
+  "QB_ET-2239": {
+    "stem_en": "Protanopia is classified as which type of colour vision deficiency?",
+    "option_a": "Blue–yellow",
+    "option_b": "Complete absence of colour vision",
+    "option_c": "Loss of night vision alone",
+    "option_d": "Red–green",
+    "correct_option": "D",
+    "explanation_text": "Protanopia involves loss of normal long-wavelength cone function and affects red–green discrimination.",
+    "source": "https://www.nei.nih.gov/eye-health-information/eye-conditions-and-diseases/color-blindness/types-color-vision-deficiency?lv=true"
+  },
+  "QB_ET-4597": {
+    "stem_en": "Which division of the autonomic nervous system promotes rest and digestion?",
+    "option_a": "Parasympathetic",
+    "option_b": "Sympathetic",
+    "option_c": "Somatic motor",
+    "option_d": "Central sensory",
+    "correct_option": "A",
+    "explanation_text": "Parasympathetic activity promotes digestive functions and helps conserve energy.",
+    "source": "https://my.clevelandclinic.org/health/body/23266-parasympathetic-nervous-system-psns"
+  },
+  "QB_ET-4791": {
+    "stem_en": "Where are most orally administered drugs absorbed under typical conditions?",
+    "option_a": "Oesophagus",
+    "option_b": "Small intestine",
+    "option_c": "Stomach",
+    "option_d": "Rectum",
+    "correct_option": "B",
+    "explanation_text": "The large absorptive surface of the small intestine favours absorption of many oral drugs.",
+    "source": "https://www.msdmanuals.com/professional/clinical-pharmacology/pharmacokinetics/drug-absorption"
+  },
+  "QB_ET-5040": {
+    "stem_en": "What is the functional filtering unit of a kidney?",
+    "option_a": "Neuron",
+    "option_b": "Alveolus",
+    "option_c": "Osteon",
+    "option_d": "Nephron",
+    "correct_option": "D",
+    "explanation_text": "Each nephron includes a filtering structure and a tubule that modifies the filtrate.",
+    "source": "https://www.niddk.nih.gov/news/archive/2017/measuring-how-well-kidney-works-one-nephron-time"
+  },
+  "QB_ET-5134": {
+    "stem_en": "At the same air temperature and wind speed, which condition most favours evaporative cooling by sweat?",
+    "option_a": "Low relative humidity",
+    "option_b": "Saturated air",
+    "option_c": "High humidity near saturation",
+    "option_d": "Condensation on the skin",
+    "correct_option": "A",
+    "explanation_text": "Dry air allows sweat to evaporate more readily. Humid air limits this cooling mechanism.",
+    "source": "https://www.weather.gov/dmx/dssheat"
+  },
+  "QB_ET-6015": {
+    "stem_en": "Which element is an essential component of haemoglobin’s oxygen-binding group?",
+    "option_a": "Sodium",
+    "option_b": "Iodine",
+    "option_c": "Iron",
+    "option_d": "Calcium",
+    "correct_option": "C",
+    "explanation_text": "The haem group contains iron, which binds oxygen reversibly.",
+    "source": "https://ods.od.nih.gov/factsheets/iron-HealthProfessional/"
+  },
+  "QB_ET-6613": {
+    "stem_en": "Deficiency of which pituitary hormone can cause unusually slow linear growth during childhood?",
+    "option_a": "Insulin",
+    "option_b": "Cortisol",
+    "option_c": "Thyroxine",
+    "option_d": "Growth hormone",
+    "correct_option": "D",
+    "explanation_text": "Insufficient growth hormone can reduce childhood growth velocity. Short stature has many possible causes.",
+    "source": "https://medlineplus.gov/genetics/condition/isolated-growth-hormone-deficiency/"
+  },
+  "QB_ET-6787": {
+    "stem_en": "Which cells produce and store heparin in secretory granules?",
+    "option_a": "Mast cells",
+    "option_b": "Red blood cells",
+    "option_c": "Neurons",
+    "option_d": "Osteocytes",
+    "correct_option": "A",
+    "explanation_text": "Mast cells synthesise heparin and concentrate it in granules. Asking for one organ is misleading because mast cells occur in many tissues.",
+    "source": "https://tmedweb.tulane.edu/pharmwiki/doku.php/heparin_pharmacology?do=media&ns=0"
+  },
+  "QB_ET-7033": {
+    "stem_en": "Which brainstem region contains important centres that generate the basic breathing rhythm?",
+    "option_a": "Cerebellum",
+    "option_b": "Medulla oblongata",
+    "option_c": "Occipital cortex",
+    "option_d": "Corpus callosum",
+    "correct_option": "B",
+    "explanation_text": "Medullary respiratory networks help generate the breathing rhythm, with additional modulation from the pons.",
+    "source": "https://pmc.ncbi.nlm.nih.gov/articles/PMC5368202/"
+  },
+  "QB_ET-4040": {
+    "stem_en": "Whose 1948 paper A Mathematical Theory of Communication established the foundations of information theory?",
+    "option_a": "Arthur C. Clarke",
+    "option_b": "Claude Shannon",
+    "option_c": "John Logie Baird",
+    "option_d": "Alexander Graham Bell",
+    "correct_option": "B",
+    "explanation_text": "Shannon’s paper provided a mathematical framework for communication and information. The broad nickname in popular accounts is ambiguous.",
+    "source": "https://betterworld.mit.edu/information-theory/"
+  },
+  "QB_ET-4901": {
+    "stem_en": "Which two places were connected by India’s pioneering experimental electric telegraph line?",
+    "option_a": "Calcutta and Agra",
+    "option_b": "Bombay and Pune",
+    "option_c": "Madras and Mysore",
+    "option_d": "Calcutta and Diamond Harbour",
+    "correct_option": "D",
+    "explanation_text": "The early experimental line linked Calcutta with Diamond Harbour. Electric telegraphy predates electronic mail.",
+    "source": "https://api.sci.gov.in/jonew/judis/39041.pdf#page=4"
+  },
+  "QB_ET-3075": {
+    "stem_en": "Which of these quantities has both magnitude and direction?",
+    "option_a": "Velocity",
+    "option_b": "Speed",
+    "option_c": "Distance",
+    "option_d": "Time",
+    "correct_option": "A",
+    "explanation_text": "Velocity specifies the direction of motion, whereas speed gives only its magnitude.",
+    "source": "https://www.physicsclassroom.com/getattachment/Physics-Video-Tutorial/Circular-Motion-and-Gravitation/Velocity-and-Acceleration/Lecture-Notes/LessonNotes.pdf?disposition=inline&ext=.pdf&lang=en-US#page=1"
+  },
+  "QB_ET-5729": {
+    "stem_en": "Which metal has allotropes commonly called white and grey forms?",
+    "option_a": "Sodium",
+    "option_b": "Tin",
+    "option_c": "Potassium",
+    "option_d": "Mercury",
+    "correct_option": "B",
+    "explanation_text": "White tin and grey tin are different structural forms of the same element.",
+    "source": "https://edu.rsc.org/download?ac=12027#page=3"
+  },
+  "QB_ET-0338": {
+    "stem_en": "Penicillium, often called a green mould, belongs to which group?",
+    "option_a": "Green algae",
+    "option_b": "Cyanobacteria",
+    "option_c": "Mosses",
+    "option_d": "Fungi",
+    "correct_option": "D",
+    "explanation_text": "Penicillium is a genus of mould fungi. The green appearance does not make it an alga.",
+    "source": "https://wine.ucdavis.edu/industry-info/enology/wine-microbiology/yeast-mold/penicillium-expansum"
+  },
+  "QB_ET-3883": {
+    "stem_en": "Which products are formed when yeast ferments glucose under anaerobic conditions?",
+    "option_a": "Methane and oxygen",
+    "option_b": "Ethanol and carbon dioxide",
+    "option_c": "Glucose and oxygen",
+    "option_d": "Ammonia and nitrogen",
+    "correct_option": "B",
+    "explanation_text": "Yeast carries out alcoholic fermentation, releasing carbon dioxide as ethanol is produced.",
+    "source": "https://openlab.citytech.cuny.edu/bio1101coursehub/lessons/lab/fermentation/"
+  },
+  "QB_ET-4934": {
+    "stem_en": "What disease usually results from primary infection with varicella-zoster virus?",
+    "option_a": "Smallpox",
+    "option_b": "Chickenpox",
+    "option_c": "Measles",
+    "option_d": "Rubella",
+    "correct_option": "B",
+    "explanation_text": "Primary infection causes chickenpox. Reactivation can cause shingles.",
+    "source": "https://wwwnc.cdc.gov/eid/article/21/4/ET-2104_article"
+  },
+  "QB_ET-5925": {
+    "stem_en": "From which microorganism was streptomycin originally isolated?",
+    "option_a": "Streptococcus pneumoniae",
+    "option_b": "Streptomyces griseus",
+    "option_c": "Escherichia coli",
+    "option_d": "Vibrio cholerae",
+    "correct_option": "B",
+    "explanation_text": "The producer is a soil actinobacterium in the genus Streptomyces. Streptococcus is a different genus.",
+    "source": "https://www.acs.org/molecule-of-the-week/archive/s/streptomycin.html"
+  },
+  "QB_ET-6155": {
+    "stem_en": "Which transformation defines biological nitrogen fixation?",
+    "option_a": "Ammonia to nitrite",
+    "option_b": "Nitrite to nitrate",
+    "option_c": "Atmospheric nitrogen to ammonia",
+    "option_d": "Nitrate to nitrogen gas",
+    "correct_option": "C",
+    "explanation_text": "Nitrogen-fixing microorganisms reduce molecular nitrogen to ammonia. The other transformations belong to nitrification or denitrification.",
+    "source": "https://instr.bact.wisc.edu/book/displayarticle?aid=274"
+  },
+  "QB_ET-3756": {
+    "stem_en": "Which radioactive isotope has been used as a gamma-ray source in external beam radiotherapy?",
+    "option_a": "Cobalt-60",
+    "option_b": "Carbon-12",
+    "option_c": "Oxygen-16",
+    "option_d": "Nitrogen-14",
+    "correct_option": "A",
+    "explanation_text": "Cobalt-60 emits gamma radiation and has been used in radiation treatment. The other listed isotopes are stable.",
+    "source": "https://www.cancer.gov/publications/dictionaries/cancer-terms/def/cobalt-60"
+  },
+  "QB_ET-0138": {
+    "stem_en": "What triggers the damaging immune response in people with coeliac disease?",
+    "option_a": "Vitamin B12 deficiency",
+    "option_b": "Gluten",
+    "option_c": "Vitamin C deficiency",
+    "option_d": "Calcium deficiency",
+    "correct_option": "B",
+    "explanation_text": "Coeliac disease involves an immune response to gluten that damages the small intestine. Nutrient deficiencies may follow impaired absorption.",
+    "source": "https://www.niddk.nih.gov/health-information/digestive-diseases/celiac-disease/definition-facts"
+  },
+  "QB_ET-2562": {
+    "stem_en": "Which food is particularly rich in preformed vitamin A?",
+    "option_a": "Liver",
+    "option_b": "Refined sugar",
+    "option_c": "Table salt",
+    "option_d": "Polished white rice",
+    "correct_option": "A",
+    "explanation_text": "Liver stores vitamin A and is a concentrated dietary source of preformed vitamin A.",
+    "source": "https://ods.od.nih.gov/factsheets/VitaminA-HealthProfessional/?uid=9dce9967d1349s16"
+  },
+  "QB_ET-3958": {
+    "stem_en": "Which dietary pigment can the body convert into vitamin A?",
+    "option_a": "Chlorophyll",
+    "option_b": "Lycopene",
+    "option_c": "Anthocyanin",
+    "option_d": "Beta-carotene",
+    "correct_option": "D",
+    "explanation_text": "Beta-carotene is a provitamin A carotenoid. Conversion of a dietary precursor differs from synthesis without a precursor.",
+    "source": "https://ods.od.nih.gov/factsheets/vitamina-consumer/"
+  },
+  "QB_ET-5029": {
+    "stem_en": "Which structural protein requires vitamin C for normal synthesis?",
+    "option_a": "Haemoglobin",
+    "option_b": "Albumin",
+    "option_c": "Insulin",
+    "option_d": "Collagen",
+    "correct_option": "D",
+    "explanation_text": "Vitamin C supports collagen formation, which helps maintain connective tissue and repair wounds.",
+    "source": "https://ods.od.nih.gov/factsheets/VitaminC-consumer/"
+  },
+  "QB_ET-6048": {
+    "stem_en": "Where do bacteria in the human body produce vitamin K compounds?",
+    "option_a": "Thyroid gland",
+    "option_b": "Bone marrow",
+    "option_c": "Pancreas",
+    "option_d": "Intestinal tract",
+    "correct_option": "D",
+    "explanation_text": "Gut bacteria can produce menaquinones, forms of vitamin K. The liver uses vitamin K in clotting-factor production.",
+    "source": "https://ods.od.nih.gov/factsheets/VitaminK-HealthProfessional/"
+  },
+  "QB_ET-1076": {
+    "stem_en": "Which pair of primary light colours produces yellow when mixed additively in suitable proportions?",
+    "option_a": "Blue and red",
+    "option_b": "Green and blue",
+    "option_c": "Red and green",
+    "option_d": "Blue and violet",
+    "correct_option": "C",
+    "explanation_text": "Red and green light stimulate a combination of cone responses perceived as yellow. This is additive colour mixing.",
+    "source": "https://www.pa.uky.edu/sciworks/courses/light/color3b.htm"
+  },
+  "QB_ET-3140": {
+    "stem_en": "Which sequence is in decreasing order of wavelength?",
+    "option_a": "X-rays, ultraviolet, microwaves",
+    "option_b": "Microwaves, ultraviolet, X-rays",
+    "option_c": "Ultraviolet, microwaves, X-rays",
+    "option_d": "Microwaves, X-rays, ultraviolet",
+    "correct_option": "B",
+    "explanation_text": "Microwaves have the longest wavelengths of the three, and X-rays have the shortest.",
+    "source": "https://imagine.gsfc.nasa.gov/science/toolbox/emspectrum1.html"
+  },
+  "QB_ET-3706": {
+    "stem_en": "Which traditional optical glass is associated with high dispersion in prisms?",
+    "option_a": "Low-dispersion crown glass",
+    "option_b": "Frosted window glass",
+    "option_c": "Flint glass",
+    "option_d": "Opaque glass",
+    "correct_option": "C",
+    "explanation_text": "Flint glass has relatively high dispersion, allowing a prism to separate different wavelengths by different angles.",
+    "source": "https://www.lehigh.edu/imi/teched/OPG/lecture12.pdf#page=5"
+  },
+  "QB_ET-0885": {
+    "stem_en": "Which polymer is commonly abbreviated PET on soft drink bottles?",
+    "option_a": "Polystyrene",
+    "option_b": "Polyvinyl chloride",
+    "option_c": "Polyethylene terephthalate",
+    "option_d": "Polypropylene",
+    "correct_option": "C",
+    "explanation_text": "PET is polyethylene terephthalate, widely used for beverage containers.",
+    "source": "https://pmc.ncbi.nlm.nih.gov/articles/PMC10867844/"
+  },
+  "QB_ET-2119": {
+    "stem_en": "What is the systematic name of methyl chloroform?",
+    "option_a": "Trichloromethane",
+    "option_b": "1,2-Dichloroethane",
+    "option_c": "Tetrachloromethane",
+    "option_d": "1,1,1-Trichloroethane",
+    "correct_option": "D",
+    "explanation_text": "Methyl chloroform contains two carbon atoms. Ordinary chloroform is trichloromethane.",
+    "source": "https://www.atsdr.cdc.gov/toxprofiles/tp70.pdf#page=10"
+  },
+  "QB_ET-0977": {
+    "stem_en": "Which role does zinc play in plant metabolism?",
+    "option_a": "Activation of enzymes",
+    "option_b": "Replacing magnesium in chlorophyll",
+    "option_c": "Acting as a carbohydrate",
+    "option_d": "Providing carbon for photosynthesis",
+    "correct_option": "A",
+    "explanation_text": "Zinc is a micronutrient that participates in enzyme activity. It is not the central atom of chlorophyll.",
+    "source": "https://www.agronext.iastate.edu/soilfertility/info/Micronutrients_VossArticle.pdf#page=16"
+  },
+  "QB_ET-7078": {
+    "stem_en": "Which plant pigments help protect the photosynthetic apparatus against excess light?",
+    "option_a": "Phytochrome alone",
+    "option_b": "Chlorophyll b alone",
+    "option_c": "Carotenoids",
+    "option_d": "Haemoglobin",
+    "correct_option": "C",
+    "explanation_text": "Carotenoids participate in photoprotection by helping dissipate excess excitation energy.",
+    "source": "https://bcgc.berkeley.edu/sites/default/files/sunscreen_final-2018.pdf#page=18"
+  },
+  "QB_ET-1496": {
+    "stem_en": "Which device mechanically separates particles from a gas stream using a swirling flow?",
+    "option_a": "Catalytic converter",
+    "option_b": "Gas chromatograph",
+    "option_c": "Ozone generator",
+    "option_d": "Cyclone separator",
+    "correct_option": "D",
+    "explanation_text": "A cyclone uses the inertia of suspended particles in rotating gas to separate them from the flow.",
+    "source": "https://archive.epa.gov/sectors/web/pdf/organic.pdf#page=106"
+  },
+  "QB_ET-1782": {
+    "stem_en": "Which naturally occurring radioactive indoor gas is a major lung cancer risk according to the US EPA?",
+    "option_a": "Radon",
+    "option_b": "Carbon dioxide",
+    "option_c": "Nitrogen",
+    "option_d": "Argon-40",
+    "correct_option": "A",
+    "explanation_text": "Radon can accumulate indoors. The EPA identifies it as a leading cause of lung cancer in the United States.",
+    "source": "https://www.epa.gov/radiation/frequent-questions-radiation-sources"
+  },
+  "QB_ET-5635": {
+    "stem_en": "Which contaminant is strongly associated with mesothelioma and lung cancer following inhalation?",
+    "option_a": "Sodium chloride",
+    "option_b": "Water vapour",
+    "option_c": "Asbestos",
+    "option_d": "Helium",
+    "correct_option": "C",
+    "explanation_text": "Asbestos fibres can cause mesothelioma and lung cancer. A single-organ matching code would obscure the multiple effects of exposure.",
+    "source": "https://www.who.int/teams/environment-climate-change-and-health/chemical-safety-and-health/health-impacts/chemicals/asbestos"
+  },
+  "QB_ET-5834": {
+    "stem_en": "What water-use efficiency improvement target is associated with India’s National Water Mission?",
+    "option_a": "5%",
+    "option_b": "10%",
+    "option_c": "20%",
+    "option_d": "50%",
+    "correct_option": "C",
+    "explanation_text": "The mission includes a target of improving water-use efficiency by twenty percent across sectors.",
+    "source": "https://www.pib.gov.in/newsite/PrintRelease.aspx?lang=2&reg=48&relid=71511"
+  },
+  "QB_ET-6681": {
+    "stem_en": "In which of these media does sound travel most slowly under ordinary conditions?",
+    "option_a": "Liquid water",
+    "option_b": "Steel",
+    "option_c": "Air",
+    "option_d": "Glass",
+    "correct_option": "C",
+    "explanation_text": "Sound generally travels more slowly in air than in water and common rigid solids.",
+    "source": "https://howthingsfly.si.edu/ask-an-explainer/what-speed-sound-vacuum-it-faster-or-slower-its-speed-air-0"
+  },
+  "QB_ET-6573": {
+    "stem_en": "In standard advantage scoring in lawn tennis, what is the score called when both players reach 40?",
+    "option_a": "Love",
+    "option_b": "Deuce",
+    "option_c": "Ace",
+    "option_d": "Break point",
+    "correct_option": "B",
+    "explanation_text": "At deuce each player has won three points. A player must then gain a two-point lead to win the game.",
+    "source": "https://www.usta.com/en/home/improve/tips-and-instruction/national/tennis-scoring-rules.html"
+  },
+  "QB_ET-6931": {
+    "stem_en": "In the law of armed conflict, what does displaying a white flag of truce indicate?",
+    "option_a": "An order to attack",
+    "option_b": "A declaration of military victory",
+    "option_c": "An intention to communicate or negotiate",
+    "option_d": "A permanent peace treaty",
+    "correct_option": "C",
+    "explanation_text": "A white flag signals a wish to communicate under truce. It does not by itself establish a peace treaty.",
+    "source": "https://www.icrc.org/en/doc/assets/files/other/law2_final.pdf#page=20"
+  }
+}

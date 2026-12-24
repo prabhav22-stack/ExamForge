@@ -12,7 +12,7 @@ def test_bihar_explanations_in_review():
     bank = ws.get_qb_bank()
     active = bank[bank.subject_id == "BIHAR_SPECIAL"].set_index("question_id")
     assert set(active.index) == set(edits) - {
-        "QB_ET-0314", "QB_ET-2942", "QB_ET-4946", "QB_ET-5423"
+        "QB_ET-0314", "QB_ET-2942", "QB_ET-4946"
     }
     for qid, row in active.iterrows():
         record = dict(row, question_id=qid)
@@ -23,4 +23,5 @@ def test_bihar_explanations_in_review():
         assert question["options"][question["correct_option"]] == row["option_" + row.correct_option.lower()]
     assert active.loc["QB_ET-4038", "correct_option"] == "B"
     assert active.loc["QB_ET-0496", "option_a"] == "411 meters"
-    assert "ALL FOUR" in ws._find_questions_by_ids(["QB_ET-5423"]).iloc[0].explanation_text
+    row = active.loc["QB_ET-5423"]
+    assert row["option_" + row.correct_option.lower()] == "Shri Krishna Sinha"
