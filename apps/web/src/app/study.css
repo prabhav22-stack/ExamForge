@@ -233,3 +233,35 @@ main .exam-desk .ef-exam-topbar {top:0;z-index:20;background:var(--tint);padding
   .tracker-row a,.tracker-row small {font-size:.67rem}
   .tracker-row a {white-space:nowrap;gap:0}
 }
+
+.formula {display:inline-block;max-width:100%;vertical-align:middle;overflow-x:auto}
+.print-tools {padding:.75rem 0 0;color:var(--ef-muted);font-size:.82rem}
+.print-tools summary {cursor:pointer}
+.print-tools button {margin:.55rem .6rem .35rem 0}
+.print-tools p {margin-top:.45rem}
+
+/* Reading preferences and study tools */
+.study-pop {width:min(21rem,92vw);max-height:76dvh;overflow:auto;padding:1rem;z-index:100;background:var(--ef-panel);color:var(--st-text-color);border:1px solid var(--ef-line);border-radius:1rem;box-shadow:0 18px 62px #05051955}
+.study-pop :is(label,header) {display:flex;align-items:center;justify-content:space-between;min-height:2.65rem;text-transform:capitalize}
+.study-pop input {width:1.2rem;height:1.2rem;accent-color:var(--st-primary-color)}
+.study-pop details,.issue-box {padding:.75rem 0;border-top:1px solid var(--ef-line)}
+.study-pop summary,.issue-box summary,.miss-map summary {font-weight:600;cursor:pointer}
+.issue-box form {display:grid;gap:.55rem;padding-top:.8rem}
+.issue-box :is(select,textarea),.study-pop select {border:1px solid var(--ef-line);border-radius:.6rem;padding:.5rem;background:var(--ef-panel);min-width:0}
+.study-pop button,.issue-box button,.calendar-action {background:var(--ef-wash);color:var(--st-primary-color);padding:.55rem .8rem;border-radius:.6rem;font-weight:600}
+.atlas .calendar-action {position:relative;color:white;background:#ffffff1f;border:1px solid #ffffff50;margin-block:.75rem}
+.exam-desk[data-wide=true] :is(.question-text,.ef-answer-row>button>span) {line-height:1.95;letter-spacing:.025em;word-spacing:.08em}
+.exam-desk[data-contrast=true] :is(.ef-live-stem,.ef-answer-row>button:first-child) {background:#080b12;color:white;border:2px solid #bcc5dc;border-radius:.8rem;padding:1rem}
+.exam-desk[data-contrast=true] .ef-answer-row>button[aria-pressed=true] {border-color:#7affe6;background:#103f41}
+.exam-desk[data-contrast=true] .ef-live-stem :is(p,span,div,td,th) {color:white}
+.exam-desk[data-focus=true] :is(.exam-topic,.ef-keys) {display:none!important}
+.exam-desk[data-focus=true] .exam-layout {max-width:53rem;margin-inline:auto}
+.miss-map {padding:1rem;border:1px solid var(--ef-line);border-radius:1rem;margin:1rem 0}
+.miss-map p {color:var(--ef-muted);font-size:.84rem;margin-block:.6rem}
+.miss-map table {width:100%;border-collapse:separate;border-spacing:.3rem;font-size:.86rem}
+.miss-map th {text-align:left;font-weight:500;overflow-wrap:anywhere}
+.miss-map td,.miss-map th:not(:first-child) {text-align:center;width:12%;padding:.35rem;border-radius:.45rem;font-variant-numeric:tabular-nums}
+.miss-map td {background:var(--ef-wash)}
+.miss-map td[data-level="1"] {background:#ffb44c38}
+.miss-map td[data-level="2"] {background:#ff7a4960}
+.miss-map td[data-level="3"] {background:#ab304b;color:white}

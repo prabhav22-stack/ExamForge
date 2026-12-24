@@ -909,7 +909,7 @@ def _annotate_explanation_metadata(df: pd.DataFrame, default_inline_source: str 
         explicit_src = _clean_text(row.get("explanation_source", ""))
         has_struct = _has_nonempty_structured_json(row.get("explanation_structured_json"))
         has_text = bool(_clean_text(row.get("explanation_text", "")))
-        if explicit_src in {"staging_gemini", "staging_groq", "structured_wp43", "eduteria", "qb_inline"} and (has_struct or has_text):
+        if explicit_src in {"staging_gemini", "staging_groq", "structured_wp43", "eduteria", "qb_inline", "bihar_pdf", "pib"} and (has_struct or has_text):
             src = explicit_src
             has_ver = True
         elif has_struct:
@@ -936,6 +936,7 @@ def load_question_bank(
     classification_overrides: Optional[Dict[str, Dict[str, Any]]] = None,
 ) -> pd.DataFrame:
     """Convenience loader for the unified/curated PYQ practice bank."""
+    from core.practice.current_72 import additions
     base = root_dir or Path(__file__).resolve().parents[2]
     proc = base / "data" / "processed"
     wl_p = base / "outputs" / "72nd_distractor_watchlist.csv"
@@ -948,7 +949,7 @@ def load_question_bank(
                 prepared, classification_overrides, proc / "72ND_BPSC_FORECAST_MASTER.json"
             )
             prepared = _apply_staging_explanations(prepared, base)
-            return _annotate_explanation_metadata(prepared, default_inline_source="eduteria")
+            return _annotate_explanation_metadata(additions(prepared), default_inline_source="eduteria")
     df = load_unified_question_bank(
         corpus_csv_path=proc / "bpsc_classified_corpus.csv",
         eduteria_parquet_path=proc / "eduteria_pyq_reference.parquet",
@@ -960,7 +961,21 @@ def load_question_bank(
         classification_overrides=classification_overrides,
     )
     df = _apply_staging_explanations(df, base)
-    return _annotate_explanation_metadata(df, default_inline_source="eduteria")
+    return _annotate_explanation_metadata(additions(df), default_inline_source="eduteria")
+
+
+def _apply_bihar_explanations(df: pd.DataFrame) -> pd.DataFrame:
+    """Apply the supplied BiharSpecialcompleteverified.pdf edits by stable QB ID."""
+    if df.empty or not {"question_id", "subject_id"}.issubset(df):
+        return df
+    edits = json.loads(Path(__file__).with_name("bihar_qb.json").read_text(encoding="utf8"))
+    selected = df.subject_id.eq("BIHAR_SPECIAL") & df.question_id.isin(edits)
+    for index, qid in df.loc[selected, "question_id"].items():
+        for field, value in edits[qid].items():
+            df.at[index, field] = value
+        df.at[index, "explanation_structured_json"] = ""
+        df.at[index, "explanation_source"] = "bihar_pdf"
+    return df
 
 
 def load_qb_practice_bank(root_dir: Optional[Path] = None) -> pd.DataFrame:
@@ -980,6 +995,7 @@ def load_qb_practice_bank(root_dir: Optional[Path] = None) -> pd.DataFrame:
     df = pf.read(columns=cols).to_pandas() if cols else pf.read().to_pandas()
     df = eligible_questions(df).reset_index(drop=True)
     df = _apply_staging_explanations(df, base)
+    df = _apply_bihar_explanations(df)
     return _annotate_explanation_metadata(df, default_inline_source="qb_inline")
 
 

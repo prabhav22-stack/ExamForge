@@ -210,18 +210,34 @@ def test_timed_mix_50_proportional_subject_ratios(tmp_path, monkeypatch):
     assert len(questions) == 50
 
     counts = Counter(q["subject_id"] for q in questions)
-    # Current Affairs is capped at the 6 fresh 72nd-relevant CA items in the pool;
-    # the remaining 44 slots are apportioned proportionally across the other subjects.
+    # The December refresh fills the full CA allocation at the existing subject weights.
     assert counts == {
-        "HISTORY": 12,
-        "SCIENCE": 11,
-        "CURRENT_AFFAIRS": 6,
-        "GEOGRAPHY": 6,
+        "HISTORY": 11,
+        "SCIENCE": 9,
+        "CURRENT_AFFAIRS": 12,
+        "GEOGRAPHY": 5,
         "POLITY": 4,
         "BIHAR_SPECIAL": 4,
-        "MENTAL_ABILITY": 4,
-        "ECONOMY": 3,
+        "MENTAL_ABILITY": 3,
+        "ECONOMY": 2,
     }
+
+
+def test_updated_ca_session(tmp_path, monkeypatch):
+    from fastapi.testclient import TestClient
+    from backend.api import app
+    from backend import workspace_service as ws
+    from core.practice.attempt_store import AttemptStore
+
+    store = AttemptStore(json_path=tmp_path / "ledger.json", github_token="", github_repo="", database_url="")
+    monkeypatch.setattr(ws, "_STORE_CACHE", store)
+    response = TestClient(app).post("/api/v1/practice/session/start", json={
+        "pool": "CA", "mode": "CA_PATTERN_LAB", "count": 30, "shuffle_options": True,
+    })
+    assert response.status_code == 200
+    questions = response.json()["questions"]
+    assert len(questions) == len({q["question_id"] for q in questions}) == 30
+    assert all(q["subject_id"] == "CURRENT_AFFAIRS" and q["ca_source_url"] for q in questions)
 
 
 def test_mini_mock_qb_50_proportional_subject_ratios(tmp_path, monkeypatch):

@@ -1,11 +1,14 @@
 "use client";
 
+import {Command} from "cmdk";
 import { useRef, useState } from "react";
 import { tutorDestination } from "@/lib/tutorNavigation";
 import { useRouter } from "next/navigation";
 import { ArrowUpRight, BookOpen, Bookmark, Clock, Home, ListChecks, Search, Settings, Sparkles, TrendingUp, X } from "lucide-react";
 
 const destinations = [
+  {label:"24-day plan & calendar",href:"/plan",icon:ListChecks},
+  {label:"Test ledger & mistake heatmap",href:"/ledger",icon:Clock},
   { label: "Today's plan", href: "/", icon: Home },
   { label: "Practice questions", href: "/practice", icon: ListChecks },
   { label: "Start a mock test", href: "/practice?quick=Mock+tests", icon: Clock },
@@ -26,7 +29,7 @@ export function WorkspaceSearch() {
   const ref = useRef<HTMLDialogElement>(null);
   const router = useRouter();
   const [query, setQuery] = useState("");
-  const [index, setIndex] = useState(0);
+
   const term = query.trim();
   const words = term.toLowerCase().split(/\s+/);
   const matches = destinations.filter(item => words.every(word =>
@@ -44,9 +47,9 @@ export function WorkspaceSearch() {
   }
   return <>
     <button id="workspace-search" type="button" className="ef-search" aria-haspopup="dialog"
-      aria-label="Search questions, ask Study Tutor or go to a page"
+      title="Search questions, ask Study Tutor or go to a page"
       onClick={() => {
-        setQuery(""); setIndex(0);
+        setQuery("");
         ref.current?.showModal();
         ref.current?.querySelector("input")?.focus();
         ref.current?.querySelector("[role=listbox]")?.scrollTo(0,0);
@@ -56,33 +59,21 @@ export function WorkspaceSearch() {
     </button>
     <dialog className="ef-commands" aria-label="Quick search" ref={ref}
       onClick={e => { if (e.target === e.currentTarget) e.currentTarget.close(); }}>
-      <div>
+      <Command label="Search the workspace" loop shouldFilter={false}>
         <div className="flex items-center gap-3 p-4 border-b border-[var(--ef-line)]">
           <Search size={20}/>
-          <input role="combobox" aria-expanded="true" aria-controls="results" aria-activedescendant={"result-" + index}
-            aria-label="Search the workspace" className="flex-1" placeholder="Enter a topic, question or page…" maxLength={250}
-            value={query} onChange={e => { setQuery(e.target.value); setIndex(0); ref.current?.querySelector("[role=listbox]")?.scrollTo(0,0); }}
-            onKeyDown={e => {
-              if (e.nativeEvent.isComposing) return;
-              if (e.key === "Enter") open(actions[index].href);
-              if (e.key === "ArrowDown" || e.key === "ArrowUp") {
-                e.preventDefault();
-                const next = (index + (e.key === "ArrowDown" ? 1 : -1) + actions.length) % actions.length;
-                setIndex(next);
-                document.getElementById("result-" + next)?.scrollIntoView({ block: "nearest" });
-              }
-            }}/>
+          <Command.Input aria-label="Search the workspace" className="flex-1" placeholder="Enter a topic, question or page…" maxLength={250}
+            value={query} onValueChange={setQuery}/>
           <button aria-label="Close search" onClick={() => ref.current?.close()}><X size={18}/></button>
         </div>
-        <div id="results" role="listbox" aria-label="Suggestions">
-          {actions.map(({ label, href, icon: Icon }, i) =>
-            <button key={href} type="button" id={"result-" + i} role="option" aria-selected={i === index} tabIndex={-1}
-              onMouseMove={() => setIndex(i)} onClick={() => open(href)}>
+        <Command.List aria-label="Suggestions">
+          {actions.map(({ label, href, icon: Icon }) =>
+            <Command.Item key={href} value={href} onSelect={() => open(href)}>
               <Icon size={17}/><span className="truncate">{label}</span><ArrowUpRight className="ml-auto" size={15}/>
-            </button>)}
-        </div>
+            </Command.Item>)}
+        </Command.List>
         <p className="hidden sm:block px-5 py-3 text-xs text-[var(--ef-muted)]">↑ ↓ Navigate　 Enter Open　 Esc Close</p>
-      </div>
+      </Command>
     </dialog>
   </>;
 }

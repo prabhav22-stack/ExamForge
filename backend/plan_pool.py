@@ -10,6 +10,9 @@ import pandas as pd
 
 from backend.plan_extra import ROOT, associations, maths
 from backend.plan_ca import dated_cards
+from core.practice.current_72 import plan_tags
+
+DATED = plan_tags()
 
 IDS = json.loads((ROOT / "plan_ids.json").read_text(encoding="utf8"))
 THEMES = json.loads((ROOT / "plan_themes.json").read_text(encoding="utf8"))
@@ -55,7 +58,7 @@ def eligible_rows(pyq,qb,sid,tags):
         if bank.empty:
             continue
         for q in bank.loc[bank.subject_id==sid, ["question_id","stem_en"]].itertuples():
-            tag = IDS.get(q.question_id)
+            tag = next((t for t in DATED.get(q.question_id, ()) if t in tags), IDS.get(q.question_id))
             if tag in tags:
                 yield q.question_id, tag, q.stem_en
     bank = extras()
@@ -98,6 +101,10 @@ def select(pyq,qb,sid,tags,count,attempts,exposed,day):
         result = status.get(key)
         if result is None or result=="WRONG":
             (wrong if result else fresh)[tag].append((qid,key))
+    # Give dated additions a place alongside existing monthly and theme questions.
+    if sid == "CURRENT_AFFAIRS":
+        for queue in fresh.values():
+            queue.sort(key=lambda item: item[0] in DATED)
     picks = {}
     def take(queues, limit, allowed):
         while len(picks)<limit and any(queues[t] for t in allowed):

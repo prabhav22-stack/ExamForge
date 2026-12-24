@@ -238,10 +238,11 @@ export default function TodayPage() {
             </p>
             {total === 0 ? <div className="ef-start"><p>Finish a set to see your activity here.</p><Link href="/practice">Choose a set →</Link></div> :
             <div className="activity-scroll" key={period} ref={showLatest}><div className="ef-week" style={{gridTemplateColumns:`repeat(${period},minmax(2rem,1fr))`}}>
-              {days.map(d=><button key={d.date} aria-pressed={day===d.date} onClick={()=>setDay(day===d.date?"":d.date)}
-                aria-label={`${d.date_short || d.date}, ${d.count} questions`}>
+              {days.map(d=><button className="relative" key={d.date} aria-pressed={day===d.date} onClick={()=>setDay(day===d.date?"":d.date)}
+                title={`${d.date_short || d.date}, ${d.count} questions`}>
                 <b>{d.count}</b><div className="ef-track"><i style={{height:`${d.count*100/ceiling}%`}}/></div>
                 <span>{period===7?d.label:d.date.slice(-2)}</span>
+                <span className="sr-only">{d.date_short || d.date}, {d.count} questions</span>
               </button>)}
             </div></div>}
             <details className="pt-2 border-t border-[var(--ef-line)]">

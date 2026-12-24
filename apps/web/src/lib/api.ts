@@ -221,7 +221,11 @@ export const api = {
       method: "POST",
       body: JSON.stringify(payload),
     }),
-  resumeSession: () => apiFetch<PracticeSession>("/practice/session/resume"),
+  resumeSession: async () => {
+    const session=await apiFetch<PracticeSession>("/practice/session/resume");
+    try { return await (await import("./memory")).restore(session); }
+    catch { return session; }
+  },
   saveDraft: (payload: Record<string, unknown>) =>
     apiFetch<{ saved: boolean }>("/practice/session/draft", {
       method: "POST",

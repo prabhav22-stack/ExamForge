@@ -10,6 +10,6 @@ head=$(git rev-parse HEAD) || exit 1
 git diff --quiet "$base" HEAD -- . \
   ':(exclude)docs/**' ':(exclude)tests/**' ':(exclude)archive/**' \
   ':(exclude).github/**' ':(exclude).agents/**' ':(exclude)tools/**' \
-  ':(exclude)content_engine/cache/**' ':(exclude)data/raw/**' \
+  ':(exclude)content_engine/**' ':(exclude)data/raw/**' \
   ':(exclude)requirements-local.txt' ':(exclude,glob)*.md' || exit 1
 exit 0

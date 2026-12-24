@@ -1,5 +1,7 @@
+import {Toaster} from "sonner";
 import type { Metadata } from "next";
 import { JetBrains_Mono, Plus_Jakarta_Sans, Inter, Lora } from "next/font/google";
+import "katex/dist/katex.min.css";
 import "./globals.css";
 import "./workspace.css";
 import "./daily.css";
@@ -35,7 +37,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className={`${display.variable} ${inter.variable} ${plusJakarta.variable} ${jetbrainsMono.variable} h-full antialiased`}
     >
       <body className="min-h-full">
-        <AppShell>{children}</AppShell>
+        <AppShell>{children}</AppShell><Toaster position="top-center" closeButton/>
       </body>
     </html>
   );

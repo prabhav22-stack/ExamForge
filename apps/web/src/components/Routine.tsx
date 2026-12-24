@@ -1,5 +1,8 @@
 "use client";
 
+import {toast} from "sonner";
+import {useAutoAnimate} from "@formkit/auto-animate/react";
+import {useVirtualizer} from "@tanstack/react-virtual";
 import { QuestionText } from "./QuestionText";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
@@ -78,6 +81,29 @@ function ThemeTracker({data,query}:{data:Plan;query:string}) {
   </div>;
 }
 
+async function calendar(days:Day[]){
+  try{
+    const {createEvents}=await import("ics");
+    const {error,value}=createEvents(days.map(d=>{
+      const date=new Date(Date.UTC(2026,11,22+d.day));
+      return {
+        uid:"examforge-72-day-"+d.day+"@ps-examforge.vercel.app",
+        title:"Day "+d.day+" · "+d.slots.map(([name])=>name.split(" (")[0]).join(" / "),
+        description:d.slots.map(([name,text],i)=>name+" · "+timeBlock(i)+"\n"+text).join("\n\n")+"\n\n"+d.recall,
+        start:[date.getUTCFullYear(),date.getUTCMonth()+1,date.getUTCDate()] as [number,number,number],
+        duration:{days:1},busyStatus:"FREE" as const,
+        alarms:[{action:"display" as const,description:"Tomorrow · "+d.date,trigger:{hours:4,before:true}}]
+      };
+    }));
+    if(error||!value) throw error;
+    const a=document.createElement("a");
+    a.download="ExamForge-24-days.ics";
+    a.href=URL.createObjectURL(new Blob([value],{type:"text/calendar"}));
+    a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+    toast.success("24 study days exported");
+  }catch{toast.error("Calendar export failed. Please try again.")}
+}
+
 export function Roadmap(){
   const {data,placeholder}=useData<Plan>("plan");
   const [query,search]=useState("");
@@ -91,6 +117,7 @@ export function Roadmap(){
     <header className="atlas-cover"><Contours/><small>72nd BPSC Prelims · 2027</small>
       <h1>24-day revision plan</h1>
       <p>23 Dec – 15 Jan · 10 hours a day · {done}/24 days studied</p>
+      <button className="calendar-action" onClick={()=>calendar(data.days)}>Export calendar · 24 days</button>
       <div className="atlas-meter">{data.days.map(d=><span key={d.day} title={d.date}
         style={{backgroundSize:100*tally(data,d)/d.slots.length+"% 100%"}}/>)}</div>
     </header>
@@ -103,6 +130,7 @@ export function Roadmap(){
       <label><Search size={16}/><input type="search" placeholder="Find a subject, topic or date" aria-label="Search plan" value={query} onChange={e=>search(e.target.value)}/></label>
     </div>
     {tracking?<ThemeTracker data={data} query={query}/>:<>
+
     {!rows.length && <p>No days match this search. <button onClick={()=>{search("");setPhase(0);}}>Clear filters</button></p>}
     {[1,2,3].map(rev=>{
       const days=rows.filter(d=>cycle(d.day)===rev);
@@ -124,6 +152,7 @@ export function Roadmap(){
 const timeBlock=(i:number)=>i===4?"Recall block":i===2?"1 h 30 min":"2 h 30 min";
 
 export function Routine({busy,start,initialDay,paused}:Props) {
+  const [progress]=useAutoAnimate<HTMLDivElement>({duration:180});
   const {data,placeholder}=useData<Plan>("plan");
   const [choice,choose]=useState<number | undefined>(initialDay);
   const [count,setCount]=useState(25);
@@ -142,6 +171,7 @@ export function Routine({busy,start,initialDay,paused}:Props) {
   const focus=priorities(last);
   const done=changes[n]??data.study[n]??[];
   const all=day.slots.map(([name])=>subject(name));
+  const remaining=all.reduce((sum,id,i)=>sum+(done.includes(id)?0:[150,150,90,150,60][i]),0);
   const complete=done.length===all.length;
   const first=Math.max(0,Math.min(17,n-4));
   const [date,month,weekday]=day.date.split(" ");
@@ -180,15 +210,16 @@ export function Routine({busy,start,initialDay,paused}:Props) {
         {data.days.slice(first,first+7).map(d=>{
           const [num,mon,wd]=d.date.split(" ");
           const finished=(changes[d.day]??data.study[d.day]??[]).length===d.slots.length;
-          return <button key={d.day} aria-label={"Day "+d.day} title={d.date} aria-pressed={n===d.day}
+          return <button key={d.day} title={d.date} aria-pressed={n===d.day}
             aria-current={d.day===data.today?"date":undefined} onClick={()=>choose(d.day)}>
-            {wd}<b>{num}<span> {mon}</span></b>{finished&&<Check size={13}/>}</button>;
+            {wd} <b>{num}<span> {mon}</span></b><span className="sr-only">Day {d.day}</span>{finished&&<Check size={13}/>}</button>;
         })}
         <button aria-label="Next day" disabled={n===24} onClick={()=>choose(n+1)}><ChevronRight size={18}/></button>
       </div>
     </header>
     <div className="goal-head">
-      <div><b>{done.length} of {all.length} studied</b><span>{last.length}/{all.length} tests complete</span>
+      <div ref={progress}><b>{done.length} of {all.length} studied</b>
+        <span key={remaining} role="status">{remaining?Math.floor(remaining/60)+" h "+remaining%60+" min study left":"Study complete"}</span><span>{last.length}/{all.length} tests complete</span>
         {n!==current && <button onClick={()=>choose(current)}>{data.today===current?"Today":"Reset"}</button>}
       </div>
       <div><label><input type="checkbox" checked={complete}
@@ -225,8 +256,8 @@ export function Routine({busy,start,initialDay,paused}:Props) {
           {result && <Link href={"/ledger#"+result.id}>{result.correct}/{result.total} correct · Review {result.total-result.correct} missed or skipped</Link>}
         </div>
         <div className="goal-time"><b>{timeBlock(i)}</b><span>{timed?(day.recall==="Test"?15:count*.8)+" min timed":"Untimed"}</span></div>
-        <button className="launch-goal" aria-label={(result?"Retake ":"Start ")+name.split(" (")[0]} disabled={busy} onClick={()=>start({plan_day:n,plan_slot:i,count})}>
-          {result?"Retake":"Start"} <span className="sr-only">{name.split(" (")[0]}</span>test <ArrowRight size={15}/></button>
+        <button className="launch-goal" aria-label={(result?"Retake ":"Start ")+name.split(" (")[0]+" test"} disabled={busy} onClick={()=>start({plan_day:n,plan_slot:i,count})}>
+          {result?"Retake":"Start"} <span className="sr-only">{name.split(" (")[0]} test</span> <ArrowRight size={15}/></button>
       </article>;
     })}
     <footer><span><Clock3 size={16}/>{day.recall} · 1 h</span>
@@ -264,6 +295,44 @@ function Test({record:r}:{record:RecordRow}) {
   </details>;
 }
 
+function Heatmap({records}:{records:RecordRow[]}){
+  const totals=new Map<string,number[]>();
+  for(const row of records){
+    if(!row.day)continue;
+    for(const [topic,count] of row.focus){
+      const name=title(row.subject)+" · "+topic;
+      const counts=totals.get(name)??[0,0,0];
+      counts[cycle(row.day)-1]+=count;
+      totals.set(name,counts);
+    }
+  }
+  const weight=(a:number[])=>a.filter(Boolean).length*10000+a.reduce((x,y)=>x+y,0);
+  const sorted=[...totals].sort((a,b)=>weight(b[1])-weight(a[1]));
+  if(!sorted.length)return null;
+  return <section className="miss-map" aria-label="Mistake heatmap">
+    <h2>Mistake heatmap</h2>
+    <p>Recurring topics first · Wrong and skipped answers in each test’s top four focus areas across all cycles.</p>
+    <table><thead><tr><th>Focus area</th><th>R1</th><th>R2</th><th>R3</th></tr></thead>
+    <tbody>{sorted.slice(0,8).map(([name,counts])=><tr key={name}><th scope="row">{name}</th>
+      {counts.map((n,i)=><td key={i} data-level={Math.min(n,3)}>{n||"–"}</td>)}</tr>)}</tbody></table>
+  </section>
+}
+
+function LongLedger({rows}:{rows:RecordRow[]}){
+  const ref=useRef<HTMLDivElement>(null);
+  // This component uses TanStack's live measurement callbacks without memoization.
+  // eslint-disable-next-line react-hooks/incompatible-library
+  const list=useVirtualizer({count:rows.length,getScrollElement:()=>ref.current,estimateSize:()=>124,overscan:5,
+    getItemKey:i=>rows[i].id+rows[i].subject});
+  return <div ref={ref} style={{height:"65vh",overflow:"auto"}} aria-label="Test results" role="region" tabIndex={0}>
+    <div style={{height:list.getTotalSize(),position:"relative"}}>
+    {list.getVirtualItems().map(item=><div key={item.key} ref={list.measureElement} data-index={item.index}
+      style={{position:"absolute",top:0,width:"100%",transform:"translateY("+item.start+"px)",paddingBottom:12}}>
+      <Test record={rows[item.index]}/>
+    </div>)}</div>
+  </div>
+}
+
 export function Ledger(){
   const {data,placeholder}=useData<Plan>("plan");
   const [filter,setFilter]=useState("");
@@ -284,7 +353,8 @@ export function Ledger(){
       </select>
       <button onClick={()=>setOldest(!oldest)}>{oldest?"Oldest first ↑":"Newest first ↓"}</button>
     </div>
+    <Heatmap records={data.records.filter(r=>!filter||r.subject===filter)}/>
     {!rows.length && <p>No completed tests for this selection.</p>}
-    {rows.map(r=><Test key={r.id+r.subject} record={r}/>)}
+    {rows.length>80&&!window.location.hash?<LongLedger key={filter+pass+oldest} rows={rows}/>:rows.map(r=><Test key={r.id+r.subject} record={r}/>)}
   </section>;
 }

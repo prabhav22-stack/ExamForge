@@ -7,6 +7,7 @@ import { useSearchParams } from "next/navigation";
 import { Bookmark, Calendar, Check, Download, Play, Sparkles, Trash2 } from "lucide-react";
 import { api } from "@/lib/api";
 import type { PracticeSession, SavedFlashcard, ScheduledRetest, VaultItem } from "@/lib/types";
+import { MemoryPanel } from "@/components/MemoryPanel";
 import { ExamRunner } from "@/components/ExamRunner";
 import { SolutionPanel } from "@/components/SolutionPanel";
 
@@ -245,6 +246,7 @@ function RevisionInner() {
         <p>Review missed questions, bookmarks and personal notes.</p>
       </header>
 
+      <MemoryPanel />
       {/* Create notes and Anki cards Expander (exact match to _render_notes_anki_studio) */}
       <details className="ef-surface p-5 space-y-4">
         <summary className="ef-disclosure"><NotebookPen size={17}/>Create notes and Anki cards<ExpandStudio size={16}/></summary>
@@ -646,7 +648,7 @@ function RevisionInner() {
             data-empty="revision"
           >
             {!search.trim() && vaultSubject==="ALL" && filterKind==="due" && <CircleCheckBig size={31}/>}
-            <h3 className="text-lg font-bold">{search.trim() || vaultSubject!=="ALL" ? "No matching questions" : filterKind==="notes" ? "No personal notes yet" : filterKind==="bookmarked" ? "No bookmarks yet" : "Your review queue is clear"}</h3>
+            <h2 className="text-lg font-bold">{search.trim() || vaultSubject!=="ALL" ? "No matching questions" : filterKind==="notes" ? "No personal notes yet" : filterKind==="bookmarked" ? "No bookmarks yet" : "Your review queue is clear"}</h2>
             <p className="text-sm text-[var(--ef-muted)]">
               {search.trim() || vaultSubject!=="ALL" ? "Try another keyword or include all subjects." : "Save a question during practice or finish a test to collect mistakes here. Reviews are scheduled after 1, 3 and 7 days."}
             </p>

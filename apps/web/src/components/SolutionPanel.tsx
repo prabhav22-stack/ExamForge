@@ -1,5 +1,6 @@
 "use client";
 
+import { Formula } from "./Formula";
 import { useState } from "react";
 import Link from "next/link";
 import { ExternalLink, Network, Sparkles } from "lucide-react";
@@ -51,7 +52,7 @@ export function SolutionPanel({
   const rawText = cleanText(q.explanation_text);
   const core = structured?.core_answer ? cleanText(structured.core_answer) : rawText;
 
-  let sourceLabel = q.question_id.startsWith("QB_") ? "Question bank key" : `${q.exam_cycle} · Answer key`;
+  let sourceLabel = q.explanation_source === "bihar_pdf" ? "Bihar Special · PDF" : q.question_id.startsWith("QB_") ? "Question bank key" : `${q.exam_cycle} · Answer key`;
   if (cleanText(q.booklet_keys)) {
     sourceLabel = "68th BPSC · 2023 · Series A · Final key";
   }
@@ -104,11 +105,11 @@ export function SolutionPanel({
       {structured || rawText ? (
         <>
           <h4 className="text-base font-bold">{heading}</h4>
-          <p className="text-[var(--st-text-color)] leading-relaxed whitespace-pre-wrap max-w-[76ch]">{summary}</p>
+          <p className="text-[var(--st-text-color)] leading-relaxed whitespace-pre-wrap max-w-[76ch]"><Formula text={summary}/></p>
           {isLong && (
             <details className="rounded-xl border border-[var(--ef-line)] px-3.5 py-2">
               <summary className="cursor-pointer font-semibold text-xs">Full explanation</summary>
-              <p className="mt-2 text-sm leading-relaxed whitespace-pre-wrap text-[var(--st-text-color)]">{core}</p>
+              <p className="mt-2 text-sm leading-relaxed whitespace-pre-wrap text-[var(--st-text-color)]"><Formula text={core}/></p>
             </details>
           )}
           <div className="text-xs text-[var(--ef-muted)]">{sourceLabel} · Editorial explanation</div>

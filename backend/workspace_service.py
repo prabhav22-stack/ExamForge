@@ -110,6 +110,7 @@ def _original_qb_bank() -> pd.DataFrame:
 # Keep damaged source scans accessible by ID for old attempts and saved drafts.
 # Do not assign them to new tests until the original source is reconciled.
 REVIEW_REQUIRED = {
+    "QB_ET-5423",  # Bihar PDF flags all four as participants, leaving no valid answer
     "70th_reexam_Q147", "EDU_EDU_INDIAN_GEOGRAPHY_60-62nd_Q104",  # unrelated or truncated options
     "QB_ET-1411", "QB_ET-1529", "QB_ET-2032", "QB_ET-2512",  # missing list cells
     "QB_ET-5508", "QB_ET-2826",  # unreadable or out-of-range codes

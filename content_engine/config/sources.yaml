@@ -1,0 +1,160 @@
+# Curated Source Registry & Evidentiary Tiers (Phase 2, Steps 4-6)
+# Tiers:
+#   1: Official answer keys, legislation, original statistical releases (Primary verification)
+#   2: NCERT, government textbooks, recognised academic references (Factual verification)
+#   3: Reputable educational publications and revision booklets (Supporting evidence)
+#   4: Coaching websites and exam preparation portals (Discovery/comparison only - never certify alone)
+#   5: Forums, anonymous posts, AI summaries (Research leads only)
+
+tiers:
+  1:
+    name: official_primary
+    permitted_use: primary_verification
+    can_certify_alone: true
+  2:
+    name: authoritative_academic
+    permitted_use: factual_verification
+    can_certify_alone: true
+  3:
+    name: revision_booklet
+    permitted_use: supporting_evidence
+    can_certify_alone: false
+  4:
+    name: coaching_portal
+    permitted_use: discovery_and_comparison
+    can_certify_alone: false
+  5:
+    name: unverified_lead
+    permitted_use: research_leads_only
+    can_certify_alone: false
+
+local_booklets_dir: "Prelims revision booklets"
+
+booklet_metadata:
+  "72nd BPSC UDAAN - Ancient (English).pdf":
+    document_id: "UDAAN_ANCIENT_001"
+    publisher: "UDAAN / OnlyIAS"
+    subject: "HISTORY"
+    subsubject: "Ancient History"
+    tier: 3
+  "72nd BPSC UDAAN - Medieval (English).pdf":
+    document_id: "UDAAN_MEDIEVAL_001"
+    publisher: "UDAAN / OnlyIAS"
+    subject: "HISTORY"
+    subsubject: "Medieval History"
+    tier: 3
+  "72nd BPSC UDAAN- Modern (English).pdf":
+    document_id: "UDAAN_MODERN_001"
+    publisher: "UDAAN / OnlyIAS"
+    subject: "HISTORY"
+    subsubject: "Modern History"
+    tier: 3
+  "72nd BPSC UDAAN - General Science (English).pdf":
+    document_id: "UDAAN_SCIENCE_001"
+    publisher: "UDAAN / OnlyIAS"
+    subject: "SCIENCE"
+    subsubject: "General Science"
+    tier: 3
+  "72nd BPSC UDAAN - Polity (English).pdf":
+    document_id: "UDAAN_POLITY_001"
+    publisher: "UDAAN / OnlyIAS"
+    subject: "POLITY"
+    subsubject: "Polity"
+    tier: 3
+  "6.72nd BPSC Geography Prelims QRB (English).pdf":
+    document_id: "QRB_GEOGRAPHY_001"
+    publisher: "BPSC QRB"
+    subject: "GEOGRAPHY"
+    subsubject: "Geography"
+    tier: 3
+  "7.72nd BPSC Bihar Special Prelims QRB (English).pdf":
+    document_id: "QRB_BIHAR_001"
+    publisher: "BPSC QRB"
+    subject: "BIHAR_SPECIAL"
+    subsubject: "Bihar Special"
+    tier: 3
+  "8.72nd BPSC Economy Prelims QRB (English).pdf":
+    document_id: "QRB_ECONOMY_001"
+    publisher: "BPSC QRB"
+    subject: "ECONOMY"
+    subsubject: "Economy"
+    tier: 3
+
+approved_domains:
+  # Tier 1
+  - domain: "bpsc.bihar.gov.in"
+    tier: 1
+    subjects: ["ALL"]
+  - domain: "indiacode.nic.in"
+    tier: 1
+    subjects: ["POLITY"]
+  - domain: "sansad.in"
+    tier: 1
+    subjects: ["POLITY"]
+  - domain: "eci.gov.in"
+    tier: 1
+    subjects: ["POLITY"]
+  - domain: "sci.gov.in"
+    tier: 1
+    subjects: ["POLITY"]
+  - domain: "rbi.org.in"
+    tier: 1
+    subjects: ["ECONOMY"]
+  - domain: "mospi.gov.in"
+    tier: 1
+    subjects: ["ECONOMY", "BIHAR_SPECIAL"]
+  - domain: "pib.gov.in"
+    tier: 1
+    subjects: ["CURRENT_AFFAIRS", "STATIC_GK", "ECONOMY", "POLITY"]
+  - domain: "censusindia.gov.in"
+    tier: 1
+    subjects: ["GEOGRAPHY", "BIHAR_SPECIAL", "ECONOMY"]
+  - domain: "state.bihar.gov.in"
+    tier: 1
+    subjects: ["BIHAR_SPECIAL"]
+  # Tier 2
+  - domain: "ncert.nic.in"
+    tier: 2
+    subjects: ["HISTORY", "SCIENCE", "GEOGRAPHY", "POLITY", "ECONOMY"]
+  - domain: "nios.ac.in"
+    tier: 2
+    subjects: ["HISTORY", "GEOGRAPHY", "POLITY", "ECONOMY"]
+  - domain: "egyankosh.ac.in"
+    tier: 2
+    subjects: ["HISTORY", "POLITY", "ECONOMY"]
+  - domain: "asi.nic.in"
+    tier: 2
+    subjects: ["HISTORY"]
+  - domain: "indianculture.gov.in"
+    tier: 2
+    subjects: ["HISTORY", "STATIC_GK"]
+  - domain: "isro.gov.in"
+    tier: 2
+    subjects: ["SCIENCE", "GEOGRAPHY"]
+  - domain: "nasa.gov"
+    tier: 2
+    subjects: ["SCIENCE"]
+  - domain: "openstax.org"
+    tier: 2
+    subjects: ["SCIENCE"]
+  - domain: "iupac.org"
+    tier: 2
+    subjects: ["SCIENCE"]
+  - domain: "nist.gov"
+    tier: 2
+    subjects: ["SCIENCE"]
+  - domain: "who.int"
+    tier: 2
+    subjects: ["SCIENCE"]
+  - domain: "gsi.gov.in"
+    tier: 2
+    subjects: ["GEOGRAPHY"]
+  - domain: "mausam.imd.gov.in"
+    tier: 2
+    subjects: ["GEOGRAPHY"]
+  - domain: "prsindia.org"
+    tier: 2
+    subjects: ["POLITY"]
+  - domain: "unesco.org"
+    tier: 2
+    subjects: ["STATIC_GK", "HISTORY"]

@@ -13,10 +13,13 @@ import {
   Sparkles,
   XCircle,
 } from "lucide-react";
+import { StudyControls, useReading, Report } from "./StudyControls";
+import {toast} from "sonner";
 import { api } from "@/lib/api";
 import type { PracticeSession, QuestionCard, SubmitSessionResponse } from "@/lib/types";
 import { SessionAssessment } from "./TutorAssessment";
 import { ReviewTools, Debrief } from "./ReviewTools";
+import { printPaper, answerSheet } from "@/lib/paper";
 import { AnswerCode, QuestionText } from "./QuestionText";
 import { parseQuestion } from "@/lib/questionFormat";
 import { SolutionPanel } from "@/components/SolutionPanel";
@@ -71,6 +74,7 @@ function readLocalDraft(sessionId: string): LocalExamDraft | null {
 
 function writeLocalDraft(sessionId: string, draft: LocalExamDraft): void {
   if (typeof window === "undefined" || !sessionId) return;
+  void import("@/lib/memory").then(m=>m.backup(sessionId,draft)).catch(()=>{});
   try {
     window.localStorage.setItem(draftStorageKey(sessionId), JSON.stringify(draft));
   } catch {
@@ -80,6 +84,7 @@ function writeLocalDraft(sessionId: string, draft: LocalExamDraft): void {
 
 function clearLocalDraft(sessionId: string): void {
   if (typeof window === "undefined" || !sessionId) return;
+  void import("@/lib/memory").then(m=>m.forget(sessionId)).catch(()=>{});
   try {
     window.localStorage.removeItem(draftStorageKey(sessionId));
   } catch {
@@ -131,6 +136,9 @@ export function ExamRunner({
 
   const flags = (ids?: string[]) => Object.fromEntries((ids || []).map((id) => [id, true]));
   const [largePrint, setLargePrint] = useState(false);
+  const reading=useReading();
+  const {prefs}=reading;
+  const [quiet,setQuiet]=useState<boolean>();
   const [idx, setIdx] = useState(Math.min(Math.max(0, draft?.current_index ?? 0), Math.max(0, total - 1)));
   const [roughWork, setRoughWork] = useState<Record<string, string>>(draft?.rough_work || {});
   const [highlights, setHighlights] = useState<Record<string, string>>(draft?.highlights || {});
@@ -405,6 +413,7 @@ export function ExamRunner({
       await saving.current;
       const res = await api.submitSession(payload);
       clearLocalDraft(session.session_id);
+      void import("@/lib/memory").then(m=>m.remember(session,res,st.confidence)).catch(()=>{});
       setReport(res);
       setConfirmSubmit(false);
       onCompleted?.(res);
@@ -460,13 +469,13 @@ export function ExamRunner({
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement || e.target instanceof HTMLSelectElement) {
         return;
       }
-      if (e.repeat || e.metaKey || e.ctrlKey || e.altKey || document.documentElement.dataset.shortcuts === "off") return;
+      if (document.querySelector(".study-pop") || e.repeat || e.metaKey || e.ctrlKey || e.altKey || document.documentElement.dataset.shortcuts === "off") return;
       const k = e.key.toUpperCase();
-      if (k === "ARROWRIGHT" || k === "N") setIdx((i) => Math.min(total - 1, i + 1));
-      else if (k === "ARROWLEFT" || k === "P") setIdx((i) => Math.max(0, i - 1));
-      else if (k === "M") setMarked((prev) => ({ ...prev, [currentQ.question_id]: !prev[currentQ.question_id] }));
+      if (k === "ARROWRIGHT" || k === prefs.next) setIdx((i) => Math.min(total - 1, i + 1));
+      else if (k === "ARROWLEFT" || k === prefs.previous) setIdx((i) => Math.max(0, i - 1));
+      else if (k === prefs.mark) setMarked((prev) => ({ ...prev, [currentQ.question_id]: !prev[currentQ.question_id] }));
       else if (checked[currentQ.question_id]) return;
-      else if (k === "S") setAnswers((prev) => ({ ...prev, [currentQ.question_id]: "SKIP" }));
+      else if (k === prefs.skip) setAnswers((prev) => ({ ...prev, [currentQ.question_id]: "SKIP" }));
       else if (["1", "2", "3", "4", "5"].includes(k)) {
         const letter = Object.keys(currentQ.options)[Number(k) - 1];
         if (letter) setAnswers((prev) => ({ ...prev, [currentQ.question_id]: letter }));
@@ -476,7 +485,7 @@ export function ExamRunner({
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [paletteOpen, currentQ, total, report, checked, pausing, submitting, confirmSubmit]);
+  }, [prefs, paletteOpen, currentQ, total, report, checked, pausing, submitting, confirmSubmit]);
 
   const counts = useMemo(() => {
     let answered = 0;
@@ -519,6 +528,14 @@ export function ExamRunner({
     setBookmarked((prev) => ({ ...prev, [qid]: next }));
     try {
       await api.upsertVault({ question_id: qid, bookmarked: next });
+      if(!next) toast("Bookmark removed",{action:{label:"Undo",onClick:async()=>{
+        if(liveStateRef.current.bookmarked[qid]||submittingRef.current)return;
+        try{
+          await api.upsertVault({question_id:qid,bookmarked:true});
+          setBookmarked(prev=>({...prev,[qid]:true}));
+        }catch{toast.error("Could not restore bookmark.")}
+      }}});
+      else toast.success("Saved for revision");
     } catch {
       setBookmarked(prev => ({ ...prev, [qid]: !next }));
       setErrorMsg("Bookmark save failed. Try again.")
@@ -725,6 +742,7 @@ export function ExamRunner({
                   {(lang === "English" || lang === "Both" || !q.stem_hi) && (
                     <QuestionText text={q.stem_en}/>
                   )}
+                  <Report id={q.question_id}/>
                   {(lang === "Hindi" || lang === "Both") && q.stem_hi && (
                     <p className="text-sm leading-relaxed whitespace-pre-wrap text-[var(--ef-muted)]">{q.stem_hi}</p>
                   )}
@@ -758,7 +776,8 @@ export function ExamRunner({
 
   // Active CBT Runner
   const parsed = parseQuestion(currentQ?.stem_en || "");
-  const expanded = desktopPalette ?? preferences.default_palette_expanded;
+  const focus=quiet??preferences.focus_mode;
+  const expanded = !focus && (desktopPalette ?? preferences.default_palette_expanded);
   const remainSec = session.timed && session.duration_limit_sec > 0 ? session.duration_limit_sec - elapsedSec : elapsedSec;
   const blanks = total - counts.answered - counts.skipped;
   const timerCls =
@@ -804,7 +823,7 @@ export function ExamRunner({
     });
 
   return (
-    <div inert={pausing || submitting} className="exam-desk" data-large={largePrint}>
+    <div inert={pausing || submitting} className="exam-desk" data-large={largePrint} data-focus={focus} data-wide={prefs.wide} data-contrast={prefs.contrast}>
       {/* Top Exam Header Bar — matches .ef-exam-topbar */}
       <div className="ef-exam-topbar sticky top-0 z-20 backdrop-blur">
         <div className="ef-pacing-meta">
@@ -839,7 +858,7 @@ export function ExamRunner({
             {Math.round(elapsedSec / Math.max(1, counts.answered + counts.skipped))}s per response
           </span>}
           <button className="hidden lg:block ef-btn-secondary" aria-expanded={expanded}
-            onClick={() => setDesktopPalette(!expanded)}>{expanded ? "Hide grid" : "Show questions"}</button>
+            onClick={() => {setQuiet(false);setDesktopPalette(!expanded)}}>{expanded ? "Hide grid" : "Show questions"}</button>
           <div className={timerCls}>
             <Clock className="w-3.5 h-3.5" />
             <span>{formatTimer(Math.floor(Math.max(0, remainSec)))}</span>
@@ -871,7 +890,7 @@ export function ExamRunner({
           <i style={{width:(100*counts.skipped/total)+"%"}}/>
         </div>
         <span>{counts.answered} answered · {counts.skipped} skipped · {total-counts.answered-counts.skipped} left</span>
-        <span className="ef-keys hidden lg:inline">← → Move　1–5 Answer　M Mark　S Skip</span>
+        <span className="ef-keys hidden lg:inline">← → Move　1–5 Answer　{prefs.mark} Mark　{prefs.skip} Skip</span>
       </div>
 
       {errorMsg && (
@@ -939,13 +958,14 @@ export function ExamRunner({
         {currentQ && (
           <div className={`ef-live-card ef-surface p-4 sm:p-6 space-y-5 ${expanded ? "lg:col-span-8" : "lg:col-span-12"}`}>
             <div className="exam-tools">
-              <div hidden={preferences.focus_mode} className="exam-topic">
+              <div hidden={focus} className="exam-topic">
                 <strong>{currentQ.subject_name}</strong>
                 <span>{[currentQ.unit_name, currentQ.cycle_label?.replace(/^QB_PRACTICE.*/, "Question bank").replaceAll("_"," "),
                   currentQ.question_format && examLabel(currentQ.question_format),
                   currentQ.repeat_cycle_count>1 && "Repeated "+currentQ.repeat_cycle_count+"×"].filter(Boolean).join(" · ")}</span>
               </div>
               <div className="exam-actions">
+                <StudyControls {...reading} id={currentQ.question_id} focus={focus} toggle={()=>setQuiet(!focus)}/>
                 <button type="button" aria-label="Larger question text" title="Larger question text"
                   aria-pressed={largePrint} onClick={()=>setLargePrint(v=>!v)}>Aa</button>
                 <select aria-label="Question language" value={lang}
@@ -969,7 +989,7 @@ export function ExamRunner({
                 </button>
                 <button
                   type="button"
-                  title="Mark for this test (M)" aria-label="Mark for this test" aria-pressed={!!marked[currentQ.question_id]}
+                  title={"Mark for this test ("+prefs.mark+")"} aria-label="Mark for this test" aria-pressed={!!marked[currentQ.question_id]}
                   onClick={() =>
                     setMarked((prev) => ({ ...prev, [currentQ.question_id]: !prev[currentQ.question_id] }))
                   }
@@ -1066,6 +1086,12 @@ export function ExamRunner({
               })}
             </div>
 
+            {total<=150 && <details className="print-tools">
+              <summary>Paper practice</summary>
+              <p>Print in English with the current option order. The timer continues while printing.</p>
+              <button className="ef-btn-secondary" onClick={()=>{try{printPaper(session);}catch{setErrorMsg("Allow pop-ups to print the question paper.");}}}>Print questions</button>
+              <button className="ef-btn-secondary" onClick={()=>answerSheet(session).catch(()=>setErrorMsg("Unable to create answer sheet."))}>OMR sheet · PDF</button>
+            </details>}
             <div className="exam-notes flex items-center flex-wrap gap-4 text-sm">
               <button type="button" className="underline underline-offset-4"
                 onMouseDown={event => event.preventDefault()}
@@ -1133,13 +1159,15 @@ export function ExamRunner({
                 {selected && !isChecked && (
                   <button
                     type="button"
-                    onClick={() =>
-                      setAnswers((prev) => {
-                        const copy = { ...prev };
-                        delete copy[currentQ.question_id];
-                        return copy;
-                      })
-                    }
+                    onClick={() => {
+                      const id=currentQ.question_id;
+                      const saved=answers[id];
+                      setAnswers(prev=>{const copy={...prev};delete copy[id];return copy});
+                      toast("Question "+(idx+1)+" cleared",{action:{label:"Undo",onClick:()=>{
+                        if(liveStateRef.current.checked[id]||submittingRef.current)return;
+                        setAnswers(prev=>prev[id]?prev:{...prev,[id]:saved});
+                      }}});
+                    }}
                     className="px-2.5 py-1.5 rounded-lg border border-[var(--ef-line)] text-xs text-[var(--ef-muted)]"
                   >
                     Clear

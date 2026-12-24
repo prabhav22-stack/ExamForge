@@ -357,6 +357,7 @@ def test_subject_plan_and_ledger():
         page.get_by_text("View mistakes in test ledger", exact=False).click()
         expect(page.locator("details[open] article").first).to_be_visible()
         expect(page.locator(".ledger details[open] summary")).to_contain_text("History")
+        expect(page.get_by_role("heading", name="Mistake heatmap")).to_be_visible()
         page.get_by_label("Ledger subject").select_option("HISTORY")
         page.get_by_label("Revision cycle").select_option("1")
         expect(page.locator(".ledger details").first).to_be_visible()
@@ -414,4 +415,20 @@ def test_plan_checklist_and_tracker(width):
         plan.get_by_label("Plan day").select_option("1")
         with page.expect_response("**/plan/1/study"):
             plan.get_by_label("History studied").uncheck()
+        browser.close()
+
+
+def test_schedule_calendar():
+    from playwright.sync_api import sync_playwright
+
+    with sync_playwright() as playwright:
+        browser = playwright.chromium.launch()
+        page = browser.new_page(viewport={"width": 360, "height": 815})
+        page.goto("http://127.0.0.1:3181/plan")
+        with page.expect_download() as download:
+            page.get_by_role("button", name="Export calendar").click()
+        data = download.value.path().read_text(encoding="utf8")
+        assert data.count("BEGIN:VEVENT") == data.count("BEGIN:VALARM") == 24
+        assert "20261223" in data and "20270115" in data
+        assert page.evaluate("document.documentElement.scrollWidth") <= 360
         browser.close()
