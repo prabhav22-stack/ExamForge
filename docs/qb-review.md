@@ -52,3 +52,9 @@ python -m tools.qb_review apply --commit
 Review workbench/preview.json before committing. The second command updates local files only. It snapshots the previous ledger and qb_audited.json, applies all ready decisions, runs the live bank audit and regression tests, and restores the two files if validation fails. A changed answer letter may also require an independently reviewed update to the repository's key regression fixture. No fixture is edited automatically.
 
 After interruption, inspect the timestamped snapshot and current changes before restoring. To undo the most recent integration with no intervening edits, restore both files from its snapshot, rerun tools.audit_remaining_qb, then reopen any rejected decisions before applying again. Older integrations require a selective merge. SQLite preserves submitted reviews across a rollback.
+
+## Antigravity on Windows
+
+Open the same ExamForge folder in Antigravity IDE. Ask the agent to “Use examforge-qb to show verification progress” or “Use examforge-qb to review one HISTORY batch and leave corrections for independent review.” For direct terminal access run `.\tools\qb-review.cmd` for status or `.\tools\qb-review.cmd --help` for commands. Quote URLs containing shell punctuation.
+
+The launcher uses EXAMFORGE_PYTHON if set to a Python executable path, then .venv-content, .venv, or python.exe on PATH. For a new environment install dependencies with `python -m pip install -r requirements-local.txt -r content_engine/requirements.txt` in that interpreter. In a Linux or remote workspace use `python -m tools.qb_review` with the same arguments. The ignored local queue and sources do not sync through GitHub.
