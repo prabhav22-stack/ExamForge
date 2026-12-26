@@ -1,0 +1,50 @@
+# Chunking, retrieval, pilot, and release gate rules (Phases 3, 9, 11, 12)
+
+chunking:
+  chunk_size_tokens: 450
+  chunk_overlap_tokens: 80
+  preserve_headings: true
+  preserve_page_numbers: true
+  preserve_tables: true
+  preserve_equations: true
+
+retrieval:
+  top_k_keyword: 20
+  top_k_semantic: 20
+  rrf_k: 60
+  final_top_n: 6
+
+pilot:
+  total_questions: 100
+  seed: 42
+  quotas:
+    PHYSICS: 10
+    CHEMISTRY: 10
+    BIOLOGY: 10
+    ANCIENT_HISTORY: 8
+    MEDIEVAL_HISTORY: 7
+    MODERN_HISTORY: 10
+    GEOGRAPHY: 15
+    POLITY: 12
+    ECONOMY: 8
+    BIHAR_SPECIAL: 5
+    STATIC_GK: 5
+
+temporal_categories:
+  - STATIC
+  - HISTORICAL
+  - PERIODICALLY_UPDATED
+  - DYNAMIC
+  - EVENT_BASED
+  - LEGALLY_CHANGING
+  - CURRENT_AFFAIRS
+
+release_gate:
+  require_key_match: true
+  require_no_contradictions: true
+  require_valid_citations: true
+  require_matching_question_hash: true
+  require_valid_math: true
+  require_uncorrupted_options: true
+  require_no_active_release_hold: true
+  allow_machine_checked_staging: true
