@@ -164,3 +164,56 @@ def test_valid_commit(db, monkeypatch):
     assert q.read_csv(q.LEDGER)[f["id"]]["decision"] == "Revised"
     assert json.loads(q.BANK.read_text())[f["id"]]["stem_en"] == f["changes"]["question"]
     assert q.plan(db, q.read_csv(q.LEDGER), json.loads(q.BANK.read_text())) == {}
+
+
+def test_stage3_checkpoint(db, tmp_path, monkeypatch):
+    from tools import qb_stage3_judge as judge
+    f = form(db)
+    with db:
+        db.execute("UPDATE jobs SET owner=NULL")
+    path = tmp_path / "stage3.jsonl"
+    judge.append_jsonl(path, [f])
+    with monkeypatch.context() as m:
+        def crash(*args):
+            raise RuntimeError("failed write")
+        m.setattr(q, "submit_locked", crash)
+        with pytest.raises(RuntimeError, match="failed write"):
+            judge.submit_results(db, path, "first")
+    assert not db.execute("SELECT id FROM jobs WHERE owner IS NOT NULL").fetchall()
+    with db:
+        db.execute("UPDATE jobs SET owner='other'")
+    judge.submit_results(db, path, "first")
+    assert not db.execute("SELECT id FROM jobs WHERE decision IS NOT NULL").fetchall()
+    with db:
+        db.execute("UPDATE jobs SET owner=NULL")
+    judge.submit_results(db, path, "first")
+    judge.submit_results(db, path, "first")
+    assert db.execute("SELECT owner FROM jobs WHERE decision IS NOT NULL").fetchall() == [("first",)]
+
+
+def test_local_pipeline(db, monkeypatch, tmp_path):
+    from tools import qb_stage3_judge as judge, qb_precache, qb_triage
+    import sys
+    urls = tmp_path / "sources.txt"
+    urls.write_text(URL + "/second")
+    monkeypatch.setattr(sys, "argv", ["precache", "--urls-file", str(urls)])
+    assert qb_precache.main() == 0
+    monkeypatch.setattr(sys, "argv", ["triage"])
+    assert qb_triage.main() == 0
+    rows = [r for b in "ABC" for r in judge.load_jsonl(judge.TRIAGE_DIR / f"bucket_{b}.jsonl")]
+    assert {r["id"] for r in rows} == {"0", "1", "2"}
+    rec = rows[0]
+    raw = dict(id=rec["id"], decision="Supported", evidence="Conference confirmed",
+               checks={k: "reviewed" for k in [*q.FIELDS, "unique_answer", "topic_fit"]},
+               citation_index=0, excerpt=TEXT)
+    assert judge.normalize_result(db, rec, dict(raw, excerpt="invented"), "test")["decision"] == "Unverifiable"
+    monkeypatch.setattr(judge, "call_gemini", lambda *args: [raw])
+    monkeypatch.setattr(judge, "resolve_api_key", lambda: "mock")
+    args = ["stage3", "--bucket", rec["bucket"]]
+    monkeypatch.setattr(sys, "argv", args)
+    assert judge.main() == 0
+    monkeypatch.setattr(sys, "argv", args + ["--submit"])
+    assert judge.main() == 0
+    with db:
+        q.apply(db, False)
+    assert json.loads((q.ROOT / "preview.json").read_text())[rec["id"]]["review"]["decision"] == "Supported"

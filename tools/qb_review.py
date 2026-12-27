@@ -58,18 +58,26 @@ def read_csv(path):
 
 
 def bootstrap():
-    """Start on a clean checkout without inferring previous signoffs."""
+    """Reuse recorded dispositions only for unchanged questions."""
     if LEDGER.exists() or (ROOT / "reviews.sqlite").exists():
         raise ValueError("Existing review state found. Use prepare to resume.")
     subprocess.run([sys.executable, "-m", "tools.audit_remaining_qb"], check=True)
     rows = read_csv(BASE / "full-audit.csv")
+    path = Path(__file__).with_name("qb_review_index.json")
+    prior = json.loads(path.read_text(encoding="utf8")) if path.exists() else {}
     with LEDGER.open("x", encoding="utf-8-sig", newline="") as f:
         writer = csv.DictWriter(f, fieldnames=[*next(iter(rows.values())), "decision",
                                                 "evidence", "review_url", "revised_answer"])
         writer.writeheader()
         for row in rows.values():
             if not row["source"]:
-                writer.writerow(dict(row, decision="Pending"))
+                previous = prior.get(row["id"])
+                if previous and previous["fingerprint"] == digest(encode(content(row)).encode()):
+                    writer.writerow(dict(row, decision=previous["decision"],
+                                         review_url=previous["review_url"],
+                                         evidence="Imported from the review index"))
+                else:
+                    writer.writerow(dict(row, decision="Pending"))
 
 
 def connect():
@@ -293,6 +301,13 @@ def validate(db, item, form):
 
 def submit(db, forms):
     db.execute("BEGIN IMMEDIATE")
+    submit_locked(db, forms)
+
+
+def submit_locked(db, forms):
+    """Submit under the caller's write transaction, including any claim."""
+    if not db.in_transaction:
+        raise RuntimeError("Missing review transaction")
     for form in forms:
         if not form["decision"]:
             continue

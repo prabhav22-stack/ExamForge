@@ -58,3 +58,15 @@ After interruption, inspect the timestamped snapshot and current changes before 
 Open the same ExamForge folder in Antigravity IDE. Ask the agent to “Use examforge-qb to show verification progress” or “Use examforge-qb to review one HISTORY batch and leave corrections for independent review.” For direct terminal access run `.\tools\qb-review.cmd` for status or `.\tools\qb-review.cmd --help` for commands. Quote URLs containing shell punctuation.
 
 The launcher uses EXAMFORGE_PYTHON if set to a Python executable path, then .venv-content, .venv, or python.exe on PATH. For a new environment install dependencies with `python -m pip install -r requirements-local.txt -r content_engine/requirements.txt` in that interpreter. In a Linux or remote workspace use `python -m tools.qb_review` with the same arguments. The ignored local queue and sources do not sync through GitHub.
+
+## Low-quota classification
+
+Run these from the repository root. The dry runs and local classification use no model quota.
+
+    python -m tools.qb_precache --dry-run
+    python -m tools.qb_triage
+    python -m tools.qb_stage3_judge --bucket A --dry-run
+
+Remove the first dry-run flag to cache public documents. Classification ranks passages in batches using TF-IDF over the question and all four options. It checks answer overlap within the selected excerpt. A is a review candidate, B needs more research, and C needs closer inspection. No bucket proves an answer. Use --fts for small targeted runs and a separate --out-dir for partial runs to preserve the full queue.
+
+Stage 3 without --dry-run sends questions and excerpts to Gemini and can consume API quota. Use --limit and --batch-size to bound the run. --submit imports saved results locally. Confirm independent approval before applying. The committed review index restores recorded supported and unresolved statuses on fresh initialization only for matching content fingerprints. Full reviewer notes and source text remain local.
