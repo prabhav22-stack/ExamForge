@@ -2259,6 +2259,16 @@
     "source": "https://mofpi.gov.in/schemes/pmfme",
     "stem_en": "Which category of small food-processing enterprises was targeted for formalisation under the PMFME scheme?"
   },
+  "QB_ET-0929": {
+    "correct_option": "C",
+    "explanation_text": "Ringworm, also called tinea, is a fungal infection. Its name describes a common circular appearance of the rash.",
+    "option_a": "Guinea worm",
+    "option_b": "Hookworm",
+    "option_c": "Ringworm",
+    "option_d": "Flatworm",
+    "source": "https://www.cdc.gov/ringworm/about/index.html",
+    "stem_en": "Which name refers to a fungal infection rather than a worm?"
+  },
   "QB_ET-0936": {
     "correct_option": "A",
     "explanation_text": "Magnesium oxide neutralises acids to form a salt and water. Some other metal oxides are amphoteric.",
@@ -2268,6 +2278,16 @@
     "option_d": "Amphoteric",
     "source": "https://www.chem.tamu.edu/rgroup/marcetta/chem362/lectures/Lecture%2020%20Acids%20and%20Bases.pdf#page=21",
     "stem_en": "What is the usual acid–base character of a simple metal oxide such as magnesium oxide?"
+  },
+  "QB_ET-0983": {
+    "correct_option": "C",
+    "explanation_text": "Nondisjunction can produce a gamete with an extra chromosome 21. After fertilisation, the resulting trisomy 21 causes Down syndrome.",
+    "option_a": "Turner syndrome",
+    "option_b": "Klinefelter syndrome",
+    "option_c": "Down syndrome",
+    "option_d": "Edwards syndrome",
+    "source": "https://medlineplus.gov/genetics/condition/down-syndrome/",
+    "stem_en": "Which condition is associated with an extra copy of chromosome 21 resulting from meiotic nondisjunction?"
   },
   "QB_ET-1039": {
     "correct_option": "C",
@@ -2289,6 +2309,16 @@
     "source": "https://vedicheritage.gov.in/samhitas/rigveda/shakala-samhita/",
     "stem_en": "Which of these names identifies a recension of the Rigveda Samhita?"
   },
+  "QB_ET-1085": {
+    "correct_option": "D",
+    "explanation_text": "Salivary amylase begins starch digestion in the mouth. Pepsin and trypsin help digest proteins in the stomach and small intestine, respectively.",
+    "option_a": "Salivary amylase",
+    "option_b": "Trypsin",
+    "option_c": "Pepsin",
+    "option_d": "All of these",
+    "source": "https://www.ncbi.nlm.nih.gov/books/NBK542251/",
+    "stem_en": "Which of the following are digestive enzymes?"
+  },
   "QB_ET-1106": {
     "correct_option": "C",
     "explanation_text": "Sher Shah shifted the provincial capital from Bihar Sharif to Patna and built a fort there.",
@@ -2298,6 +2328,16 @@
     "option_d": "Bhagalpur",
     "source": "https://boardofrevenue.bihar.gov.in/Docs/BK-The-Glory-of-Patliputra-by-AVS.pdf#page=20",
     "stem_en": "Which city did Sher Shah replace with Patna as the capital of Bihar in 1541?"
+  },
+  "QB_ET-1139": {
+    "correct_option": "C",
+    "explanation_text": "Lysosomes break down macromolecules using digestive enzymes. A vacuole also has a single membrane, so membrane count alone cannot distinguish them.",
+    "option_a": "Mitochondrion",
+    "option_b": "Ribosome",
+    "option_c": "Lysosome",
+    "option_d": "Centriole",
+    "source": "https://ncert.nic.in/textbook/pdf/iesc102.pdf#page=12",
+    "stem_en": "Which single-membrane organelle contains digestive enzymes for breaking down cellular material in animal cells?"
   },
   "QB_ET-1165": {
     "correct_option": "C",
@@ -2358,6 +2398,16 @@
     "option_d": "Sir Stafford Cripps",
     "source": "https://www.egyankosh.ac.in/bitstream/123456789/78961/1/Unit-4.pdf#page=3",
     "stem_en": "Who headed the British mission that presented constitutional proposals to Indian leaders in 1942?"
+  },
+  "QB_ET-1300": {
+    "correct_option": "B",
+    "explanation_text": "Hindustan Aeronautics Limited received Maharatna status in October 2024, becoming the fourteenth central public sector enterprise with that status.",
+    "option_a": "Coal India Limited",
+    "option_b": "Hindustan Aeronautics Limited (HAL)",
+    "option_c": "Power Finance Corporation",
+    "option_d": "GAIL (India) Limited",
+    "source": "https://www.pib.gov.in/PressNoteDetails.aspx?ModuleId=3&NoteId=153278&lang=1&reg=3",
+    "stem_en": "Which company became India’s 14th Maharatna central public sector enterprise in October 2024?"
   },
   "QB_ET-1318": {
     "correct_option": "A",
@@ -2539,6 +2589,16 @@
     "source": "https://www.hansrajcollege.ac.in/hCPanel/uploads/elearning/elearning_document/National_Planning_Committee_Report.pdf#page=19",
     "stem_en": "In which year was the National Planning Committee chaired by Jawaharlal Nehru set up?"
   },
+  "QB_ET-1692": {
+    "correct_option": "B",
+    "explanation_text": "Karnataka produced 66,028 tonnes of pepper in 2024–25, compared with 29,503 tonnes in Kerala. Cardamom is reported separately.",
+    "option_a": "Tamil Nadu",
+    "option_b": "Karnataka",
+    "option_c": "Kerala",
+    "option_d": "Maharashtra",
+    "source": "https://indianspices.com/sites/default/files/Major%20spice%20state%20wise%20area%20production%202024-25%20web.pdf#page=1",
+    "stem_en": "According to the Spices Board, which state produced the most black pepper in India in 2024–25?"
+  },
   "QB_ET-1737": {
     "correct_option": "D",
     "explanation_text": "Racial classifications have varied across societies and history. Appearance alone cannot establish a person’s genetic ancestry.",
@@ -2598,6 +2658,16 @@
     "option_d": "Bernhard Varenius",
     "source": "https://www.humboldt.edu/library/spaces/innovative-spaces/cosmos-stacks",
     "stem_en": "Which geographer wrote Cosmos, a survey of the natural world?"
+  },
+  "QB_ET-1875": {
+    "correct_option": "A",
+    "explanation_text": "Enzymes speed up biochemical reactions. Some digestive enzymes produced in the pancreas act in the small intestine, so only statement 1 is correct.",
+    "option_a": "Only 1",
+    "option_b": "Only 2",
+    "option_c": "Both 1 and 2",
+    "option_d": "Neither 1 nor 2",
+    "source": "https://www.niddk.nih.gov/health-information/digestive-diseases/exocrine-pancreatic-insufficiency/definition-facts",
+    "stem_en": "Consider these statements about enzymes. 1. Enzymes act as biological catalysts. 2. Enzymes always act at the site where they are produced. Which statements are correct?"
   },
   "QB_ET-1888": {
     "correct_option": "B",
@@ -3399,6 +3469,16 @@
     "source": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8229785/",
     "stem_en": "Which red pigment gives red beetroot its characteristic colour?"
   },
+  "QB_ET-3673": {
+    "correct_option": "A",
+    "explanation_text": "The table uses 10 dB for rustling leaves. Actual measurements vary with wind, distance and surroundings.",
+    "option_a": "10 dB",
+    "option_b": "60 dB",
+    "option_c": "100 dB",
+    "option_d": "115 dB",
+    "source": "https://openstax.org/books/physics/pages/a-reference-tables",
+    "stem_en": "Which approximate sound level does the OpenStax Physics reference table list for rustling leaves?"
+  },
   "QB_ET-3717": {
     "correct_option": "B",
     "explanation_text": "The All India Football Federation administers football. Other sports also use the name Federation Cup.",
@@ -3849,6 +3929,16 @@
     "source": "https://www.nist.gov/glossary-term/34606",
     "stem_en": "The unit of power is -"
   },
+  "QB_ET-4671": {
+    "correct_option": "B",
+    "explanation_text": "Karnataka led pepper production with 66,028 tonnes. Maharashtra led turmeric production with 307,136 tonnes.",
+    "option_a": "Maharashtra and Karnataka",
+    "option_b": "Karnataka and Maharashtra",
+    "option_c": "Kerala and Rajasthan",
+    "option_d": "Rajasthan and Kerala",
+    "source": "https://indianspices.com/sites/default/files/Major%20spice%20state%20wise%20area%20production%202024-25%20web.pdf#page=1",
+    "stem_en": "Which pair correctly identifies the leading producers of pepper and turmeric respectively in the Spices Board figures for 2024–25?"
+  },
   "QB_ET-4674": {
     "correct_option": "A",
     "explanation_text": "During the Second Five-Year Plan (1956–61), Bhilai Steel Plant (Chhattisgarh) was set up with Soviet (USSR) collaboration. (Compare: Durgapur = UK, Rourkela = West Germany.)",
@@ -3968,6 +4058,16 @@
     "option_d": "Weight of the displaced fluid",
     "source": "https://annex.exploratorium.edu/xref/phenomena/archimedes%27_principle.html",
     "stem_en": "According to Archimedes’ principle, the buoyant force on an immersed body equals which quantity?"
+  },
+  "QB_ET-4875": {
+    "correct_option": "C",
+    "explanation_text": "Maharashtra recorded 1,044,382.88 metric tonnes, ahead of Madhya Pradesh at 849,782.72 metric tonnes. This excludes conversion production and wild collection.",
+    "option_a": "Madhya Pradesh",
+    "option_b": "Sikkim",
+    "option_c": "Maharashtra",
+    "option_d": "West Bengal",
+    "source": "https://organic.apeda.gov.in/organic-data-production",
+    "stem_en": "According to APEDA, which state recorded the highest organic farm production by weight in 2023–24, excluding production under conversion?"
   },
   "QB_ET-4911": {
     "correct_option": "A",
@@ -4218,6 +4318,16 @@
     "option_d": "Chickenpox",
     "source": "https://www.cdc.gov/tb/about/index.html",
     "stem_en": "Which of these infectious diseases is caused by bacteria?"
+  },
+  "QB_ET-5237": {
+    "correct_option": "D",
+    "explanation_text": "Work is the dot product of force and displacement. For a constant force, W = Fd cos θ. At θ = 0°, this reduces to W = Fd.",
+    "option_a": "Work = displacement + force",
+    "option_b": "Work = force/displacement",
+    "option_c": "Work = displacement – Force",
+    "option_d": "Work = force x Displacement",
+    "source": "https://openstax.org/books/university-physics-volume-1/pages/7-key-equations",
+    "stem_en": "Which expression gives the work done by a constant force acting in the direction of displacement?"
   },
   "QB_ET-5259": {
     "correct_option": "D",
@@ -4729,6 +4839,16 @@
     "source": "https://cwc.gov.in/sites/default/files/reportwaterresourcesassessmentofindia2024_1.pdf#page=124",
     "stem_en": "Which of these is a left-bank tributary of the Ganga?"
   },
+  "QB_ET-6467": {
+    "correct_option": "A",
+    "explanation_text": "A charge of +2 means the nucleus has two more protons than the ion has electrons. There are 26 protons, leaving 56 − 26 = 30 neutrons.",
+    "option_a": "30",
+    "option_b": "32",
+    "option_c": "34",
+    "option_d": "72",
+    "source": "https://openstax.org/books/biology/pages/2-1-atoms-isotopes-ions-and-molecules-the-building-blocks",
+    "stem_en": "An ion M²⁺ has 24 electrons and a mass number of 56. How many neutrons are in its nucleus?"
+  },
   "QB_ET-6487": {
     "correct_option": "C",
     "explanation_text": "Promotion of international peace and security appears in DPSP (Article 51).",
@@ -4888,6 +5008,16 @@
     "option_d": "They always have half the parent’s chromosome number.",
     "source": "https://propg.ifas.ufl.edu/03-genetic-selection/02-genetic-asexual.html",
     "stem_en": "In asexual reproduction, what is usually true of the offspring in the absence of mutations?"
+  },
+  "QB_ET-6992": {
+    "correct_option": "D",
+    "explanation_text": "Growth hormone and ACTH are released from the anterior pituitary. ADH is synthesised in the hypothalamus and released from the posterior pituitary.",
+    "option_a": "Growth hormone",
+    "option_b": "ACTH",
+    "option_c": "ADH",
+    "option_d": "All of the above",
+    "source": "https://www.ncbi.nlm.nih.gov/books/NBK526130/",
+    "stem_en": "Which of these hormones are released from the pituitary gland?"
   },
   "QB_ET-6997": {
     "correct_option": "D",
