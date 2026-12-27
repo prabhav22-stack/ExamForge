@@ -217,3 +217,70 @@ def test_local_pipeline(db, monkeypatch, tmp_path):
     with db:
         q.apply(db, False)
     assert json.loads((q.ROOT / "preview.json").read_text())[rec["id"]]["review"]["decision"] == "Supported"
+
+
+def test_unchanged_rerun_and_source_invalidation(db, monkeypatch):
+    import sys
+    from tools import qb_triage as t
+    monkeypatch.setattr(sys, "argv", ["triage"])
+    t.main()
+    original = t.classify_item
+    calls = []
+
+    def track(*args):
+        calls.append(1)
+        return original(*args)
+
+    monkeypatch.setattr(t, "classify_item", track)
+    t.main()
+    assert calls == []
+    with db:
+        db.execute("UPDATE jobs SET item=item||' ' WHERE id='0'")
+    t.main()
+    assert len(calls) == 1
+    with db:
+        db.execute("UPDATE sources SET hash='revised'")
+    t.main()
+    assert len(calls) == 4
+    (t.OUT_DIR / "bank.csv").write_text("broken")
+    t.main()
+    assert len(q.read_csv(t.OUT_DIR / "bank.csv")) == 4
+    all_items = {b: (t.OUT_DIR / f"bucket_{b}.jsonl").read_bytes() for b in "ABC"}
+    monkeypatch.setattr(sys, "argv", ["triage", "--limit", "1"])
+    t.main()
+    assert all(data == (t.OUT_DIR / f"bucket_{b}.jsonl").read_bytes() for b, data in all_items.items())
+
+
+def test_request_budget_and_stale_candidates(db, monkeypatch):
+    import sys
+    from tools import qb_stage3_judge as j, qb_triage as t
+    monkeypatch.setattr(sys, "argv", ["triage"])
+    t.main()
+    bucket = next(b for b in "ABC" if j.load_jsonl(t.OUT_DIR / f"bucket_{b}.jsonl"))
+    args = ["judge", "--bucket", bucket, "--batch-size", "1"]
+    calls = []
+    monkeypatch.setattr(j, "resolve_api_key", lambda: "test")
+    monkeypatch.setattr(j, "call_gemini", lambda *a: calls.append(a[-1]) or [])
+    monkeypatch.setattr(sys, "argv", args + ["--max-calls", "0"])
+    j.main()
+    assert not calls
+    monkeypatch.setattr(sys, "argv", args)
+    j.main()
+    assert len(calls) == 1
+    with db:
+        db.execute("UPDATE sources SET hash='stale'")
+    j.main()
+    assert len(calls) == 1
+
+
+def test_tricky_prompts_and_disjoint_research_groups():
+    from tools import qb_local_index as local, qb_triage as t
+    opts = dict(zip("ABCD", ["Mercury", "Mars", "Earth", "Venus"]))
+    flags = local.safety_flags("Which is NOT currently visible?", opts, "A",
+                               {"excerpt": "Both Mercury and Venus are visible."})
+    assert {"negative_stem", "time_sensitive", "other_option_in_excerpt"} <= set(flags)
+    records = [dict(id=str(i), subject="SCIENCE", original={"question": stem})
+               for i, stem in enumerate(["solar system planets", "solar system model", "mountain ranges"])]
+    groups = list(local.research_groups(records, t.tokenize))
+    assert len(groups) == 2
+    assert sorted(i for _, _, ids in groups for i in ids) == ["0", "1", "2"]

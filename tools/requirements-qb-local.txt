@@ -1,0 +1,7 @@
+# Local-only extraction and reranking. Tested with Python 3.12.
+beautifulsoup4>=4.12
+requests>=2.31
+pymupdf>=1.24
+trafilatura==2.4.0
+FlashRank==0.2.10
+fastembed==0.10.0

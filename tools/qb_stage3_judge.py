@@ -93,9 +93,7 @@ def resolve_api_key() -> str:
     return key
 
 
-def call_gemini(api_key: str, model: str, batch: list[dict], retries: int = 3) -> list[dict]:
-    import requests
-
+def payload(batch):
     payload_items = []
     for rec in batch:
         cands = [
@@ -112,6 +110,13 @@ def call_gemini(api_key: str, model: str, batch: list[dict], retries: int = 3) -
             }
         )
 
+    return json.dumps(payload_items, ensure_ascii=False, separators=(",", ":"))
+
+
+def call_gemini(api_key: str, model: str, batch: list[dict]) -> list[dict]:
+    """One request per batch. A failed batch stays pending for a later run."""
+    import requests
+
     url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
     body = {
         "systemInstruction": {"parts": [{"text": SYSTEM_PROMPT}]},
@@ -121,7 +126,7 @@ def call_gemini(api_key: str, model: str, batch: list[dict], retries: int = 3) -
                 "parts": [
                     {
                         "text": "Verify the following batch of BPSC questions:\n"
-                        + json.dumps(payload_items, ensure_ascii=False)
+                        + payload(batch)
                     }
                 ],
             }
@@ -132,36 +137,16 @@ def call_gemini(api_key: str, model: str, batch: list[dict], retries: int = 3) -
         },
     }
 
-    last_err: Exception | None = None
-    for attempt in range(1, retries + 1):
-        try:
-            resp = requests.post(
-                url,
-                headers={"x-goog-api-key": api_key},
-                allow_redirects=False,
-                json=body,
-                timeout=120,
-            )
-            if resp.status_code == 429 or resp.status_code >= 500:
-                wait = min(60, 4 * (2 ** (attempt - 1)))
-                print(f"  [retry {attempt}/{retries}] HTTP {resp.status_code}; sleeping {wait}s", flush=True)
-                time.sleep(wait)
-                last_err = RuntimeError(f"HTTP {resp.status_code}: {resp.text[:200]}")
-                continue
-            if resp.status_code != 200:
-                raise RuntimeError(f"Gemini HTTP {resp.status_code}: {resp.text[:300]}")
-            data = resp.json()
-            text = data["candidates"][0]["content"]["parts"][0]["text"]
-            parsed = json.loads(text)
-            results = parsed.get("results") if isinstance(parsed, dict) else parsed
-            if not isinstance(results, list):
-                raise ValueError("Model JSON missing 'results' list")
-            return results
-        except Exception as exc:
-            last_err = exc
-            if attempt < retries:
-                time.sleep(2 * attempt)
-    raise RuntimeError(f"Batch failed after {retries} attempts: {last_err}")
+    resp = requests.post(url, headers={"x-goog-api-key": api_key}, allow_redirects=False,
+                         json=body, timeout=120)
+    if resp.status_code != 200:
+        raise RuntimeError(f"Gemini HTTP {resp.status_code}. Stopping without paid retries.")
+    text = resp.json()["candidates"][0]["content"]["parts"][0]["text"]
+    parsed = json.loads(text)
+    results = parsed.get("results") if isinstance(parsed, dict) else parsed
+    if not isinstance(results, list):
+        raise ValueError("Model JSON missing results list")
+    return results
 
 
 def verify_excerpt_in_db(db, url: str, page: int, h: str, excerpt: str) -> bool:
@@ -201,7 +186,7 @@ def normalize_result(db, rec: dict, raw: dict, reviewer: str) -> dict:
         if isinstance(cidx, int) and 0 <= cidx < len(cands):
             cand = cands[cidx]
             quote = str(raw.get("excerpt") or "").strip()
-            if not verify_excerpt_in_db(db, cand["url"], cand["page"], cand["hash"], quote):
+            if quote not in cand["excerpt"] or not verify_excerpt_in_db(db, cand["url"], cand["page"], cand["hash"], quote):
                 quote = ""
             if quote:
                 citations.append(
@@ -296,6 +281,7 @@ def main() -> int:
     parser.add_argument("--bucket", choices=["A", "B", "C"], default="A", help="Triage bucket to judge.")
     parser.add_argument("--subject", action="append", help="Filter to specific subject(s).")
     parser.add_argument("--batch-size", type=int, default=25, help="Questions per stateless API call.")
+    parser.add_argument("--max-calls", type=int, default=1, help="Hard request cap per run (default 1, no retries).")
     parser.add_argument("--limit", type=int, help="Max questions to judge in this run.")
     parser.add_argument("--model", default=DEFAULT_MODEL, help="Gemini API model name.")
     parser.add_argument("--reviewer", default="stage3-flash-lite", help="Reviewer label for packets/submissions.")
@@ -304,6 +290,10 @@ def main() -> int:
     parser.add_argument("--dry-run", action="store_true", help="Plan batches without calling Gemini API.")
     parser.add_argument("--submit", action="store_true", help="Validate and submit checkpointed results into reviews.sqlite.")
     args = parser.parse_args()
+    if args.max_calls < 0 or args.batch_size < 1 or (args.limit is not None and args.limit < 0):
+        parser.error("Use a positive batch size and nonnegative limits.")
+    if args.dry_run and args.submit:
+        parser.error("Dry run cannot submit decisions.")
 
     in_path = TRIAGE_DIR / f"bucket_{args.bucket}.jsonl"
     if not in_path.exists():
@@ -323,11 +313,25 @@ def main() -> int:
             all_items = [r for r in all_items if r["subject"] in allowed]
 
         done_ids = {r["id"] for r in load_jsonl(out_path)}
-        available = {row[0] for row in db.execute(
-            "SELECT id FROM jobs WHERE decision IS NULL AND owner IS NULL")}
-        pending = [r for r in all_items if r["id"] not in done_ids and r["id"] in available]
-        if args.limit:
-            pending = pending[: args.limit]
+        available = dict(db.execute(
+            "SELECT id,item FROM jobs WHERE decision IS NULL AND owner IS NULL"))
+        hashes = dict(db.execute("SELECT url,hash FROM sources"))
+        pending = []
+        for r in all_items:
+            i = r["id"]
+            if i in done_ids or i not in available:
+                continue
+            if json.loads(available.pop(i))["original"] != r["original"]:
+                continue
+            r["candidates"] = [c for c in r["candidates"] if hashes.get(c["url"]) == c["hash"]
+                               and c["stem_cov"] > 0 and c["hits"] >= 2]
+            if r["candidates"]:
+                pending.append(r)
+        cap = args.max_calls * args.batch_size
+        if args.limit is not None:
+            cap = min(cap, args.limit)
+        print(f"Eligible with current evidence: {len(pending)}. Request cap: {args.max_calls}.")
+        pending = pending[:cap]
 
         n_batches = (len(pending) + args.batch_size - 1) // args.batch_size if pending else 0
         print(
@@ -338,8 +342,9 @@ def main() -> int:
 
         if args.dry_run or not pending:
             if pending:
-                sample_bytes = len(json.dumps(pending[: args.batch_size], ensure_ascii=False).encode("utf-8"))
-                print(f"Sample batch payload size: ~{sample_bytes / 1024:.1f} KB")
+                size = sum(len(payload(pending[j:j+args.batch_size]).encode())
+                           for j in range(0, len(pending), args.batch_size))
+                print(f"Question payloads: {size / 1024:.1f} KiB excluding instructions and responses.")
             return 0
 
         api_key = resolve_api_key()

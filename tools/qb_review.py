@@ -172,9 +172,29 @@ def trusted(url):
     return urldefrag(url).url
 
 
+def html_text(data):
+    """Use local article extraction when available. Keep tables and short reference pages intact."""
+    from bs4 import BeautifulSoup
+    soup = BeautifulSoup(data, "html.parser")
+    for tag in soup.select("nav,footer,script,style"):
+        tag.decompose()
+    plain = soup.get_text(" ", strip=True)
+    try:
+        from trafilatura import extract
+    except ImportError:
+        return plain
+    try:
+        article = extract(data, include_comments=False, include_tables=True,
+                          favor_recall=True, output_format="txt") or ""
+    except (ValueError, TypeError, UnicodeError):
+        return plain
+    if len(article.strip()) < 100 or soup.find("table") is not None:
+        return plain
+    return article
+
+
 def download(url, hops=0):
     import requests
-    from bs4 import BeautifulSoup
     with requests.get(trusted(url), stream=True, timeout=(8, 30), allow_redirects=False) as resp:
         if resp.is_redirect and hops < 4:
             target = trusted(urljoin(url, resp.headers["Location"]))
@@ -191,10 +211,7 @@ def download(url, hops=0):
         with pymupdf.open(stream=bytes(data), filetype="pdf") as pdf:
             pages = [page.get_text() for page in pdf]
     else:
-        soup = BeautifulSoup(bytes(data), "html.parser")
-        for tag in soup.select("nav,footer,script,style"):
-            tag.decompose()
-        pages = [soup.get_text(" ", strip=True)]
+        pages = [html_text(bytes(data))]
     if sum(len(s.strip()) for s in pages) < 100:
         raise ValueError("No usable text")
     return digest(data), pages

@@ -67,6 +67,30 @@ Run these from the repository root. The dry runs and local classification use no
     python -m tools.qb_triage
     python -m tools.qb_stage3_judge --bucket A --dry-run
 
-Remove the first dry-run flag to cache public documents. Classification ranks passages in batches using TF-IDF over the question and all four options. It checks answer overlap within the selected excerpt. A is a review candidate, B needs more research, and C needs closer inspection. No bucket proves an answer. Use --fts for small targeted runs and a separate --out-dir for partial runs to preserve the full queue.
+Remove the first dry-run flag to cache public documents. Classification uses a local inverted index with rarity weights. It searches the stem, explanation and all four options, then checks answer overlap against actual excerpts. It diverts negations, date-sensitive wording, compound prompts and potentially competing choices to inspection. A is a review candidate, B needs more research, and C needs closer inspection. No bucket proves an answer. Use --fts for small targeted runs. Subject and limit filters write under triage/subset unless an alternative --out-dir is given. Use --rebuild to force a new ranking. Hashes cover code, source text, question content and completed reports. An unchanged run reuses the reports. A single job change reuses other rankings while changes to the source index invalidate all rankings.
 
-Stage 3 without --dry-run sends questions and excerpts to Gemini and can consume API quota. Use --limit and --batch-size to bound the run. --submit imports saved results locally. Confirm independent approval before applying. The committed review index restores recorded supported and unresolved statuses on fresh initialization only for matching content fingerprints. Full reviewer notes and source text remain local.
+Under outputs/qb-master/workbench/triage, bank.csv lists the action for every ID from full-audit.csv. Revisit means a past review was unresolved. research.csv groups weak matches by subject and shared search terms. Check each ID separately. summary.json describes the last generated classification. These reports stay local.
+
+Stage 3 without --dry-run sends questions and excerpts to Gemini and can consume API quota. By default it sends at most one request for 25 questions with no automatic retries. --max-calls caps request count, not token usage. --max-calls 0 sends nothing. Use --limit and --batch-size for smaller packets. It skips assigned and checkpointed items, stale questions and missing or weak excerpts. --submit imports saved results locally. Confirm independent approval before applying. The committed review index restores recorded supported and unresolved statuses on fresh initialization only for matching content fingerprints. Full reviewer notes and source text remain local.
+
+## Optional local evidence models
+
+Use Python 3.12 on Windows for the isolated retrieval environment. From the project root, run these setup commands once. Installation and model setup download software and public weights. No question data is needed for setup.
+
+    py -3.12 -m venv scratch/qb-env
+    $qb = ".\scratch\qb-env\Scripts\python.exe"
+    & $qb -m pip install -r tools/requirements-qb-local.txt
+    & $qb -m tools.qb_local_models setup --engine flashrank
+    & $qb -m tools.qb_local_models setup --engine fastembed
+
+The virtual environment and weights live in ignored scratch folders. Use this environment only for retrieval, extraction and local benchmarks. Use the main project environment for preparation, review submissions and integration.
+
+    $qb = ".\scratch\qb-env\Scripts\python.exe"
+    & $qb -m tools.qb_triage --local-ranker flashrank
+    & $qb -m tools.qb_triage --local-ranker fastembed --subject HISTORY --limit 50
+    & $qb -m tools.qb_local_models benchmark --engine flashrank
+    & $qb -m tools.qb_local_models benchmark --engine fastembed
+
+FlashRank TinyBERT is the faster option. FastEmbed MiniLM runs a slower semantic comparison. Both preserve the first two keyword results and choose a third lead from the remaining two excerpts. Read local-leads.csv in the triage output directory or its subset folder for filtered runs. The selected lead is excluded from model API requests. Running plain triage without --local-ranker restores the keyword-only reports. The benchmark compares top-three cited URL and page recovery on locally supported reviews. This measures retrieval on familiar examples, not factual correctness or generalization.
+
+Trafilatura runs automatically on newly fetched HTML in this environment. Short or tabular pages fall back to BeautifulSoup. Existing sources stay unchanged until explicitly refreshed. Fetching public sources needs network access. Ranking and benchmarking use the local cache and do not call Gemini or Codex. Model setup is separate from ranking.

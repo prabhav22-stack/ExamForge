@@ -12,13 +12,17 @@ Does NOT modify reviews.sqlite, the ledger, or any question bank file.
 from __future__ import annotations
 
 import argparse
+import csv
+import hashlib
+import io
+import time
 import json
 import re
 import sqlite3
 from collections import Counter, defaultdict
 from pathlib import Path
 
-from tools import qb_review
+from tools import qb_review, qb_local_index as local
 
 OUT_DIR = qb_review.ROOT / "triage"
 
@@ -58,14 +62,15 @@ def tokenize(text: str) -> list[str]:
 
 def extract_excerpt(body: str, anchor_terms: list[str], window: int = 260) -> str:
     """Return a clean >=20-char verbatim substring centered around the best term hit."""
-    clean = " ".join(body.split())
+    clean = body
     if len(clean) <= window:
         return clean
     lower = clean.lower()
     best_pos = 0
     for term in anchor_terms:
         pos = lower.find(term.lower())
-        if pos != -1:
+        if (pos != -1 and (not pos or not lower[pos-1].isalnum())
+                and (pos+len(term) == len(lower) or not lower[pos+len(term)].isalnum())):
             best_pos = pos
             break
     start = max(0, best_pos - window // 3)
@@ -90,28 +95,6 @@ def fts_query(terms: list[str]) -> str:
             continue
         safe.append(f'"{t}"')
     return " OR ".join(safe)
-
-
-def vector_matches(db, rows):
-    """Rank cached passages in bounded batches, without using the answer key."""
-    import numpy as np
-    from sklearn.feature_extraction.text import TfidfVectorizer
-
-    docs = db.execute("""SELECT passages.url,page,body,hash FROM passages
-                       JOIN sources ON passages.url=sources.url ORDER BY passages.rowid""").fetchall()
-    if not docs:
-        for _ in rows:
-            yield []
-        return
-    vec = TfidfVectorizer(stop_words="english", sublinear_tf=True, dtype=np.float32)
-    index = vec.fit_transform(d[2] for d in docs).T.tocsr()
-    for start in range(0, len(rows), 128):
-        items = [json.loads(row[-1])["original"] for row in rows[start:start+128]]
-        queries = [o["question"] + " " + o["question"] + " " +
-                   " ".join(o[k] for k in "ABCD") for o in items]
-        for scores in vec.transform(queries) @ index:
-            top = scores.data.argsort()[::-1][:8]
-            yield [docs[scores.indices[k]] for k in top if scores.data[k] > 0]
 
 
 def retrieve_candidates(
@@ -144,15 +127,18 @@ def retrieve_candidates(
     ans_set = set(ans_tokens)
     candidates = []
     for url, page, body, h in rows:
-        excerpt = extract_excerpt(body, ans_tokens[:4] + stem_tokens[:4])
+        if len(body) < 20:
+            continue
+        excerpt = extract_excerpt(body, ans_tokens[:4] + stem_tokens[:4], window=340)
         body_lower = excerpt.lower()
-        body_words = set(re.findall(r"[a-z0-9]+", body_lower))
+        tokens = local.WORDS.findall(body_lower)
+        body_words = set(tokens)
         stem_hits = stem_set & body_words
         ans_hits = ans_set & body_words
         stem_cov = len(stem_hits) / max(1, len(stem_set))
         ans_cov = len(ans_hits) / max(1, len(ans_set))
         exact_ans = bool(len(ans_norm) >= 4 and f" {ans_norm} " in
-                         " " + " ".join(re.findall(r"[a-z0-9]+", body_lower)) + " ")
+                         " " + " ".join(tokens) + " ")
         score = (3.0 if exact_ans else 0.0) + 2.0 * ans_cov + 1.5 * stem_cov + 0.1 * len(stem_hits | ans_hits)
         candidates.append(
             {
@@ -168,6 +154,13 @@ def retrieve_candidates(
             }
         )
     candidates.sort(key=lambda c: (-c["score"], -c["hits"]))
+    # Keep alternative sources visible when the top two windows overlap.
+    if candidates:
+        first = candidates[0]
+        for j, c in enumerate(candidates[1:], 1):
+            if (c["url"], c["page"]) != (first["url"], first["page"]):
+                candidates[1], candidates[j] = c, candidates[1]
+                break
     return candidates
 
 
@@ -199,10 +192,138 @@ def classify(cands: list[dict], struct_reasons: list[str], ans_tokens: list[str]
     return "B"
 
 
-def write_jsonl(path: Path, rows: list[dict]) -> None:
-    with path.open("w", encoding="utf-8") as f:
+def classify_item(db, item, index):
+    o = item["original"]
+    stem = tokenize(o["question"])
+    options = {k: o[k] for k in "ABCD"}
+    answer = options.get(o["key"], "")
+    terms = tokenize(answer)
+    matches = None
+    if index is not None:
+        # The explanation supplies search terms only. Support is scored against
+        # the actual question and cached source, never against its explanation.
+        topics = list(dict.fromkeys(stem + tokenize(o["explanation"])))
+        matches = index.search(topics, tokenize(" ".join(options.values())), limit=4)
+    cands = retrieve_candidates(db, stem, terms, answer, matches=matches)
+    flags = has_structural_issue(item)
+    bucket = classify(cands, flags, terms)
+    extra = local.safety_flags(o["question"], options, o["key"], cands[0] if bucket == "A" else None)
+    flags.extend(extra)
+    if flags:
+        bucket = "C"
+    # Preserve the second local lead even for research items. The paid worker
+    # separately filters weak evidence before building its request.
+    return dict(bucket=bucket, flags=flags, candidates=cands[:2], alternates=cands[2:4])
+
+
+def search_cache(db, rows, args, docs, fingerprint):
+    """Reuse individual rankings only when source text, code and job all match."""
+    if args.fts:
         for row in rows:
-            f.write(json.dumps(row, ensure_ascii=False) + "\n")
+            yield classify_item(db, json.loads(row[-1]), None), False
+        return
+    path = args.out_dir / "matches.jsonl"
+    previous = {}
+    if path.exists() and not args.rebuild:
+        with path.open(encoding="utf8") as stream:
+            if stream.readline().strip() == fingerprint:
+                for line in stream:
+                    i, key, result = json.loads(line)
+                    previous[i] = (key, result)
+    index = None
+    changed = False
+    for i, _, _, _, raw in rows:
+        key = qb_review.digest(raw.encode())
+        old = previous.get(i)
+        if old and old[0] == key:
+            yield old[1], True
+            continue
+        if index is None:
+            index = local.PassageIndex(docs)
+        result = classify_item(db, json.loads(raw), index)
+        previous[i] = (key, result)
+        changed = True
+        yield result, False
+    if changed:
+        body = "".join(json.dumps([i, *entry], ensure_ascii=False) + "\n" for i, entry in previous.items())
+        qb_review.atomic(path, (fingerprint + "\n" + body).encode())
+
+
+def input_hashes(db, docs, rows):
+    signature = hashlib.sha256(Path(__file__).read_bytes() + Path(local.__file__).read_bytes()
+                               + Path(qb_review.__file__).read_bytes())
+    for url, page, body, h in docs:
+        signature.update(f"{url}\0{page}\0{h}\0{body}\0".encode())
+    corpus = signature.hexdigest()
+    for row in rows:
+        signature.update(str(row[:4]).encode())
+        signature.update(row[-1].encode())
+    for row in db.execute("SELECT id,owner,decision FROM jobs WHERE owner IS NOT NULL OR decision IS NOT NULL ORDER BY id"):
+        signature.update(str(row).encode())
+    for path in (qb_review.BASE / "full-audit.csv", qb_review.LEDGER):
+        if path.exists():
+            signature.update(path.read_bytes())
+    return corpus, signature.hexdigest()
+
+
+def output_hashes(folder):
+    names = ["bucket_A.jsonl", "bucket_B.jsonl", "bucket_C.jsonl", "summary.json", "research.csv", "bank.csv", "local-leads.csv"]
+    return {name: qb_review.digest((folder / name).read_bytes())
+            for name in names if (folder / name).exists()}
+
+
+def csv_report(path, header, rows):
+    data = io.StringIO(newline="")
+    writer = csv.writer(data)
+    writer.writerow(header)
+    writer.writerows(rows)
+    qb_review.atomic(path, data.getvalue().encode("utf-8-sig"))
+
+
+def reports(db, folder, buckets, full):
+    research = list(local.research_groups(buckets["B"], tokenize))
+    csv_report(folder / "research.csv", ["subject", "search_terms", "questions", "ids", "suggested_domains"],
+               ((s, label, len(ids), " ".join(ids), qb_review.DOMAINS.get(s, "gov.in"))
+                for s, label, ids in research))
+    stats = {"research_queries": len(research), "shared_queries": sum(len(ids) > 1 for _, _, ids in research)}
+    audit = qb_review.BASE / "full-audit.csv"
+    if not full or not audit.exists() or not qb_review.LEDGER.exists():
+        return stats
+    bank = qb_review.read_csv(audit)
+    ledger = qb_review.read_csv(qb_review.LEDGER)
+    queued = {r["id"]: r for items in buckets.values() for r in items}
+    jobs = {i: (owner, decision) for i, owner, decision in db.execute("SELECT id,owner,decision FROM jobs")}
+    counts = Counter()
+    rows = []
+    for i, row in bank.items():
+        rec = queued.get(i)
+        owner, decision = jobs.get(i, (None, None))
+        prior = ledger.get(i, {})
+        action = prior.get("decision", "Source linked" if row.get("source") else "Needs intake")
+        reason = row.get("flags", "")
+        if action == "Pending":
+            if rec:
+                action = {"A": "Check excerpt", "B": "Research", "C": "Inspect"}[rec["bucket"]]
+                reason = " | ".join(rec["flags"]) or reason
+            elif decision:
+                action = "Submitted"
+            elif owner:
+                action = "Assigned"
+            else:
+                action = "Needs intake"
+        elif action == "Unresolved":
+            action = "Revisit"
+        counts[action] += 1
+        rows.append([i, row["subject"], row["status"], action, reason, row["question"],
+                     prior.get("review_url") or row.get("source", "")])
+    csv_report(folder / "bank.csv", ["id", "subject", "availability", "action", "flags", "question", "source"], rows)
+    return dict(stats, bank_total=len(bank), bank_actions=counts)
+
+
+def write_jsonl(path: Path, rows: list[dict]) -> None:
+    data = "".join(json.dumps(row, ensure_ascii=False) + "\n" for row in rows)
+    qb_review.atomic(path, data.encode("utf-8"))
+
 
 
 def main() -> int:
@@ -211,10 +332,21 @@ def main() -> int:
     parser.add_argument("--limit", type=int, help="Optional cap on processed questions (for testing).")
     parser.add_argument("--fts", action="store_true", help="Use per-question FTS for small runs.")
     parser.add_argument("--out-dir", type=Path, default=OUT_DIR, help="Output directory for triage JSONL/summary.")
+    parser.add_argument("--rebuild", action="store_true", help="Ignore previously cached rankings.")
+    parser.add_argument("--local-ranker", choices=["flashrank", "fastembed"],
+                        help="Add a third local review lead without changing the paid prompt.")
     args = parser.parse_args()
+    if args.fts and args.local_ranker:
+        parser.error("Local reranking requires the vector shortlist")
+    full = not args.subject and args.limit is None
+    if not full and args.out_dir == OUT_DIR:
+        args.out_dir = OUT_DIR / "subset"
+    args.out_dir.mkdir(parents=True, exist_ok=True)
+    started = time.perf_counter()
 
     db = qb_review.connect()
     try:
+        db.execute("BEGIN")
         src_count = db.execute("SELECT COUNT(*) FROM sources").fetchone()[0]
         psg_count = db.execute("SELECT COUNT(*) FROM passages").fetchone()[0]
 
@@ -231,53 +363,64 @@ def main() -> int:
 
         rows = db.execute(sql, params).fetchall()
         print(f"Cached sources={src_count}, passages={psg_count}, pending_unassigned={len(rows)}", flush=True)
+        manifest = args.out_dir / "complete.json"
+        docs, corpus, state = [], "", ""
+        if not args.fts:
+            docs = db.execute("""SELECT passages.url,page,body,hash FROM passages
+                                JOIN sources ON passages.url=sources.url ORDER BY passages.rowid""").fetchall()
+            corpus, state = input_hashes(db, docs, rows)
+            if args.local_ranker:
+                from tools import qb_local_models
+                state = qb_review.digest(state.encode() + args.local_ranker.encode()
+                                         + Path(qb_local_models.__file__).read_bytes())
+            if full and not args.rebuild and manifest.exists():
+                prior = json.loads(manifest.read_text(encoding="utf8"))
+                if prior["state"] == state and prior["files"] == output_hashes(args.out_dir):
+                    print(f"Unchanged. Reused {len(rows)} rankings in {time.perf_counter()-started:.3f}s.")
+                    return 0
 
         buckets: dict[str, list[dict]] = {"A": [], "B": [], "C": []}
         by_subject: dict[str, Counter] = defaultdict(Counter)
         unmatched_terms: dict[str, Counter] = defaultdict(Counter)
 
-        matches = None if args.fts else vector_matches(db, rows)
-        for idx, (qid, subject, priority, cluster, raw_item) in enumerate(rows, 1):
-            item = json.loads(raw_item)
-            orig = item["original"]
-            stem = orig["question"]
-            ans_raw = orig.get(orig.get("key", ""), "")
-            stem_tokens = tokenize(stem)
-            ans_tokens = tokenize(ans_raw)
-
-            struct_reasons = has_structural_issue(item)
-            cands = retrieve_candidates(db, stem_tokens, ans_tokens, ans_raw,
-                                        matches=next(matches) if matches is not None else None)
-            bucket = classify(cands, struct_reasons, ans_tokens)
-            if bucket == "A" and re.search(r"\b(not|except|incorrect|false|least)\b", stem, re.I):
-                bucket = "C"
-                struct_reasons.append("negative_stem")
-
-            rec = {
-                "id": qid,
-                "subject": subject,
-                "cluster": cluster,
-                "bucket": bucket,
-                "original": orig,
-                "candidates": cands[:2] if bucket != "B" else cands[:1],
-            }
-            if struct_reasons:
-                rec["flags"] = struct_reasons
+        reused = 0
+        for idx, (result, hit) in enumerate(search_cache(db, rows, args, docs, corpus), 1):
+            qid, subject, _, cluster, raw_item = rows[idx-1]
+            reused += hit
+            orig = json.loads(raw_item)["original"]
+            bucket = result["bucket"]
+            rec = dict(result, id=qid, subject=subject, cluster=cluster, original=orig)
             buckets[bucket].append(rec)
             by_subject[subject][bucket] += 1
             if bucket == "B":
-                for t in stem_tokens[:6]:
+                for t in tokenize(orig["question"])[:6]:
                     unmatched_terms[subject][t] += 1
 
             if idx % 1000 == 0:
                 print(f"  processed {idx}/{len(rows)}...", flush=True)
 
-        args.out_dir.mkdir(parents=True, exist_ok=True)
+        entries = [rec for bucket in buckets.values() for rec in bucket]
+        if args.local_ranker:
+            qb_local_models.enrich_cached(args.local_ranker, entries, args.out_dir)
+        csv_report(args.out_dir / "local-leads.csv",
+                   ["id", "subject", "question", "url", "page", "hash", "excerpt"],
+                   ((r["id"], r["subject"], r["original"]["question"], lead["url"], lead["page"],
+                     lead["hash"], lead["excerpt"]) for r in entries if (lead := r.get("local_lead"))))
+        for rec in entries:
+            rec.pop("alternates", None)
         for b in ("A", "B", "C"):
             buckets[b].sort(key=lambda r: (r["subject"], r["cluster"], r["id"]))
             write_jsonl(args.out_dir / f"bucket_{b}.jsonl", buckets[b])
 
+        details = reports(db, args.out_dir, buckets, full)
+        seconds = round(time.perf_counter() - started, 3)
+        print(f"Reused {reused}/{len(rows)} rankings. Local processing {seconds}s.")
         summary = {
+            **details,
+            "reused": reused,
+            "local_ranker": args.local_ranker,
+            "extra_leads": sum("local_lead" in r for r in entries),
+            "seconds": seconds,
             "sources": src_count,
             "passages": psg_count,
             "total_triaged": len(rows),
@@ -291,9 +434,9 @@ def main() -> int:
                 for subj in sorted(unmatched_terms)
             },
         }
-        (args.out_dir / "summary.json").write_text(
-            json.dumps(summary, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
-        )
+        qb_review.atomic(args.out_dir / "summary.json", qb_review.encode(summary).encode())
+        if full and not args.fts:
+            qb_review.atomic(manifest, qb_review.encode(dict(state=state, files=output_hashes(args.out_dir))).encode())
 
         print("\nTriage summary:")
         print(f"{'SUBJECT':<12} {'A (local)':>10} {'B (search)':>11} {'C (flag)':>9} {'TOTAL':>7}")
